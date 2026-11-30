@@ -34,8 +34,9 @@ export { foxReact } from './foxReact';
  *   right:  the straight cut along the right side (paws reach past it, onto the card)
  */
 export const POSE_CUTS: Partial<Record<MascotPose, { side: 'bottom' | 'right'; at: number }>> = {
-  cardpeek: { side: 'bottom', at: 516 / 560 },
-  chefpeek: { side: 'right', at: 335 / 372 },
+  // Measured on the HD art (before scaling to 1000px): body cut at row 785 of 851, column 802 of 890.
+  cardpeek: { side: 'bottom', at: 785 / 851 },
+  chefpeek: { side: 'right', at: 802 / 890 },
 };
 
 /** How lively he is. calm = breathing only; still = no idle motion at all (tiny inline foxes). */
