@@ -9,7 +9,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { PressableScale } from '../components/PressableScale';
 import Animated, { FadeIn, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -19,11 +19,10 @@ import { BottomBar } from '../components/BottomBar';
 import { Chunky } from '../components/Chunky';
 import { DrawnCheck } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
-import { PopButton, PopCard, PopIconButton, Sticker } from '../components/pop';
+import { PopButton, PopCard, PopIconButton } from '../components/pop';
 import { isImported } from '../components/ImportCredit';
 import { Text } from '../components/Text';
 import { useToast } from '../components/Toast';
-import { recipes as builtInRecipes, type Recipe } from '../data/mock';
 import { dietOptions, dinnerMoments, goalOptions, householdOptions, timeLabel, type Goal } from '../data/onboarding';
 import { track } from '../lib/analytics';
 import { askReminderPermission, reminderText } from '../lib/dinnerReminders';
@@ -33,9 +32,10 @@ import { restore } from '../lib/purchases';
 import { nb, noWidow, duration as cookTime } from '../lib/text';
 import { duration, riseIn, uiEase } from '../motion';
 import { useStore } from '../state/store';
-import { fonts, noWidows, pop, stroke } from '../theme';
+import { fonts, night, noWidows, pop, stroke, useTheme } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { Fox } from '../components/mascot/Fox';
+import { Fox, Mascot } from '../components/mascot/Fox';
+import { SpeechBubble } from '../components/night';
 
 const SCREENS = ['welcome', 'name', 'goal', 'household', 'diet', 'dinner', 'reminder', 'building', 'pick'] as const;
 type Screen = (typeof SCREENS)[number];
@@ -135,7 +135,7 @@ export default function Onboarding() {
 
   const segment = SEGMENT[screen];
   // Big surfaces are soft tints; bright colors stay on buttons and small accents.
-  const bg = screen === 'welcome' ? pop.sunshineTint : screen === 'reminder' ? pop.skyTint : screen === 'pick' ? pop.sunshineTint : pop.white;
+  const bg = screen === 'welcome' ? night.bg : screen === 'reminder' ? pop.skyTint : screen === 'pick' ? pop.sunshineTint : pop.white;
 
   let body: ReactNode;
   switch (screen) {
@@ -307,71 +307,42 @@ function useOneTap<T>(initial: T | null | undefined, onPick: (v: T) => void) {
 /* 0. Welcome                                                           */
 /* ------------------------------------------------------------------ */
 
-const COLLAGE_IDS = ['creamy-mushroom-spaghetti', 'pepper-feta-penne', 'chicken-fried-rice', 'margherita-pizza'];
 
-function Welcome({ onStart, onRestore, restoring }: { onStart: () => void; onRestore: () => void; restoring: boolean }) {
+/**
+ * Welcome (redesign screen 01): the wordmark, the fox saying hi, the promise and one button.
+ * "I already have an account" is hidden until accounts exist (owner's call, Nov 2026).
+ */
+function Welcome({ onStart }: { onStart: () => void; onRestore: () => void; restoring: boolean }) {
+  const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const photos = useMemo(() => {
-    const byId = COLLAGE_IDS.map((id) => builtInRecipes.find((r) => r.id === id)).filter((r): r is Recipe => !!r?.image);
-    return byId.length === 4 ? byId : builtInRecipes.filter((r) => r.image).slice(0, 4);
-  }, []);
-  // Four photos in two staggered columns, sized to leave room for the words on short phones.
-  const tile = Math.min((Math.min(width, 500) - 40 - 16) / 2, (height - 430) / 2.2, 170);
+  const { height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  // The first thing anyone sees, once: the photos rise in one after another (lead), then the
-  // promise, then the button (support); the time sticker just fades in last (decoration).
-  // Everything is tappable right away; the whole entrance is done in under a second.
+  // 266pt tall on a 6.1" iPhone, smaller on short phones so everything fits without scrolling.
+  const foxSize = Math.round(Math.min(266, height * 0.31));
   return (
-    <View style={{ flex: 1, paddingTop: insets.top + 20, paddingBottom: Math.max(insets.bottom, 16), paddingHorizontal: 20 }}>
-      <View style={styles.collage} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={{ gap: 16 }}>
-          <Animated.View entering={riseIn(0, reduceMotion, 24)}>
-            <PhotoTile recipe={photos[0]} size={tile} />
-          </Animated.View>
-          <Animated.View entering={riseIn(110, reduceMotion, 24)}>
-            <PhotoTile recipe={photos[1]} size={tile} />
-          </Animated.View>
-        </View>
-        <View style={{ gap: 16, marginTop: tile * 0.28 }}>
-          <Animated.View entering={riseIn(60, reduceMotion, 24)}>
-            <PhotoTile recipe={photos[2]} size={tile} />
-          </Animated.View>
-          <Animated.View entering={riseIn(150, reduceMotion, 24)}>
-            <PhotoTile recipe={photos[3]} size={tile} />
-          </Animated.View>
-        </View>
-        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(260).delay(520)} style={{ position: 'absolute', top: tile - 14, left: tile - 24 }}>
-          <Sticker label={nb(25, 'min')} color={pop.tomato} />
-        </Animated.View>
-      </View>
+    <View style={{ flex: 1, paddingTop: insets.top + 14, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20, backgroundColor: t.night.bg }}>
+      <Text style={[styles.wordmark, { color: t.colors.label }]} accessibilityRole="header" accessibilityLabel="Pantry Pop">
+        pantry pop
+      </Text>
       <View style={{ flex: 1 }} />
-      {/* The fox says hello above the promise. */}
-      <Fox pose="wave" size={88} style={{ alignSelf: 'center', marginBottom: 8 }} />
-      <Animated.View entering={riseIn(220, reduceMotion, 12)}>
-        <Text style={styles.welcomeTitle} accessibilityRole="header">
-          Never wonder what’s for dinner{' '}again.
+      <Animated.View entering={reduceMotion ? FadeIn.duration(200).delay(250) : riseIn(420, reduceMotion, 8, 360)} style={{ alignSelf: 'center', maxWidth: 300 }}>
+        <SpeechBubble tail="down" center>
+          Hi! Let’s figure out dinner together.
+        </SpeechBubble>
+      </Animated.View>
+      <Mascot pose="hello" size={foxSize} delay={120} style={{ alignSelf: 'center', marginTop: 16 }} testID="welcome-fox" />
+      <Animated.View entering={riseIn(520, reduceMotion, 12)}>
+        <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 26, fontSize: 45, lineHeight: 48 }]}>Dinner, sorted.</Text>
+      </Animated.View>
+      <Animated.View entering={riseIn(580, reduceMotion, 8, 380)}>
+        <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 10, paddingHorizontal: 18 }, t.noWidows.style]} {...t.noWidows.props}>
+          Save recipes from TikTok, plan your week and cook step by step.
         </Text>
       </Animated.View>
-      <Animated.View entering={riseIn(290, reduceMotion, 8, 380)}>
-        <Text style={[styles.subtitle, { color: pop.ink, marginTop: 10 }]}>Save recipes from anywhere. Cook with what you already have.</Text>
+      <View style={{ flex: 1, minHeight: 24 }} />
+      <Animated.View entering={riseIn(640, reduceMotion, 6, 340)}>
+        <PopButton label="Get started" onPress={onStart} testID="ob-start" />
       </Animated.View>
-      <Animated.View entering={riseIn(350, reduceMotion, 6, 340)}>
-        <PopButton label="Let’s go" color={pop.ink} textColor={pop.white} onPress={onStart} style={{ marginTop: 24 }} testID="ob-start" />
-      </Animated.View>
-      <PressableScale onPress={onRestore} disabled={restoring} haptic={null} scaleTo={0.99} accessibilityRole="button" style={styles.link} hitSlop={6}>
-        <Text style={styles.linkText}>{restoring ? 'Checking…' : 'I already have an account'}</Text>
-      </PressableScale>
-    </View>
-  );
-}
-
-function PhotoTile({ recipe, size }: { recipe: Recipe | undefined; size: number }) {
-  const r = 22;
-  return (
-    <View style={{ width: size, height: size + 4 }}>
-      <View style={{ position: 'absolute', top: 4, left: 0, width: size, height: size, borderRadius: r, backgroundColor: 'transparent' }} />
-      {recipe ? <PhotoFrame recipe={recipe} radius={r} square style={{ width: size, height: size }} /> : <PhotoFrame radius={r} placeholderColor={pop.sunshineTint} style={{ width: size, height: size }} />}
     </View>
   );
 }
@@ -756,7 +727,7 @@ const styles = StyleSheet.create({
   hint: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: pop.inkMuted, textAlign: 'center', paddingVertical: 6 },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   linkText: { fontFamily: fonts.bold, fontSize: 16, color: pop.ink },
-  welcomeTitle: { fontFamily: fonts.heading, fontSize: 38, lineHeight: 44, color: pop.ink },
+  wordmark: { fontFamily: fonts.condensed, fontSize: 30, lineHeight: 34, textAlign: 'center', letterSpacing: -0.3 },
   collage: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
   input: {
     height: 60,
