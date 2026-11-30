@@ -11,7 +11,7 @@ import type { Recipe } from '../data/mock';
 import { tikTokHandle } from '../lib/importApi';
 import { pickPhoto, takePhoto } from '../lib/photos';
 import { duration } from '../motion';
-import { fonts, pop, stroke, useTheme } from '../theme';
+import { pop, useTheme } from '../theme';
 import { Icon } from './Icon';
 import { PopIconButton, Sticker } from './pop';
 import { PressableScale } from './PressableScale';
@@ -72,46 +72,31 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
   // A TikTok link carries the handle itself (tiktok.com/@name/video/…).
   const name = recipe.creatorHandle?.trim() || (recipe.source === 'tiktok' ? tikTokHandle(recipe.sourceUrl) : null) || null;
   const video = recipe.source === 'tiktok' || recipe.source === 'youtube' || recipe.source === 'instagram';
-  const watch = (
-    <View style={[styles.watch, { borderColor: t.colors.border, backgroundColor: t.pop.sunshine }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Icon name={video ? 'play' : 'link'} size={12} color={t.pop.ink} weight="bold" />
-      <Text style={styles.watchText}>{video ? 'Watch' : 'Open'}</Text>
-    </View>
-  );
-  // No name found: no "Recipe by", just the Watch button.
-  if (!name) {
-    return (
-      <PressableScale onPress={onPress} accessibilityRole="link" accessibilityLabel={video ? 'Watch the original video' : 'Open the original page'} style={styles.byRow} scaleTo={0.98} testID="recipe-by">
-        {watch}
-      </PressableScale>
-    );
-  }
-  const letter = (name.replace(/^@/, '').match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase();
+  const action = video ? 'Watch' : 'Open';
+  // One line: "Recipe by @name · Watch ›" (redesign 03). No name found: just "Watch the original ›".
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="link"
-      accessibilityLabel={`Recipe by ${name}. ${video ? 'Watch the original video' : 'Open the original page'}`}
+      accessibilityLabel={name ? `Recipe by ${name}. ${video ? 'Watch the original video' : 'Open the original page'}` : video ? 'Watch the original video' : 'Open the original page'}
       style={styles.byRow}
       scaleTo={0.98}
       testID="recipe-by"
     >
-      <View style={[styles.avatar, { backgroundColor: t.pop.berry, borderColor: t.colors.border }]}>
-        <Text style={styles.avatarText} maxFontSizeMultiplier={1.2}>
-          {letter}
-        </Text>
-      </View>
-      {/* "Recipe by" sits small above the name, so the whole handle fits on its own line (a very
-          long one shrinks a little rather than being cut off). */}
-      <View style={styles.byText}>
-        <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
-          Recipe by
-        </Text>
-        <Text style={[t.type.subhead, { color: t.colors.label, fontFamily: t.fonts.black }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} testID="creator-handle">
-          {name}
-        </Text>
-      </View>
-      {watch}
+      <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1 }]} numberOfLines={1}>
+        {name ? (
+          <>
+            {'Recipe by '}
+            <Text style={{ color: t.colors.label, fontFamily: t.fonts.interSemi }} testID="creator-handle">
+              {name}
+            </Text>
+            {` · ${action}`}
+          </>
+        ) : (
+          `${action} the original`
+        )}
+      </Text>
+      <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
     </PressableScale>
   );
 }
@@ -138,12 +123,7 @@ const styles = StyleSheet.create({
   // Up to the camera button (44 wide + 12 + a 12 gap), so "From @name on TikTok" fits.
   stickerSpot: { position: 'absolute', left: 12, bottom: 12, right: 68, alignItems: 'flex-start' },
   cameraSpot: { position: 'absolute', right: 12, bottom: 12 },
-  byRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginTop: 12 },
-  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: stroke.thick, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.black, fontSize: 16, lineHeight: 20, color: pop.ink },
-  byText: { flex: 1, minWidth: 0 },
-  watch: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: stroke.thick, borderRadius: 999, paddingHorizontal: 12, minHeight: 32 },
-  watchText: { fontFamily: fonts.black, fontSize: 14, lineHeight: 18, color: pop.ink },
+  byRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, alignSelf: 'flex-start' },
   hintWrap: { marginTop: 12, alignSelf: 'flex-start', maxWidth: 300 },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingLeft: 14, paddingRight: 6, paddingVertical: 6, minHeight: 44 },
   hintClose: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },

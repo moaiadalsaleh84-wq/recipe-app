@@ -162,7 +162,7 @@ export function PopButton({
         {children ?? (
           <>
             <View style={styles.main}>
-              {icon && <Icon name={icon} size={large ? 22 : 18} color={disabled ? labelColor : iconColor ?? labelColor} weight="semibold" />}
+              {icon && <Icon name={icon} size={large ? 20 : 18} color={disabled ? labelColor : iconColor ?? labelColor} weight="semibold" />}
               {label ? (
                 <Text style={[large ? typeScale.buttonLarge : typeScale.button, { color: labelColor, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                   {label}
@@ -199,5 +199,5 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexShrink: 1 },
-  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  badge: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 },
 });
