@@ -1,8 +1,8 @@
 /**
  * A tiny signal for "the fox should react": anything (a heart, a checked list) can call
- * `foxReact('happy')`, and a visible fox with `reacts` shows that pose for a moment.
+ * `foxReact('playful')`, and a visible fox with `reacts` shows that pose for a moment.
  */
-import type { FoxPose } from './foxPoses';
+import type { FoxArtPose as FoxPose } from './foxImages';
 
 type Listener = (pose: FoxPose) => void;
 const listeners = new Set<Listener>();

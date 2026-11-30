@@ -46,7 +46,7 @@ export function FavoriteButton({ recipe, onPhoto }: { recipe: Recipe; onPhoto?: 
     // No message: the heart itself shows it (tap it again to undo). A light tap either way, and the
     // fox looks happy for a moment when you like something.
     haptics.tap();
-    if (now) foxReact('happy');
+    if (now) foxReact('playful');
   };
   const label = fav ? `Remove ${recipe.title} from Favorites` : `Add ${recipe.title} to Favorites`;
   if (onPhoto) {
@@ -192,7 +192,7 @@ function useCardActions(recipe: Recipe) {
     favorite: () => {
       const now = getStore().toggleFavorite(recipe.id);
       haptics.tap();
-      if (now) foxReact('happy');
+      if (now) foxReact('playful');
     },
   };
 }

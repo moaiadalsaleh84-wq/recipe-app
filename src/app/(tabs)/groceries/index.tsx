@@ -84,7 +84,7 @@ export default function GroceriesScreen() {
     if (done + 1 === total) {
       haptics.success();
       playSound('celebrate');
-      foxReact('cheer');
+      foxReact('celebration');
       setParty((n) => n + 1);
     }
   };
