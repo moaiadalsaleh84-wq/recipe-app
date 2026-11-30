@@ -1,13 +1,15 @@
 /**
- * The frame of every tab: an optional friendly line (a greeting, today's date) above a large
- * Fredoka title that collapses into a small centered title on a blurred bar as you scroll. A solid
- * strip always sits behind the clock and battery, and the bottom leaves room for the tab bar (its height + 24).
+ * The frame of every main tab: the big condensed title on the left and the streak + XP pills on the
+ * right (the redesign's top bar). As you scroll, the title collapses into a small centered title on
+ * a solid bar. A solid strip always sits behind the clock and battery, and the bottom leaves room
+ * for the tab bar.
  *
- *   <TabScreen title="Pantry" kicker="8 things at home" right={<HeaderButton … />}>…</TabScreen>
+ *   <TabScreen title="Groceries">…</TabScreen>       pills on the right by default
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
-import { Fox } from './mascot/Fox';
+import { Mascot } from './mascot/Fox';
+import { StatPills } from './night';
 import { Text } from './Text';
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,7 +25,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   title: string;
   /** A short friendly line above the title, e.g. "Good evening, Sam". */
   kicker?: string;
-  /** Actions on the right of the large title (e.g. an Add or Settings button). */
+  /** What sits right of the big title. Default: the streak and XP pills. Pass null for nothing. */
   right?: ReactNode;
   children: ReactNode;
   /** Widest the content gets on big screens. */
@@ -38,7 +40,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   onRefresh?: () => Promise<void>;
 };
 
-export function TabScreen({ title, kicker, right, children, maxWidth = 700, header, scrollToTopTab, overlay, onRefresh, contentContainerStyle, ...rest }: Props) {
+export function TabScreen({ title, kicker, right = <StatPills />, children, maxWidth = 700, header, scrollToTopTab, overlay, onRefresh, contentContainerStyle, ...rest }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -99,7 +101,7 @@ export function TabScreen({ title, kicker, right, children, maxWidth = 700, head
         automaticallyAdjustContentInsets={false}
         style={{ flex: 1, backgroundColor: t.colors.background }}
         contentContainerStyle={[
-          { paddingTop: insets.top + 12, paddingHorizontal: t.layout.screen, paddingBottom: tabSpace, width: '100%', maxWidth, alignSelf: 'center' },
+          { paddingTop: insets.top + 10, paddingHorizontal: t.layout.screen, paddingBottom: tabSpace, width: '100%', maxWidth, alignSelf: 'center' },
           contentContainerStyle,
         ]}
       >
@@ -113,7 +115,7 @@ export function TabScreen({ title, kicker, right, children, maxWidth = 700, head
                 {kicker}
               </Text>
             ) : null}
-            <Text style={[t.type.largeTitle, { color: t.colors.label }]} accessibilityRole="header">
+            <Text style={[t.type.largeTitle, { color: t.colors.label }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {title}
             </Text>
           </Animated.View>
@@ -123,15 +125,15 @@ export function TabScreen({ title, kicker, right, children, maxWidth = 700, head
         {children}
       </Animated.ScrollView>
 
-      {/* The small bar, once the big title has scrolled away: white, a 2pt ink line, the title on one line. */}
-      <Animated.View pointerEvents="none" style={[styles.bar, { top: insets.top, height: BAR, backgroundColor: t.colors.background, borderBottomColor: t.colors.border }, barStyle]} testID="screen-bar" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* The small bar, once the big title has scrolled away: the page color, a thin divider, the title on one line. */}
+      <Animated.View pointerEvents="none" style={[styles.bar, { top: insets.top, height: BAR, backgroundColor: t.colors.background, borderBottomColor: t.colors.separator }, barStyle]} testID="screen-bar" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={[t.type.title3, styles.barTitle, { color: t.colors.label }]} numberOfLines={1}>
           {title}
         </Text>
       </Animated.View>
       {refresh && (
         <Animated.View pointerEvents="none" style={[styles.pullFox, { top: insets.top }, foxStyle]}>
-          <Fox pose={refreshing ? 'cheer' : 'happy'} size={56} still />
+          <Mascot pose={refreshing ? 'celebration' : 'playful'} size={56} mood="still" popIn={false} />
         </Animated.View>
       )}
       {overlay}
@@ -143,9 +145,9 @@ export function TabScreen({ title, kicker, right, children, maxWidth = 700, head
 
 const styles = StyleSheet.create({
   pullFox: { position: 'absolute', alignSelf: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-end', minHeight: TITLE, marginBottom: 16, gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
-  bar: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 64, borderBottomWidth: 2 },
+  bar: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 64, borderBottomWidth: 1 },
   barTitle: { fontSize: 18, lineHeight: 22 },
 });

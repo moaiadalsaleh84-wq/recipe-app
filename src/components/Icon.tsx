@@ -73,6 +73,16 @@ const icons = {
   sound: { ios: 'speaker.wave.2.fill', md: 'volume_up' },
   chevronDown: { ios: 'chevron.down', md: 'expand_more' },
   paste: { ios: 'doc.on.clipboard', md: 'content_paste' },
+  /* Tab bar (redesign) */
+  house: { ios: 'house', md: 'home' },
+  bookClosed: { ios: 'book.closed', md: 'book' },
+  bag: { ios: 'bag', md: 'shopping_bag' },
+  list: { ios: 'list.bullet', md: 'format_list_bulleted' },
+  /** Pantry Pop Pro and locked badges (the owner approved a plain star here). */
+  star: { ios: 'star', md: 'star' },
+  bell: { ios: 'bell', md: 'notifications' },
+  leaf: { ios: 'leaf', md: 'eco' },
+  bowl: { ios: 'fork.knife', md: 'ramen_dining' },
 } as const satisfies Record<string, { ios: SFSymbol; md: string }>;
 
 export type IconName = keyof typeof icons;
