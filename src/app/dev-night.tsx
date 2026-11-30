@@ -1,7 +1,6 @@
 /** The redesign's building blocks on one page (to check them). Only with EXPO_PUBLIC_DEV_ROUTES=1. */
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { Pressable } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { MascotPerch } from '../components/mascot/Fox';
 import { Bar, CheckCircle, MonoLabel, PinkCard, Segments, SpeechBubble, StatPills, Tag } from '../components/night';
 import { PopButton } from '../components/pop';

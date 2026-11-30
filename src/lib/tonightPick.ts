@@ -21,13 +21,11 @@ export type TonightPick = Pick & {
   fromPlan: boolean;
 };
 
-const NO_PANTRY: string[] = [];
-
 /** `shift`: pull to refresh on Recipes asks for another idea (the next of the top three). */
 export function useTonightPick(shift = 0) {
-  const { plan, getRecipe, allRecipes, profile, cooked } = useStore();
-  // The pantry feature was removed: picks no longer weigh what you have at home.
-  const pantry = NO_PANTRY;
+  const { plan, getRecipe, allRecipes, profile, cooked, pantry } = useStore();
+  // What you have at home (ticked on a recipe page, or bought on the list) helps pick dinner and
+  // gives the "2 of 5 at home" count.
   // Your latest rating of each recipe (history is newest first).
   const ratings = useMemo(() => {
     const out: Ratings = {};
@@ -39,7 +37,8 @@ export function useTonightPick(shift = 0) {
   const picks = useMemo(() => rankPicks({ recipes: allRecipes, pantry, diets: profile.diets, goal, ratings }), [allRecipes, pantry, profile.diets, goal, ratings]);
 
   const tonight: TonightPick | undefined = useMemo(() => {
-    if (planned) return { ...withMatch(planned, pantry), fromPlan: true };
+    // The planned dinner comes first; "another idea" (shift) moves on to the day's picks.
+    if (planned && shift === 0) return { ...withMatch(planned, pantry), fromPlan: true };
     const p = pickForDay(picks, dayNumber() + shift);
     // No pick that fits: the first main dish (never a dessert, snack or breakfast), else nothing.
     const main = allRecipes.find((r) => r.category === 'Dinner' || r.category === 'Lunch');
