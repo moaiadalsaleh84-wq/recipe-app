@@ -1,23 +1,25 @@
 /**
- * The single source of design tokens for the app: "Pop".
+ * The single source of design tokens for Pantry Pop: the dark "Night kitchen" look (Nov 2026
+ * redesign, from the owner's 22 screenshots; see docs/redesign-spec.md).
  *
- * Look: bright, playful and clean (Duolingo-level polish). A white page; cards, photos, chips and
- * rows are flat with a 2px light border (#E7E5EE) and no shadow. Only BUTTONS are 3D: a 4px bottom
- * edge in a darker shade of the button's own color (see `edge`), and they press down onto it.
- * Ink is for text and the selected state only. A box of bright colors:
- *   sunshine = THE main action, the selected tab and the streak
- *   tomato   = timers, badges and energy (and favorites)
- *   leaf     = success and checked items
- *   sky, berry, lilac = categories and cook steps
- * Every color has a soft "tint" for backgrounds.
+ * Look: a near-black page, slightly lighter cards, warm cream text. Bright accents, each with ONE job:
+ *   pink    today, the weekly challenge, the selected thing
+ *   saffron the streak
+ *   green   cooked, "at home", done
+ *   sky     timers, the streak freeze
+ *   lilac   XP and level
+ *   amber   chef's tips
+ * Every accent has a "tint" (14% over the page) for chips and soft cards, and a "line" (30%) for
+ * their borders. Buttons are 3D (a 4px bottom edge); cards are flat.
  *
  * Rules that keep it readable:
- * - Text is ink. Secondary text is inkMuted, and only on white or a light tint.
- * - Text on ANY colored fill is ink, never white. White text only sits on an ink background.
- * - Type: Fredoka (round, friendly) for titles, Nunito for everything else. Each weight is its own
- *   font file, so use the `fonts` names instead of `fontWeight`.
+ * - Text on the page or a card is cream (`label`), secondary text `secondaryLabel`.
+ * - Text on a bright fill (cream button, pink card, saffron circle) is dark (`night.onBright`).
+ * - Type: Bricolage Grotesque condensed for big headlines and big numbers, Bricolage normal width
+ *   for titles and buttons, IBM Plex Mono for small UPPERCASE labels and amounts, Inter for body.
+ *   Each weight is its own font file: use the `fonts` names, never `fontWeight`.
  *
- * Read tokens in components with `const t = useTheme()`. The app is light only.
+ * Read tokens in components with `const t = useTheme()`. The app is dark only.
  */
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { popSpring, pressSpring, spring } from '../motion';
@@ -26,160 +28,217 @@ import { popSpring, pressSpring, spring } from '../motion';
 /* Palette                                                              */
 /* ------------------------------------------------------------------ */
 
-export const pop = {
-  ink: '#1B1340',
-  inkMuted: '#77738A',
-  bg: '#FFFFFF',
-  /** Soft surface: inputs, quiet fills, photo placeholders. */
-  surface: '#F7F7FA',
-  /** The light border of cards, chips, rows and secondary buttons. */
-  line: '#E7E5EE',
-  /** Progress bar tracks. */
-  track: '#EDEBF3',
-  sunshine: '#FFC83D',
-  tomato: '#FF5A36',
-  leaf: '#2BD67B',
-  sky: '#3DB9FF',
-  berry: '#FF5FA2',
-  lilac: '#C9B8FF',
-  sunshineTint: '#FFF4D1',
-  tomatoTint: '#FFE6DF',
-  leafTint: '#D9F9E7',
-  skyTint: '#DDF2FF',
-  berryTint: '#FFE3F0',
-  lilacTint: '#ECE6FF',
-  white: '#FFFFFF',
+/** Mixes a #RRGGBB color over the page at `a` (0–1), as a solid hex (no see-through). */
+function over(hex: string, a: number, base = '#0E0D0C'): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r, g, b] = p(hex);
+  const [R, G, B] = p(base);
+  return `#${[r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a)].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
+const accents = {
+  pink: '#FF8FB1',
+  saffron: '#FFC857',
+  green: '#7BD88F',
+  sky: '#8EC5FF',
+  lilac: '#C3A6FF',
+  amber: '#FFB340',
+} as const;
+
+/** The redesign's tokens, by name. Prefer these in new code. */
+export const night = {
+  bg: '#0E0D0C',
+  card: '#1A1917',
+  /** Raised things on a card (stepper buttons, the tab bar's pressed state). */
+  raised: '#242320',
+  text: '#F3EFE8',
+  secondary: '#A39E96',
+  tertiary: '#8E897F',
+  divider: 'rgba(243,239,232,0.14)',
+  /** Secondary buttons: border and bottom edge. Also speech bubble borders. */
+  edge: '#2E2C29',
+  /** Progress tracks and empty segments. */
+  track: '#2E2D2B',
+  cream: '#F3EFE8',
+  creamEdge: '#A9A296',
+  /** Text and icons on cream and bright fills. */
+  onBright: '#0E0D0C',
+  /** Text on the pink challenge card. */
+  onPink: '#2A0F18',
+  /** The pink card's bottom edge, and its empty progress. */
+  pinkEdge: '#C9577D',
+  pinkTrack: '#D0718F',
+  /** XP badge on a cream button: darker cream with lilac-ink text. */
+  xpBadge: '#DBD8D1',
+  xpBadgeText: '#6B5A9A',
+  ...accents,
+  pinkTint: over(accents.pink, 0.14),
+  saffronTint: over(accents.saffron, 0.14),
+  greenTint: over(accents.green, 0.14),
+  skyTint: over(accents.sky, 0.14),
+  lilacTint: over(accents.lilac, 0.14),
+  amberTint: over(accents.amber, 0.12),
+  pinkLine: over(accents.pink, 0.3),
+  saffronLine: over(accents.saffron, 0.4),
+  greenLine: over(accents.green, 0.3),
+  skyLine: over(accents.sky, 0.3),
+  lilacLine: over(accents.lilac, 0.3),
+  /** Round buttons floating on photos. */
+  onPhoto: 'rgba(14,13,12,0.55)',
 } as const;
 
 /**
- * The darker "edge" under a 3D button, per face color (Duolingo style). White and light faces get
- * the light border color; any other color is darkened.
+ * Older names from the light "Pop" look, re-pointed at the dark palette so every screen keeps
+ * compiling while it's rebuilt. `ink` is now the cream TEXT color and `white` the CARD color.
  */
+export const pop = {
+  ink: night.text,
+  inkMuted: night.secondary,
+  bg: night.bg,
+  surface: night.card,
+  line: night.edge,
+  track: night.track,
+  sunshine: night.saffron,
+  tomato: night.amber,
+  leaf: night.green,
+  sky: night.sky,
+  berry: night.pink,
+  lilac: night.lilac,
+  sunshineTint: night.saffronTint,
+  tomatoTint: night.amberTint,
+  leafTint: night.greenTint,
+  skyTint: night.skyTint,
+  berryTint: night.pinkTint,
+  lilacTint: night.lilacTint,
+  white: night.card,
+  cream: night.cream,
+} as const;
+
+/** The 3D edge under a button, per face color. */
 const EDGES: Record<string, string> = {
-  [pop.sunshine]: '#E2A400',
-  [pop.tomato]: '#D9401F',
-  [pop.leaf]: '#1FA960',
-  [pop.sky]: '#1E94D6',
-  [pop.berry]: '#D9407F',
-  [pop.lilac]: '#9F8AE6',
-  [pop.white]: pop.line,
-  [pop.ink]: '#0B0726',
+  [night.cream]: night.creamEdge,
+  [night.pink]: night.pinkEdge,
+  [night.saffron]: '#C99A2E',
+  [night.green]: '#4FA864',
+  [night.sky]: '#5E97D1',
+  [night.lilac]: '#8F74CC',
+  [night.amber]: '#C9862A',
+  [night.card]: night.edge,
+  [night.bg]: night.edge,
 };
 export function edge(color: string): string {
   const known = EDGES[color.toUpperCase()] ?? EDGES[color];
   if (known) return known;
-  // Unknown color: 18% darker.
+  // Unknown color: 22% darker.
   const m = /^#?([0-9a-f]{6})$/i.exec(color);
-  if (!m) return pop.line;
+  if (!m) return night.edge;
   const n = parseInt(m[1], 16);
-  const dark = (v: number) => Math.max(0, Math.round(v * 0.82));
+  const dark = (v: number) => Math.max(0, Math.round(v * 0.78));
   return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => dark(v).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Ink at a given opacity (0 to 1): shades over photos and very soft fills. */
-export const inkAlpha = (a: number) => `rgba(27,19,64,${a})`;
+/** The page color at a given opacity (0 to 1): shades over photos. */
+export const inkAlpha = (a: number) => `rgba(14,13,12,${a})`;
 
-/** The bright colors in order, for things that cycle (categories, cook steps, confetti). */
+/** The accents in order, for things that cycle (categories, confetti). */
 export const popCycle = [
-  { fill: pop.sky, tint: pop.skyTint },
-  { fill: pop.berry, tint: pop.berryTint },
-  { fill: pop.leaf, tint: pop.leafTint },
-  { fill: pop.lilac, tint: pop.lilacTint },
+  { fill: night.sky, tint: night.skyTint },
+  { fill: night.pink, tint: night.pinkTint },
+  { fill: night.green, tint: night.greenTint },
+  { fill: night.lilac, tint: night.lilacTint },
 ] as const;
 
 /** Older names, kept so code that still uses them keeps working. */
 export const brand = {
-  ink: pop.ink,
-  linen: pop.bg,
-  basil: pop.leaf,
-  saffron: pop.sunshine,
-  chili: pop.tomato,
-  sage: pop.sunshineTint,
-  night: pop.ink,
-  cream: pop.bg,
-  cocoa: pop.ink,
-  tomato: pop.tomato,
-  green: pop.leaf,
-  yellow: pop.sunshine,
-  plum: pop.lilac,
-  berry: pop.berry,
+  ink: night.text,
+  linen: night.bg,
+  basil: night.green,
+  saffron: night.saffron,
+  chili: night.amber,
+  sage: night.saffronTint,
+  night: night.bg,
+  cream: night.cream,
+  cocoa: night.text,
+  tomato: night.amber,
+  green: night.green,
+  yellow: night.saffron,
+  plum: night.lilac,
+  berry: night.pink,
 } as const;
 
-/** Lines between rows inside a card: the light border color. */
-const hairline = '#EDEBF3';
-
 const colors = {
-  /* The main action: sunshine with ink text */
-  tint: pop.ink, // links and accent text are ink (readable everywhere)
-  tintFill: pop.sunshine,
-  tintDeep: '#F0B21F',
-  tintSoft: pop.sunshineTint,
-  onTint: pop.ink,
-  /* Success and checked items */
-  success: pop.leaf,
-  successDeep: '#1FB866',
-  successSoft: pop.leafTint,
-  successText: pop.ink,
-  /* Rewards, streak and highlights */
-  reward: pop.sunshine,
-  rewardDeep: '#F0B21F',
-  rewardSoft: pop.sunshineTint,
-  rewardText: pop.ink,
-  onReward: pop.ink,
-  /* Information */
-  info: pop.sky,
-  infoDeep: '#1FA3EE',
-  infoSoft: pop.skyTint,
-  infoText: pop.ink,
-  /* Energy: timers, badges, warnings, favorites */
-  warning: pop.tomato,
-  accent: pop.tomato,
-  highlight: pop.lilac,
-  /** Delete and other "careful" text: a deep tomato that is readable on white (5:1). */
-  destructive: '#C8371A',
-  // Nutrition: three bright colors that are easy to tell apart.
-  protein: pop.tomato,
-  carbs: pop.sunshine,
-  fat: pop.leaf,
+  /* Links and accent text */
+  tint: night.pink,
+  /** The main action: cream with dark text. */
+  tintFill: night.cream,
+  tintDeep: night.creamEdge,
+  tintSoft: night.pinkTint,
+  onTint: night.onBright,
+  /* Cooked, at home, done */
+  success: night.green,
+  successDeep: '#4FA864',
+  successSoft: night.greenTint,
+  successText: night.green,
+  /* Streak */
+  reward: night.saffron,
+  rewardDeep: '#C99A2E',
+  rewardSoft: night.saffronTint,
+  rewardText: night.saffron,
+  onReward: night.onBright,
+  /* Timers and freeze */
+  info: night.sky,
+  infoDeep: '#5E97D1',
+  infoSoft: night.skyTint,
+  infoText: night.sky,
+  /* XP, level */
+  xp: night.lilac,
+  /* Energy: chef's tips, warnings */
+  warning: night.amber,
+  accent: night.pink,
+  highlight: night.lilac,
+  /** Delete and other "careful" text. */
+  destructive: '#FF7A6B',
+  // Nutrition
+  protein: night.pink,
+  carbs: night.saffron,
+  fat: night.green,
 
-  label: pop.ink,
-  secondaryLabel: pop.inkMuted, // 4.6:1 on white
-  tertiaryLabel: pop.inkMuted, // placeholders and quiet icons
+  label: night.text,
+  secondaryLabel: night.secondary,
+  tertiaryLabel: night.tertiary,
 
-  background: pop.bg,
-  groupedBackground: pop.bg,
-  cell: pop.white,
-  elevated: pop.white,
-  fill: pop.surface, // quiet filled areas: input wells
-  fillStrong: pop.lilac,
-  track: pop.track,
-  separator: hairline,
-  /** The light 2px border of cards, chips, rows and secondary buttons. */
-  border: pop.line,
-  lip: pop.ink,
-  imagePlaceholder: pop.sunshineTint,
-  scrim: inkAlpha(0.5),
-  shadow: pop.ink,
+  background: night.bg,
+  groupedBackground: night.bg,
+  cell: night.card,
+  elevated: night.card,
+  fill: night.card, // input wells
+  fillStrong: night.raised,
+  track: night.track,
+  separator: night.divider,
+  /** Borders of cards, bubbles and secondary buttons. */
+  border: night.edge,
+  lip: night.edge,
+  outline: night.edge,
+  imagePlaceholder: night.card,
+  scrim: 'rgba(0,0,0,0.6)',
+  shadow: '#000000',
   /** Bar behind the clock and battery. */
-  bar: 'rgba(255,255,255,0.96)',
+  bar: 'rgba(14,13,12,0.96)',
 };
 
 export type Palette = typeof colors;
 
-/**
- * Older name for the ink-on-dark spots (the only places white text is allowed). Cook Mode itself
- * is light now.
- */
+/** Older name for the dark spots. Everything is dark now. */
 export const cook = {
-  background: pop.ink,
-  card: '#2A2160',
-  cardStrong: '#352B73',
-  label: '#FFFFFF',
-  secondaryLabel: '#DCD6F2',
-  track: '#3A3170',
-  done: pop.leaf,
-  accent: pop.sunshine,
-  onAccent: pop.ink,
+  background: night.bg,
+  card: night.card,
+  cardStrong: night.raised,
+  label: night.text,
+  secondaryLabel: night.secondary,
+  track: night.track,
+  done: night.green,
+  accent: night.pink,
+  onAccent: night.onBright,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -191,25 +250,38 @@ export const cook = {
  * here and leave `fontWeight` as 'normal'.
  */
 export const fonts = {
-  /** Fredoka 700: only screen titles, big numbers and hero moments. */
-  heading: 'Fredoka_700Bold',
-  headingSemi: 'Fredoka_600SemiBold',
-  /** Nunito: everything else. Body is 600, meta 700, titles 800, buttons 900. */
-  body: 'Nunito_600SemiBold',
-  black: 'Nunito_900Black',
-  /** Older names, mapped onto the two families. */
-  serif: 'Fredoka_700Bold',
-  serifBold: 'Fredoka_700Bold',
-  serifMedium: 'Fredoka_600SemiBold',
-  regular: 'Nunito_600SemiBold',
-  medium: 'Nunito_700Bold',
-  semibold: 'Nunito_700Bold',
-  bold: 'Nunito_800ExtraBold',
-  extrabold: 'Nunito_900Black',
-  display: 'Nunito_800ExtraBold',
-  displayBold: 'Fredoka_700Bold',
-  displayMedium: 'Nunito_700Bold',
-  rounded: 'Fredoka_600SemiBold',
+  /** Bricolage Grotesque condensed (78% width, ExtraBold, display optical size): big headlines and numbers. */
+  condensed: 'BricolageCondensed-ExtraBold',
+  /** Bricolage Grotesque, normal width at its display optical size: titles, buttons, row titles. */
+  title: 'BricolageDisplay-Bold',
+  titleSemi: 'BricolageDisplay-SemiBold',
+  titleMedium: 'BricolageDisplay-Medium',
+  titleHeavy: 'BricolageDisplay-ExtraBold',
+  /** IBM Plex Mono: small UPPERCASE labels, amounts, times. */
+  mono: 'IBMPlexMono_500Medium',
+  monoSemi: 'IBMPlexMono_600SemiBold',
+  /** Inter: body text. */
+  inter: 'Inter_400Regular',
+  interMedium: 'Inter_500Medium',
+  interSemi: 'Inter_600SemiBold',
+  interBold: 'Inter_700Bold',
+  /* Older names, mapped onto the new families. */
+  heading: 'BricolageCondensed-ExtraBold',
+  headingSemi: 'BricolageDisplay-SemiBold',
+  body: 'Inter_400Regular',
+  black: 'BricolageDisplay-Bold',
+  serif: 'BricolageCondensed-ExtraBold',
+  serifBold: 'BricolageCondensed-ExtraBold',
+  serifMedium: 'BricolageDisplay-SemiBold',
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'BricolageDisplay-SemiBold',
+  extrabold: 'BricolageDisplay-Bold',
+  display: 'BricolageDisplay-Bold',
+  displayBold: 'BricolageCondensed-ExtraBold',
+  displayMedium: 'BricolageDisplay-SemiBold',
+  rounded: 'BricolageDisplay-SemiBold',
 };
 
 const face = (fontSize: number, lineHeight: number, fontFamily: string, letterSpacing = 0): TextStyle => ({
@@ -220,8 +292,8 @@ const face = (fontSize: number, lineHeight: number, fontFamily: string, letterSp
   letterSpacing,
 });
 /** Titles: on the web they wrap into lines of similar length, so no word is left alone. */
-const title = (fontSize: number, lineHeight: number, family: string = fonts.heading): TextStyle => ({
-  ...face(fontSize, lineHeight, family),
+const title = (fontSize: number, lineHeight: number, family: string = fonts.condensed, letterSpacing = 0): TextStyle => ({
+  ...face(fontSize, lineHeight, family, letterSpacing),
   ...(Platform.OS === 'web' ? ({ textWrap: 'balance' } as object) : null),
 });
 
@@ -237,48 +309,62 @@ export const noWidows = {
 };
 
 export const type = {
-  /** Screen title: Fredoka 700, 28. */
-  largeTitle: title(28, 34),
-  /** Hero moments (Home greeting, Finish): Fredoka 700. */
-  hero: title(32, 38),
-  /** Big Fredoka title (a screen title in a card or sheet). */
-  title1: title(28, 34),
-  /** Section title: Nunito 800, 20. */
-  title2: title(20, 26, fonts.bold),
-  /** Card title: Nunito 800, 16 (max 2 lines where it sits on a card). */
-  title3: title(16, 21, fonts.bold),
-  /** Row labels: Nunito 800, 16. */
-  headline: face(16, 21, fonts.bold),
-  /** Button label: Nunito 900, 16 (large 18). */
-  button: face(16, 21, fonts.black),
-  buttonLarge: face(18, 23, fonts.black),
-  /** Body: Nunito 600, 15. */
-  body: face(15, 21, fonts.body),
-  callout: face(15, 21, fonts.body),
-  subhead: face(15, 20, fonts.body),
-  /** Meta: Nunito 700, 13 (muted). */
-  footnote: face(13, 18, fonts.medium),
-  caption1: face(13, 17, fonts.medium),
-  caption2: face(11, 14, fonts.medium),
+  /** Tab screen title ("Groceries", "Tonight"): condensed 41 (measured from the mockups). */
+  largeTitle: title(41, 44, fonts.condensed),
+  /** Big screen headlines ("Dinner, sorted.", recipe titles): condensed 44. */
+  hero: title(44, 46, fonts.condensed),
+  /** Older name for a big condensed title. */
+  title1: title(41, 44, fonts.condensed),
+  /** Big title, normal width ("Leftovers count!", "Margherita Pizza" on Home): Bricolage 700, 30. */
+  display: title(30, 34, fonts.title, -0.3),
+  /** Card and section title ("Cook 5 dinners", "Trending this week"): Bricolage 700, 24. */
+  title2: title(24, 29, fonts.title, -0.2),
+  /** Row title ("Garlic Fried Rice"): Bricolage 600, 20. */
+  title3: title(20, 25, fonts.titleSemi),
+  /** Grid card title: Bricolage 600, 18. */
+  cardTitle: title(18, 22, fonts.titleSemi),
+  /** Row labels: Bricolage 600, 18. */
+  headline: face(18, 23, fonts.titleSemi),
+  /** Speech bubbles: Inter 600, 16. */
+  bubble: face(16, 22, fonts.interSemi),
+  /** Cook step text: Bricolage 600, 28. */
+  step: title(28, 34, fonts.titleSemi, -0.3),
+  /** Button label: Bricolage 700, 20 (small 17). */
+  button: face(17, 22, fonts.title),
+  buttonLarge: face(20, 24, fonts.title),
+  /** List item text (ingredients, groceries): Inter 400, 17. */
+  item: face(17, 22, fonts.inter),
+  /** Body: Inter 400, 16. */
+  body: face(16, 23, fonts.inter),
+  callout: face(16, 23, fonts.inter),
+  /** Meta ("50 min · Easy"): Inter 400, 14. */
+  subhead: face(14, 19, fonts.inter),
+  footnote: face(13, 18, fonts.inter),
+  caption1: face(13, 17, fonts.interMedium),
+  caption2: face(11, 14, fonts.interMedium),
+  /** Small UPPERCASE label: IBM Plex Mono 500, 12. */
+  label: face(12, 16, fonts.mono, 0.4),
+  /** Amounts and times ("300 g", "5:00 PM"): IBM Plex Mono 500, 14. */
+  mono: face(14, 19, fonts.mono),
+  /** Tab bar labels: Inter, 11. */
+  tab: face(11, 14, fonts.interMedium),
   /**
    * Text you type into a one-line field. No letterSpacing and no lineHeight on purpose: on iPhone
    * either one can cut off the last letter of the hint text or push the text off center.
-   * Multi-line fields use `body`.
    */
-  input: { fontSize: 16, fontFamily: fonts.body, fontWeight: 'normal' },
+  input: { fontSize: 17, fontFamily: fonts.inter, fontWeight: 'normal' },
 } as const satisfies Record<string, TextStyle>;
 
 /* ------------------------------------------------------------------ */
 /* Space, shape, motion                                                 */
 /* ------------------------------------------------------------------ */
 
-/** An 8pt grid: gaps are 8 / 12 / 16, sections 28. */
 export const spacing = {
   xxs: 4,
   xs: 8,
   sm: 12,
   md: 16,
-  lg: 16,
+  lg: 20,
   xl: 24,
   xxl: 32,
   xxxl: 48,
@@ -286,8 +372,8 @@ export const spacing = {
 
 /** One set of numbers for every screen and card, so the whole app lines up. */
 export const layout = {
-  /** Left and right margin of every screen. */
-  screen: 16,
+  /** Left and right margin of every screen (20pt in the redesign). */
+  screen: 20,
   /** Between cards. */
   gap: 12,
   /** Between sections. */
@@ -295,56 +381,55 @@ export const layout = {
   cardPadding: 16,
   cardRadius: 16,
   bottom: 32,
+  /** Big buttons: face height (plus the 4pt edge). */
+  buttonHeight: 56,
 } as const;
 
 export const radius = {
-  xs: 10,
+  xs: 8,
   sm: 12,
   /** Buttons. */
-  md: 16,
+  md: 14,
   /** Cards and photos. */
   lg: 16,
   xl: 20,
-  /** Chips (36 tall). */
   chip: 18,
   pill: 999,
 } as const;
 
-/** Borders are 2px everywhere (light #E7E5EE; ink only on a selected item). */
-export const stroke = { thick: 2, thin: 2 } as const;
+export const stroke = { thick: 2, thin: 1 } as const;
 
 /** Apple's minimum tap target. */
 export const hitTarget = 44;
 
-/** Kept for older code: the springs now come from src/motion.ts, so there's one set. */
+/** Kept for older code: the springs come from src/motion.ts, so there's one set. */
 export const motion = {
   pressScale: 0.97,
   press: pressSpring,
   release: pressSpring,
-  /** Bouncy confirmation, e.g. checkmarks. */
   pop: popSpring,
   settle: spring,
-  /** Toasts hide on their own after 3 seconds (or a tap). */
   toastDuration: 4000,
 } as const;
 
-/** The 3D edge under buttons (4px, Duolingo style). Cards, chips and pills are flat: no shadow. */
+/** The 3D edge under buttons and the pink card (4pt). Other cards are flat. */
 export const depth = { button: 4, small: 4, card: 0 } as const;
 
 function makeTheme() {
   const c = colors;
-  /** Face and label colors for each kind of button. Labels are always ink. */
+  /** Face and label colors for each kind of button. */
   const buttons = {
-    primary: { face: pop.sunshine, lip: edge(pop.sunshine), label: pop.ink, border: pop.sunshine },
-    success: { face: pop.leaf, lip: edge(pop.leaf), label: pop.ink, border: pop.leaf },
-    reward: { face: pop.sunshine, lip: edge(pop.sunshine), label: pop.ink, border: pop.sunshine },
-    info: { face: pop.sky, lip: edge(pop.sky), label: pop.ink, border: pop.sky },
-    /** The quiet button: white, a 2px light border and a light edge. */
-    secondary: { face: pop.white, lip: pop.line, label: pop.ink, border: pop.line },
+    primary: { face: night.cream, lip: night.creamEdge, label: night.onBright, border: night.cream },
+    success: { face: night.green, lip: edge(night.green), label: night.onBright, border: night.green },
+    reward: { face: night.saffron, lip: edge(night.saffron), label: night.onBright, border: night.saffron },
+    info: { face: night.sky, lip: edge(night.sky), label: night.onBright, border: night.sky },
+    /** The quiet button: the page color, a 2px border and a 4px edge in #2E2C29. */
+    secondary: { face: night.bg, lip: night.edge, label: night.text, border: night.edge },
   } as const;
   return {
-    isDark: false as boolean,
+    isDark: true as boolean,
     colors: c,
+    night,
     pop,
     inkAlpha,
     fonts,
@@ -359,18 +444,11 @@ function makeTheme() {
     noWidows,
     buttons,
     edge,
-    /**
-     * Outlines. Shadows are never a style: wrap the element in <Lift> (components/pop/Lift), or use
-     * PopCard / PopButton, which draw the one solid ink shadow as a real View.
-     */
     chunky: {
-      /** Older name: nothing now (a shadow comes from <Lift>). */
       lip: {} as ViewStyle,
-      /** The light 2px border of cards and controls (no shadow). */
-      card: { borderWidth: 2, borderColor: pop.line } as ViewStyle,
+      card: { borderWidth: 2, borderColor: night.edge } as ViewStyle,
       button: (_color?: string): ViewStyle => ({}),
     },
-    /** Older names: nothing now. */
     shadow: { card: {} as ViewStyle, floating: {} as ViewStyle },
   };
 }
@@ -378,45 +456,43 @@ function makeTheme() {
 /**
  * Lock screen and Dynamic Island timer (Live Activity). The Live Activity runs in a separate
  * iOS extension that can't import this file, so the app sends these values along with each timer.
- * Plain hex colors only: the extension draws them with SwiftUI.
  */
 export const liveActivity = {
   light: {
-    background: pop.tomatoTint,
-    card: '#FFFFFF',
-    label: pop.ink,
-    secondaryLabel: pop.inkMuted,
-    accent: pop.tomato,
-    track: pop.lilacTint,
-    alarm: pop.tomato,
-    border: pop.ink,
+    background: night.bg,
+    card: night.card,
+    label: night.text,
+    secondaryLabel: night.secondary,
+    accent: night.sky,
+    track: night.track,
+    alarm: night.pink,
+    border: night.edge,
   },
   dark: {
-    background: pop.ink,
-    card: '#2A2160',
-    label: '#FFFFFF',
-    secondaryLabel: '#DCD6F2',
-    accent: pop.sunshine,
-    track: '#3A3170',
-    alarm: pop.tomato,
-    border: '#3A3170',
+    background: night.bg,
+    card: night.card,
+    label: night.text,
+    secondaryLabel: night.secondary,
+    accent: night.sky,
+    track: night.track,
+    alarm: night.pink,
+    border: night.edge,
   },
-  /** The Dynamic Island is always black, so it uses the bright accent. */
-  island: { accent: pop.sunshine, label: '#FFFFFF', secondaryLabel: '#DCD6F2', alarm: pop.tomato },
+  island: { accent: night.sky, label: '#FFFFFF', secondaryLabel: '#D8D3CB', alarm: night.pink },
   worriedSeconds: 10,
 } as const;
 
 export type LiveActivityPalette = typeof liveActivity;
 
-export const lightTheme = makeTheme();
-/** The app is light only; kept so older imports still resolve. */
-export const darkTheme = lightTheme;
-export type Theme = typeof lightTheme;
+export const darkTheme = makeTheme();
+/** The app is dark only; kept so older imports still resolve. */
+export const lightTheme = darkTheme;
+export type Theme = typeof darkTheme;
 export type ButtonKind = keyof Theme['buttons'];
 
-/** Startup hook kept for the root layout. The app is always light. */
+/** Startup hook kept for the root layout. */
 export function loadAppearance() {}
 
 export function useTheme(): Theme {
-  return lightTheme;
+  return darkTheme;
 }

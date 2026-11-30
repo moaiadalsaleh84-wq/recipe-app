@@ -1,14 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text } from './Text';
+/**
+ * Toasts, built on sonner-native (Emil Kowalski's Sonner for React Native): swipe to dismiss,
+ * stacking, Reduce Motion handled for us. The app keeps its own small API:
+ *
+ *   const toast = useToast();
+ *   toast({ message: 'Saved' })
+ *   toast({ message: 'Removed', action: { label: 'Undo', onPress: undo } })
+ *
+ * Dark card, cream text, 4 s, at the bottom: 12pt above the tab bar on the tabs, above the bottom
+ * button bar elsewhere.
+ */
+import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { useSegments } from 'expo-router';
-import Animated, { FadeIn, FadeInUp, FadeOut, useReducedMotion } from 'react-native-reanimated';
-import { uiEase } from '../motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../lib/haptics';
-import { useTheme } from '../theme';
+import { fonts, night } from '../theme';
 import { Icon, type IconName } from './Icon';
-import { PressableScale } from './PressableScale';
 import { useTabBarHeight } from './TabBar';
 
 type ToastOptions = {
@@ -16,128 +23,55 @@ type ToastOptions = {
   icon?: IconName;
   tone?: 'success' | 'info' | 'warning';
   action?: { label: string; onPress: () => void };
-  /** Wait for the current toast to finish instead of replacing it (for celebrations). */
+  /** Kept for older call sites: sonner stacks toasts on its own. */
   queue?: boolean;
 };
-type ToastState = ToastOptions & { id: number };
 
 const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
 
 /** `const toast = useToast(); toast({ message: 'Saved' })` */
 export const useToast = () => useContext(ToastContext);
 
+const TONE_COLOR = { success: night.green, info: night.sky, warning: night.amber } as const;
+const TONE_ICON: Record<'success' | 'info' | 'warning', IconName> = { success: 'checkCircle', info: 'info', warning: 'warning' };
+
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<ToastState | null>(null);
-  const seq = useRef(0);
-
-  const waiting = useRef<ToastOptions[]>([]);
-  const current = useRef<ToastState | null>(null);
-
-  const present = useCallback((t: ToastOptions) => {
-    if (t.tone === 'warning') haptics.warning();
-    else if (t.tone !== 'info') haptics.success();
-    seq.current += 1;
-    const next = { ...t, id: seq.current };
-    current.current = next;
-    setToast(next);
+  const show = useCallback((t: ToastOptions) => {
+    const tone = t.tone ?? 'success';
+    if (tone === 'warning') haptics.warning();
+    else if (tone === 'success') haptics.success();
+    sonner(t.message, {
+      icon: <Icon name={t.icon ?? TONE_ICON[tone]} size={20} color={TONE_COLOR[tone]} />,
+      action: t.action ? { label: t.action.label, onClick: () => t.action?.onPress() } : undefined,
+    });
   }, []);
-
-  const show = useCallback(
-    (t: ToastOptions) => {
-      if (t.queue && current.current) waiting.current.push(t);
-      else present(t);
-    },
-    [present],
-  );
-
-  const finished = useCallback(
-    (id: number) => {
-      if (current.current?.id !== id) return;
-      current.current = null;
-      setToast(null);
-      const queued = waiting.current.shift();
-      if (queued) setTimeout(() => present(queued), 250);
-    },
-    [present],
-  );
-
   return (
     <ToastContext.Provider value={show}>
       {children}
-      {toast && <ToastView key={toast.id} toast={toast} onDone={() => finished(toast.id)} />}
+      <AppToaster />
     </ToastContext.Provider>
   );
 }
 
-function ToastView({ toast, onDone }: { toast: ToastState; onDone: () => void }) {
-  const t = useTheme();
+function AppToaster() {
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
-  // At the bottom: 12pt above the tab bar on the tabs, above the bottom button bar elsewhere.
   const segments = useSegments();
   const tabBar = useTabBarHeight();
-  const bottom = segments[0] === '(tabs)' ? tabBar + 12 : insets.bottom + 88;
-
-  useEffect(() => {
-    const timer = setTimeout(onDone, t.motion.toastDuration);
-    return () => clearTimeout(timer);
-  }, [onDone, t.motion.toastDuration]);
-
-  const toneColor =
-    toast.tone === 'warning' ? t.colors.warning : toast.tone === 'info' ? t.colors.tint : t.colors.success;
-  const icon: IconName = toast.icon ?? (toast.tone === 'warning' ? 'warning' : toast.tone === 'info' ? 'info' : 'checkCircle');
-
+  const offset = segments[0] === '(tabs)' ? tabBar + 12 : insets.bottom + 88;
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', paddingBottom: bottom }]}>
-      <Animated.View
-        // Slides up a little and fades in (no spring, never bounces); fades out. Reduce Motion: fades only.
-        entering={reduceMotion ? FadeIn.duration(160) : uiEase(FadeInUp.duration(240))}
-        exiting={FadeOut.duration(200)}
-        accessibilityLiveRegion="polite"
-        accessibilityRole="alert"
-        style={[
-          styles.toast,
-          { backgroundColor: t.pop.ink, borderColor: t.colors.border, ...t.shadow.floating },
-        ]}
-      >
-        <PressableScale onPress={onDone} haptic={null} style={styles.main} accessibilityLabel={`${toast.message}. Dismiss`}>
-          <Icon name={icon} size={22} color={toneColor} weight="semibold" />
-          <Text style={[t.type.subhead, styles.message, { color: t.pop.white }]} numberOfLines={2}>
-            {toast.message}
-          </Text>
-        </PressableScale>
-        {toast.action && (
-          <PressableScale
-            onPress={() => {
-              toast.action?.onPress();
-              onDone();
-            }}
-            style={styles.action}
-            accessibilityLabel={toast.action.label}
-          >
-            <Text style={[t.type.headline, { color: t.colors.reward }]}>{toast.action.label}</Text>
-          </PressableScale>
-        )}
-      </Animated.View>
-    </View>
+    <Toaster
+      position="bottom-center"
+      offset={offset}
+      duration={4000}
+      theme="dark"
+      swipeToDismissDirection="left"
+      visibleToasts={3}
+      toastOptions={{
+        style: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous' },
+        titleStyle: { fontFamily: fonts.interMedium, fontSize: 16, lineHeight: 21, color: night.text },
+        actionButtonStyle: { backgroundColor: night.pinkTint, borderRadius: 10, paddingHorizontal: 12 },
+        actionButtonTextStyle: { fontFamily: fonts.title, fontSize: 16, color: night.pink },
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  toast: {
-    alignSelf: 'center',
-    maxWidth: 440,
-    width: '92%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingLeft: 16,
-    paddingRight: 6,
-    minHeight: 52,
-  },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  message: { flex: 1 },
-  action: { minHeight: 44, minWidth: 60, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-});
-

@@ -1,10 +1,12 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
-import { Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black, useFonts } from '@expo-google-fonts/nunito';
+import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { EntitlementSync } from '../components/EntitlementSync';
 import { CelebrationProvider } from '../components/Celebration';
 import { ProgressWatcher } from '../components/ProgressWatcher';
@@ -30,14 +32,21 @@ function Hydrated({ children }: { children: ReactNode }) {
 
 export default function RootLayout() {
   const t = useTheme();
-  // Titles use Fredoka, everything else Nunito. If they fail to load, the system font takes over.
+  // Bricolage Grotesque, cut from the variable font at its display optical size (assets/fonts: the
+  // condensed 78% headline cut and the normal-width weights), IBM Plex Mono (labels, amounts) and
+  // Inter (body). If they fail to load, the system font takes over.
   const [fontsLoaded, fontError] = useFonts({
-    Fredoka_600SemiBold,
-    Fredoka_700Bold,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
+    'BricolageCondensed-ExtraBold': require('../../assets/fonts/BricolageCondensed-ExtraBold.ttf'),
+    'BricolageDisplay-Medium': require('../../assets/fonts/BricolageDisplay-Medium.ttf'),
+    'BricolageDisplay-SemiBold': require('../../assets/fonts/BricolageDisplay-SemiBold.ttf'),
+    'BricolageDisplay-Bold': require('../../assets/fonts/BricolageDisplay-Bold.ttf'),
+    'BricolageDisplay-ExtraBold': require('../../assets/fonts/BricolageDisplay-ExtraBold.ttf'),
+    IBMPlexMono_500Medium,
+    IBMPlexMono_600SemiBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
   });
   useEffect(loadAppearance, []);
   const ready = fontsLoaded || !!fontError;
@@ -78,6 +87,7 @@ export default function RootLayout() {
         <LookProvider>
         <StoreProvider>
           <ToastProvider>
+          <BottomSheetModalProvider>
             <StatusBar style={t.isDark ? 'light' : 'dark'} />
             <Hydrated>
               <TimersProvider>
@@ -114,6 +124,7 @@ export default function RootLayout() {
               </CelebrationProvider>
               </TimersProvider>
             </Hydrated>
+          </BottomSheetModalProvider>
           </ToastProvider>
         </StoreProvider>
         </LookProvider>
