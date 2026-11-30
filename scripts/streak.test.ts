@@ -80,3 +80,13 @@ test('weekly challenge counts different days this week (Mon–Sun)', () => {
   assert.equal(isoWeek(now).week, 48);
   assert.equal(isoWeek(now).key, '2026-W48');
 });
+
+test('levels: Line Cook is Level 4, Sous Chef Level 5 (redesign numbering)', async () => {
+  const { levelFor } = await import('../src/lib/progress.ts');
+  assert.equal(levelFor(460).level, 4);
+  assert.equal(levelFor(460).title, 'Line Cook');
+  assert.equal(levelFor(460).toNext, 40);
+  assert.equal(levelFor(460).next?.title, 'Sous Chef');
+  assert.equal(levelFor(610).level, 5);
+  assert.equal(levelFor(0).level, 1);
+});

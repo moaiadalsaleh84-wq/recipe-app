@@ -11,6 +11,9 @@ export const XP = { cooked: 50, ownRecipe: 30, imported: 5, importsPerDay: 3, li
 export const LEVELS = [
   { at: 0, title: 'Kitchen Kitten' },
   { at: 100, title: 'Prep Cook' },
+  // Added in the redesign so the numbers match the owner's screens (Line Cook = Level 4, Sous Chef =
+  // Level 5). The XP needed for every other title is unchanged.
+  { at: 175, title: 'Home Cook' },
   { at: 250, title: 'Line Cook' },
   { at: 500, title: 'Sous Chef' },
   { at: 900, title: 'Head Chef' },
