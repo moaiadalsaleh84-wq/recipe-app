@@ -6,7 +6,7 @@ import type { IconName } from '../components/Icon';
 import { MASCOT_ON } from '../components/mascot/config.ts';
 import type { CookedEntry, Recipe, WeekPlan } from '../data/mock';
 
-export const XP = { cooked: 50, ownRecipe: 30, imported: 5, importsPerDay: 3, listDone: 20, badge: 25, pet: 2, petCap: 25 } as const;
+export const XP = { cooked: 50, ownRecipe: 30, imported: 5, importsPerDay: 3, listDone: 20, badge: 25, pet: 2, petCap: 25, challenge: 100 } as const;
 
 export const LEVELS = [
   { at: 0, title: 'Kitchen Kitten' },
@@ -23,7 +23,7 @@ export type ProgressInput = {
   customRecipes: Recipe[];
   plan: WeekPlan;
   favorites: string[];
-  fun: { pets: number; listsDone: number; badges: string[]; bonusXp?: number };
+  fun: { pets: number; listsDone: number; badges: string[]; bonusXp?: number; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[] };
   streak: number;
 };
 
@@ -119,7 +119,9 @@ export function xpFor(p: ProgressInput) {
     p.fun.badges.length * XP.badge +
     Math.min(p.fun.pets, XP.petCap) * XP.pet +
     // Lucky-pan bonuses from cooking.
-    (p.fun.bonusXp ?? 0)
+    (p.fun.bonusXp ?? 0) +
+    // Weekly challenges you claimed ("Cook 5 dinners").
+    (p.fun.challenges?.length ?? 0) * XP.challenge
   );
 }
 
@@ -147,10 +149,15 @@ const dayKey = (d: Date) => d.toDateString();
  * off-day never wipes out a streak. Two missed days in a row still end it. Frozen days don't count
  * as cooked days. Nothing to buy or switch on. `now` is for tests.
  */
-export function streakInfo(dates: string[], now: Date = new Date()): { days: number; frozen: string[] } {
+export function streakInfo(dates: string[], now: Date = new Date(), freezes: string[] = []): { days: number; frozen: string[] } {
   const days = new Set(dates.map((d) => dayKey(new Date(d))));
+  // Days you used a freeze on yourself ("Night out? Use a freeze"): they keep the streak alive but
+  // don't add a day.
+  const used = new Set(freezes.map((d) => dayKey(new Date(d))));
   const cursor = new Date(now);
   if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  // A freeze used today keeps yesterday's streak, so start from yesterday.
+  if (used.has(dayKey(now)) && !days.has(dayKey(now))) cursor.setTime(new Date(now).setDate(now.getDate() - 1));
   let n = 0;
   const frozen: string[] = [];
   // Days walked back since the last freeze (a freeze is allowed again after 7).
@@ -159,6 +166,12 @@ export function streakInfo(dates: string[], now: Date = new Date()): { days: num
     if (days.has(dayKey(cursor))) {
       n += 1;
       sinceFreeze += 1;
+      cursor.setDate(cursor.getDate() - 1);
+      continue;
+    }
+    if (used.has(dayKey(cursor))) {
+      frozen.push(cursor.toISOString());
+      sinceFreeze = 0;
       cursor.setDate(cursor.getDate() - 1);
       continue;
     }
@@ -173,4 +186,46 @@ export function streakInfo(dates: string[], now: Date = new Date()): { days: num
 }
 
 /** The streak in days (see streakInfo for the Streak Freeze). */
-export const streakOf = (dates: string[], now: Date = new Date()) => streakInfo(dates, now).days;
+export const streakOf = (dates: string[], now: Date = new Date(), freezes: string[] = []) => streakInfo(dates, now, freezes).days;
+
+/**
+ * Streak freezes ready to use: 1, unless one was used (by you, or automatically for a missed day)
+ * in the last 7 days. One a week, nothing to buy.
+ */
+export function freezesLeft(dates: string[], freezes: string[] = [], now: Date = new Date()): number {
+  const weekAgo = new Date(now);
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  const recent = (d: string) => new Date(d) > weekAgo && new Date(d) <= now;
+  if (freezes.some(recent)) return 0;
+  return streakInfo(dates, now, freezes).frozen.some(recent) ? 0 : 1;
+}
+
+/** Monday 00:00 (local) of the week `now` is in. */
+export function weekStart(now: Date = new Date()): Date {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+/** ISO week number (1–53) and its key, e.g. { week: 48, key: "2026-W48" }. */
+export function isoWeek(now: Date = new Date()): { week: number; key: string } {
+  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return { week, key: `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}` };
+}
+
+/** The weekly challenge: cook dinner on 5 different days this week (Monday to Sunday). */
+export const CHALLENGE_GOAL = 5;
+export function challengeProgress(dates: string[], now: Date = new Date()): { done: number; goal: number; complete: boolean } {
+  const start = weekStart(now).getTime();
+  const end = start + 7 * 86400000;
+  const days = new Set(dates.filter((d) => {
+    const t = new Date(d).getTime();
+    return t >= start && t < end;
+  }).map((d) => dayKey(new Date(d))));
+  const done = Math.min(days.size, CHALLENGE_GOAL);
+  return { done, goal: CHALLENGE_GOAL, complete: done >= CHALLENGE_GOAL };
+}

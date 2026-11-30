@@ -19,12 +19,16 @@ export type Profile = {
   /** When the "what's for dinner?" moment hits, "HH:MM" (16:00, 17:00, 18:00, 19:30). */
   dinnerTime: string | null;
   /** The daily dinner idea: on or off, and at what time ("HH:MM"). Off unless they said yes. */
-  reminder: { enabled: boolean; time: string };
+  /** The dinner reminder; tone = how pushy the fox is (Gentle, Cheeky or Dramatic). */
+  reminder: { enabled: boolean; time: string; tone?: ReminderTone };
   /** Optional 8 pm nudge when a 3+ day streak hasn't had today's cook yet. Off unless turned on. */
   streakSaver?: boolean;
   /** Soft app sounds (ticks, celebrations). On unless turned off in Settings. */
   sounds?: boolean;
 };
+
+/** How pushy the dinner reminders are. Cheeky is the default. */
+export type ReminderTone = 'gentle' | 'cheeky' | 'dramatic';
 
 export const emptyProfile: Profile = { name: '', goals: [], diets: [], household: null, dinnerTime: null, reminder: { enabled: false, time: '18:00' } };
 

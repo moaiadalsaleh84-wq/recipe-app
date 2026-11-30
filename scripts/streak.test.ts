@@ -52,3 +52,31 @@ test('local midnight decides the day, not UTC', () => {
   // Several meals on one day count once.
   assert.equal(streakOf([iso(at(21, 8)), iso(at(21, 13)), iso(at(21, 19))], at(21, 20)), 1);
 });
+
+// Redesign: freezes you use yourself, leftovers, and the weekly challenge.
+const { freezesLeft, challengeProgress, isoWeek } = await import('../src/lib/progress.ts');
+
+test('a freeze used today keeps the streak without adding a day', () => {
+  const now = at(27, 20);
+  const cooked = [iso(at(26)), iso(at(25)), iso(at(24))];
+  assert.equal(streakOf(cooked, now, [iso(at(27, 19))]), 3);
+  // Tomorrow, after cooking: the frozen day is bridged.
+  assert.equal(streakOf([iso(at(28, 19)), ...cooked], at(28, 21), [iso(at(27, 19))]), 4);
+});
+
+test('one freeze a week', () => {
+  const now = at(27, 20);
+  const cooked = [iso(at(26)), iso(at(25))];
+  assert.equal(freezesLeft(cooked, [], now), 1);
+  assert.equal(freezesLeft(cooked, [iso(at(27, 19))], now), 0);
+  assert.equal(freezesLeft(cooked, [iso(at(19))], now), 1);
+});
+
+test('weekly challenge counts different days this week (Mon–Sun)', () => {
+  // Fri 27 Nov 2026; the week starts Mon 23.
+  const now = at(27, 20);
+  const dates = [iso(at(24)), iso(at(25)), iso(at(25, 19)), iso(at(26)), iso(at(22))];
+  assert.deepEqual(challengeProgress(dates, now), { done: 3, goal: 5, complete: false });
+  assert.equal(isoWeek(now).week, 48);
+  assert.equal(isoWeek(now).key, '2026-W48');
+});

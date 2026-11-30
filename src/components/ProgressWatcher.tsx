@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { BADGES, levelFor, streakOf, xpFor } from '../lib/progress';
+import { BADGES } from '../lib/progress';
+import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { pop } from '../theme';
 import { useCelebrate } from './Celebration';
@@ -24,10 +25,12 @@ export function ProgressWatcher() {
     listWasDone.current = allDone;
   }, [allDone, addListDone]);
 
-  const streak = streakOf(cooked.map((c) => c.date));
+  // One source for the streak (cooked dinners and leftovers, freezes bridge a day) and XP.
+  const stats = useStats();
+  const streak = stats.streak;
   const input = { cooked, customRecipes, plan, favorites, fun, streak };
   const newlyEarned = BADGES.filter((b) => !fun.badges.includes(b.id) && b.earned(input));
-  const { level, title } = levelFor(xpFor(input));
+  const { level, title } = stats.level;
   const earnedKey = newlyEarned.map((b) => b.id).join(',');
 
   useEffect(() => {

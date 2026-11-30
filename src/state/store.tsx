@@ -48,13 +48,17 @@ type Saved = {
   pro: Entitlement | null;
   /** Fun stuff: counters behind XP, levels and badges. */
   /** bonusXp and stickers are newer, optional fields (older saves don't have them). */
-  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[] };
+  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[] };
   /** Successful imports so far (the free version includes FREE_LIMITS.imports). */
   importsUsed: number;
   /** Ingredients the user has at home, as typed. */
   pantry: string[];
   /** Planned meals already added to groceries this week (see addWeekToList), so adding the week twice adds nothing. */
   planAdded: string[];
+  /** Leftovers nights ("Log leftovers"): they count for the streak like a cooked dinner. */
+  leftovers: { date: string; recipeId?: string }[];
+  /** Days you used a streak freeze yourself ("Night out? Use a freeze"). */
+  freezes: string[];
 };
 
 const STORAGE_KEY = 'recipe-app-state-v1';
@@ -80,6 +84,8 @@ const initialSaved: Saved = {
   importsUsed: 0,
   pantry: [],
   planAdded: [],
+  leftovers: [],
+  freezes: [],
 };
 
 /** What the free version includes. `customRecipes` counts recipes written by hand, not imports. */
@@ -141,6 +147,12 @@ type Store = Saved & {
   logCooked: (recipeId: string, servings: number) => string;
   /** "How'd it taste?" on the Finish screen. */
   rateCooked: (date: string, rating: Rating) => void;
+  /** "Log leftovers": today counts for the streak. */
+  logLeftovers: (recipeId?: string) => void;
+  /** "Use a freeze": today keeps the streak without cooking. */
+  spendFreeze: () => void;
+  /** "Claim reward" on a finished weekly challenge (+100 XP, once per week). */
+  claimChallenge: (weekKey: string) => void;
   /** "Snap your plate": a photo of what you cooked. */
   setCookedPhoto: (date: string, photo: string) => void;
 
@@ -366,6 +378,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [update],
   );
+  const logLeftovers = useCallback((recipeId?: string) => update((s) => ({ leftovers: [{ date: new Date().toISOString(), recipeId }, ...s.leftovers] })), [update]);
+  const spendFreeze = useCallback(() => update((s) => ({ freezes: [new Date().toISOString(), ...s.freezes] })), [update]);
+  const claimChallenge = useCallback(
+    (weekKey: string) => update((s) => (s.fun.challenges?.includes(weekKey) ? {} : { fun: { ...s.fun, challenges: [...(s.fun.challenges ?? []), weekKey] } })),
+    [update],
+  );
   const rateCooked = useCallback(
     (date: string, rating: Rating) => update((s) => ({ cooked: s.cooked.map((c) => (c.date === date ? { ...c, rating } : c)) })),
     [update],
@@ -536,6 +554,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setGoals,
       logCooked,
       rateCooked,
+      logLeftovers,
+      spendFreeze,
+      claimChallenge,
       setCookedPhoto,
       category,
       tags,
@@ -560,7 +581,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       undoGroceries,
     }),
     [
-      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, unlockBadges, setLastLevel, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
+      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, unlockBadges, setLastLevel, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, restoreCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted, undoGroceries,

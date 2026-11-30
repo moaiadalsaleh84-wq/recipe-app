@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { syncDinnerReminders } from '../lib/dinnerReminders';
-import { streakOf } from '../lib/progress';
+import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 
 /**
@@ -12,7 +12,7 @@ export function ReminderSync() {
   const pantry: string[] = [];
   const { enabled, time } = profile.reminder ?? { enabled: false, time: '18:00' };
   const saver = !!profile.streakSaver;
-  const streak = streakOf(cooked.map((c) => c.date));
+  const streak = useStats().streak;
   const key = [enabled, time, saver, streak, pantry.join('|'), profile.diets.join('|'), profile.goals[0] ?? '', cooked.length, allRecipes.length].join('#');
   useEffect(() => {
     if (!hydrated) return;
