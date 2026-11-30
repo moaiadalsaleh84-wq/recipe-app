@@ -43,10 +43,8 @@ export function ProgressWatcher() {
       if (level !== fun.lastLevel) setLastLevel(level);
       return;
     }
-    // The streak grew (your first cook today): streak first, then badges, then a new level.
-    if (lastStreak.current !== null && streak > lastStreak.current) {
-      celebrate({ kind: 'streak', number: streak, title: streak === 1 ? 'Day one!' : `${streak} day streak!`, message: streak === 1 ? 'Your streak has started. Cook again tomorrow to keep it going.' : 'You cooked again today. Keep it going tomorrow!', icon: 'flameFill', color: pop.sunshine });
-    }
+    // The streak itself is celebrated by its own screen after cooking (Finished → Streak), and
+    // leftovers/freezes say so in a toast, so nothing pops up here for it. Badges, then a new level.
     lastStreak.current = streak;
     if (newlyEarned.length) {
       unlockBadges(newlyEarned.map((b) => b.id));

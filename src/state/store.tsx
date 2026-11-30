@@ -588,11 +588,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  // Keep the latest store for selector subscribers, and tell them after each change.
+  // Keep the latest store for selector subscribers, and tell them after each change. The ref is
+  // updated during render on purpose: children rendered in this same pass (useStoreSelector,
+  // useStats) must read the new data, not the previous one. Before, a screen mixing useStore and
+  // useStats could see two different streaks for one frame (it showed a wrong "New badge!" popup).
   const latest = useRef(value);
   const listeners = useRef(new Set<() => void>());
+  // eslint-disable-next-line react-hooks/refs
+  latest.current = value;
   useLayoutEffect(() => {
-    latest.current = value;
     listeners.current.forEach((l) => l());
   }, [value]);
   const handle = useMemo<StoreHandle>(
