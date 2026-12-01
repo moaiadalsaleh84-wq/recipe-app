@@ -48,7 +48,7 @@ type Saved = {
   pro: Entitlement | null;
   /** Fun stuff: counters behind XP, levels and badges. */
   /** bonusXp and stickers are newer, optional fields (older saves don't have them). */
-  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[] };
+  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** Weekly recaps already shown (week keys). */ recapsSeen?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[] };
   /** Successful imports so far (the free version includes FREE_LIMITS.imports). */
   importsUsed: number;
   /** Ingredients the user has at home, as typed. */
@@ -153,6 +153,8 @@ type Store = Saved & {
   spendFreeze: () => void;
   /** "Claim reward" on a finished weekly challenge (+100 XP, once per week). */
   claimChallenge: (weekKey: string) => void;
+  /** The weekly recap for this week was shown. */
+  markRecapSeen: (weekKey: string) => void;
   /** "Snap your plate": a photo of what you cooked. */
   setCookedPhoto: (date: string, photo: string) => void;
 
@@ -384,6 +386,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (weekKey: string) => update((s) => (s.fun.challenges?.includes(weekKey) ? {} : { fun: { ...s.fun, challenges: [...(s.fun.challenges ?? []), weekKey] } })),
     [update],
   );
+  const markRecapSeen = useCallback(
+    (weekKey: string) => update((s) => (s.fun.recapsSeen?.includes(weekKey) ? {} : { fun: { ...s.fun, recapsSeen: [...(s.fun.recapsSeen ?? []), weekKey] } })),
+    [update],
+  );
   const rateCooked = useCallback(
     (date: string, rating: Rating) => update((s) => ({ cooked: s.cooked.map((c) => (c.date === date ? { ...c, rating } : c)) })),
     [update],
@@ -557,6 +563,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       logLeftovers,
       spendFreeze,
       claimChallenge,
+      markRecapSeen,
       setCookedPhoto,
       category,
       tags,
@@ -581,7 +588,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       undoGroceries,
     }),
     [
-      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, unlockBadges, setLastLevel, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, setCookedPhoto,
+      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, unlockBadges, setLastLevel, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, restoreCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted, undoGroceries,

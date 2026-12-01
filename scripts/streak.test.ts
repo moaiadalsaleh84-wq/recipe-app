@@ -90,3 +90,26 @@ test('levels: Line Cook is Level 4, Sous Chef Level 5 (redesign numbering)', asy
   assert.equal(levelFor(610).level, 5);
   assert.equal(levelFor(0).level, 1);
 });
+
+test('longest streak and the weekly recap', async () => {
+  const { longestStreak } = await import('../src/lib/progress.ts');
+  const { recapFor, recapWeek, weekRange } = await import('../src/lib/recap.ts');
+  assert.equal(longestStreak([iso(at(2)), iso(at(3)), iso(at(5)), iso(at(9)), iso(at(10)), iso(at(11)), iso(at(11, 20))]), 3);
+  // Monday 30 Nov: last week (23–29) is recapped; Sunday 29 at 8 pm: this week.
+  assert.equal(recapWeek(at(30, 9)).getDate(), 23);
+  assert.equal(recapWeek(at(29, 20)).getDate(), 23);
+  assert.equal(recapWeek(at(29, 12)).getDate(), 16);
+  const cooked = [
+    { recipeId: 'a', date: iso(at(24)), servings: 4, rating: 'yum' as const },
+    { recipeId: 'b', date: iso(at(25)), servings: 4, rating: 'amazing' as const },
+    { recipeId: 'a', date: iso(at(26)), servings: 4 },
+    { recipeId: 'c', date: iso(at(20)), servings: 4 },
+  ];
+  const r = recapFor(cooked, at(23, 0), true);
+  assert.equal(r.dinners, 3);
+  assert.equal(r.newRecipes, 2);
+  assert.equal(r.xp, 3 * 50 + 100);
+  assert.equal(r.top?.recipeId, 'b');
+  assert.equal(r.bestRun, 3);
+  assert.equal(weekRange(r.monday, r.sunday), '23–29 Nov');
+});

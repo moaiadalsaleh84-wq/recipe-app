@@ -62,6 +62,8 @@ export const BADGES: Badge[] = [
   badge('planner', 'Week Planner', 'Plan 7 meals in one week', 'calendar', (p) => [Object.values(p.plan).reduce((n, d) => n + Object.keys(d).length, 0), 7]),
   badge('shopper', 'Shopping Champ', 'Tick off a whole grocery list', 'cart', (p) => [p.fun.listsDone, 1]),
   badge('collector', 'Collector', 'Save 5 favorite recipes', 'heartFill', (p) => [p.favorites.length, 5]),
+  // Finish a weekly challenge ("Cook 5 dinners") and claim it.
+  badge('weeknight-hero', 'Weeknight Hero', 'Finish a weekly challenge', 'trophy', (p) => [p.fun.challenges?.length ?? 0, 1]),
   // Needs the mascot on screen to pet; hidden while the mascot is switched off.
   ...(MASCOT_ON ? [badge('best-friends', 'Best Friends', 'Pet Biscuit 10 times', 'paw', (p) => [p.fun.pets, 10])] : []),
 ];
@@ -231,4 +233,22 @@ export function challengeProgress(dates: string[], now: Date = new Date()): { do
   }).map((d) => dayKey(new Date(d))));
   const done = Math.min(days.size, CHALLENGE_GOAL);
   return { done, goal: CHALLENGE_GOAL, complete: done >= CHALLENGE_GOAL };
+}
+
+/** The longest run of days in a row with a cooked dinner or leftovers, ever (freezes not counted). */
+export function longestStreak(dates: string[]): number {
+  const days = [...new Set(dates.map((d) => {
+    const x = new Date(d);
+    return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  }))].sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  let prev = NaN;
+  for (const t of days) {
+    // Next calendar day (23–25 hours later, so daylight saving changes still count).
+    run = t - prev > 20 * 3600000 && t - prev < 28 * 3600000 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = t;
+  }
+  return best;
 }
