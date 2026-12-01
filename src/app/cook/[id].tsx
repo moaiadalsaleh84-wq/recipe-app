@@ -16,6 +16,8 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   Easing,
+  withDelay,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -50,6 +52,7 @@ import { Mascot, MascotPerch, mascotWidth } from '../../components/mascot/Fox';
 import { CheckCircle as NightCheck, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
+import { stickers } from '../../data/stickers';
 
 /** What finishing recorded: the history entry's date, and the XP, streak and challenge just before it. */
 type FinishEntry = { date: string; xpBefore: number; streakBefore: number; challengeBefore: number; bonus: Bonus };
@@ -629,10 +632,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     celebrated.current = true;
     haptics.success();
     playSuccess();
-    // The small surprise for finishing, said once.
-    if (entry?.bonus.kind === 'lucky') toast({ message: `Lucky pan! +${entry.bonus.xp} XP extra`, icon: 'pot' });
-    if (entry?.bonus.kind === 'sticker') toast({ message: `New sticker: ${entry.bonus.name}!`, icon: 'gift' });
-  }, [entry, toast]);
+  }, []);
 
   const gained = entry ? Math.max(0, stats.xp - entry.xpBefore) : 0;
   const streakUp = !!entry && stats.streak > entry.streakBefore;
@@ -689,6 +689,8 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
               { label: 'Meals cooked', value: `${stats.mealsCooked} total`, color: night.green },
             ]}
           />
+          {/* The small surprise for finishing (Lucky pan XP or a sticker), opened like a gift. */}
+          {entry && entry.bonus.kind !== 'tip' && <GiftCard bonus={entry.bonus} />}
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 22, fontSize: 18 }]}>How was it?</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }} accessibilityRole="radiogroup" accessibilityLabel="How it was">
             {RATINGS.map((r) => (
@@ -720,7 +722,55 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   );
 }
 
+/** Sticker colors (older names) in the redesign's accents. */
+const STICKER_ACCENT = { sunshine: 'saffron', tomato: 'amber', leaf: 'green', sky: 'sky', berry: 'pink', lilac: 'lilac' } as const;
+
+/**
+ * The finishing surprise, opened like a gift: about a second after Finished appears, the card pops
+ * in (a springy scale with a little wobble) and its icon bursts in just after, with a success
+ * haptic at that same moment. Reduce Motion: it simply fades in (the haptic stays).
+ */
+function GiftCard({ bonus }: { bonus: Extract<Bonus, { kind: 'lucky' | 'sticker' }> }) {
+  const t = useTheme();
+  const reduceMotion = useReducedMotion();
+  const open = useSharedValue(0);
+  const tilt = useSharedValue(0);
+  const icon = useSharedValue(0);
+  const DELAY = 900;
+  useEffect(() => {
+    const id = setTimeout(() => haptics.success(), DELAY);
+    if (reduceMotion) {
+      open.set(withDelay(DELAY, withTiming(1, { duration: 220 })));
+      icon.set(1);
+    } else {
+      open.set(withDelay(DELAY, withSpring(1, { duration: 520, dampingRatio: 0.55 })));
+      tilt.set(withDelay(DELAY, withSequence(withTiming(-6, { duration: 90 }), withTiming(5, { duration: 110 }), withSpring(0, { duration: 360, dampingRatio: 0.5 }))));
+      icon.set(withDelay(DELAY + 140, withSpring(1, { duration: 480, dampingRatio: 0.45 })));
+    }
+    return () => clearTimeout(id);
+  }, [reduceMotion, open, tilt, icon]);
+  const card = useAnimatedStyle(() => ({ opacity: Math.min(1, open.get() * 1.6), transform: [{ scale: reduceMotion ? 1 : 0.85 + 0.15 * open.get() }, { rotate: `${tilt.get()}deg` }] }));
+  const pop = useAnimatedStyle(() => ({ transform: [{ scale: reduceMotion ? 1 : 0.4 + 0.6 * icon.get() }] }));
+  const sticker = bonus.kind === 'sticker' ? stickers.find((x) => x.id === bonus.id) : undefined;
+  const accent = bonus.kind === 'lucky' ? 'lilac' : STICKER_ACCENT[sticker?.color ?? 'sunshine'];
+  const color = night[accent];
+  const tint = night[`${accent}Tint`];
+  return (
+    <Animated.View style={[styles2.gift, { backgroundColor: night.card, borderColor: tint }, card]} accessible accessibilityRole="alert" accessibilityLabel={bonus.kind === 'lucky' ? `Lucky pan! ${bonus.xp} XP extra` : `New sticker: ${bonus.name}`} testID={`bonus-${bonus.kind}`}>
+      <Animated.View style={[styles2.giftIcon, { backgroundColor: tint }, pop]}>
+        <Icon name={bonus.kind === 'lucky' ? 'bolt' : (sticker?.icon ?? 'gift')} size={24} color={color} />
+      </Animated.View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[t.type.headline, { color: t.colors.label }]}>{bonus.kind === 'lucky' ? 'Lucky pan!' : `New sticker: ${bonus.name}`}</Text>
+        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{bonus.kind === 'lucky' ? `+${bonus.xp} XP extra for this dinner.` : 'It’s in your sticker book.'}</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
 const styles2 = StyleSheet.create({
+  gift: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, padding: 14, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous' },
+  giftIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   finishBar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12, backgroundColor: night.bg },
 });
 
