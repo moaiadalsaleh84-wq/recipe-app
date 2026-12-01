@@ -5,10 +5,12 @@
  * `Masonry` lays tiles out in two columns of alternating tall and wide photos.
  */
 import { Link, router } from 'expo-router';
-import { Children, type ReactNode } from 'react';
+import { Children, useEffect, useRef, type ReactNode } from 'react';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useStoreSelector } from '../../state/store';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { Recipe } from '../../data/mock';
-import { useOpenDiscover, savesLabel } from '../DiscoverCard';
+import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import type { DiscoverCardData } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
 import { noWidow } from '../../lib/text';
@@ -46,8 +48,51 @@ function TileText({ kicker, title, meta, heart }: { kicker?: string; title: stri
   );
 }
 
-/** A recipe of the app or of yours. Tap opens it (iPhone: press and hold for the system preview). */
-export function RecipeTile({ recipe, width, aspect = TALL, kicker, meta }: { recipe: Recipe; width: number; aspect?: number; kicker?: string; meta?: string }) {
+/**
+ * A small heart on a photo's corner (Explore): an outline that fills pink when it's a favorite.
+ * Tapping it pops (a quick springy scale) with a light haptic. Reduce Motion: no pop.
+ */
+export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (on && !reduceMotion) scale.set(withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, { duration: 360, dampingRatio: 0.45 })));
+  }, [on, reduceMotion, scale]);
+  const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <Pressable
+      onPress={() => {
+        haptics.tap();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-pressed={on}
+      hitSlop={8}
+      style={styles.heart}
+      testID="tile-heart"
+    >
+      <Animated.View style={pop}>
+        <Icon name={on ? 'heartFill' : 'heart'} size={17} color={on ? night.pink : night.text} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** The favorite heart for an app recipe (only this heart re-renders when it changes). */
+function FavoriteHeart({ recipe }: { recipe: Recipe }) {
+  const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
+  const toggle = useStoreSelector((s) => s.toggleFavorite);
+  return <HeartButton on={fav} onPress={() => toggle(recipe.id)} label={fav ? `Remove ${recipe.title} from favorites` : `Save ${recipe.title} to favorites`} />;
+}
+
+/** A recipe of the app or of yours. Tap opens it (iPhone: press and hold for the system preview). `heart`: a favorite heart on the photo (Explore). */
+export function RecipeTile({ recipe, width, aspect = TALL, kicker, meta, heart = false }: { recipe: Recipe; width: number; aspect?: number; kicker?: string; meta?: string; heart?: boolean }) {
   const source = recipe.source && recipe.source !== 'pantry-pop' ? SOURCE[recipe.source] : undefined;
   const photo = (
     <PhotoFrame recipe={recipe} radius={16} style={{ width, aspectRatio: aspect }}>
@@ -74,6 +119,12 @@ export function RecipeTile({ recipe, width, aspect = TALL, kicker, meta }: { rec
           <TileText kicker={kicker} title={recipe.title} meta={meta ?? `${recipe.minutes} min`} />
         </Pressable>
       )}
+      {/* Beside the card's button, not inside it (a button in a button confuses screen readers). */}
+      {heart && (
+        <View style={styles.heartSpot}>
+          <FavoriteHeart recipe={recipe} />
+        </View>
+      )}
     </View>
   );
 }
@@ -81,21 +132,28 @@ export function RecipeTile({ recipe, width, aspect = TALL, kicker, meta }: { rec
 /** A recipe published to Explore: the creator, the title and how many saved it. */
 export function DiscoverTile({ card, width, aspect = TALL }: { card: DiscoverCardData; width: number; aspect?: number }) {
   const open = useOpenDiscover();
+  const { save, saved } = useDiscoverSave();
+  const mine = saved(card.sourceUrl);
   const recipe = { id: `discover-${card.id}`, title: card.title, image: card.imageUrl ? { uri: card.imageUrl } : null, ...(card.crop ? { photoCrop: card.crop } : {}), ingredients: [], steps: [] } as unknown as Recipe;
   return (
-    <Pressable
-      onPress={() => {
-        haptics.tap();
-        void open(card);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}
-      style={({ pressed }) => [{ width, opacity: pressed ? 0.85 : 1 }]}
-      testID={`discover-card-${card.id}`}
-    >
-      <PhotoFrame recipe={recipe} radius={16} style={{ width, aspectRatio: aspect }} />
-      <TileText kicker={card.creatorHandle} title={card.title} meta={savesLabel(card.saves)} heart={card.saves > 0} />
-    </Pressable>
+    <View style={{ width }} testID={`discover-card-${card.id}`}>
+      <Pressable
+        onPress={() => {
+          haptics.tap();
+          void open(card);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}
+        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      >
+        <PhotoFrame recipe={recipe} radius={16} style={{ width, aspectRatio: aspect }} />
+        <TileText kicker={card.creatorHandle} title={card.title} meta={savesLabel(card.saves)} heart={card.saves > 0} />
+      </Pressable>
+      {/* The heart saves a copy to your recipes (it's then in your Cookbook). */}
+      <View style={styles.heartSpot}>
+        <HeartButton on={!!mine} onPress={() => (mine ? router.push({ pathname: '/recipe/[id]', params: { id: mine.id } }) : void save(card.id, card.sourceUrl))} label={mine ? `Saved. Open ${card.title}` : `Save ${card.title} to your recipes`} />
+      </View>
+    </View>
   );
 }
 
@@ -128,6 +186,8 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   badge: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(14,13,12,0.7)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
   masonry: { flexDirection: 'row', alignItems: 'flex-start' },
+  heartSpot: { position: 'absolute', top: 8, right: 8 },
+  heart: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(14,13,12,0.6)', alignItems: 'center', justifyContent: 'center' },
 });
 
 

@@ -189,7 +189,7 @@ export default function ExploreScreen() {
                 <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
                 <MonoLabel>{`${own.length}`}</MonoLabel>
               </View>
-              <Masonry items={own} width={contentWidth} render={(r, w, aspect) => <RecipeTile key={r.id} recipe={r} width={w} aspect={aspect} kicker={r.cuisine ?? r.category} meta={`${r.minutes} min · ${r.difficulty}`} />} />
+              <Masonry items={own} width={contentWidth} render={(r, w, aspect) => <RecipeTile key={r.id} recipe={r} width={w} aspect={aspect} kicker={r.cuisine ?? r.category} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
             </View>
           )}
         </>
