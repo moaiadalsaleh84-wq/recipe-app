@@ -67,6 +67,7 @@ function RecipeScreen() {
   const [servings, setServings] = useState(profile.household ?? recipe?.servings ?? 2);
   const [tab, setTab] = useState<Tab>('ingredients');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cookW, setCookW] = useState(0);
   const admin = useAdminMode();
   const [confirmDelete, setConfirmDelete] = useState(false);
   // The top (photo, title, stats) renders at once; the rest a frame later, interruptibly.
@@ -421,11 +422,13 @@ function RecipeScreen() {
           label={missing > 0 ? `Add ${missing}` : 'Add'}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
-          faceStyle={{ paddingHorizontal: 16, gap: 8 }}
+          faceStyle={{ paddingHorizontal: 14, gap: 6 }}
           testID="add-missing"
         />
-        {/* The XP badge only where there's room for it next to the full label (393pt and wider). */}
-        <PopButton label="Start cooking" badge={width >= 390 ? `+${XP.cooked} XP` : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1 }} testID="cook-now" />
+        {/* The XP badge only when the button has room for it next to the full label (it depends on the "Add" button too). */}
+        <View style={{ flex: 1 }} onLayout={(e) => setCookW(e.nativeEvent.layout.width)}>
+          <PopButton label="Start cooking" badge={cookW >= 226 ? `+${XP.cooked} XP` : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} faceStyle={{ paddingHorizontal: 14 }} testID="cook-now" />
+        </View>
       </View>
     </View>
   );
