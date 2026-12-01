@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { haptics } from '../../lib/haptics';
 import { EASE_CUBIC } from '../../motion';
 import { useStats } from '../../state/stats';
@@ -327,6 +328,23 @@ export function PopIn({ children, delay = 0, style }: { children: ReactNode; del
   }, [delay, reduceMotion, v]);
   const s = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 1.4), transform: [{ scale: reduceMotion ? 1 : 0.9 + 0.1 * v.get() }] }));
   return <Animated.View style={[s, style]}>{children}</Animated.View>;
+}
+
+/** A soft warm glow (radial, fading to the page color) behind a celebrating fox. */
+export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { size: number; color?: string; opacity?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
+      <Svg width={size} height={size}>
+        <Defs>
+          <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color} stopOpacity={opacity} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={size} height={size} fill="url(#glow)" />
+      </Svg>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
