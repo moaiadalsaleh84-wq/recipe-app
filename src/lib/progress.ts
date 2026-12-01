@@ -56,6 +56,7 @@ export const BADGES: Badge[] = [
   badge('first-dish', 'First Dish', 'Cook your first meal in Cook Mode', 'pot', (p) => [p.cooked.length, 1]),
   badge('on-a-roll', 'On a Roll', 'Cook 3 days in a row', 'flame', (p) => [p.streak, 3]),
   badge('ten-club', 'Ten Meal Club', 'Cook 10 meals', 'crown', (p) => [p.cooked.length, 10]),
+  badge('fifty-club', '50 Meals', 'Cook 50 meals', 'star', (p) => [p.cooked.length, 50]),
   badge('explorer', 'Explorer', 'Cook 5 different recipes', 'shuffle', (p) => [new Set(p.cooked.map((c) => c.recipeId)).size, 5]),
   // Only recipes you wrote yourself: imported ones don't count (older saved recipes have no origin: written).
   badge('writer', 'Recipe Writer', 'Add a recipe of your own', 'edit', (p) => [p.customRecipes.filter((r) => r.origin !== 'import').length, 1]),
