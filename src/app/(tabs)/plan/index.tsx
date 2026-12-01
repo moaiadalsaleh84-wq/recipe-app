@@ -1,200 +1,203 @@
+/**
+ * Plan (redesign 11): "This week". A week strip (today in a pink circle; a green dot = cooked, a
+ * cream dot = planned), "N of 7 planned", then tonight and the rest of the week as dinner rows,
+ * "Shop the week" with what's left to buy, and the fox peeking out of the fridge to say what's
+ * already at home for tonight.
+ *
+ * Tap a day (or "+ Add dinner") to plan it; tap a dinner to open it; press and hold one to change or
+ * remove it. Breakfast or lunch planned earlier still show, under their day.
+ */
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text } from '../../../components/Text';
-import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
-import { enter } from '../../../motion';
+import { useMemo } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { PressableScale } from '../../../components/PressableScale';
-import { Reveal } from '../../../components/Reveal';
-import { openRecipe } from '../../../components/RecipeCard';
-import { Lift, PopButton } from '../../../components/pop';
-import { useToast } from '../../../components/Toast';
-import { IconButton, SectionHeader, Separator } from '../../../components/ui';
-import { goalsOn, meals, type Meal, type Recipe } from '../../../data/mock';
-import { TabScreen } from '../../../components/TabScreen';
-import { totalsFor, useStore } from '../../../state/store';
-import { fonts, pop, useTheme } from '../../../theme';
-import { weekDays } from '../../../lib/week';
-import { nb, duration } from '../../../lib/text';
+import { Mascot } from '../../../components/mascot/Fox';
+import { Divider, MonoLabel, SpeechBubble } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
-import { FoxSays } from '../../../components/mascot/Fox';
-
+import { PopButton } from '../../../components/pop';
+import { TabScreen } from '../../../components/TabScreen';
+import { Text } from '../../../components/Text';
+import { useToast } from '../../../components/Toast';
+import { meals, type Meal, type Recipe } from '../../../data/mock';
+import { haptics } from '../../../lib/haptics';
+import { pantryMatch } from '../../../lib/moods';
+import { weekDaysFor } from '../../../lib/week';
+import { useNow } from '../../../state/stats';
+import { useStore } from '../../../state/store';
+import { fonts, night, useTheme } from '../../../theme';
 
 export default function PlanScreen() {
-  const reduceMotion = useReducedMotion();
   const t = useTheme();
   const toast = useToast();
-  const { plan, setMeal, getRecipe, goals, isPro } = useStore();
-  const [day, setDay] = useState(weekDays.find((d) => d.isToday)?.index ?? 0);
-  const dayPlan = useMemo(() => plan[day] ?? {}, [plan, day]);
-  const plannedToday = meals.filter((m) => dayPlan[m]).length;
-  const dayTotals = totalsFor(meals.map((m) => dayPlan[m]), getRecipe);
+  const now = useNow();
+  const { plan, setMeal, getRecipe, cooked, pantry, profile, leftToBuy, groceries } = useStore();
+  const days = useMemo(() => weekDaysFor(now), [now]);
+  const today = days.find((d) => d.isToday)?.index ?? 0;
 
-  const weekRecipes = useMemo(
-    () => Object.values(plan).flatMap((p) => meals.map((m) => p[m])).filter((id): id is string => !!id),
-    [plan],
-  );
+  // Which days had a dinner cooked (green dot) this week.
+  const cookedOn = useMemo(() => {
+    const set = new Set(cooked.map((c) => new Date(c.date).toDateString()));
+    return days.map((d) => set.has(d.day.toDateString()));
+  }, [cooked, days]);
+  const planned = days.map((d) => !!plan[d.index]?.Dinner);
+  // A day counts as planned when it has a dinner, planned or cooked.
+  const plannedCount = days.filter((d) => planned[d.index] || cookedOn[d.index]).length;
 
-  // Safe to press again: meals already added this week are skipped, and the same ingredient
-  // from different recipes is added up on the list (see lib/groceries.ts).
-  const addWeek = () => {
-    // You pick what to buy first ("Add to your list"); meals already added this week are left out.
-    router.push({ pathname: '/add-to-list', params: { week: '1' } });
-  };
-
-  const remove = (meal: Meal, recipeId: string) => {
+  const addDinner = (day: number) => router.push({ pathname: '/plan-picker', params: { day: String(day), meal: 'Dinner' } });
+  const remove = (day: number, meal: Meal, recipeId: string) => {
     setMeal(day, meal, null);
-    toast({
-      message: `Removed from ${weekDays[day].long}`,
-      tone: 'info',
-      icon: 'calendar',
-      action: { label: 'Undo', onPress: () => setMeal(day, meal, recipeId) },
-    });
+    toast({ message: `Removed from ${days[day].long}`, tone: 'info', icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, meal, recipeId) } });
+  };
+  const options = (day: number, meal: Meal, recipe: Recipe) => {
+    haptics.select();
+    const change = () => router.push({ pathname: '/plan-picker', params: { day: String(day), meal } });
+    if (Platform.OS === 'web') return change();
+    Alert.alert(recipe.title, `${meal} on ${days[day].long}`, [
+      { text: 'Change', onPress: change },
+      { text: 'Remove', style: 'destructive', onPress: () => remove(day, meal, recipe.id) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
-
-  // Adding and changing a meal both open the recipe picker for that slot.
-  const addMeal = (meal: Meal) => router.push({ pathname: '/plan-picker', params: { day: String(day), meal } });
-
-  // You pick every meal yourself: nothing is planned for you.
-  const todayIndex = weekDays.find((d) => d.isToday)?.index ?? 0;
-
-
+  // Planned meals not on the list yet: "Shop the week" lets you pick what to buy first; once
+  // everything is on the list, it opens the list.
+  const tonight = getRecipe(plan[today]?.Dinner);
+  const fridge = tonight ? pantryMatch(tonight, pantry) : null;
+  const shop = () => (groceries.length > 0 && leftToBuy > 0 ? router.navigate('/groceries') : router.push({ pathname: '/add-to-list', params: { week: '1' } }));
+  const anyPlanned = days.some((d) => meals.some((m) => plan[d.index]?.[m]));
+  const servings = (r: Recipe) => profile.household ?? r.servings;
 
   return (
-    <TabScreen title="Meal plan" kicker={weekDays[day].isToday ? weekDays[day].full : `Today is ${weekDays.find((d) => d.isToday)?.long ?? ''}`}>
-      {/* A compact week strip: 7 day pills (44 wide, no borders). Today is sunshine; the day you're
-          looking at gets a soft fill; a small dot means the day has meals. */}
-      <Reveal index={0}>
-        <View style={styles.weekInner} accessibilityRole="tablist">
-          {weekDays.map((d) => {
-            const selected = d.index === day;
-            const count = meals.filter((m) => plan[d.index]?.[m]).length;
-            const past = d.index < todayIndex;
-            return (
-              <PressableScale
-                key={d.index}
-                haptic="select"
-                scaleTo={0.94}
-                onPress={() => setDay(d.index)}
-                accessibilityRole="tab"
-                aria-selected={selected}
-                accessibilityLabel={`${d.long}${d.isToday ? ', today' : ''}, ${count} ${count === 1 ? 'meal' : 'meals'} planned`}
-                style={[styles.day, { backgroundColor: d.isToday ? t.pop.sunshine : selected ? t.colors.fill : 'transparent' }]}
-              >
-                <Text style={[styles.dayName, { color: past && !d.isToday ? t.colors.secondaryLabel : t.colors.label }]}>{d.short.slice(0, 2)}</Text>
-                <Text style={[styles.dayNum, { color: past && !d.isToday ? t.colors.secondaryLabel : t.colors.label }]}>{d.date}</Text>
-                <View style={[styles.dot, count > 0 && { backgroundColor: d.isToday ? t.pop.ink : t.pop.leaf }]} />
-              </PressableScale>
-            );
-          })}
-        </View>
-      </Reveal>
-
-      <SectionHeader
-        title={weekDays[day].isToday ? 'Today' : weekDays[day].long}
-        subtitle={plannedToday > 0 ? `${plannedToday} of 3 planned · about ${nb(dayTotals.calories, 'kcal')}` : 'Nothing planned yet.'}
-        style={{ marginTop: 24 }}
-      />
-      <Text style={styles.hidden} testID="plan-count">
-        {plannedToday} of 3 planned
-      </Text>
-
-      {/* Nothing planned all week: the fox says what planning gets you. */}
-      {weekRecipes.length === 0 && <FoxSays pose="idle" size={44} text="Plan one dinner and I’ll write the shopping list." style={{ marginTop: 16 }} testID="plan-fox" />}
-
-      {/* Breakfast, lunch and dinner: three simple rows (64 high) in one card. A planned meal shows
-          its photo, name and meta; an empty one is "+ Breakfast". */}
-      <View style={[styles.mealList, { borderColor: t.colors.border }]}>
-        {meals.map((meal, i) => {
-          const recipe = getRecipe(dayPlan[meal]);
+    <TabScreen title="This week" scrollToTopTab="plan">
+      {/* The week strip: tap a day to plan its dinner (or open it). */}
+      <View style={styles.strip} accessibilityRole="tablist">
+        {days.map((d) => {
+          const past = d.index < today;
+          const dot = cookedOn[d.index] ? night.green : planned[d.index] ? night.cream : 'transparent';
           return (
-            <View key={meal}>
-              {i > 0 && <Separator inset={recipe ? 72 : 64} />}
-              {recipe ? (
-                <Animated.View key={`${meal}-${recipe.id}`} entering={enter(i, reduceMotion)} exiting={FadeOut.duration(150)}>
-                  <MealRow meal={meal} recipe={recipe} onChange={() => addMeal(meal)} onRemove={() => remove(meal, recipe.id)} />
-                </Animated.View>
-              ) : (
-                <PressableScale key={meal} onPress={() => addMeal(meal)} accessibilityLabel={`Add ${meal.toLowerCase()} for ${weekDays[day].long}`} scaleTo={0.98} style={styles.mealRow} testID={`add-${meal.toLowerCase()}`}>
-                  <View style={[styles.plus, { backgroundColor: MEAL_TINT[meal] ?? t.pop.sunshineTint }]}>
-                    <Icon name="plus" size={18} color={t.pop.ink} weight="bold" />
-                  </View>
-                  <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>{meal}</Text>
-                  <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} weight="bold" />
-                </PressableScale>
-              )}
-            </View>
+            <Pressable
+              key={d.index}
+              onPress={() => {
+                if (past) return;
+                const r = getRecipe(plan[d.index]?.Dinner);
+                if (r) router.push({ pathname: '/recipe/[id]', params: { id: r.id } });
+                else addDinner(d.index);
+              }}
+              disabled={past}
+              accessibilityRole="button"
+              accessibilityLabel={`${d.long}${d.isToday ? ', today' : ''}${cookedOn[d.index] ? ', cooked' : planned[d.index] ? ', planned' : ''}`}
+              style={styles.day}
+              testID={`plan-day-${d.index}`}
+            >
+              <Text style={[t.type.label, { fontSize: 13, color: d.isToday ? night.pink : t.colors.secondaryLabel }]}>{d.short.toUpperCase()}</Text>
+              <View style={[styles.dateCircle, d.isToday && { backgroundColor: night.pink }]}>
+                <Text style={[styles.date, { color: d.isToday ? night.onBright : past ? t.colors.secondaryLabel : t.colors.label }]}>{d.date}</Text>
+              </View>
+              <View style={[styles.dot, { backgroundColor: dot }]} />
+            </Pressable>
           );
         })}
       </View>
-      {isPro && goalsOn(goals) && plannedToday > 0 && (
-        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginTop: 10 }]}>
-          {dayTotals.protein >= goals.protein ? 'Protein goal covered.' : `${Math.round((dayTotals.protein / goals.protein) * 100)}% of your ${nb(goals.protein, 'g')} protein goal.`}
+      <Divider style={{ marginTop: 12 }} />
+      <View style={styles.legend}>
+        <View style={[styles.legendDot, { backgroundColor: night.green }]} />
+        <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>Cooked</Text>
+        <View style={[styles.legendDot, { backgroundColor: night.cream, marginLeft: 14 }]} />
+        <Text style={[t.type.body, { color: t.colors.secondaryLabel, flex: 1 }]}>Planned</Text>
+        <Text style={[t.type.body, { color: t.colors.secondaryLabel }]} testID="plan-count">
+          {plannedCount} of 7 planned
         </Text>
-      )}
+      </View>
 
-      {/* The week's shopping, in one tap: a soft sky card (the button is the only bright thing). */}
-      {weekRecipes.length > 0 && (
-        <Reveal index={4}>
-        <Lift radius={16} style={{ marginTop: 24 }}>
-          <View style={[styles.weekCard, { backgroundColor: t.pop.skyTint }]} testID="week-groceries">
-            <View style={{ gap: 2 }}>
-              <Text style={[t.type.title2, { color: t.colors.label }]}>This week</Text>
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>
-                {weekRecipes.length} {weekRecipes.length === 1 ? 'meal' : 'meals'} planned. You pick what to{'\u00A0'}buy.
-              </Text>
+      {/* Tonight and the rest of the week. */}
+      {days
+        .filter((d) => d.index >= today)
+        .map((d) => {
+          const dinner = getRecipe(plan[d.index]?.Dinner);
+          const others = meals.flatMap((m) => {
+            const recipe = m === 'Dinner' ? undefined : getRecipe(plan[d.index]?.[m]);
+            return recipe ? [{ meal: m as Meal, recipe }] : [];
+          });
+          const label = d.isToday ? `Tonight · ${d.short} ${d.date}` : `${d.short} ${d.date}`;
+          return (
+            <View key={d.index} style={{ marginTop: 18 }}>
+              <View style={styles.dayHead}>
+                <View style={[styles.headDot, { backgroundColor: d.isToday ? night.pink : night.tertiary }]} />
+                <MonoLabel color={t.colors.label} style={{ fontSize: 13 }}>
+                  {label}
+                </MonoLabel>
+              </View>
+              {dinner ? (
+                <DinnerRow recipe={dinner} meta={`${dinner.minutes} min · ${servings(dinner)} servings`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: dinner.id } })} onLongPress={() => options(d.index, 'Dinner', dinner)} testID={`plan-dinner-${d.index}`} />
+              ) : (
+                <Pressable onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={({ pressed }) => [styles.addRow, { opacity: pressed ? 0.6 : 1 }]} testID={`add-dinner-${d.index}`}>
+                  <View style={[styles.addIcon, { borderColor: night.edge }]}>
+                    <Icon name="plus" size={18} color={t.colors.secondaryLabel} />
+                  </View>
+                  <Text style={[t.type.headline, { color: t.colors.secondaryLabel }]}>Add dinner</Text>
+                </Pressable>
+              )}
+              {others.map(({ meal, recipe }) => (
+                <DinnerRow key={meal} recipe={recipe} meta={`${meal} · ${recipe.minutes} min`} small onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={() => options(d.index, meal, recipe)} />
+              ))}
             </View>
-            <PopButton label="Add missing to List" icon="cartAdd" onPress={addWeek} accessibilityLabel="Pick what to buy for this week" />
-          </View>
-        </Lift>
-        </Reveal>
-      )}
+          );
+        })}
 
+      {anyPlanned && <PopButton label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} TO BUY` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
+
+      {/* The fox peeks out of the fridge, about tonight. */}
+      <View style={{ marginTop: 22 }}>
+        <Mascot pose="fridge" size={86} style={{ marginLeft: 10 }} testID="plan-fox" />
+        <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }} aside={tonight && fridge && fridge.have > 0 && fridge.have < fridge.needed ? '(That old sauce in the back looks suspicious.)' : undefined}>
+          {!tonight
+            ? 'Plan tonight’s dinner and I’ll check the fridge for you.'
+            : !fridge || fridge.needed === 0
+              ? `Tonight’s ${tonight.title} is ready to go.`
+              : fridge.have === 0
+                ? `I peeked in your fridge: nothing for tonight’s ${tonight.title} yet. Shop the week?`
+                : fridge.have === fridge.needed
+                  ? `I peeked in your fridge: everything for tonight’s ${tonight.title} is here!`
+                  : `I peeked in your fridge: ${fridge.have} of ${fridge.needed} for tonight’s ${tonight.title} are here.`}
+        </SpeechBubble>
+      </View>
     </TabScreen>
   );
 }
 
-/** Each meal has its own tint, like a sticker on the card. */
-const MEAL_TINT: Record<string, string> = { Breakfast: pop.sunshineTint, Lunch: pop.skyTint, Dinner: pop.berryTint };
-
-/** A planned meal: photo, name (one line) and "Dinner · 45 min · 520 kcal"; swap and remove on the right. */
-function MealRow({ meal, recipe, onChange, onRemove }: { meal: string; recipe: Recipe; onChange: () => void; onRemove: () => void }) {
+/** A planned dinner: photo, name and "50 min · 4 servings", a chevron. Hold it to change or remove. */
+function DinnerRow({ recipe, meta, onPress, onLongPress, small = false, testID }: { recipe: Recipe; meta: string; onPress: () => void; onLongPress: () => void; small?: boolean; testID?: string }) {
   const t = useTheme();
   return (
-    <View style={styles.mealRow}>
-      <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={0.98} accessibilityLabel={`${meal}: ${recipe.title}, ${recipe.minutes} min, ${recipe.calories} kcal`} accessibilityHint="Opens the recipe" style={styles.mealMain}>
-        <PhotoFrame recipe={recipe} iconSize={20} radius={12} square style={styles.mealPhoto} />
-        <View style={{ flex: 1, gap: 1, minWidth: 0 }}>
-          <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
-            {recipe.title}
-          </Text>
-          <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
-            {meal} · {duration(recipe.minutes)} · {nb(recipe.calories, 'kcal')}
-          </Text>
-        </View>
-      </PressableScale>
-      <IconButton icon="shuffle" accessibilityLabel={`Change ${meal.toLowerCase()}: ${recipe.title}`} color={t.colors.secondaryLabel} iconSize={15} size={40} onPress={onChange} />
-      <IconButton icon="close" accessibilityLabel={`Remove ${recipe.title} from ${meal}`} color={t.colors.secondaryLabel} iconSize={14} size={40} onPress={onRemove} />
-    </View>
+    <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${recipe.title}, ${meta}`} accessibilityHint="Opens the recipe. Hold to change or remove it." style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]} testID={testID}>
+      <PhotoFrame recipe={recipe} radius={10} square iconSize={18} style={small ? styles.thumbSmall : styles.thumb} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[small ? t.type.headline : t.type.title3, styles.oneLine, { color: t.colors.label }]} numberOfLines={1}>
+          {recipe.title}
+        </Text>
+        <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
+          {meta}
+        </Text>
+      </View>
+      <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  week: {},
-  // Seven equal pills that always fit between the 16pt margins (about 45pt each at 375pt).
-  weekInner: { flexDirection: 'row', gap: 4 },
-  day: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingTop: 8, paddingBottom: 6, borderRadius: 14, borderCurve: 'continuous' },
-  dayName: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 16 },
-  dayNum: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, fontVariant: ['tabular-nums'] },
-  dot: { width: 6, height: 6, borderRadius: 3, alignSelf: 'center' },
-  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  // Breakfast, lunch and dinner: one flat card of 64-high rows.
-  mealList: { marginTop: 20, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden' },
-  mealRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingLeft: 12, paddingRight: 6, paddingVertical: 8 },
-  plus: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  mealMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
-  mealPhoto: { width: 48, height: 48 },
-  weekCard: { padding: 16, gap: 14, borderRadius: 16, borderCurve: 'continuous' },
+  strip: { flexDirection: 'row', justifyContent: 'space-between' },
+  day: { flex: 1, alignItems: 'center', gap: 6 },
+  dateCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  date: { fontFamily: fonts.titleSemi, fontSize: 21, lineHeight: 26, fontVariant: ['tabular-nums'] },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  headDot: { width: 9, height: 9, borderRadius: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
+  thumb: { width: 48, height: 48 },
+  thumbSmall: { width: 40, height: 40 },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
+  addIcon: { width: 48, height: 48, borderRadius: 10, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  oneLine: { textWrap: 'nowrap' } as object,
 });
