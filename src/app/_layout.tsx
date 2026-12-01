@@ -121,6 +121,7 @@ export default function RootLayout() {
                 <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
                 <Stack.Screen name="challenge" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
                 <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+                <Stack.Screen name="reminder" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="report/[id]" options={{ ...sheet, sheetAllowedDetents: [0.6] }} />
                 <Stack.Screen name="publish/[id]" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
                 <Stack.Screen name="admin" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />

@@ -113,3 +113,17 @@ test('longest streak and the weekly recap', async () => {
   assert.equal(r.bestRun, 3);
   assert.equal(weekRange(r.monday, r.sunday), '23–29 Nov');
 });
+
+test('reminder tones', async () => {
+  const { toneText } = await import('../src/lib/reminderTone.ts');
+  const c = { title: 'Margherita Pizza', minutes: 50, have: 2, needed: 5, streak: 3 };
+  assert.equal(toneText('cheeky', 'pantry', c), 'You have 2 of 5 things for pizza. That’s basically 40% of a pizza.');
+  assert.equal(toneText('cheeky', 'streak', c), 'Your 3-day streak called. It says it misses you.');
+  assert.equal(toneText('cheeky', 'idea', c), 'The pizza has been staring at me for an hour. Your move.');
+  const bites = { ...c, title: 'Garlic Butter Steak Bites', have: 1, needed: 4 };
+  assert.equal(toneText('cheeky', 'idea', bites), 'The garlic butter steak bites have been staring at me for an hour. Your move.');
+  assert.equal(toneText('cheeky', 'pantry', bites), 'You have 1 of 4 things for garlic butter steak bites. That’s basically 25% of garlic butter steak bites.');
+  assert.match(toneText('cheeky', 'pantry', { ...c, title: 'Egg Fried Rice' }), /40% of fried rice\.$/);
+  assert.match(toneText('gentle', 'idea', c), /^Tonight’s idea: Margherita Pizza/);
+  assert.match(toneText('dramatic', 'streak', c), /fading/);
+});

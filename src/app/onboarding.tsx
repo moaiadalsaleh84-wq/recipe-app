@@ -561,11 +561,11 @@ function ReminderStep({ time, preview, onYes, onNo }: { time: string; preview: P
       }
     >
       {text ? (
-        <View style={styles.notif} accessibilityLabel={`Example notification: ${text.title}. ${text.body}`} accessible>
+        <View style={styles.notif} accessibilityLabel={`Example notification: ${text.body}`} accessible>
           <AppIcon size={38} />
           <View style={{ flex: 1 }}>
             <Text style={styles.notifApp}>PANTRY POP · {label.toUpperCase()}</Text>
-            <Text style={styles.notifTitle}>{text.title}</Text>
+            <Text style={styles.notifTitle}>Pantry Pop</Text>
             <Text style={styles.notifBody}>{text.body}</Text>
           </View>
         </View>

@@ -1,0 +1,131 @@
+/**
+ * Reminder tone (redesign 21): "How pushy should I be?" Gentle, Cheeky (recommended) or Dramatic,
+ * three example notifications in that tone (with tonight's real dish, what's at home and your
+ * streak), the time, and Save. Saving turns the dinner reminder on (asking for permission).
+ */
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Mascot } from '../components/mascot/Fox';
+import { Divider, MonoLabel, RoundButton } from '../components/night';
+import { PopButton } from '../components/pop';
+import { Text } from '../components/Text';
+import { useToast } from '../components/Toast';
+import { timeLabel, type ReminderTone } from '../data/onboarding';
+import { askReminderPermission } from '../lib/dinnerReminders';
+import { haptics } from '../lib/haptics';
+import { pantryMatch } from '../lib/moods';
+import { TONES, toneText } from '../lib/reminderTone';
+import { useTonightPick } from '../lib/tonightPick';
+import { useStats } from '../state/stats';
+import { useStore } from '../state/store';
+import { fonts, night, useTheme } from '../theme';
+
+/** "17:00" moved by `min` minutes, kept within the day. */
+function shift(time: string, min: number) {
+  const [h, m] = time.split(':').map(Number);
+  const total = Math.min(23 * 60 + 30, Math.max(0, h * 60 + m + min));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export default function ReminderScreen() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const { profile, setProfile, pantry } = useStore();
+  const { streak } = useStats();
+  const { tonight } = useTonightPick();
+  const saved = profile.reminder ?? { enabled: false, time: '17:00' };
+  const [tone, setTone] = useState<ReminderTone>(saved.tone ?? 'cheeky');
+  const [time, setTime] = useState(saved.time);
+  const recipe = tonight?.recipe;
+  const match = recipe ? pantryMatch(recipe, pantry) : { have: 2, needed: 5 };
+  const ctx = { title: recipe?.title ?? 'Margherita Pizza', minutes: recipe?.minutes ?? 50, have: match.have || 2, needed: match.needed || 5, streak: Math.max(streak, 3) };
+  const label = TONES.find((x) => x.id === tone)?.label ?? 'Cheeky';
+  const previews = [
+    { at: timeLabel(time), text: toneText(tone, 'idea', ctx) },
+    { at: timeLabel(shift(time, 150)), text: toneText(tone, 'pantry', ctx) },
+    { at: '9:45 pm', text: toneText(tone, 'streak', ctx) },
+  ];
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
+  const save = async () => {
+    const granted = (await askReminderPermission()) || Platform.OS === 'web';
+    setProfile({ reminder: { enabled: granted, time, tone } });
+    haptics.success();
+    toast(granted ? { message: `${label} reminders at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Notifications are off for Pantry Pop. Turn them on in Settings.', tone: 'warning' });
+    close();
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: night.bg }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 24 }}>
+        <RoundButton icon="back" label="Back" onPress={close} size={40} />
+        <View style={styles.top}>
+          <Text style={[t.type.hero, { color: t.colors.label, flex: 1, marginTop: 40 }]} accessibilityRole="header">
+            {'How pushy\nshould I be?'}
+          </Text>
+          <Mascot pose="giggle" size={128} style={{ marginRight: -12 }} />
+        </View>
+        <View style={styles.options} accessibilityRole="radiogroup">
+          {TONES.map((o) => {
+            const on = o.id === tone;
+            return (
+              <PopButton key={o.id} kind={on ? 'selected' : 'secondary'} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.label}, ${o.detail}`} onPress={() => setTone(o.id)} haptic="select" style={{ flex: 1 }} faceStyle={styles.optionFace} testID={`tone-${o.id}`}>
+                <Text style={[styles.optionLabel, { color: on ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {o.label}
+                </Text>
+                <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
+                  {o.detail}
+                </Text>
+              </PopButton>
+            );
+          })}
+        </View>
+        <MonoLabel color={t.colors.label} style={{ marginTop: 26, marginBottom: 12 }}>{`What ${label.toLowerCase()} sounds like`}</MonoLabel>
+        <Animated.View key={tone} entering={FadeIn.duration(180)} style={{ gap: 10 }}>
+          {previews.map((p, i) => (
+            <View key={i} style={[styles.notif, { backgroundColor: night.card }]} accessible accessibilityLabel={`Example at ${p.at}: ${p.text}`}>
+              <View style={[styles.appIcon, { backgroundColor: night.pink }]}>
+                <Text style={styles.appIconText}>pp</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={styles.notifHead}>
+                  <Text style={[t.type.headline, { color: t.colors.label, fontFamily: fonts.interSemi, fontSize: 16 }]}>Pantry Pop</Text>
+                  <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{p.at}</Text>
+                </View>
+                <Text style={[t.type.body, { color: t.colors.label, marginTop: 2 }]}>{p.text}</Text>
+              </View>
+            </View>
+          ))}
+        </Animated.View>
+        <Divider style={{ marginTop: 22 }} />
+        <View style={styles.timeRow}>
+          <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>Remind me at</Text>
+          <RoundButton icon="minus" label="30 minutes earlier" onPress={() => setTime((x) => shift(x, -30))} size={34} />
+          <Text style={[t.type.mono, styles.time, { color: t.colors.label }]} testID="reminder-time">
+            {timeLabel(time).toUpperCase()}
+          </Text>
+          <RoundButton icon="plus" label="30 minutes later" onPress={() => setTime((x) => shift(x, 30))} size={34} />
+        </View>
+      </ScrollView>
+      <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
+        <PopButton label="Save" onPress={() => void save()} testID="reminder-save" />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'flex-end' },
+  options: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
+  optionLabel: { fontFamily: fonts.title, fontSize: 18, lineHeight: 22 },
+  notif: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: 18, borderCurve: 'continuous' },
+  appIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  appIconText: { fontFamily: fonts.title, fontSize: 15, color: night.onPink },
+  notifHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
+  time: { minWidth: 86, textAlign: 'center', fontSize: 16 },
+});
