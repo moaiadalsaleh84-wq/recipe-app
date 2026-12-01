@@ -6,7 +6,7 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
@@ -19,6 +19,9 @@ import { haptics } from '../lib/haptics';
 import { longestStreak, weekStart } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
+import { useStore } from '../state/store';
+import { pantryMatch } from '../lib/moods';
+import { todayIndex, useTonightPick } from '../lib/tonightPick';
 import { fonts, night, useTheme } from '../theme';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -78,12 +81,44 @@ export default function StreakScreen() {
           <DayCircle key={i} {...d} index={i} />
         ))}
       </View>
+      <TomorrowLine />
       <View style={{ flex: 1 }} />
       <View style={styles.buttons}>
         <PopButton kind="secondary" icon="share" iconColor={night.sky} accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
         <PopButton label="I’M COMMITTED" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
       </View>
     </View>
+  );
+}
+
+/**
+ * "Tomorrow: Butter Chicken (2 of 6 at home) ›": tomorrow's planned dinner, or else a suggestion
+ * (never tonight's dish). Tap to open it.
+ */
+function TomorrowLine() {
+  const t = useTheme();
+  const { plan, getRecipe, cooked, pantry } = useStore();
+  const { tomorrow, picks } = useTonightPick();
+  const tonight = cooked[0]?.recipeId;
+  const planned = getRecipe(plan[(todayIndex() + 1) % 7]?.Dinner);
+  const recipe = planned ?? [tomorrow, ...picks].find((p) => p && p.recipe.id !== tonight)?.recipe;
+  if (!recipe) return null;
+  const { have, needed } = pantryMatch(recipe, pantry);
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`Tomorrow: ${recipe.title}${have > 0 ? `, ${have} of ${needed} at home` : ''}. Open the recipe`}
+      style={({ pressed }) => [styles.tomorrow, { opacity: pressed ? 0.6 : 1 }]}
+      testID="streak-tomorrow"
+    >
+      <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
+        {'Tomorrow: '}
+        <Text style={{ color: t.colors.label, fontFamily: fonts.interSemi }}>{recipe.title}</Text>
+        {have > 0 ? ` (${have} of ${needed} at home)` : ''}
+      </Text>
+      <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
+    </Pressable>
   );
 }
 
@@ -123,4 +158,5 @@ const styles = StyleSheet.create({
   circle: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden' },
   circleFill: { backgroundColor: night.saffron, alignItems: 'center', justifyContent: 'center', borderRadius: 17 },
   buttons: { flexDirection: 'row', gap: 12 },
+  tomorrow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, minHeight: 44, paddingHorizontal: 8 },
 });
