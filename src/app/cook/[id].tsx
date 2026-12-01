@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
@@ -16,8 +16,6 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   Easing,
-  withDelay,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -26,22 +24,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../../components/BottomBar';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
-import { EASE_CUBIC, enter, uiEase } from '../../motion';
+import { EASE_CUBIC, uiEase } from '../../motion';
 import { scheduleOnRN } from 'react-native-worklets';
 import { mainIngredient, rollBonus, type Bonus } from '../../lib/bonus';
-import { stickers } from '../../data/stickers';
-import { todayIndex, useTonightPick } from '../../lib/tonightPick';
 import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/Toast';
-import { Lift, PopButton, PopCard } from '../../components/pop';
-import { AnimatedNumber, EmptyState, ProgressBar, TextButton } from '../../components/ui';
+import { PopButton } from '../../components/pop';
+import { EmptyState } from '../../components/ui';
 import type { Ingredient, Rating, Recipe } from '../../data/mock';
 import { clock, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimers';
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
-import { levelFor, streakOf, xpFor } from '../../lib/progress';
 import { playSound, playSuccess } from '../../lib/sounds';
-import { keepTogether, nb } from '../../lib/text';
+import { duration, keepTogether } from '../../lib/text';
 import { ingredientsInStep, splitTip, warnStepProblems } from '../../lib/steps';
 import { durationLabel, findTimers } from '../../lib/timers';
 import { convertStepText } from '../../lib/units';
@@ -51,11 +46,13 @@ import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
 import { fonts, night, pop, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
-import { Fox, Mascot, MascotPerch, mascotWidth } from '../../components/mascot/Fox';
-import { CheckCircle as NightCheck, Divider, MonoLabel, RoundButton, SpeechBubble, TextButton as NightTextButton } from '../../components/night';
+import { Mascot, MascotPerch, mascotWidth } from '../../components/mascot/Fox';
+import { CheckCircle as NightCheck, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
+import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
 
-type FinishEntry = { date: string; xpBefore: number; levelBefore: number; bonus: Bonus };
+/** What finishing recorded: the history entry's date, and the XP, streak and challenge just before it. */
+type FinishEntry = { date: string; xpBefore: number; streakBefore: number; challengeBefore: number; bonus: Bonus };
 
 function CookMode() {
   const t = useTheme();
@@ -82,7 +79,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const store = useStore();
-  const { units, logCooked, rateCooked, setCookedPhoto, cooked, customRecipes, plan, favorites, fun, claimBonus } = store;
+  const { units, logCooked, rateCooked, setCookedPhoto, fun, claimBonus } = store;
 
   // Opened from another recipe's timer pill: straight to that timer's step.
   const [page, setPage] = useState(() => Math.min(Math.max(0, startStep), recipe.steps.length)); // 0 = get ready, 1..n = steps, n+1 = finish
@@ -149,7 +146,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // Follows the finger with a little resistance and tilt. Numbers only in here (UI thread).
   const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateX: drag.get() * 0.6 }, { rotate: `${drag.get() * 0.02}deg` }] }));
 
-  const progressInput = { cooked, customRecipes, plan, favorites, fun, streak: streakOf(cooked.map((c) => c.date)) };
+  // One source for XP, the streak and the challenge (cooked dinners, leftovers and freezes).
+  const stats = useStats();
 
   const go = (p: number) => {
     const next = Math.max(0, Math.min(last, p));
@@ -159,13 +157,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
     for (const tm of timers) if (tm.status === 'ringing' || tm.status === 'done') stop(tm.id);
     // Finishing logs the meal once: streak, XP and history update right away.
     if (next === last && !entry) {
-      const xpBefore = xpFor(progressInput);
+      const before = { xpBefore: stats.xp, streakBefore: stats.streak, challengeBefore: stats.challenge.done };
       const date = logCooked(recipe.id, servings);
       // The one small surprise for finishing (see lib/bonus.ts): a tip, double XP, or a new sticker.
       const bonus = rollBonus(recipe, fun.stickers ?? [], Math.random(), Math.random());
       if (bonus.kind === 'lucky') claimBonus({ xp: bonus.xp });
       if (bonus.kind === 'sticker') claimBonus({ sticker: bonus.id });
-      setEntry({ date, xpBefore, levelBefore: levelFor(xpBefore).level, bonus });
+      setEntry({ date, ...before, bonus });
     }
     setPage(next);
   };
@@ -283,11 +281,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
 
       {page === last ? (
         <Finish
-          recipeTitle={recipe.title}
           recipe={recipe}
           servings={servings}
           entry={entry}
-          progressInput={progressInput}
           onRate={(r) => entry && rateCooked(entry.date, r)}
           onPhoto={(uri) => entry && setCookedPhoto(entry.date, uri)}
           onDone={goHome}
@@ -385,7 +381,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                       );
                     })}
                   </View>
-                  <NightTextButton label={allOut ? 'Untick all' : 'I’ve got everything'} onPress={gatherAll} style={{ marginTop: 14, alignSelf: 'flex-start', paddingHorizontal: 0 }} />
+                  <TextButton label={allOut ? 'Untick all' : 'I’ve got everything'} onPress={gatherAll} style={{ marginTop: 14, alignSelf: 'flex-start', paddingHorizontal: 0 }} />
                 </Animated.View>
               )}
 
@@ -586,8 +582,8 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         </View>
         {tm && !ready && !running && (
           <View style={ns.timerExtras}>
-            {!done && <NightTextButton label="Reset" onPress={onReset} style={ns.timerLink} />}
-            <NightTextButton label="+1 min" onPress={onAddMinute} style={ns.timerLink} />
+            {!done && <TextButton label="Reset" onPress={onReset} style={ns.timerLink} />}
+            <TextButton label="+1 min" onPress={onAddMinute} style={ns.timerLink} />
           </View>
         )}
       </View>
@@ -611,59 +607,37 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
 /* Finish                                                               */
 /* ------------------------------------------------------------------ */
 
-type ProgressInput = Parameters<typeof xpFor>[0];
+const TO_GO = ['Challenge done!', 'One to go!', 'Two to go!', 'Three to go!', 'Four to go!', 'Five to go!'];
 
 /**
- * The best moment in the app: sunshine, a little confetti, the dish in a circle, your streak and
- * XP, how it tasted, and a photo of your plate. Everything is saved with the cooking-history entry.
+ * Finished (redesign 06): "Dinner's served." The photo, the fox serving the dish on the weekly
+ * challenge card, time / XP earned / meals cooked, how it was, a photo of your plate and Done.
+ * Done goes on to the Streak screen when tonight's dinner grew the streak, then to Challenge
+ * complete when it was the 5th dinner of the week; otherwise straight home.
  */
-function Finish({
-  recipe,
-  recipeTitle,
-  servings,
-  entry,
-  progressInput,
-  onRate,
-  onPhoto,
-  onDone,
-}: {
-  recipe: NonNullable<ReturnType<ReturnType<typeof useStore>['getRecipe']>>;
-  recipeTitle: string;
-  servings: number;
-  entry: FinishEntry | null;
-  progressInput: ProgressInput;
-  onRate: (r: Rating) => void;
-  onPhoto: (uri: string) => void;
-  onDone: () => void;
-}) {
+function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: Recipe; servings: number; entry: FinishEntry | null; onRate: (r: Rating) => void; onPhoto: (uri: string) => void; onDone: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const { width } = useWindowDimensions();
+  const stats = useStats();
   const [rating, setRating] = useState<Rating | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
-  const { setMeal } = useStore();
-  const { tomorrow: tomorrowPick, picks } = useTonightPick();
-  // Tomorrow's idea, never the dish you just made.
-  const tomorrow = [tomorrowPick, ...picks].find((p) => p && p.recipe.id !== recipe.id);
-  const tomorrowIndex = (todayIndex() + 1) % 7;
-  const [planned, setPlanned] = useState(false);
   const celebrated = useRef(false);
   useEffect(() => {
     if (celebrated.current) return;
     celebrated.current = true;
     haptics.success();
     playSuccess();
-  }, []);
+    // The small surprise for finishing, said once.
+    if (entry?.bonus.kind === 'lucky') toast({ message: `Lucky pan! +${entry.bonus.xp} XP extra`, icon: 'pot' });
+    if (entry?.bonus.kind === 'sticker') toast({ message: `New sticker: ${entry.bonus.name}!`, icon: 'gift' });
+  }, [entry, toast]);
 
-  const reduceMotion = useReducedMotion();
-  const streak = progressInput.streak;
-  // Did this cook make the streak go up? (The first meal of the day does.) Then the flame flares once.
-  const streakBefore = streakOf(progressInput.cooked.filter((c) => c.date !== entry?.date).map((c) => c.date));
-  const streakUp = streak > streakBefore;
-  const xpNow = xpFor(progressInput);
-  const lvl = levelFor(xpNow);
-  const gained = entry ? Math.max(0, xpNow - entry.xpBefore) : 0;
-  const leveledUp = !!entry && lvl.level > entry.levelBefore;
+  const gained = entry ? Math.max(0, stats.xp - entry.xpBefore) : 0;
+  const streakUp = !!entry && stats.streak > entry.streakBefore;
+  const justCompleted = !!entry && stats.challenge.complete && !stats.challengeClaimed && entry.challengeBefore < stats.challenge.goal;
+  const { done, goal } = stats.challenge;
 
   const snap = async () => {
     try {
@@ -677,221 +651,81 @@ function Finish({
       toast({ message: 'Oops, the camera wouldn’t open. Try again?', tone: 'warning' });
     }
   };
-
+  const next = () => {
+    if (streakUp) router.replace({ pathname: '/streak', params: justCompleted ? { next: 'challenge' } : {} });
+    else if (justCompleted) router.replace('/challenge');
+    else onDone();
+  };
   const RATINGS: { value: Rating; label: string }[] = [
-    { value: 'meh', label: 'Meh' },
+    { value: 'meh', label: 'Not again' },
     { value: 'yum', label: 'Good' },
     { value: 'amazing', label: 'Loved it' },
   ];
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: night.bg }}>
       <ConfettiBurst count={36} />
-      <ScrollView contentContainerStyle={[styles.finish, { paddingTop: Math.max(insets.top, 16) + 28, paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
-        {/* The photo fades in and settles (rises 8pt), then the cards slide up one after another. */}
-        <Animated.View entering={enter(0, reduceMotion)} style={styles.finishTop}>
-          {/* The dish in a 200pt circle, centered: the frame carries the border and clips; the photo is
-              3pt smaller all round. With the character on, it says "Chef's kiss!" beside it. */}
-          <Lift radius={100}>
-            {photo ? (
-              <PhotoFrame uri={photo} radius={100} accessibilityLabel="Your photo of the dish" style={styles.finishPhoto} />
-            ) : (
-              <PhotoFrame recipe={recipe} iconSize={56} radius={100} square style={styles.finishPhoto} />
-            )}
-          </Lift>
-          {/* The fox cheers the finished dish. */}
-          <Fox pose="cheer" size={112} style={{ alignSelf: 'center', marginTop: 8 }} />
-        </Animated.View>
-
-        <Animated.View entering={enter(1, reduceMotion)} style={{ alignItems: 'center', gap: 6 }}>
-          <Text style={[styles.finishTitle, { color: pop.ink }]} accessibilityRole="header">
-            You made it!
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} bounces={false}>
+        {photo ? <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={{ width, height: Math.round(width * 0.69) }} /> : <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={{ width, height: Math.round(width * 0.69) }} />}
+        <View style={{ paddingHorizontal: 20, paddingTop: 22 }}>
+          <MonoLabel color={night.pink} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
+          <Text style={[t.type.hero, { color: t.colors.label, marginTop: 8, fontSize: 47, lineHeight: 48, paddingRight: 120 }]} accessibilityRole="header" testID="finish-title">
+            {'Dinner’s served.'}
           </Text>
-          <Text style={[t.type.body, t.noWidows.style, { color: pop.ink, textAlign: 'center' }]} {...t.noWidows.props} testID="finish-sub">
-            {recipeTitle} for {servings}.
-          </Text>
-        </Animated.View>
-
-        {/* Rewards: your streak and XP, from the app's real progress */}
-        <View style={styles.rewards}>
-          <Animated.View entering={enter(3, reduceMotion)} style={{ flex: 1 }}>
-          <PopCard style={{ flex: 1 }} contentStyle={[styles.reward, { flexGrow: 1 }]}>
-            <Flare active={streakUp}>
-              <Icon name="flameFill" size={26} color={pop.tomato} />
-            </Flare>
-            <AnimatedNumber value={streak} suffix={streak === 1 ? '\u00A0day' : '\u00A0days'} style={[t.type.title2, { color: pop.ink }]} testID="finish-streak" />
-            <Text style={[t.type.caption1, { color: pop.inkMuted }]}>cooking streak</Text>
-          </PopCard>
-          </Animated.View>
-          <Animated.View entering={enter(4, reduceMotion)} style={{ flex: 1 }}>
-          {/* What actually happened this cook: XP earned, and how close the next level is. Only a
-              level-up from this cook turns the card into "unlocked!". */}
-          <PopCard style={{ flex: 1 }} color={leveledUp ? pop.lilac : pop.white} contentStyle={[styles.reward, { flexGrow: 1 }]}>
-            <Icon name={leveledUp ? 'crown' : 'bolt'} size={26} color={pop.ink} weight="bold" />
-            {leveledUp ? (
-              <Text style={[t.type.title2, { color: pop.ink, textAlign: 'center' }]} testID="finish-xp">{`LEVEL\u00A0${lvl.level}`}</Text>
-            ) : (
-              <AnimatedNumber value={gained} prefix="+" suffix={'\u00A0XP'} style={[t.type.title2, { color: pop.ink, textAlign: 'center' }]} testID="finish-xp" />
-            )}
-            {leveledUp ? (
-              <Text style={[t.type.caption1, { color: pop.ink, textAlign: 'center' }]}>{`${lvl.title.replace(/ /g, '\u00A0')}\u00A0— unlocked!`}</Text>
-            ) : (
-              <View style={{ alignSelf: 'stretch', gap: 4 }}>
-                <ProgressBar value={lvl.progress} color={pop.lilac} height={8} label="Progress to the next level" />
-                <Text style={[t.type.caption1, { color: pop.inkMuted, textAlign: 'center' }]}>{lvl.next ? `${nb(lvl.toNext, 'XP')} to ${lvl.next.title}` : 'Top level'}</Text>
-              </View>
-            )}
-          </PopCard>
-          </Animated.View>
-        </View>
-
-        {/* The surprise: a chef tip, Lucky pan (double XP) or a new sticker. */}
-        {entry && (
-          <Animated.View entering={enter(5, reduceMotion)} style={{ alignSelf: 'stretch' }}>
-            <BonusCard bonus={entry.bonus} />
-          </Animated.View>
-        )}
-
-        {/* How'd it taste? Saved with this meal in your history. */}
-        <Animated.View entering={enter(5, reduceMotion)} style={{ gap: 10, alignSelf: 'stretch' }}>
-          <Text style={[t.type.title3, { color: pop.ink, textAlign: 'center' }]}>How’d it taste?</Text>
-          <View style={styles.ratings} accessibilityRole="radiogroup" accessibilityLabel="How it tasted">
+          {/* The fox stands on the challenge card, serving the dish. */}
+          <View style={{ marginTop: 20 }}>
+            <MascotPerch pose="proudserve" size={104} side="top" inset={14} delay={200} />
+            <PinkCard>
+              <MonoLabel color={night.onPink}>{`Week ${stats.week} · Challenge`}</MonoLabel>
+              <Text style={[t.type.title2, { color: night.onPink }]} testID="finish-challenge">{`${done} of ${goal} dinners. ${TO_GO[Math.max(0, goal - done)] ?? ''}`}</Text>
+              <Segments total={goal} done={done} color={night.onPink} track={night.pinkTrack} height={10} style={{ marginTop: 8 }} />
+            </PinkCard>
+          </View>
+          <StatsRow
+            style={{ marginTop: 20 }}
+            items={[
+              { label: 'Time', value: duration(recipe.minutes), color: night.sky },
+              { label: 'Earned', value: `+${gained} XP`, color: night.lilac },
+              { label: 'Meals cooked', value: `${stats.mealsCooked} total`, color: night.green },
+            ]}
+          />
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 22, fontSize: 18 }]}>How was it?</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }} accessibilityRole="radiogroup" accessibilityLabel="How it was">
             {RATINGS.map((r) => (
-              <RatingButton
+              <PopButton
                 key={r.value}
                 label={r.label}
-                selected={rating === r.value}
+                kind={rating === r.value ? 'selected' : 'secondary'}
+                size="small"
+                accessibilityRole="radio"
+                aria-checked={rating === r.value}
                 onPress={() => {
                   setRating(r.value);
                   onRate(r.value);
                 }}
+                haptic="select"
+                style={{ flex: 1 }}
+                faceStyle={{ minHeight: 50, paddingHorizontal: 6 }}
+                testID={`rate-${r.value}`}
               />
             ))}
           </View>
-        </Animated.View>
-
-        <Animated.View entering={enter(6, reduceMotion)} style={{ gap: 6, alignSelf: 'stretch' }}>
-          <PopButton label={photo ? 'Change photo' : 'Snap your plate'} icon="camera" color={pop.ink} textColor={pop.white} onPress={snap} accessibilityLabel={photo ? 'Change the photo of your plate' : 'Snap a photo of your plate'} />
-          <TextButton label={rating || photo ? 'Done' : 'Maybe later'} onPress={onDone} accessibilityLabel={rating || photo ? 'Done, back to Home' : 'Maybe later, back to Home'} color={pop.ink} style={styles.later} testID="finish-done" />
-        </Animated.View>
-
-        {/* Never a dead end: tomorrow's idea, one tap to put it in the plan. */}
-        {tomorrow && (
-          <Animated.View entering={enter(7, reduceMotion)} style={{ alignSelf: 'stretch' }}>
-            <PopCard color={pop.white} radius={20} contentStyle={styles.tomorrow} testID="finish-tomorrow">
-              {/* Photo and name share the first row (the name gets all the room left); the button
-                  has its own full-width row, so it can never squeeze the name. */}
-              <View style={styles.tomorrowRow}>
-                <PhotoFrame recipe={tomorrow.recipe} radius={14} iconSize={20} square style={styles.tomorrowThumb} />
-                <View style={styles.tomorrowText}>
-                  <Text style={[t.type.caption1, { color: pop.inkMuted }]}>Tomorrow</Text>
-                  <Text style={[t.type.headline, { color: pop.ink }]} numberOfLines={3}>
-                    {tomorrow.recipe.title}
-                  </Text>
-                </View>
-              </View>
-              <PopButton
-                label={planned ? 'Planned' : 'Add to plan'}
-                icon={planned ? 'check' : 'calendar'}
-                size="small"
-                color={planned ? pop.leaf : pop.sunshine}
-                disabled={planned}
-                onPress={() => {
-                  setMeal(tomorrowIndex, 'Dinner', tomorrow.recipe.id);
-                  setPlanned(true);
-                  toast({ message: `${tomorrow.recipe.title} is in tomorrow’s plan`, icon: 'calendar' });
-                }}
-                testID="finish-add-tomorrow"
-                style={{ alignSelf: 'stretch' }}
-              />
-            </PopCard>
-          </Animated.View>
-        )}
+        </View>
       </ScrollView>
-      {/* The status bar keeps the screen's color: scrolled content slides under it, not over the clock. */}
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: pop.sunshineTint }} />
+      <View style={[styles2.finishBar, { paddingBottom: insets.bottom + 12 }]}>
+        <PopButton kind="secondary" icon="camera" label={photo ? 'Change photo' : 'Add photo'} onPress={snap} faceStyle={{ paddingHorizontal: 18 }} accessibilityLabel={photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} />
+        <PopButton label="Done" onPress={next} style={{ flex: 1 }} testID="finish-done" />
+      </View>
     </View>
   );
 }
 
-/** One of three equal rating buttons. Selected: berry, pressed in (no shadow). */
-function RatingButton({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Lift radius={16} offset={3} pressed={selected} style={{ flex: 1 }}>
-      <Pressable
-        onPress={() => {
-          haptics.select();
-          onPress();
-        }}
-        accessibilityRole="radio"
-        aria-checked={selected}
-        accessibilityLabel={label}
-        style={[styles.rating, { backgroundColor: selected ? pop.berry : pop.white }, selected && { transform: [{ translateY: 3 }] }]}
-      >
-        <Text style={styles.ratingText}>{label}</Text>
-      </Pressable>
-    </Lift>
-  );
-}
+const styles2 = StyleSheet.create({
+  finishBar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12, backgroundColor: night.bg },
+});
 
-/** Six little shapes in the app's colors, each with an ink outline. They drop in once; still with Reduce Motion. */
-// Only at the left and right edges, beside the 200pt photo and above the title, so they never
-// cover either.
-/** The after-cook surprise. Gold for Lucky pan, a sticker for a new sticker, white for a chef tip. */
-function BonusCard({ bonus }: { bonus: Bonus }) {
-  const t = useTheme();
-  if (bonus.kind === 'lucky') {
-    return (
-      <PopCard color={pop.white} radius={16} contentStyle={styles.bonus} testID="bonus-lucky">
-        <View style={[styles.bonusIcon, { backgroundColor: pop.white }]}>
-          <Icon name="pot" size={22} color={pop.ink} weight="bold" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[t.type.headline, { color: pop.ink }]}>Lucky pan! Double XP</Text>
-          <Text style={[t.type.subhead, { color: pop.ink }]}>{`+${nb(bonus.xp, 'XP')} extra for this cook.`}</Text>
-        </View>
-      </PopCard>
-    );
-  }
-  if (bonus.kind === 'sticker') {
-    const s = stickers.find((x) => x.id === bonus.id);
-    return (
-      <PopCard color={pop.lilacTint} radius={20} contentStyle={styles.bonus} testID="bonus-sticker">
-        <View style={[styles.bonusIcon, { backgroundColor: s ? pop[s.color] : pop.sunshine }]}>
-          <Icon name={s?.icon ?? 'gift'} size={22} color={pop.ink} weight="bold" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[t.type.headline, { color: pop.ink }]}>New sticker: {bonus.name}!</Text>
-          <Text style={[t.type.subhead, { color: pop.ink }]}>It’s in your Sticker book on the You tab.</Text>
-        </View>
-      </PopCard>
-    );
-  }
-  return (
-    <PopCard color={pop.skyTint} radius={20} contentStyle={styles.bonus} testID="bonus-tip">
-      <View style={[styles.bonusIcon, { backgroundColor: pop.white }]}>
-        <Icon name="bulb" size={20} color={pop.ink} weight="bold" />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={[t.type.headline, { color: pop.ink }]}>Chef tip</Text>
-        <Text style={[t.type.subhead, { color: pop.ink }]}>{bonus.tip}</Text>
-      </View>
-    </PopCard>
-  );
-}
-
-
-/** The streak flame when the streak goes up: rises 4pt and settles back, once (no scaling). */
-function Flare({ active, children }: { active: boolean; children: ReactNode }) {
-  const reduceMotion = useReducedMotion();
-  const p = useSharedValue(0);
-  useEffect(() => {
-    if (active && !reduceMotion) p.set(withDelay(500, withSequence(withTiming(1, { duration: 160, easing: EASE_CUBIC }), withTiming(0, { duration: 260, easing: EASE_CUBIC }))));
-  }, [active, reduceMotion, p]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: p.get() * -4 }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
-}
-
+/* ------------------------------------------------------------------ */
+/* Helpers                                                              */
 /* ------------------------------------------------------------------ */
 
 /** The same duration said twice in one step ("8 minutes … 8 minutes") gets one timer. */
