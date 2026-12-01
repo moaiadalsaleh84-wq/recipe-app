@@ -306,9 +306,9 @@ export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, 
 }
 
 /** A plain text button in the secondary color ("Actually, let's cook"). */
-export function TextButton({ label, onPress, color = night.secondary, style }: { label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
+export function TextButton({ label, onPress, color = night.secondary, style, testID }: { label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle>; testID?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.textButton, { opacity: pressed ? 0.6 : 1 }, style]}>
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.textButton, { opacity: pressed ? 0.6 : 1 }, style]} testID={testID}>
       <Text style={[typeScale.buttonLarge, { color, fontFamily: fonts.titleSemi }]}>{label}</Text>
     </Pressable>
   );

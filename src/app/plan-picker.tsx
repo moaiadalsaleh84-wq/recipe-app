@@ -12,6 +12,8 @@ import { meals, type Meal, type Recipe } from '../data/mock';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { useTheme } from '../theme';
+import { PopButton } from '../components/pop';
+import { TextButton as NightTextButton } from '../components/night';
 import { weekDaysFor } from '../lib/week';
 
 /** Sheet for choosing a recipe for one meal slot. */
@@ -24,6 +26,7 @@ export default function PlanPicker() {
   const day = Math.min(6, Math.max(0, Number(params.day) || 0));
   const meal: Meal = meals.includes(params.meal as Meal) ? (params.meal as Meal) : 'Dinner';
   const [query, setQuery] = useState('');
+  const [otherOpen, setOtherOpen] = useState(false);
 
   const q = query.trim().toLowerCase();
   const matches = allRecipes.filter((r) => !q || r.title.toLowerCase().includes(q));
@@ -98,6 +101,22 @@ export default function PlanPicker() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}
+        // Plan is about dinners; breakfast or lunch is one small step away, at the very bottom.
+        ListFooterComponent={
+          meal === 'Dinner' && !q ? (
+            <View style={styles.other}>
+              {otherOpen ? (
+                <View style={styles.otherRow}>
+                  {(['Breakfast', 'Lunch'] as const).map((m) => (
+                    <PopButton key={m} kind="secondary" size="small" label={m} onPress={() => router.setParams({ meal: m })} style={{ flex: 1 }} testID={`picker-${m.toLowerCase()}`} />
+                  ))}
+                </View>
+              ) : (
+                <NightTextButton label="Other meal (breakfast / lunch)" onPress={() => setOtherOpen(true)} testID="picker-other-meal" />
+              )}
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
           <View style={{ alignItems: 'center', gap: 8, marginTop: 24 }}>
             <Fox pose="oops" size={88} />
@@ -126,4 +145,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   cancel: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   titleWrap: { flex: 1, alignItems: 'center' },
+  other: { marginTop: 18, alignItems: 'stretch' },
+  otherRow: { flexDirection: 'row', gap: 10 },
 });
