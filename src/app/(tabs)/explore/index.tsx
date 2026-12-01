@@ -1,193 +1,211 @@
 /**
- * Discover: every recipe the owner published. Search, then ONE row of chips: "Filters" (a bottom
- * sheet with cuisine, meal, ingredient and diet) and your three most-used filters. The grid starts
- * right below. With only a few recipes, a friendly card says more land every week.
+ * Explore (redesign 16, 17): search dishes, ingredients and creators; a row of chips (For you,
+ * Quick, High protein, Comfort, Vegetarian); "Trending this week" (recipes the owner published,
+ * most saved this week first) and all of Pantry Pop's own recipes, as two staggered columns.
+ * No results: the thinking fox and a few things to try instead.
+ * Published recipes need the server; the app's own recipes always show (offline too).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
-import { BottomSheet } from '../../../components/BottomSheet';
-import { DiscoverCard } from '../../../components/DiscoverCard';
-import { HorizontalList } from '../../../components/HorizontalList';
 import { Icon } from '../../../components/Icon';
-import { PopButton } from '../../../components/pop/PopButton';
+import { Mascot } from '../../../components/mascot/Fox';
+import { FilterChip, MonoLabel, Tag, TextButton } from '../../../components/night';
+import { DiscoverTile, Masonry, RecipeTile } from '../../../components/night/Tiles';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
-import { Chip, EmptyState, SearchField, TextButton } from '../../../components/ui';
-import { RecipeCardSkeleton } from '../../../components/RecipeCard';
-import { CUISINES, DIETS, INGREDIENT_CHIPS, MEAL_TYPES, discoverList, type DiscoverCardData, type DiscoverFilters } from '../../../lib/discoverApi';
-import { useTheme } from '../../../theme';
-import { useRenderInStages } from '../../../lib/useRenderInStages';
+import type { Recipe } from '../../../data/mock';
+import { discoverList, type DiscoverCardData } from '../../../lib/discoverApi';
+import { haptics } from '../../../lib/haptics';
+import { isQuick } from '../../../lib/moods';
+import { showPaywall, useProGate } from '../../../lib/pro';
+import { useTonightPick } from '../../../lib/tonightPick';
+import { useStore } from '../../../state/store';
+import { night, useTheme } from '../../../theme';
 
-type Key = Exclude<keyof DiscoverFilters, 'q'>;
-type Quick = { key: Key; value: string; label: string };
-
-/** Every filter as a chip, so the top row can show any three of them. */
-const ALL: Quick[] = [
-  ...MEAL_TYPES.map((m) => ({ key: 'mealType' as const, value: m.value, label: m.label })),
-  ...INGREDIENT_CHIPS.map((i) => ({ key: 'ingredient' as const, value: i, label: i })),
-  ...DIETS.map((d) => ({ key: 'diet' as const, value: d, label: d })),
-  ...CUISINES.map((c) => ({ key: 'cuisine' as const, value: c, label: c })),
+type ChipId = 'for-you' | 'quick' | 'protein' | 'comfort' | 'veg';
+const CHIPS: { id: ChipId; label: string }[] = [
+  { id: 'for-you', label: 'For you' },
+  { id: 'quick', label: 'Quick' },
+  { id: 'protein', label: 'High protein' },
+  { id: 'comfort', label: 'Comfort' },
+  { id: 'veg', label: 'Vegetarian' },
 ];
-const id = (q: Pick<Quick, 'key' | 'value'>) => `${q.key}:${q.value}`;
-/** Before you've used any: dinner, chicken and vegetarian. */
-const DEFAULT_TOP = ['mealType:dinner', 'ingredient:Chicken', 'diet:Vegetarian'];
-const USE_KEY = 'pantry-pop-discover-filter-use-v1';
 
-export default function DiscoverScreen() {
+const has = (list: readonly string[] | undefined, ...words: string[]) => !!list?.some((x) => words.some((w) => x.toLowerCase().includes(w)));
+
+/** Does an app recipe fit the chip? */
+function recipeFits(r: Recipe, chip: ChipId) {
+  if (chip === 'quick') return isQuick(r) || r.minutes <= 30;
+  if (chip === 'protein') return r.nutrition.protein >= 30 || has(r.tags, 'protein');
+  if (chip === 'comfort') return has(r.tags, 'comfort');
+  if (chip === 'veg') return has(r.tags, 'vegetarian', 'vegan') || !!r.diet?.vegetarian;
+  return true;
+}
+/** Does a published recipe fit the chip? */
+function cardFits(c: DiscoverCardData, chip: ChipId) {
+  if (chip === 'quick') return has(c.tags, 'quick');
+  if (chip === 'protein') return has(c.tags, 'protein');
+  if (chip === 'comfort') return has(c.tags, 'comfort');
+  if (chip === 'veg') return has(c.diet, 'vegetarian', 'vegan');
+  return true;
+}
+/** Every word of the search somewhere in the title, cuisine or ingredients. */
+function recipeMatches(r: Recipe, words: string[]) {
+  const hay = [r.title, r.cuisine ?? '', r.category, ...r.ingredients.map((i) => i.name)].join(' ').toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+
+export default function ExploreScreen() {
   const t = useTheme();
   const reduceMotion = useReducedMotion();
-  const { width, height: screenH } = useWindowDimensions();
-  const margin = t.layout.screen;
-  const gap = t.layout.gap;
-  const columns = width >= 700 ? 3 : 2;
-  const cardWidth = Math.floor((Math.min(width, 900) - margin * 2 - gap * (columns - 1)) / columns);
-
+  const { width } = useWindowDimensions();
+  const contentWidth = Math.min(width, 700) - t.layout.screen * 2;
+  const { allRecipes } = useStore();
+  const { picks } = useTonightPick();
+  const { canImport } = useProGate();
   const [q, setQ] = useState('');
-  const [filters, setFilters] = useState<DiscoverFilters>({});
-  const [items, setItems] = useState<DiscoverCardData[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [chip, setChip] = useState<ChipId>('for-you');
+  const [published, setPublished] = useState<DiscoverCardData[] | null>(null);
+  const [seeAll, setSeeAll] = useState(false);
   const seq = useRef(0);
-  const [retry, setRetry] = useState(0);
 
-  // How often you use each filter (on this phone), so the top row shows your three favorites.
-  const [uses, setUses] = useState<Record<string, number>>({});
-  useEffect(() => {
-    AsyncStorage.getItem(USE_KEY)
-      .then((raw) => raw && setUses(JSON.parse(raw) as Record<string, number>))
-      .catch(() => {});
-  }, []);
-  const top = Object.keys(uses).length
-    ? [...ALL].sort((a, b) => (uses[id(b)] ?? 0) - (uses[id(a)] ?? 0) || DEFAULT_TOP.indexOf(id(b)) - DEFAULT_TOP.indexOf(id(a))).slice(0, 3)
-    : DEFAULT_TOP.map((k) => ALL.find((a) => id(a) === k)!);
-
-  // Search waits for a short pause in typing; filters apply at once.
+  // Published recipes from the server; search waits for a short pause in typing.
   useEffect(() => {
     const n = ++seq.current;
-    const timer = setTimeout(
+    const id = setTimeout(
       () => {
-        discoverList({ ...filters, q: q.trim() || undefined }).then((res) => {
+        discoverList({ q: q.trim() || undefined }).then((res) => {
           if (n !== seq.current) return;
-          if (res.ok) {
-            setItems(res.items);
-            setError(null);
-          } else setError(res.message);
+          setPublished(res.ok ? res.items : []);
         });
       },
       q ? 300 : 0,
     );
-    return () => clearTimeout(timer);
-  }, [q, filters, retry]);
+    return () => clearTimeout(id);
+  }, [q]);
 
-  // The first cards render with the screen, the rest a frame later (taps never wait on them).
-  const shown = useRenderInStages(items?.length ?? 0, 4);
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // The app's own recipes ("For you" in your order: diet, goal, what you rated, what's at home).
+  const own = useMemo(() => {
+    const builtIn = allRecipes.filter((r) => !r.custom);
+    const rank = new Map(picks.map((p, i) => [p.recipe.id, i]));
+    const sorted = chip === 'for-you' ? [...builtIn].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999)) : builtIn;
+    return sorted.filter((r) => recipeFits(r, chip) && (!words.length || recipeMatches(r, words)));
+  }, [allRecipes, picks, chip, words]);
+  const trending = useMemo(() => (published ?? []).filter((c) => cardFits(c, chip)).sort((a, b) => b.weekSaves - a.weekSaves || b.saves - a.saves), [published, chip]);
+  const shownTrending = seeAll ? trending : trending.slice(0, 4);
+  const nothing = !!words.length && own.length === 0 && trending.length === 0 && published !== null;
 
-  const toggle = (f: Pick<Quick, 'key' | 'value'>) => {
-    const on = filters[f.key] === f.value;
-    setFilters((cur) => ({ ...cur, [f.key]: on ? undefined : f.value }));
-    if (!on) {
-      const next = { ...uses, [id(f)]: (uses[id(f)] ?? 0) + 1 };
-      setUses(next);
-      AsyncStorage.setItem(USE_KEY, JSON.stringify(next)).catch(() => {});
-    }
+  const search = (text: string) => {
+    setQ(text);
+    setChip('for-you');
   };
-  const active = (Object.keys(filters) as Key[]).filter((k) => k !== ('q' as never) && filters[k]).length;
-  const filtered = !!q.trim() || active > 0;
-  const clearAll = () => {
-    setQ('');
-    setFilters({});
-  };
-
-  const group = (title: string, chips: Quick[]) => (
-    <View style={{ gap: 8 }}>
-      <Text style={[t.type.headline, { color: t.colors.label }]}>{title}</Text>
-      <View style={styles.wrap}>
-        {chips.map((c) => (
-          <Chip key={id(c)} label={c.label} selected={filters[c.key] === c.value} onPress={() => toggle(c)} />
-        ))}
-      </View>
-    </View>
-  );
 
   return (
-    <>
-      <TabScreen title="Discover" kicker="New recipes from creators" maxWidth={900} scrollToTopTab="discover" contentContainerStyle={{ gap: 12 }} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
-        <SearchField value={q} onChangeText={setQ} placeholder="What would you like to cook?" returnKeyType="search" accessibilityLabel="Search Discover" testID="discover-search" />
+    <TabScreen title="Explore" scrollToTopTab="explore" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+      <View style={[styles.search, { backgroundColor: night.card, borderColor: focused || q ? night.pinkLine : 'transparent' }]}>
+        <Icon name="search" size={20} color={t.colors.secondaryLabel} />
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          placeholder="Dishes, ingredients, creators"
+          placeholderTextColor={t.colors.secondaryLabel}
+          returnKeyType="search"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          maxFontSizeMultiplier={1.3}
+          style={[t.type.input, styles.searchInput, { color: t.colors.label }]}
+          accessibilityLabel="Search Explore"
+          testID="explore-search"
+        />
+        {q ? (
+          <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
+            <Icon name="closeCircle" size={20} color={t.colors.tertiaryLabel} />
+          </Pressable>
+        ) : null}
+      </View>
 
-        {/* One row: Filters (with how many are on), then your three most-used filters. */}
-        <HorizontalList gap={8} contentStyle={{ paddingHorizontal: 16 }}>
-          <Chip label={active ? `Filters · ${active}` : 'Filters'} icon="sliders" toggle={false} selected={active > 0} onPress={() => setSheetOpen(true)} accessibilityLabel={active ? `Filters, ${active} on` : 'Filters'} />
-          {top.map((c) => (
-            <Chip key={id(c)} label={c.label} selected={filters[c.key] === c.value} onPress={() => toggle(c)} />
-          ))}
-        </HorizontalList>
-
-        {error && !items ? (
-          <EmptyState icon="info" fox="oops" title="Couldn’t load Discover" message={error} action={{ label: 'Try again', onPress: () => setRetry((n) => n + 1) }} />
-        ) : !items ? (
-          // Loading: shimmering stand-ins shaped like the cards (photo, title, one line).
-          <View style={[styles.grid, { columnGap: gap, rowGap: 20 }]} testID="discover-loading">
-            {[0, 1, 2, 3].map((k) => (
-              <RecipeCardSkeleton key={k} width={cardWidth} />
+      {nothing ? (
+        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} style={styles.none} testID="explore-none">
+          <Mascot pose="thinking" size={196} />
+          <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} {...t.noWidows.props}>
+            Hmm, nobody’s made that… yet.
+          </Text>
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
+            Try one of these, or import your own wild idea.
+          </Text>
+          <View style={styles.tryChips}>
+            {words.slice(0, 2).map((w, i) => (
+              <Tag key={w} label={w.charAt(0).toUpperCase() + w.slice(1)} accent={i === 0 ? 'saffron' : 'pink'} onPress={() => search(w)} />
             ))}
+            <Tag label="Quick pasta" accent="green" onPress={() => search('pasta')} />
+            <Tag
+              label="Under 20 min"
+              accent="sky"
+              onPress={() => {
+                setQ('');
+                setChip('quick');
+              }}
+            />
           </View>
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon="search"
-            fox={filtered ? 'oops' : 'sleepy'}
-            title={filtered ? 'No matches yet' : 'Nothing here yet'}
-            message={filtered ? 'Try fewer words or another dish.' : 'New recipes land here every week.'}
-            action={filtered ? { label: 'Clear filters', onPress: clearAll } : { label: 'Browse my recipes', onPress: () => router.navigate('/') }}
-          />
-        ) : (
-          <>
-            {/* The cards fade in over the loading boxes once (one entrance for the whole grid). */}
-            <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} style={[styles.grid, { columnGap: gap, rowGap: 20 }]} testID="discover-grid">
-              {items.slice(0, shown).map((c) => (
-                <DiscoverCard key={c.id} card={c} width={cardWidth} />
-              ))}
-            </Animated.View>
-            {/* Only a few so far: say more are coming, instead of an empty-looking page. */}
-            {items.length < 4 && !filtered && (
-              <View style={[styles.soon, { backgroundColor: t.pop.skyTint }]} testID="discover-soon">
-                <Icon name="calendar" size={20} color={t.pop.ink} weight="bold" />
-                <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>New recipes land here every week</Text>
-              </View>
-            )}
-          </>
-        )}
-      </TabScreen>
-
-      {/* All the filters, in a sheet: cuisine, meal, ingredient, diet. */}
-      <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} accessibilityLabel="Filters">
-        {(close) => (
-        <View style={styles.sheet}>
-          <View style={styles.sheetHead}>
-            <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>Filters</Text>
-            {active > 0 && <TextButton label="Clear all" small onPress={() => setFilters({})} />}
-          </View>
-          {/* The chips scroll inside the sheet; the title and the button stay put. */}
-          <ScrollView style={{ maxHeight: Math.round(screenH * 0.58) }} contentContainerStyle={{ gap: 20, paddingBottom: 4 }} showsVerticalScrollIndicator={false}>
-            {group('Meal', ALL.filter((a) => a.key === 'mealType'))}
-            {group('With', ALL.filter((a) => a.key === 'ingredient'))}
-            {group('Diet', ALL.filter((a) => a.key === 'diet'))}
-            {group('Cuisine', ALL.filter((a) => a.key === 'cuisine'))}
+          <TextButton label="Import a recipe" color={night.pink} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} style={{ marginTop: 14 }} />
+        </Animated.View>
+      ) : (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+            {CHIPS.map((c) => (
+              <FilterChip
+                key={c.id}
+                label={c.label}
+                selected={chip === c.id}
+                onPress={() => {
+                  haptics.select();
+                  setChip(c.id);
+                }}
+              />
+            ))}
           </ScrollView>
-          <PopButton label={items ? `Show ${items.length} ${items.length === 1 ? 'recipe' : 'recipes'}` : 'Show recipes'} onPress={close} style={{ marginTop: 8 }} testID="filters-done" />
-        </View>
-        )}
-      </BottomSheet>
-    </>
+
+          {shownTrending.length > 0 && (
+            <View style={{ marginTop: 22 }} testID="explore-trending">
+              <View style={styles.sectionHead}>
+                <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{q ? 'From creators' : 'Trending this week'}</Text>
+                {trending.length > 4 && (
+                  <Pressable onPress={() => setSeeAll((v) => !v)} accessibilityRole="button" hitSlop={8}>
+                    <MonoLabel>{seeAll ? 'Less' : 'See all'}</MonoLabel>
+                  </Pressable>
+                )}
+              </View>
+              <Masonry items={shownTrending} width={contentWidth} render={(c, w, aspect) => <DiscoverTile key={c.id} card={c} width={w} aspect={aspect} />} />
+            </View>
+          )}
+
+          {own.length > 0 && (
+            <View style={{ marginTop: 26 }} testID="explore-own">
+              <View style={styles.sectionHead}>
+                <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
+                <MonoLabel>{`${own.length}`}</MonoLabel>
+              </View>
+              <Masonry items={own} width={contentWidth} render={(r, w, aspect) => <RecipeTile key={r.id} recipe={r} width={w} aspect={aspect} kicker={r.cuisine ?? r.category} meta={`${r.minutes} min · ${r.difficulty}`} />} />
+            </View>
+          )}
+        </>
+      )}
+    </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  soon: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, borderCurve: 'continuous', marginTop: 8 },
-  sheet: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous' },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, fontSize: 18, outlineStyle: 'none' } as never,
+  chipScroll: { marginTop: 16, marginHorizontal: -20 },
+  chips: { gap: 10, paddingHorizontal: 20 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  none: { alignItems: 'center', paddingTop: 28, paddingHorizontal: 4 },
+  tryChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 20 },
 });
+
+
