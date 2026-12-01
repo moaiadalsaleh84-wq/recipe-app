@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
   foxRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
   addField: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
-  addInput: { flex: 1, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
+  addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
   fieldButton: { paddingHorizontal: 10 },
   aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   aisleDot: { width: 9, height: 9, borderRadius: 5 },
