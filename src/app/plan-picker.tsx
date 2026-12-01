@@ -12,7 +12,7 @@ import { meals, type Meal, type Recipe } from '../data/mock';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { useTheme } from '../theme';
-import { weekDays } from '../lib/week';
+import { weekDaysFor } from '../lib/week';
 
 /** Sheet for choosing a recipe for one meal slot. */
 export default function PlanPicker() {
@@ -35,7 +35,7 @@ export default function PlanPicker() {
   const choose = (r: Recipe) => {
     setMeal(day, meal, r.id);
     close();
-    toast({ message: `${r.title} added to ${weekDays[day].long}`, icon: 'calendar' });
+    toast({ message: `${r.title} added to ${weekDaysFor()[day].long}`, icon: 'calendar' });
   };
 
   // One virtualized list: a title row, then that group's recipes, each row a fixed height (so the
@@ -65,7 +65,7 @@ export default function PlanPicker() {
     ) : (
       <View style={[styles.cell, { backgroundColor: t.colors.cell, borderColor: t.colors.border }, item.first && styles.cellFirst, item.last && styles.cellLast, fixedSizes && { height: ROW_H }]}>
         {!item.first && <Separator inset={84} />}
-        <RecipeRow recipe={item.recipe} onPress={() => choose(item.recipe)} accessibilityHint={`Adds it to ${meal.toLowerCase()} on ${weekDays[day].long}`} />
+        <RecipeRow recipe={item.recipe} onPress={() => choose(item.recipe)} accessibilityHint={`Adds it to ${meal.toLowerCase()} on ${weekDaysFor()[day].long}`} />
       </View>
     );
 
@@ -79,7 +79,7 @@ export default function PlanPicker() {
           <Text style={[t.type.headline, { color: t.colors.label }]} accessibilityRole="header">
             Add {meal}
           </Text>
-          <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{weekDays[day].full}</Text>
+          <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{weekDaysFor()[day].full}</Text>
         </View>
         <View style={styles.cancel} />
       </View>

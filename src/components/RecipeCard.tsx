@@ -17,7 +17,7 @@ import { Sticker } from './pop/Sticker';
 import { Skeleton } from './ui';
 import { foxReact } from './mascot/foxReact';
 import { useToast } from './Toast';
-import { weekDays } from '../lib/week';
+import { weekDaysFor } from '../lib/week';
 import { todayIndex } from '../lib/tonightPick';
 
 export const openRecipe = (id: string) => router.push({ pathname: '/recipe/[id]', params: { id } });
@@ -187,7 +187,7 @@ function useCardActions(recipe: Recipe) {
       const before = plan[day]?.Dinner ?? null;
       setMeal(day, 'Dinner', recipe.id);
       haptics.success();
-      toast({ message: `Added to ${day === today ? 'tonight' : `${weekDays[day].long}’s dinner`}`, icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, 'Dinner', before) } });
+      toast({ message: `Added to ${day === today ? 'tonight' : `${weekDaysFor()[day].long}’s dinner`}`, icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, 'Dinner', before) } });
     },
     favorite: () => {
       const now = getStore().toggleFavorite(recipe.id);
