@@ -110,93 +110,51 @@ build and test it, what was done, and what's still open.
 - **Import:**
   - Users import from TikTok, YouTube, Instagram or a website through a Supabase edge function
     (`supabase/functions/import-recipe`).
-  - Discover shows recipes the owner publishes in admin mode.
+  - Explore shows recipes the owner publishes in admin mode ("Trending this week").
   - Local test server: `scripts/import-dev-server.ts`.
 - **Tests:** `node --test scripts/*.test.ts` (pure logic: scaling, units, crops, streaks, timers,
   picks…).
 
 ---
 
-## 5. The design right now (the code is the truth, DESIGN.md is old)
+## 5. The design right now
 
-`DESIGN.md` still describes an older look: a cream page, cocoa text, tomato buttons and Biscuit the
-cat. That is **no longer** the app. If the redesign keeps any of this, rewrite DESIGN.md to match.
-Today:
+The dark redesign (22 mockup screens, Dec 2026) is in. **[DESIGN.md](../DESIGN.md) describes it**
+(colors and what each accent means, fonts, buttons, the fox, motion, tone). The code in
+`src/theme/index.ts` stays the truth. Every screen and its copy: `docs/redesign-spec.md`.
 
-- **Colors** (`pop` in `src/theme/index.ts`):
-  - Ink `#1B1340` for text, muted `#77738A`, white pages.
-  - Surface `#F7F7FA` for inputs and soft fills, line `#E7E5EE` for light 2px borders, track
-    `#EDEBF3`.
-  - Brights, used **only as accents** (buttons, icons, progress, selected states): sunshine
-    `#FFC83D`, tomato `#FF5A36`, leaf `#2BD67B`, sky `#3DB9FF`, berry `#FF5FA2` and lilac
-    `#C9B8FF`, each with a soft tint.
-  - Big surfaces are white or soft tints.
-- **Type:** Fredoka for big titles (largeTitle 28, hero 32), Nunito for everything else (title2 20,
-  headline 16 / 800, body 15 / 600, footnote 13).
-- **Layout:** margin 16, gap 12, section 28; card radius 16; borders 2px light.
-- **Buttons:** Duolingo-style 3D (`PopButton`): a colored face on a darker edge (`edge(color)`).
-  It presses down 4pt in 90 ms. Large buttons are 52 high, small 40. Primary is sunshine.
-- **Cards:** recipe cards are Pinterest style:
-  - a 4:5 photo with radius 16 and no box;
-  - the title under it (2 lines, then "…", which the owner approved) and one meta line;
-  - a heart in a white 34pt circle with a soft shadow.
-- **Recipe page:**
-  - a full-width 4:3 photo under the status bar, with back/heart/⋯ floating on white circles;
-  - soft gradients top and bottom; a white bar fades in when you scroll past the photo;
-  - one soft stats row (time, difficulty, kcal); nutrition folded as "Nutrition · 520 kcal ›".
-- **The fox** (`src/components/mascot/Fox.tsx`, `<Fox pose size>` and `<FoxSays pose text>`):
-  - It appears only where it adds feeling (see `docs/mascot-slots.md`). Poses: idle, happy,
-    wave, reading, oops, chef, alert, cheer, sleepy.
-  - It breathes (2pt, 2.4 s) and blinks every 4–7 s; with Reduce Motion it is a still image.
-  - **The owner's PNG artwork has not arrived yet**, so a drawn vector fox (`FoxArt.tsx`) stands
-    in. To plug in the art, put `assets/mascot/fox-<pose>.png` (and optionally
-    `fox-<pose>-blink.png`) there and run `node scripts/fox-images.mjs`.
-  - Biscuit the cat (old mascot) is switched off (`MASCOT_ON = false`).
-- **Icons:**
-  - One set (`src/components/Icon.tsx`: SF Symbols on iOS, Material on Android/web), one stroke
-    weight.
-  - **No sparkle/star "magic" icons** (owner's rule). Discover is a compass.
-- **Motion** (`src/motion.ts`):
-  - Content fades in and rises 12pt, 40 ms apart, on first open.
-  - Tabs cross-fade in 150 ms.
-  - Progress bars fill, then a shine sweeps across once.
-  - Numbers count up; the streak rolls like an odometer (`Odometer`).
-  - Full-screen celebrations (`src/components/Celebration.tsx`) for streak +1, level up and
-    badges. They wait until you leave Cook Mode.
-- **Sounds** (`src/lib/sounds.ts`, expo-audio):
-  - A soft tick when checking items, a chime for celebrations, a success sound when you finish.
-  - They follow the silent switch, with Settings → Sounds (on by default).
-  - The timer alarm is separate and does play in silent mode.
-- **Interactions:**
-  - Press and hold a recipe card for the iOS context menu (Cook, Add to plan, Favorite).
-  - On iOS 18+ the card photo zooms into the recipe hero.
-  - Shopping list: swipe right to tick, left to delete (with Undo); a "Paste a list" button.
-  - Pull to refresh on Home gives another idea, with the fox hanging down.
-  - Toasts sit at the bottom, 12pt above the tab bar, for 4 s.
+Where things live:
+- Shared pieces: `src/components/night/` (MonoLabel, StatPills, SpeechBubble, Tag, FilterChip,
+  CheckCircle, Bar, Segments, PinkCard, Card, RoundButton, TextButton, CountUp, PopIn, Glow; tiles
+  and the masonry grid in `Tiles.tsx`), `src/components/pop/PopButton.tsx`, `TabBar.tsx`,
+  `TabScreen.tsx`, `Toast.tsx` (sonner-native), `BottomSheet.tsx` (@gorhom/bottom-sheet).
+- The fox: `src/components/mascot/Fox.tsx` (`Mascot`, `MascotPerch`, `POSE_CUTS`, swap point
+  `MascotArt`). Art in `assets/mascot/`, then `node scripts/fox-images.mjs`.
+- Numbers: `useStats()` in `src/state/stats.ts`. Streak (cooked or leftovers), freezes, XP, level,
+  the weekly challenge. Every screen reads these, so they always agree.
+- Reminder wording: `src/lib/reminderTone.ts` (Gentle, Cheeky, Dramatic).
 
 ### Decisions the owner made (keep them)
 
-- **Navigation:** 4 tabs (Recipes, Plan, List, Discover). You opens from the avatar. The Pantry
-  feature was removed completely.
-- **Plan:** a clean start, with no pre-filled plan or list and no automatic meal suggestions in
-  Plan. Meals are simple 64pt rows ("+ Breakfast").
-- **Tonight's pick:** only lunch/dinner mains, never dessert, snack or breakfast. It says "Today's
-  pick" before 11:00, and respects diet and ≤45 min.
-- **Home:**
-  - a slim "Getting started" checklist row ("Import a recipe · 0 of 4") that disappears when
-    done;
-  - 4 white mood tiles (Quick, Favorites, Cozy, Surprise);
-  - the streak pill at 0 says "Start streak" (sunshine outline) and opens an explainer;
-  - no favorite toasts.
-- **You:**
-  - a thin XP bar and a white streak card;
-  - 3 achievements: earned first, then the closest with a ring and "1 of 3"; locked ones are grey,
-    and each badge has its own color;
-  - the sticker row is hidden until the first sticker;
-  - goals edit in a sheet, and "Turn off" lives in Settings.
+- **Tabs:** Home, Explore, Cookbook, Plan, Groceries. Profile opens from the avatar on Home.
+- **Cookbook** holds only your own recipes (imported, written, favorites, cooked). The built-in
+  recipes live in **Explore**.
+- **Explore:** a small heart on each recipe card (saves to Favorites with a pop and a haptic);
+  Cookbook cards have none. "Trending this week" is hidden when nothing is published.
+- **Welcome:** "I already have an account" is hidden.
+- **Levels:** Kitchen Kitten, Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
+  Chef, Head Chef, Master Chef, Legendary Chef. XP rules unchanged.
+- **Flow:** Recipe → Get ready → Cook → Finished → Streak +1 → (Challenge complete) → Home.
+  Leftovers count for the streak; a freeze can bridge a missed day; "streak at risk" shows in the
+  evening.
+- **Finished:** the surprise is a small gift card that pops in with a haptic (not a toast).
+- **Streak screen:** a "Tomorrow: …" line under the week (the plan first, else a suggestion);
+  tapping it opens the recipe.
+- **Plan:** dinners only. "Other meal (breakfast / lunch)" sits at the bottom of the "+ Add dinner"
+  picker; meals already planned keep showing.
+- **Units:** Metric/US lives only in Settings.
+- **Recipes:** Toast Pizza is skipped; don't rename recipes. The star icon is fine.
 - **Never show a big "0"** or walls of empty placeholders to a new user; show the next step.
-- **Units:** Metric/US toggle next to servings, on one row. Small amounts of salt, sugar, yeast
-  and spices show in tsp/tbsp.
 
 ---
 
@@ -233,13 +191,13 @@ Today:
   ```
   - Add `EXPO_PUBLIC_PROFILE=1` to log React Profiler times (`[profile] Home mount 42.1`) for
     Home, Recipe and Cook.
-- **Import / Discover test server** (fake AI, fixtures, no limits):
+- **Import / Explore test server** (fake AI, fixtures, no limits):
   ```bash
   FIXTURES=1 FAKE_AI=1 NO_LIMITS=1 ADMIN_TOKEN=<any test value> PORT=8787 node scripts/import-dev-server.ts
   ```
   - Then start Expo with
     `EXPO_PUBLIC_IMPORT_URL=http://localhost:8787/functions/v1/import-recipe`.
-  - Without it, Discover shows "Couldn't load Discover", and that's expected.
+  - Without it, Explore still shows the built-in recipes; "Trending this week" is simply hidden.
 - **Screenshots:** Playwright and Chromium are preinstalled (`require('playwright')`).
   - Seed state by writing `localStorage['recipe-app-state-v1']` in an init script before the page
     loads. A minimal onboarded state: `{ onboarded: true, importsUsed: 1, favorites: [],
@@ -260,30 +218,17 @@ Today:
 
 ## 8. Open items at handoff
 
-- **Fox PNGs** aren't in the repo yet (see section 5).
-- **Photos to replace** (`docs/photo-report.md`):
-  - cottage cheese flatbread
-  - strawberry cream squares
-  - garlic parmesan smashed potatoes
-  - baked feta pasta
-  - protein baked oats
-  - crispy samosas
-  - crispy rice salmon bites
-- **Never checked on a real iPhone:**
-  - pull to refresh and the fox
-  - the photo zoom transition
-  - the press-and-hold menu
-  - the "Add to your list" sheet header (once reported missing on the phone)
-  - sounds and haptics
-  - the cook step swipe
-  - the Get ready pill centring
-- **The 5 weakest screens** (from the last review):
-  1. Discover: sparse until more recipes are published; plain when offline.
-  2. Settings: correct but no personality.
-  3. Import: mostly a text box and grey helper text.
-  4. Cookbook page: no cover or header, just a list.
-  5. Paywall: not reworked in the last rounds.
-- **DESIGN.md** needs rewriting to match the app (or the new redesign).
+- **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
+  tip per step. Cook Mode shows tips only where a recipe has them.
+- **Profile "NEXT: TALLER HAT":** the mockup names a reward per level, but the app has no level
+  rewards yet, so Profile shows "460 / 500 XP" there instead. Ask the owner before adding rewards.
+- **"saves" counts** on Explore are real only for published recipes.
+- **Photos to replace** (`docs/photo-report.md`): cottage cheese flatbread, strawberry cream
+  squares, garlic parmesan smashed potatoes, baked feta pasta, protein baked oats, crispy samosas,
+  crispy rice salmon bites.
+- **Never checked on a real iPhone** (only in the browser so far): haptics and sounds, the fox
+  spring and breathing, bottom sheets, the photo zoom, the press-and-hold menu, cook step swipes,
+  notifications in each reminder tone.
 
 ---
 
@@ -293,9 +238,10 @@ Today:
   a short summary. Then the next part.
 - Before touching a screen, read its file. The big ones:
   - `src/app/(tabs)/(recipes)/index.tsx` (Home)
+  - `src/app/(tabs)/explore/index.tsx` and `src/app/(tabs)/cookbook/index.tsx`
   - `src/app/recipe/[id].tsx`
   - `src/app/cook/[id].tsx`
-  - `src/app/progress.tsx` (You)
+  - `src/app/progress.tsx` (Profile) and `src/app/reminder.tsx` (reminder tone)
   - `src/app/(tabs)/groceries/index.tsx`
 - Change shared things in one place: tokens in `src/theme/index.ts`; components in
   `src/components/` (`pop/`, `ui.tsx`, `RecipeCard.tsx`, `PhotoFrame.tsx`, `TabScreen.tsx`,
