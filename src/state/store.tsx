@@ -470,9 +470,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   /* ---------- groceries ---------- */
+  // Ticking an item means you bought it: it's now at home too, so every "2 of 5 at home" agrees.
+  // (Unticking leaves the pantry alone: you may well still have it.)
   const toggleGrocery = useCallback(
-    (key: string) => setGroceries((prev) => prev.map((i) => (i.key === key ? { ...i, checked: !i.checked } : i))),
-    [setGroceries],
+    (key: string) =>
+      setSaved((s) => {
+        lastGroceries.current = s.groceries;
+        const item = s.groceries.find((i) => i.key === key);
+        const groceries = s.groceries.map((i) => (i.key === key ? { ...i, checked: !i.checked } : i));
+        const name = item && !item.checked ? item.name.trim() : '';
+        const pantry = name && !s.pantry.some((p) => p.toLowerCase() === name.toLowerCase()) ? [name, ...s.pantry] : s.pantry;
+        return { ...s, groceries, pantry };
+      }),
+    [],
   );
 
   const addIngredients = useCallback(
