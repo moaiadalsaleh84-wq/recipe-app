@@ -1,65 +1,75 @@
+/**
+ * Groceries (redesign 12, 13). A green bar with "1 OF 8 · 7 LEFT", the fox under a pile of bags,
+ * "+ Add an item", then the list by aisle (a colored dot, the aisle, "2 LEFT"). Ticked items stay in
+ * place and dim. Swipe right to tick, left to delete (with Undo).
+ * Everything ticked: "We survived the store." with the tired fox sitting on the card, what you
+ * covered, and one button to start tonight's dinner.
+ */
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Share, StyleSheet, TextInput, View } from 'react-native';
-import { Text } from '../../../components/Text';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { FadeIn, FadeOut, LinearTransition, FadeOutDown, FadeOutLeft, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { enter, uiEase } from '../../../motion';
-import { Icon, type IconName } from '../../../components/Icon';
-import { PressableScale } from '../../../components/PressableScale';
-import { Reveal } from '../../../components/Reveal';
+import { Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
+import { Icon, type IconName } from '../../../components/Icon';
+import { Mascot, MascotPerch } from '../../../components/mascot/Fox';
+import { Bar, Card, CheckCircle, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
+import { PopButton } from '../../../components/pop';
+import { TabScreen } from '../../../components/TabScreen';
+import { Text } from '../../../components/Text';
 import { useToast } from '../../../components/Toast';
-import { CheckCircle, HeaderButton, IconButton, ProgressBar, Section, Separator, TextButton } from '../../../components/ui';
-import { PopButton, PopCard, PopChip } from '../../../components/pop';
 import { aisleOrder, type GroceryItem } from '../../../data/mock';
 import { splitItems } from '../../../lib/groceries';
 import { haptics } from '../../../lib/haptics';
+import { XP } from '../../../lib/progress';
+import { showAmount } from '../../../lib/scale';
 import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
-import { TabScreen } from '../../../components/TabScreen';
+import { enter } from '../../../motion';
 import { useStore } from '../../../state/store';
-import { showAmount } from '../../../lib/scale';
-import { fonts, pop, useTheme } from '../../../theme';
-import { Fox, foxReact } from '../../../components/mascot/Fox';
+import { night, useTheme } from '../../../theme';
 
-/** How an aisle is named on screen (saved data keeps the short names). */
-/** Grocery-store names for the aisles. */
-const AISLE_NAMES: Record<string, string> = { Produce: 'Produce', 'Meat & Fish': 'Meat, Poultry & Fish', 'Dairy & Eggs': 'Dairy & Refrigerated', Pantry: 'Pantry & Spices', Bakery: 'Bakery', Other: 'Other' };
-const aisleName = (aisle: string) => AISLE_NAMES[aisle] ?? aisle;
+/** Each aisle's name on screen and its dot color. */
+const AISLES: Record<string, { name: string; accent: Accent }> = {
+  Produce: { name: 'Produce', accent: 'green' },
+  Bakery: { name: 'Bakery', accent: 'saffron' },
+  'Meat & Fish': { name: 'Meat & fish', accent: 'pink' },
+  'Dairy & Eggs': { name: 'Dairy & eggs', accent: 'sky' },
+  Pantry: { name: 'Pantry', accent: 'amber' },
+  Other: { name: 'Other', accent: 'lilac' },
+};
+
+/** "pizza" for a pizza, "curry" for a curry…, else "dinner". */
+function dishWord(title: string | undefined) {
+  if (!title) return 'dinner';
+  const m = title.toLowerCase().match(/pizza|pasta|curry|tacos?|burger|noodles|rice|salad|soup|stew|wraps?|bowls?/);
+  return m ? m[0] : 'dinner';
+}
 
 export default function GroceriesScreen() {
   const t = useTheme();
   const toast = useToast();
-  const { groceries, leftToBuy, toggleGrocery, removeGrocery, clearCompleted, undoGroceries, units } = useStore();
-  // The empty list's one button adds what tonight's dinner needs.
-  const { tonight } = useTonightPick();
-  // Confetti once, when the last item goes in the basket.
-  const [party, setParty] = useState(0);
-
-  const done = groceries.filter((g) => g.checked).length;
-  const total = groceries.length;
-
-  // What's still to buy, by aisle. Ticked items move into "In the basket" below.
-  const groups = useMemo(
-    () => aisleOrder.map((aisle) => ({ aisle, items: groceries.filter((g) => g.aisle === aisle && !g.checked) })).filter((g) => g.items.length),
-    [groceries],
-  );
-  const basket = useMemo(() => groceries.filter((g) => g.checked), [groceries]);
   const reduceMotion = useReducedMotion();
-  // Rows glide into place as items move, but not on long lists (over 20 items): too much motion.
-  const glide = groceries.length <= 20 ? LinearTransition.duration(220) : undefined;
-  const [basketOpen, setBasketOpen] = useState(false);
+  const { groceries, toggleGrocery, removeGrocery, clearCompleted, undoGroceries, units, getRecipe } = useStore();
+  const { tonight } = useTonightPick();
+  const [party, setParty] = useState(0);
+  const [showBought, setShowBought] = useState(false);
+
+  const total = groceries.length;
+  const done = groceries.filter((g) => g.checked).length;
+  const left = total - done;
+  const allDone = total > 0 && left === 0;
+  const groups = useMemo(() => aisleOrder.map((aisle) => ({ aisle, items: groceries.filter((g) => g.aisle === aisle) })).filter((g) => g.items.length), [groceries]);
+  // The dinners this list covers (each recipe once).
+  const dinners = useMemo(() => new Set(groceries.flatMap((g) => g.recipeIds).filter((id) => getRecipe(id))).size, [groceries, getRecipe]);
+  const word = dishWord(tonight?.recipe.title);
 
   const shareList = useCallback(async () => {
     const lines = aisleOrder.flatMap((aisle) => {
       const items = groceries.filter((g) => g.aisle === aisle && !g.checked);
-      return items.length ? [aisleName(aisle), ...items.map((g) => `• ${g.name} (${showAmount(g.quantity, g.unit, g.name, units, g.aisle).text})`), ''] : [];
+      return items.length ? [AISLES[aisle]?.name ?? aisle, ...items.map((g) => `• ${g.name} (${showAmount(g.quantity, g.unit, g.name, units, g.aisle).text})`), ''] : [];
     });
-    if (lines.length === 0) {
-      toast({ message: 'Nothing to share yet. Add a few items first.', tone: 'info' });
-      return;
-    }
+    if (!lines.length) return toast({ message: 'Nothing left to share.', tone: 'info' });
     try {
       await Share.share({ title: 'Grocery list', message: ['Grocery list', '', ...lines].join('\n').trim() });
     } catch {
@@ -67,161 +77,134 @@ export default function GroceriesScreen() {
     }
   }, [groceries, toast, units]);
 
-  const clearDone = () => {
-    const n = clearCompleted();
-    toast({ message: `Cleared ${n} completed ${n === 1 ? 'item' : 'items'}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
-  };
-  // Nothing to share on an empty list: no share button then.
-  const headerRight = groceries.length > 0 ? <HeaderButton icon="share" accessibilityLabel="Share grocery list" onPress={shareList} /> : undefined;
-
   // `quiet`: the row already ticked and played the sound itself (a tap); a swipe hasn't.
   const toggle = (item: GroceryItem, quiet = false) => {
     toggleGrocery(item.key);
     if (item.checked) return;
-    // A soft tick when something goes in the basket (Settings → Sounds; follows the silent switch).
     if (!quiet) playSound('tick');
-    // The last one: a small celebration (confetti, a chime, the fox cheers).
-    if (done + 1 === total) {
+    // The last one: confetti, a chime and a success buzz.
+    if (left === 1) {
       haptics.success();
       playSound('celebrate');
-      foxReact('celebration');
       setParty((n) => n + 1);
     }
   };
-
-
   const remove = (item: GroceryItem) => {
     haptics.heavy();
     removeGrocery(item.key);
     toast({ message: `Removed ${item.name}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
   };
+  const clearDone = () => {
+    const n = clearCompleted();
+    setShowBought(false);
+    toast({ message: `Cleared ${n} bought ${n === 1 ? 'item' : 'items'}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
+  };
 
-
-  const toBuy = leftToBuy;
+  const list = groups.map((g, gi) => {
+    const look = AISLES[g.aisle] ?? AISLES.Other;
+    const a = accentOf(look.accent);
+    const n = g.items.filter((i) => !i.checked).length;
+    return (
+      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} style={{ marginTop: 24 }}>
+        <View style={styles.aisleHead}>
+          <View style={[styles.aisleDot, { backgroundColor: a.color }]} />
+          <MonoLabel color={t.colors.label} style={{ flex: 1, fontSize: 13 }}>
+            {look.name}
+          </MonoLabel>
+          <MonoLabel style={{ fontSize: 13 }}>{n ? `${n} left` : 'Done'}</MonoLabel>
+        </View>
+        {g.items.map((item) => (
+          <View key={item.key}>
+            <Divider />
+            <GroceryRow item={item} onToggle={(quiet) => toggle(item, quiet)} onDelete={() => remove(item)} />
+          </View>
+        ))}
+      </Animated.View>
+    );
+  });
 
   return (
     <View style={{ flex: 1 }}>
-    <TabScreen
-      title="Shopping list"
-      kicker={total === 0 ? undefined : toBuy === 0 ? 'All done' : `${toBuy} left to buy`}
-      right={headerRight}
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-    >
-      {/* Type an item and press return; it lands on the list and the box stays ready for the next. */}
-      <AddItemField />
+      <TabScreen title="Groceries" scrollToTopTab="groceries" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+        {total > 0 && (
+          <View style={styles.progress} accessible accessibilityLabel={allDone ? `All ${total} items bought` : `${done} of ${total} bought, ${left} left`}>
+            <Bar value={done / total} color={night.green} height={7} style={{ flex: 1 }} />
+            <View testID="grocery-progress">
+              <MonoLabel color={night.green} style={{ fontSize: 13 }}>
+                {allDone ? `${total} of ${total} · Done` : `${done} of ${total} · ${left} left`}
+              </MonoLabel>
+            </View>
+          </View>
+        )}
 
-      {/* Where you are: a leaf bar that fills as items go in the basket (only once one is in, so a
-          new list never opens on "0 of 5"). */}
-      {total > 0 && done > 0 && (
-        <Reveal index={0} style={{ marginTop: 16 }}>
-          <PopCard color={done === total ? t.pop.leafTint : t.pop.white} contentStyle={styles.hero}>
-            <View style={styles.heroTop}>
-              {/* All done: the bar is full and green, and the message slides in. */}
-              <Animated.View key={done === total ? 'all-done' : 'counting'} entering={done === total ? enter(0, reduceMotion) : undefined} style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                <Text style={[t.type.title2, { color: t.colors.label }]} testID="grocery-progress">
-                  {done === total ? 'Everything’s in the\u00A0basket.' : `${done} of ${total} in your basket`}
-                </Text>
-                {done === total && <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{'Go get cooking!'}</Text>}
+        {allDone ? (
+          <Animated.View entering={enter(0, reduceMotion)} testID="list-done">
+            {/* The tired fox sits on the card's top edge, next to his bag. */}
+            <View style={{ marginTop: 148 }}>
+              <MascotPerch pose="tired" size={138} side="top" center sink={4} />
+              <Card bordered style={styles.doneCard}>
+                <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>We survived the store.</Text>
+                <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Don’t forget the bags in the car.</Text>
+                <View style={styles.doneChips}>
+                  <Tag label={`${total} ${total === 1 ? 'item' : 'items'}`} accent="green" />
+                  {dinners > 0 && <Tag label={`${dinners} ${dinners === 1 ? 'dinner' : 'dinners'} covered`} accent="sky" />}
+                  <Tag label={`+${XP.listDone} XP`} accent="lilac" />
+                </View>
+              </Card>
+            </View>
+            {tonight && <PopButton label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 18 }} testID="start-tonight" />}
+            <TextButton label={showBought ? 'Hide bought items' : `Show ${total} bought items`} onPress={() => setShowBought((v) => !v)} style={{ marginTop: 10 }} />
+            {showBought && (
+              <Animated.View entering={FadeIn.duration(180)}>
+                {list}
+                <TextButton label="Clear the list" color={t.colors.destructive} onPress={clearDone} style={{ marginTop: 18 }} />
               </Animated.View>
-            </View>
-            {/* Room for the Clear done button only when it shows (no empty gap under the bar). */}
-            <View style={[styles.heroBar, done > 0 && { minHeight: 44 }]}>
-              <View style={{ flex: 1 }}>
-                <ProgressBar value={done / total} color={t.pop.leaf} height={14} label="Shopping progress" />
+            )}
+          </Animated.View>
+        ) : (
+          <>
+            {total > 0 && (
+              <View style={styles.foxRow}>
+                <SpeechBubble tail="right" tailAt={0.5} style={{ flex: 1 }}>
+                  {total >= 8 ? `Are we feeding a village or just making ${word}?` : total >= 4 ? 'A good list. In and out like a ninja.' : 'Short list. I like it.'}
+                </SpeechBubble>
+                <Mascot pose="overwhelmed" size={92} style={{ marginLeft: 8 }} testID="groceries-fox" />
               </View>
-              {done > 0 && <PopChip label="Clear done" icon="trash" color={done === total ? t.pop.sunshine : t.pop.white} onPress={clearDone} accessibilityLabel={`Clear ${done} completed ${done === 1 ? 'item' : 'items'}`} />}
-            </View>
-          </PopCard>
-        </Reveal>
-      )}
-
-      {total === 0 ? (
-        // Empty: a small picture, one line, and one next step (nothing is ever added for you).
-        <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
-          <Fox pose="sleepy" size={96} />
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center' }]}>Nothing on your list yet.</Text>
-          {tonight && (
-            <PopButton
-              label="Add tonight’s ingredients"
-              icon="cartAdd"
-              onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } })}
-              accessibilityLabel={`Add tonight’s ingredients: ${tonight.recipe.title}`}
-              style={{ alignSelf: 'stretch', marginTop: 8 }}
-              testID="list-empty-tonight"
-            />
-          )}
-        </Animated.View>
-      ) : (
-        <>
-          {/* Each aisle on its own outlined card, with its name and count above it */}
-          {groups.map((g, gi) => (
-            <Animated.View key={g.aisle} layout={glide} entering={enter(gi, reduceMotion)}>
-              {/* The first aisle sits 20pt under the add box; the rest follow their card's own spacing. */}
-              <View style={[styles.aisleHead, gi === 0 && { marginTop: 20 }]}>
-                <Text style={[t.type.title3, { color: t.colors.label }]} accessibilityRole="header">
-                  {aisleName(g.aisle)}
-                </Text>
-                <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{g.items.length} left</Text>
-              </View>
-              <Section>
-                {g.items.map((item, i) => (
-                  <Animated.View key={item.key} layout={glide} entering={FadeIn.duration(200)} exiting={reduceMotion ? FadeOut.duration(150) : uiEase(FadeOutDown.duration(200))}>
-                    {i > 0 && <Separator inset={60} />}
-                    <GroceryRow item={item} onToggle={(quiet) => toggle(item, quiet)} onDelete={() => remove(item)} />
-                  </Animated.View>
-                ))}
-              </Section>
-            </Animated.View>
-          ))}
-
-          {/* In the basket: ticked items, folded away until you open it */}
-          {basket.length > 0 && (
-            <Animated.View layout={glide} style={{ marginTop: groups.length ? 0 : 16 }}>
-              <PressableScale
-                onPress={() => setBasketOpen((o) => !o)}
-                haptic="select"
-                scaleTo={0.98}
-                aria-expanded={basketOpen}
-                accessibilityLabel={`In the basket, ${basket.length} ${basket.length === 1 ? 'item' : 'items'}. ${basketOpen ? 'Hide' : 'Show'}`}
-                style={[styles.basketHead, { backgroundColor: t.pop.leafTint, borderColor: t.colors.border }]}
-                testID="basket-toggle"
-              >
-                <Icon name="cart" size={18} color={t.pop.ink} weight="bold" />
-                <Text style={[t.type.headline, { color: t.pop.ink, flex: 1 }]}>
-                  In the basket{' '}
-                  {/* The count fades in fresh each time something lands in the basket (no pop). */}
-                  <Animated.Text key={basket.length} entering={reduceMotion ? undefined : FadeIn.duration(200)}>
-                    ({basket.length})
-                  </Animated.Text>
-                </Text>
-                <Icon name={basketOpen ? 'chevronDown' : 'chevronRight'} size={14} color={t.pop.ink} weight="bold" />
-              </PressableScale>
-              {basketOpen && (
-                <Animated.View entering={FadeIn.duration(180)} style={{ marginTop: 12 }}>
-                  <Section>
-                    {basket.map((item, i) => (
-                      // Cleared rows slide out to the left and fade (Reduce Motion: fade only).
-                      <Animated.View key={item.key} entering={FadeIn.duration(200)} exiting={reduceMotion ? FadeOut.duration(150) : uiEase(FadeOutLeft.duration(220))}>
-                        {i > 0 && <Separator inset={60} />}
-                        <GroceryRow item={item} onToggle={() => toggle(item)} onDelete={() => remove(item)} />
-                      </Animated.View>
-                    ))}
-                  </Section>
-                </Animated.View>
-              )}
-            </Animated.View>
-          )}
-          <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 16 }]}>{'Swipe right to tick an item, left to delete it.'}</Text>
-        </>
-      )}
-    </TabScreen>
-    {party > 0 && done === total && <ConfettiBurst key={party} count={60} />}
+            )}
+            <AddItemField />
+            {total === 0 ? (
+              <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
+                <Mascot pose="doze" size={130} />
+                <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing to buy yet.</Text>
+                <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
+                {tonight && (
+                  <PopButton
+                    label="Add tonight’s ingredients"
+                    onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } })}
+                    style={{ alignSelf: 'stretch', marginTop: 20 }}
+                    testID="list-empty-tonight"
+                  />
+                )}
+              </Animated.View>
+            ) : (
+              <>
+                {list}
+                <View style={styles.footer}>
+                  {done > 0 && <TextButton label="Clear bought" onPress={clearDone} />}
+                  <TextButton label="Share list" onPress={() => void shareList()} />
+                </View>
+                <Text style={[t.type.footnote, { color: t.colors.tertiaryLabel, textAlign: 'center' }]}>Swipe right to tick an item, left to delete it.</Text>
+              </>
+            )}
+          </>
+        )}
+      </TabScreen>
+      {party > 0 && allDone && <ConfettiBurst key={party} count={60} />}
     </View>
   );
 }
 
-/** "Add an item": a 48-high box at the top of the list. Return adds it (commas add several). */
+/** "+ Add an item": return adds it (commas add several). Empty, it offers "Paste a list". */
 function AddItemField() {
   const t = useTheme();
   const { addCustomItem } = useStore();
@@ -235,15 +218,15 @@ function AddItemField() {
     setText('');
   };
   return (
-    <View style={[styles.addField, { backgroundColor: t.colors.fill, borderColor: focused ? t.pop.sky : 'transparent' }]}>
-      <Icon name="plus" size={18} color={t.colors.label} weight="bold" />
+    <View style={[styles.addField, { backgroundColor: night.card, borderColor: focused ? night.lilacLine : 'transparent' }]}>
+      <Icon name="plus" size={22} color={t.colors.label} />
       <TextInput
         maxFontSizeMultiplier={1.3}
         value={text}
         onChangeText={setText}
         placeholder="Add an item"
         placeholderTextColor={t.colors.secondaryLabel}
-        style={[t.type.input, styles.addInput, { color: t.colors.label }]}
+        style={[t.type.input, styles.addInput, { color: t.colors.label, fontSize: 18 }]}
         returnKeyType="done"
         submitBehavior="submit"
         onSubmitEditing={add}
@@ -252,12 +235,11 @@ function AddItemField() {
         accessibilityLabel="Add an item"
         testID="add-item-input"
       />
-      {/* Empty: "Paste a list" opens the paste screen (one item per line). Typing: "Add". */}
       {text.trim().length > 0 ? (
-        <TextButton label="Add" small onPress={add} accessibilityLabel={`Add ${text.trim()}`} />
-      ) : (
-        <TextButton label="Paste a list" small onPress={() => router.push('/add-items')} accessibilityLabel="Paste a list of groceries" testID="paste-list" />
-      )}
+        <TextButton label="Add" onPress={add} color={night.lilac} style={styles.fieldButton} />
+      ) : focused ? (
+        <TextButton label="Paste a list" onPress={() => router.push('/add-items')} style={styles.fieldButton} />
+      ) : null}
     </View>
   );
 }
@@ -266,151 +248,112 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
   const t = useTheme();
   const { getRecipe, units } = useStore();
   const names = item.recipeIds.map((id) => getRecipe(id)?.title).filter((n): n is string => !!n);
-  // Amounts from two or more recipes, added up.
   const combined = item.recipeIds.length > 1 && item.quantity > 0;
-  // One recipe: its name. Several: "For 2 recipes", which opens the list of names.
-  const [showSources, setShowSources] = useState(false);
-  // Ticking: the check fills and the name fades to muted right away (with a soft tick and a light
-  // haptic), then a moment later the item moves into the basket. Unticking is immediate.
+  // Ticking: the circle fills and the row dims right away (soft tick, light haptic); the list's
+  // count follows a moment later. Unticking is immediate. Ticked rows stay in place, so "ticking"
+  // is reset on every change (a row unticked later must not still look ticked).
   const [ticking, setTicking] = useState(false);
   const shown = item.checked || ticking;
-  const muted = useSharedValue(item.checked ? 1 : 0);
-  useEffect(() => {
-    muted.set(withTiming(shown ? 1 : 0, { duration: 200 }));
-  }, [shown, muted]);
-  const nameStyle = useAnimatedStyle(() => ({ color: interpolateColor(muted.get(), [0, 1], [pop.ink, pop.inkMuted]) }));
   const tickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(tickTimer.current), []);
+  const swiping = useRef(false);
+  const swipeable = useRef<SwipeableMethods>(null);
+  const toggleNow = () => {
+    clearTimeout(tickTimer.current);
+    setTicking(false);
+    onToggle();
+  };
   const tick = () => {
     if (swiping.current || ticking) return;
     haptics.select();
-    if (item.checked) return onToggle();
+    if (item.checked) return toggleNow();
     setTicking(true);
     playSound('tick');
-    tickTimer.current = setTimeout(() => onToggle(true), 380);
+    tickTimer.current = setTimeout(() => {
+      onToggle(true);
+      setTicking(false);
+    }, 220);
   };
-  // A swipe must never also count as a tap that ticks the item.
-  const swiping = useRef(false);
-  const startSwipe = () => {
-    swiping.current = true;
-  };
-  const endSwipe = () => {
-    setTimeout(() => (swiping.current = false), 250);
-  };
-
+  const amount = showAmount(item.quantity, item.unit, item.name, units, item.aisle).text;
+  const sub = names.length > 1 ? `${names.length} recipes` : names[0];
   return (
-    // Swipe right to tick it (green), swipe left to delete it (red, with Undo). The row follows the
-    // finger and the colored panel shows underneath; letting go past the threshold does it.
     <ReanimatedSwipeable
+      ref={swipeable}
       friction={1.6}
       leftThreshold={72}
       rightThreshold={72}
       overshootLeft={false}
       overshootRight={false}
-      onSwipeableOpenStartDrag={startSwipe}
-      onSwipeableCloseStartDrag={startSwipe}
+      onSwipeableOpenStartDrag={() => (swiping.current = true)}
+      onSwipeableCloseStartDrag={() => (swiping.current = true)}
       onSwipeableWillOpen={() => haptics.select()}
       onSwipeableOpen={(direction) => {
-        endSwipe();
-        // No close() first: the row moves to the basket (or is removed), and closing a gesture
-        // mid-unmount errors.
-        if (direction === 'right') onToggle();
-        else onDelete();
+        setTimeout(() => (swiping.current = false), 250);
+        // Tick (the row stays, so it slides back); delete (the row goes, so no close).
+        if (direction === 'right') {
+          toggleNow();
+          swipeable.current?.close();
+        } else onDelete();
       }}
-      onSwipeableClose={endSwipe}
-      renderLeftActions={(progress) => <SwipeAction progress={progress} side="left" color={t.pop.leaf} icon={item.checked ? 'close' : 'check'} label={item.checked ? `Untick ${item.name}` : `Tick ${item.name}`} onPress={onToggle} />}
-      renderRightActions={(progress) => <SwipeAction progress={progress} side="right" color={t.pop.tomato} icon="trash" label={`Delete ${item.name}`} onPress={onDelete} />}
+      onSwipeableClose={() => setTimeout(() => (swiping.current = false), 250)}
+      renderLeftActions={(progress) => <SwipeAction progress={progress} side="left" color={night.green} icon={item.checked ? 'close' : 'check'} label={item.checked ? `Untick ${item.name}` : `Tick ${item.name}`} onPress={toggleNow} />}
+      renderRightActions={(progress) => <SwipeAction progress={progress} side="right" color={night.pink} icon="trash" label={`Delete ${item.name}`} onPress={onDelete} />}
     >
-      {/* The checkbox only ticks. The rest of the row ticks too, unless the item is for several
-          recipes: then it opens the list of recipe names. */}
-      <View style={[styles.row, { backgroundColor: t.colors.cell }]}>
-        <PressableScale
-          onPress={tick}
-          haptic={null}
-          scaleTo={0.96}
-          accessibilityRole="checkbox"
-          aria-checked={shown}
-          accessibilityLabel={`${item.name}, ${showAmount(item.quantity, item.unit, item.name, units, item.aisle).text}${combined ? ' total' : ''}`}
-          accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
-          onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
-          style={styles.checkTap}
-        >
-          <CheckCircle checked={shown} color={t.pop.leaf} />
-        </PressableScale>
-        <PressableScale
-          onPress={() => {
-            if (swiping.current) return;
-            if (names.length > 1) {
-              haptics.select();
-              setShowSources((v) => !v);
-            } else tick();
-          }}
-          haptic={null}
-          scaleTo={0.99}
-          accessibilityRole="button"
-          aria-expanded={names.length > 1 ? showSources : undefined}
-          accessibilityLabel={names.length > 1 ? `For ${names.length} recipes. ${showSources ? 'Hide' : 'Show'} which` : `${item.checked ? 'Untick' : 'Tick'} ${item.name}`}
-          style={styles.rowMain}
-        >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {/* A name you typed can be long: it gets two lines, then "…". */}
-            <Animated.Text style={[t.type.body, nameStyle, shown && styles.struck]} numberOfLines={2}>
-              {item.name}
-            </Animated.Text>
-            {/* "For <recipe>" (up to 2 lines, so the name isn't cut short) or "For 2 recipes". */}
-            {names.length === 1 && (
-              <Text style={[styles.sub, { color: t.colors.secondaryLabel }]} numberOfLines={2}>
-                For {names[0]}
-              </Text>
-            )}
-            {names.length > 1 && (
-              <Text style={[styles.sub, { color: t.colors.secondaryLabel }]} numberOfLines={showSources ? undefined : 1}>
-                {showSources ? names.join(', ') : `For\u00A0${names.length}\u00A0recipes\u00A0›`}
-              </Text>
-            )}
-          </View>
-          {/* The amount fades and is crossed out together with the name. */}
-          <Text style={[t.type.subhead, { color: item.checked ? t.colors.secondaryLabel : t.colors.label, fontVariant: ['tabular-nums'] }, item.checked && styles.struck]}>
-            {/* The same amounts as recipes ("⅔ cup"); "total" when 2+ recipes were added up. */}
-            {showAmount(item.quantity, item.unit, item.name, units, item.aisle).text}
-            {combined ? ' total' : ''}
+      <Pressable
+        onPress={tick}
+        accessibilityRole="checkbox"
+        aria-checked={shown}
+        accessibilityLabel={`${item.name}, ${amount}${combined ? ' total' : ''}${sub ? `, for ${names.length > 1 ? names.join(', ') : sub}` : ''}`}
+        accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
+        style={[styles.row, { backgroundColor: night.bg }]}
+        testID={`grocery-${item.key}`}
+      >
+        <CheckCircle checked={shown} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[t.type.item, { color: shown ? t.colors.secondaryLabel : t.colors.label }]} numberOfLines={2}>
+            {item.name}
           </Text>
-        </PressableScale>
-      </View>
+          {sub ? (
+            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, fontSize: 15 }]} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+        </View>
+        <Text style={[t.type.mono, { fontSize: 16, color: shown ? t.colors.secondaryLabel : t.colors.label }]}>
+          {amount}
+        </Text>
+      </Pressable>
     </ReanimatedSwipeable>
   );
 }
 
-/**
- * The colored panel under a swiped row: green with a check on the left (tick), red with a bin on
- * the right (delete). Hidden until the swipe starts so it never peeks past rounded corners.
- */
+/** The colored panel under a swiped row: green with a check (tick), pink with a bin (delete). */
 function SwipeAction({ progress, side, color, icon, label, onPress }: { progress: SharedValue<number>; side: 'left' | 'right'; color: string; icon: IconName; label: string; onPress: () => void }) {
-  const t = useTheme();
   const style = useAnimatedStyle(() => ({ opacity: progress.get() > 0.01 ? 1 : 0 }));
   return (
     <Animated.View style={[styles.swipeAction, { backgroundColor: color, alignItems: side === 'left' ? 'flex-start' : 'flex-end' }, style]}>
-      <IconButton icon={icon} accessibilityLabel={label} color={t.pop.ink} haptic={null} onPress={onPress} style={{ width: 80, height: '100%', borderRadius: 0 }} />
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.swipeTap}>
+        <Icon name={icon} size={22} color={night.onBright} />
+      </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { padding: 16, gap: 14 },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  // Lined up with the card's edges: the name at its left, the count at its right.
-  aisleHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 0, marginBottom: 8 },
-  addField: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingLeft: 14, paddingRight: 4, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous' },
-  addInput: { flex: 1, minHeight: 44, paddingVertical: 10 },
-  empty: { alignItems: 'center', gap: 12, paddingTop: 40, paddingHorizontal: 12 },
-  emptyArt: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center' },
-  basketHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16, borderRadius: 16, borderWidth: 2, marginTop: 24 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 16, minHeight: 60 },
-  checkTap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 4, paddingVertical: 10, minHeight: 60 },
-  // Under the name: the same style for one recipe or "For 2 recipes ›".
-  sub: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, marginTop: 1 },
-  struck: { textDecorationLine: 'line-through' },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
+  foxRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
+  addField: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
+  addInput: { flex: 1, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
+  fieldButton: { paddingHorizontal: 10 },
+  aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
+  aisleDot: { width: 9, height: 9, borderRadius: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
+  footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 18 },
+  empty: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 8 },
+  doneCard: { paddingTop: 28, paddingBottom: 22, alignItems: 'stretch' },
+  doneChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 18 },
   swipeAction: { width: 96, height: '100%', justifyContent: 'center' },
+  swipeTap: { width: 80, height: '100%', alignItems: 'center', justifyContent: 'center' },
 });
+

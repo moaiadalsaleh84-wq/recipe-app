@@ -164,6 +164,8 @@ type PerchProps = Omit<MascotProps, 'style'> & {
   /** top: distance from the card's right edge (or `left` when alignLeft). left: distance from the card's top. */
   inset?: number;
   alignLeft?: boolean;
+  /** top: centered on the edge (inset is ignored). */
+  center?: boolean;
   /** How far his feet sink into the edge so they look planted (standing poses, default 2). */
   sink?: number;
 };
@@ -172,14 +174,14 @@ type PerchProps = Omit<MascotProps, 'style'> & {
  * The fox anchored to a card edge, drawn above the card (zIndex) with his feet or cut edge exactly
  * on the card's border: no floating gap, and the cut is hidden by the card itself.
  */
-export function MascotPerch({ side, inset = 16, alignLeft = false, sink = 2, ...props }: PerchProps) {
+export function MascotPerch({ side, inset = 16, alignLeft = false, center = false, sink = 2, ...props }: PerchProps) {
   const cut = POSE_CUTS[props.pose];
   const width = mascotWidth(props.pose, props.size);
   if (side === 'top') {
     // From the image's bottom up to the line that touches the edge.
     const below = cut?.side === 'bottom' ? props.size * (1 - cut.at) : sink;
     return (
-      <View pointerEvents="box-none" style={[styles.perch, { bottom: '100%', marginBottom: -below, [alignLeft ? 'left' : 'right']: inset }]}>
+      <View pointerEvents="box-none" style={[styles.perch, { bottom: '100%', marginBottom: -below }, center ? { left: 0, right: 0, alignItems: 'center' } : { [alignLeft ? 'left' : 'right']: inset }]}>
         <Mascot {...props} />
       </View>
     );
