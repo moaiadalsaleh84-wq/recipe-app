@@ -6,7 +6,7 @@
  * See docs/redesign-spec.md (screens 02, 09, 10).
  */
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Mascot, MascotPerch } from '../../../components/mascot/Fox';
 import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, StatPills, Tag, TextButton } from '../../../components/night';
@@ -20,7 +20,8 @@ import { withProfiler } from '../../../lib/devProfiler';
 import { haptics } from '../../../lib/haptics';
 import { pantryMatch } from '../../../lib/moods';
 import { showPaywall, useProGate } from '../../../lib/pro';
-import { XP } from '../../../lib/progress';
+import { XP, isoWeek } from '../../../lib/progress';
+import { recapFor, recapWeek } from '../../../lib/recap';
 import { AT_RISK_HOUR, clockTime, foxLineFor, lastNightsDinner, recipeChips, rescueDinners, rescueNote } from '../../../lib/tonight';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
@@ -35,10 +36,34 @@ function HomeScreen() {
   const stats = useStats(now);
   const [leftovers, setLeftovers] = useState(false);
   const atRisk = stats.streak > 0 && !stats.todaySafe && now.getHours() >= AT_RISK_HOUR;
+  useWeeklyRecap();
   // Leftovers only make sense while today still needs saving.
   if (leftovers && !stats.todaySafe) return <LeftoversView now={now} onBack={() => setLeftovers(false)} />;
   if (atRisk) return <AtRiskView now={now} onLeftovers={() => setLeftovers(true)} />;
   return <TonightView />;
+}
+
+/**
+ * Opens the weekly recap once per week: on the first Home visit of a new week (for last week), or
+ * from Sunday 6 pm (for this week), when at least one dinner was cooked that week.
+ */
+function useWeeklyRecap() {
+  const { cooked, fun } = useStore();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    const monday = recapWeek(new Date());
+    const key = isoWeek(monday).key;
+    if (fun.recapsSeen?.includes(key)) return;
+    if (recapFor(cooked, monday, false).dinners === 0) return;
+    // A moment after Home appears, so it doesn't fight the tab's own fade-in. (Marked as asked only
+    // when it opens: if the data changes before that, the timer restarts instead of being lost.)
+    const id = setTimeout(() => {
+      asked.current = true;
+      router.push('/recap');
+    }, 600);
+    return () => clearTimeout(id);
+  }, [cooked, fun.recapsSeen]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -161,7 +186,7 @@ function PickCard({ recipe, label, have, needed }: { recipe: Recipe; label: stri
 export function ChallengeCard({ done, goal, week, complete }: { done: number; goal: number; week: number; complete: boolean }) {
   const t = useTheme();
   return (
-    <PinkCard onPress={complete ? () => router.push('/progress') : undefined}>
+    <PinkCard onPress={complete ? () => router.push('/challenge') : undefined}>
       <MonoLabel color={t.night.onPink}>{`Week ${week} · Challenge`}</MonoLabel>
       <Text style={[t.type.title2, { color: t.night.onPink }]}>{complete ? 'Challenge done! Claim it' : `Cook ${goal} dinners`}</Text>
       <View style={styles.challengeRow}>
