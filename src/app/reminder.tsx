@@ -30,6 +30,12 @@ function shift(time: string, min: number) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+/** "17:00" → "5:00 pm" (always with minutes, like a notification's time). */
+function clock(time: string) {
+  const [h, m] = time.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 export default function ReminderScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -45,8 +51,8 @@ export default function ReminderScreen() {
   const ctx = { title: recipe?.title ?? 'Margherita Pizza', minutes: recipe?.minutes ?? 50, have: match.have || 2, needed: match.needed || 5, streak: Math.max(streak, 3) };
   const label = TONES.find((x) => x.id === tone)?.label ?? 'Cheeky';
   const previews = [
-    { at: timeLabel(time), text: toneText(tone, 'idea', ctx) },
-    { at: timeLabel(shift(time, 150)), text: toneText(tone, 'pantry', ctx) },
+    { at: clock(time), text: toneText(tone, 'idea', ctx) },
+    { at: clock(shift(time, 150)), text: toneText(tone, 'pantry', ctx) },
     { at: '9:45 pm', text: toneText(tone, 'streak', ctx) },
   ];
   const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
@@ -105,7 +111,7 @@ export default function ReminderScreen() {
           <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>Remind me at</Text>
           <RoundButton icon="minus" label="30 minutes earlier" onPress={() => setTime((x) => shift(x, -30))} size={34} />
           <Text style={[t.type.mono, styles.time, { color: t.colors.label }]} testID="reminder-time">
-            {timeLabel(time).toUpperCase()}
+            {clock(time).toUpperCase()}
           </Text>
           <RoundButton icon="plus" label="30 minutes later" onPress={() => setTime((x) => shift(x, 30))} size={34} />
         </View>
