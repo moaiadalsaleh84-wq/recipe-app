@@ -69,6 +69,9 @@ export default function ExploreScreen() {
   const [focused, setFocused] = useState(false);
   const [chip, setChip] = useState<ChipId>('for-you');
   const [published, setPublished] = useState<DiscoverCardData[] | null>(null);
+  // No internet: the app's own recipes still show; a small card says why Trending is missing.
+  const [offline, setOffline] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [seeAll, setSeeAll] = useState(false);
   const seq = useRef(0);
 
@@ -80,12 +83,13 @@ export default function ExploreScreen() {
         discoverList({ q: q.trim() || undefined }).then((res) => {
           if (n !== seq.current) return;
           setPublished(res.ok ? res.items : []);
+          setOffline(!res.ok && res.code === 'offline');
         });
       },
       q ? 300 : 0,
     );
     return () => clearTimeout(id);
-  }, [q]);
+  }, [q, retry]);
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // The app's own recipes ("For you" in your order: diet, goal, what you rated, what's at home).
@@ -169,6 +173,26 @@ export default function ExploreScreen() {
             ))}
           </ScrollView>
 
+          {offline && (
+            <View style={[styles.offline, { backgroundColor: night.card }]} testID="explore-offline">
+              <Mascot pose="tired" size={72} mood="still" popIn={false} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[t.type.cardTitle, { color: t.colors.label }]}>You’re offline</Text>
+                <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]}>Trending needs internet. These recipes are on your phone.</Text>
+                <TextButton
+                  label="Try again"
+                  small
+                  color={night.pink}
+                  onPress={() => {
+                    setPublished(null);
+                    setRetry((n) => n + 1);
+                  }}
+                  style={{ alignSelf: 'flex-start', marginTop: 4 }}
+                />
+              </View>
+            </View>
+          )}
+
           {/* Loading what creators published: four shimmering tiles where they'll appear. */}
           {published === null && !q && (
             <View style={{ marginTop: 22 }} testID="explore-skeleton">
@@ -214,6 +238,7 @@ const styles = StyleSheet.create({
   chipScroll: { marginTop: 16, marginHorizontal: -20 },
   chips: { gap: 10, paddingHorizontal: 20 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  offline: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderCurve: 'continuous', marginTop: 20 },
   none: { alignItems: 'center', paddingTop: 28, paddingHorizontal: 4 },
   tryChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 20 },
 });
