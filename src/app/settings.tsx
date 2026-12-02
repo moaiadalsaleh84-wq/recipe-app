@@ -38,12 +38,14 @@ export default function Settings() {
     if (granted) setProfile({ reminder: { ...reminder, enabled: true } });
     else toast({ message: 'Notifications are off for Pantry Pop. Turn them on in iOS Settings.', tone: 'warning' });
   };
-  const { isPro, trialDaysLeft } = useProGate();
+  const { isPro, trialDaysLeft, offerPro } = useProGate();
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       <PageHeader title="Settings" mode="cancel" cancelLabel="Done" inSheet />
       <ScrollView contentContainerStyle={{ padding: t.layout.screen }}>
-        <Section>
+        {/* Pro is offered only after your first "Dinner's served". */}
+        {(isPro || offerPro) && (
+          <Section>
           {isPro ? (
             <PressableScale
               onPress={() => Linking.openURL(MANAGE_SUBSCRIPTIONS_URL).catch(() => toast({ message: 'Couldn’t open the link', tone: 'warning' }))}
@@ -67,7 +69,8 @@ export default function Settings() {
               <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />
             </PressableScale>
           )}
-        </Section>
+          </Section>
+        )}
         <Section>
           {/* The name on the left, the choices on the right. (The app is light only, so no Look row.) */}
           <View style={styles.row}>

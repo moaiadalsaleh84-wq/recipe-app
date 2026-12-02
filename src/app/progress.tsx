@@ -42,7 +42,7 @@ export default function ProfileScreen() {
   const { cooked, getRecipe, goals, setGoals, customRecipes, plan, favorites, fun, profile } = useStore();
   const { streak, xp, level: lvl, freezesLeft, todaySafe } = useStats();
   const { tonight } = useTonightPick();
-  const { isPro } = useProGate();
+  const { isPro, offerPro } = useProGate();
   const [showAll, setShowAll] = useState(false);
   const [allStickers, setAllStickers] = useState(false);
   const [allHistory, setAllHistory] = useState(false);
@@ -112,7 +112,8 @@ export default function ProfileScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const rows: { label: string; value: string; color?: string; onPress: () => void; testID: string }[] = [
-    { label: 'Pantry Pop Pro', value: isPro ? 'Active' : 'Try free', color: isPro ? night.green : night.pink, onPress: () => (isPro ? router.push('/settings') : showPaywall('settings')), testID: 'row-pro' },
+    // Pro is offered only after your first "Dinner's served".
+    ...(isPro || offerPro ? [{ label: 'Pantry Pop Pro', value: isPro ? 'Active' : 'Try free', color: isPro ? night.green : night.pink, onPress: () => (isPro ? router.push('/settings') : showPaywall('settings')), testID: 'row-pro' }] : []),
     { label: 'Dinner reminder', value: reminder?.enabled ? timeLabel(reminder.time) : 'Off', onPress: () => router.push('/reminder'), testID: 'row-reminder' },
     { label: 'Diet & allergies', value: diets || 'None', onPress: () => router.push('/settings'), testID: 'row-diet' },
     { label: 'Settings', value: '', onPress: () => router.push('/settings'), testID: 'row-settings' },
@@ -407,8 +408,8 @@ export default function ProfileScreen() {
         )}
 
         {/* Pro goals: small, at the bottom. Off until you turn them on (turn them off in Settings). */}
-        <SectionHeader title="Daily goals" />
-        {isPro && !goalsOn(goals) ? (
+        {(isPro || offerPro) && <SectionHeader title="Daily goals" />}
+        {!isPro && !offerPro ? null : isPro && !goalsOn(goals) ? (
           <PopCard color={t.pop.skyTint} radius={20} contentStyle={styles.goalsSmall}>
             <Text style={[styles.goalsText, { color: t.colors.label }]}>Track protein and calories from the meals you cook. Optional.</Text>
             <PopButton label="Set my goals" icon="target" size="small" color={t.pop.white} onPress={() => setGoals({ ...goals, on: true })} style={styles.goalsBtn} testID="goals-on" />

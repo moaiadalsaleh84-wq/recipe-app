@@ -10,7 +10,7 @@
  * fake timers or scarcity, invented reviews or user counts, guilt-tripping copy,
  * hidden or delayed close buttons, hidden prices or renewal terms.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -29,7 +29,10 @@ import { scheduleTrialReminder } from '../lib/trialReminder';
 import { benefitsFor, goalPhrase, type Goal } from '../data/onboarding';
 import { haptics } from '../lib/haptics';
 import { nb, noWidow } from '../lib/text';
-import type { PaywallSource } from '../lib/pro';
+import { useProGate, type PaywallSource } from '../lib/pro';
+import { useTonightPick } from '../lib/tonightPick';
+import { Mascot } from '../components/mascot/Fox';
+import { RoundButton, TextButton as NightTextButton } from '../components/night';
 import {
   MANAGE_SUBSCRIPTIONS_URL,
   PLANS,
@@ -46,12 +49,51 @@ import {
   type PlanId,
 } from '../lib/purchases';
 import { FREE_LIMITS, useStore } from '../state/store';
-import { fonts, useTheme } from '../theme';
+import { fonts, night, useTheme } from '../theme';
 import { Lift } from '../components/pop/Lift';
 
 type Source = PaywallSource;
 
 export default function Paywall() {
+  const { source = 'settings', then } = useLocalSearchParams<{ source?: Source; then?: string }>();
+  const { offerPro, isPro } = useProGate();
+  // Value before money: nothing about Pro until your first "Dinner's served".
+  if (!offerPro && !isPro) {
+    if (source === 'onboarding') return <Redirect href={then ? { pathname: '/recipe/[id]', params: { id: then } } : '/'} />;
+    return <CookFirst source={source} />;
+  }
+  return <PaywallScreen />;
+}
+
+/**
+ * A free limit reached before your first cooked dinner: no paywall yet. The fox suggests cooking
+ * one of the recipes you already have (tonight's pick), and "Not now" goes back.
+ */
+function CookFirst({ source }: { source: Source }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { tonight } = useTonightPick();
+  const what = source === 'cookbooks' ? `${FREE_LIMITS.cookbooks} cookbooks` : source === 'recipes' ? `${FREE_LIMITS.customRecipes} of your own recipes` : `${FREE_LIMITS.imports} imported recipes`;
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  return (
+    <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 12 }} testID="cook-first">
+      <RoundButton icon="close" label="Close" onPress={back} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Mascot pose="chef" size={190} />
+        <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 18 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+          Let’s cook one first!
+        </Text>
+        <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
+          {`You’ve got ${what} already. Cook one tonight and we’ll talk about more after dinner.`}
+        </Text>
+      </View>
+      {tonight && <PopButton label={`Cook ${tonight.recipe.title}`} onPress={() => router.replace({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="cook-first-cook" />}
+      <NightTextButton label="Not now" onPress={back} style={{ marginTop: 10, alignSelf: 'center' }} />
+    </View>
+  );
+}
+
+function PaywallScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
