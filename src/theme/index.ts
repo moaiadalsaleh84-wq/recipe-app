@@ -70,7 +70,8 @@ export const night = {
   pinkTrack: '#D0718F',
   /** XP badge on a cream button: darker cream with lilac-ink text. */
   xpBadge: '#DBD8D1',
-  xpBadgeText: '#6B5A9A',
+  // Darker than the mockup's #6B5A9A so it passes WCAG AA (4.5:1) on #DBD8D1.
+  xpBadgeText: '#55457F',
   ...accents,
   pinkTint: over(accents.pink, 0.14),
   saffronTint: over(accents.saffron, 0.14),

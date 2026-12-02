@@ -360,7 +360,7 @@ function TimelineRow({ icon, title, detail, first, last }: { icon: IconName; tit
       <View style={styles.tlRail}>
         {!last && <View style={[styles.tlLine, { backgroundColor: t.colors.border }]} />}
         <View style={[styles.tlDot, { backgroundColor: first ? t.pop.sunshine : t.colors.cell, borderColor: t.colors.border }]}>
-          <Icon name={icon} size={18} color={t.pop.ink} weight="bold" />
+          <Icon name={icon} size={18} color={first ? night.onBright : t.pop.ink} weight="bold" />
         </View>
       </View>
       <View style={{ flex: 1, paddingTop: 2, paddingBottom: last ? 0 : 18 }}>

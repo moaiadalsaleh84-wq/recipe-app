@@ -4,7 +4,8 @@ import { Text } from '../Text';
 import { EASE_CUBIC, pressOut } from '../../motion';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
-import { edge, fonts, pop, radius } from '../../theme';
+import { edge, fonts, night, pop, radius } from '../../theme';
+import { isLight } from './PopButton';
 import { Icon, type IconName } from '../Icon';
 
 type Props = {
@@ -36,13 +37,15 @@ export function PopChip({ label, color = pop.white, icon, leading, trailing, sel
   const down = useSharedValue(0);
   const faceMove = useAnimatedStyle(() => ({ opacity: 1 - down.get() * 0.15, transform: [{ scale: reduceMotion ? 1 : 1 - down.get() * 0.03 }] }));
 
+  // Dark text on bright chips (green "Save 50%", the sunshine selected one), cream on dark ones.
+  const ink = isLight(selected ? pop.sunshine : color) ? night.onBright : night.text;
   const content = (
     <>
-      {selected ? <Icon name="check" size={13} color={pop.ink} weight="bold" /> : leading ? leading : icon ? <Icon name={icon} size={small ? 13 : 15} color={pop.ink} weight="bold" /> : null}
-      <Text style={[styles.label, small && styles.labelSmall]}>
+      {selected ? <Icon name="check" size={13} color={ink} weight="bold" /> : leading ? leading : icon ? <Icon name={icon} size={small ? 13 : 15} color={ink} weight="bold" /> : null}
+      <Text style={[styles.label, small && styles.labelSmall, { color: ink }]}>
         {label}
       </Text>
-      {trailing && <Icon name={trailing} size={12} color={pop.ink} weight="bold" />}
+      {trailing && <Icon name={trailing} size={12} color={ink} weight="bold" />}
     </>
   );
   const faceStyle = [styles.face, small && styles.faceSmall, { backgroundColor: selected ? pop.sunshine : color }, selected && styles.selected];

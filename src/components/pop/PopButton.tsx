@@ -48,7 +48,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 };
 
 /** Is this face light enough to need dark text? */
-function isLight(hex: string) {
+export function isLight(hex: string) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
   if (!m) return false;
   const n = parseInt(m[1], 16);

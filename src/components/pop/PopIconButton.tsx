@@ -4,7 +4,8 @@ import { Text } from '../Text';
 import { EASE_CUBIC, pressOut } from '../../motion';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { edge, fonts, pop } from '../../theme';
+import { edge, fonts, night, pop } from '../../theme';
+import { isLight } from './PopButton';
 import { Icon, type IconName } from '../Icon';
 
 type Props = {
@@ -34,13 +35,15 @@ type Props = {
  * colored one sits on its darker shade). Presses down onto the edge in 100 ms. 40 to look at, 44+
  * to tap.
  */
-export function PopIconButton({ icon, onPress, accessibilityLabel, accessibilityHint, color = pop.white, iconColor = pop.ink, size = 40, iconSize, badge, disabled, haptic = null, style, testID, children }: Props) {
+export function PopIconButton({ icon, onPress, accessibilityLabel, accessibilityHint, color = pop.white, iconColor: iconColorProp, size = 40, iconSize, badge, disabled, haptic = null, style, testID, children }: Props) {
   const reduceMotion = useReducedMotion();
   const down = useSharedValue(0);
   const depth = 3;
   const move = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() * depth }] }));
   const d = size;
   const light = color.toUpperCase() === pop.white;
+  // Dark icons on bright faces (a sunshine "Cook again"), cream on dark ones.
+  const iconColor = iconColorProp ?? (isLight(color) ? night.onBright : pop.ink);
   const face = disabled ? pop.surface : color;
   const slop = Math.max(0, Math.ceil((44 - d) / 2));
   return (
