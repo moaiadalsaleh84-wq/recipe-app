@@ -599,8 +599,8 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   }, [sweep, reduceMotion]);
   const band = useAnimatedStyle(() => ({ transform: [{ translateX: -w * 0.6 + sweep.get() * w * 1.6 }] }));
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: t.colors.fill, borderRadius: t.radius.sm, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
-      {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: 'rgba(255,255,255,0.55)' }, band]} />}
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: t.night.card, borderRadius: t.radius.sm, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
+      {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: 'rgba(243,239,232,0.07)' }, band]} />}
     </View>
   );
 }

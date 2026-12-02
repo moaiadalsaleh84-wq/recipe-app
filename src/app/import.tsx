@@ -38,6 +38,7 @@ import {
   type ImportSuccess,
 } from '../lib/importApi';
 import { saveImportedPicture } from '../lib/photos';
+import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
 import { isIOS } from '../navigation/screenOptions';
 import { FREE_LIMITS, useStore } from '../state/store';
@@ -146,6 +147,7 @@ export default function ImportScreen() {
     // Imported in the background: a toast instead of leaving whatever screen you're on. (The title
     // is passed in: this screen's own copy of the store is from before the recipe was saved.)
     if (background.current) {
+      setBackgroundImport(false);
       const name = title ?? (recipeId ? getRecipe(recipeId)?.title : undefined);
       if (recipeId) toast({ message: name ? `${name} is in your Cookbook` : 'Your recipe is in your Cookbook', icon: 'bookClosed', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/[id]', params: { id: recipeId } }) } });
       return;
@@ -167,6 +169,7 @@ export default function ImportScreen() {
   const openForm = (draft: ReturnType<typeof draftFromImport>) => {
     setDraft(draft);
     if (background.current) {
+      setBackgroundImport(false);
       toast({ message: 'Almost there: a few details to fill in', icon: 'edit', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/new', params: { draft: '1' } }) } });
       return;
     }
@@ -279,6 +282,7 @@ export default function ImportScreen() {
     } else if (res.code === 'cancelled') {
       setPhase({ name: 'input' });
     } else if (background.current) {
+      setBackgroundImport(false);
       haptics.warning();
       toast({ message: 'That import didn’t work. Try the link again from Cookbook.', tone: 'warning' });
     } else {
@@ -322,6 +326,7 @@ export default function ImportScreen() {
   // "Keep browsing": the import carries on; when it's done a toast says so (with Open).
   const keepBrowsing = () => {
     background.current = true;
+    setBackgroundImport(true);
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };

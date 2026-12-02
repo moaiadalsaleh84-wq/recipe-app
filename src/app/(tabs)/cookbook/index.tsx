@@ -11,12 +11,13 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 're
 import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
 import { FilterChip, TextButton } from '../../../components/night';
-import { RecipeTile } from '../../../components/night/Tiles';
+import { RecipeTile, SkeletonTile } from '../../../components/night/Tiles';
 import { PopButton } from '../../../components/pop';
 import { useTabBarHeight } from '../../../components/TabBar';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import type { Recipe } from '../../../data/mock';
+import { useBackgroundImport } from '../../../lib/importStatus';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { useStore } from '../../../state/store';
 import { night, useTheme } from '../../../theme';
@@ -29,6 +30,8 @@ export default function CookbookScreen() {
   const { customRecipes, favorites, cooked, cookbooks, getRecipe } = useStore();
   const { canImport, canAddRecipe } = useProGate();
   const tabBar = useTabBarHeight();
+  // An import still running after "Keep browsing": a shimmering tile until it's in.
+  const importing = useBackgroundImport();
   const [filter, setFilter] = useState<Filter>('all');
 
   // How many times each recipe was cooked.
@@ -76,7 +79,7 @@ export default function CookbookScreen() {
     return n ? `${r.minutes} min · Cooked ${n}×` : `${r.minutes} min`;
   };
 
-  if (mine.length === 0) {
+  if (mine.length === 0 && !importing) {
     return (
       <TabScreen title="Cookbook" scrollToTopTab="cookbook">
         <View style={styles.empty} testID="cookbook-empty">
@@ -121,12 +124,13 @@ export default function CookbookScreen() {
         ))}
       </ScrollView>
 
-      {shown.length === 0 ? (
+      {shown.length === 0 && !importing ? (
         <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 32 }]}>
           {filter === 'favorites' ? 'Tap the heart on a recipe to keep it here.' : filter === 'cooked' ? 'Recipes you cook show up here.' : filter === 'imported' ? 'Recipes you import show up here.' : 'Nothing in this cookbook yet.'}
         </Text>
       ) : (
         <View style={styles.grid} testID="cookbook-grid">
+          {importing && (filter === 'all' || filter === 'imported') && <SkeletonTile width={col} aspect={0.89} label="Importing…" />}
           {shown.map((r) => (
             <RecipeTile key={r.id} recipe={r} width={col} aspect={0.89} meta={meta(r)} />
           ))}

@@ -18,6 +18,7 @@ import { night, useTheme } from '../../theme';
 import { Icon } from '../Icon';
 import { PhotoFrame } from '../PhotoFrame';
 import { Text } from '../Text';
+import { Skeleton } from '../ui';
 import { MonoLabel } from './index';
 
 /** Tall and wide photo shapes (width / height), as in the mockup's two staggered columns. */
@@ -152,6 +153,24 @@ export function DiscoverTile({ card, width, aspect = TALL }: { card: DiscoverCar
       {/* The heart saves a copy to your recipes (it's then in your Cookbook). */}
       <View style={styles.heartSpot}>
         <HeartButton on={!!mine} onPress={() => (mine ? router.push({ pathname: '/recipe/[id]', params: { id: mine.id } }) : void save(card.id, card.sourceUrl))} label={mine ? `Saved. Open ${card.title}` : `Save ${card.title} to your recipes`} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A tile that's still on its way (loading from the server, or an import running in the
+ * background): a shimmering photo and two text lines in the tile's shape. `label` replaces the
+ * first line ("IMPORTING…").
+ */
+export function SkeletonTile({ width, aspect = TALL, label }: { width: number; aspect?: number; label?: string }) {
+  return (
+    <View style={{ width }} accessible accessibilityLabel={label ? label.toLowerCase() : 'Loading'} testID="skeleton-tile">
+      <Skeleton style={{ width, aspectRatio: aspect, borderRadius: 16 }} />
+      <View style={styles.text}>
+        {label ? <MonoLabel color={night.pink}>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: 5 }} />}
+        <Skeleton style={{ width: width * 0.85, height: 16, borderRadius: 6, marginTop: 8 }} />
+        <Skeleton style={{ width: width * 0.55, height: 12, borderRadius: 6, marginTop: 8 }} />
       </View>
     </View>
   );

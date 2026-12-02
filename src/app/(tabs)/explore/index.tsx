@@ -12,7 +12,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
 import { FilterChip, MonoLabel, Tag, TextButton } from '../../../components/night';
-import { DiscoverTile, Masonry, RecipeTile } from '../../../components/night/Tiles';
+import { DiscoverTile, Masonry, RecipeTile, SkeletonTile } from '../../../components/night/Tiles';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import type { Recipe } from '../../../data/mock';
@@ -168,6 +168,16 @@ export default function ExploreScreen() {
               />
             ))}
           </ScrollView>
+
+          {/* Loading what creators published: four shimmering tiles where they'll appear. */}
+          {published === null && !q && (
+            <View style={{ marginTop: 22 }} testID="explore-skeleton">
+              <View style={styles.sectionHead}>
+                <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>Trending this week</Text>
+              </View>
+              <Masonry items={[0, 1, 2, 3]} width={contentWidth} render={(i, w, aspect) => <SkeletonTile key={i} width={w} aspect={aspect} />} />
+            </View>
+          )}
 
           {shownTrending.length > 0 && (
             <View style={{ marginTop: 22 }} testID="explore-trending">
