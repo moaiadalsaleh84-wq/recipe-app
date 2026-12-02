@@ -62,19 +62,19 @@ const dayNumberOf = (d: Date) => Math.floor((d.getTime() - d.getTimezoneOffset()
 /**
  * The notification for one day's pick, in your reminder tone (Gentle, Cheeky, Dramatic). Days
  * alternate between the dinner idea and "you have 2 of 5 things" (when some of it is at home).
- * No title: the app's name shows as the notification's header.
+ * The title is the fox's name (he's the one talking); without it, only the app's name shows.
  */
-export function reminderText(recipe: Recipe, have: number, needed: number, tone: ReminderTone = 'cheeky', day = 0) {
+export function reminderText(recipe: Recipe, have: number, needed: number, tone: ReminderTone = 'cheeky', day = 0, fox = '') {
   const kind = have > 0 && day % 2 === 1 ? 'pantry' : 'idea';
-  return { title: '', body: toneText(tone, kind, { title: recipe.title, minutes: recipe.minutes, have, needed, streak: 0 }) };
+  return { title: fox, body: toneText(tone, kind, { title: recipe.title, minutes: recipe.minutes, have, needed, streak: 0 }) };
 }
 
 /**
  * The optional streak saver (off unless you turn it on in Settings): at 8 pm, only when your streak
  * is 3+ days and you haven't cooked today. Warm, never a loss warning.
  */
-export function streakSaverText(streak: number, recipe: Recipe, tone: ReminderTone = 'cheeky') {
-  return { title: '', body: `${toneText(tone, 'streak', { title: recipe.title, minutes: recipe.minutes, have: 0, needed: 0, streak })} ${recipe.title}, ${recipe.minutes} min?` };
+export function streakSaverText(streak: number, recipe: Recipe, tone: ReminderTone = 'cheeky', fox = '') {
+  return { title: fox, body: `${toneText(tone, 'streak', { title: recipe.title, minutes: recipe.minutes, have: 0, needed: 0, streak })} ${recipe.title}, ${recipe.minutes} min?` };
 }
 const SAVER_ID = `${PREFIX}saver`;
 const SAVER_HOUR = 20;
@@ -95,6 +95,8 @@ export type ReminderInput = {
   streak?: number;
   /** How pushy the messages are. */
   tone?: ReminderTone;
+  /** The fox's name: the notification's title. */
+  fox?: string;
 };
 
 /** Cancels the scheduled dinner ideas and, if on, schedules the next 7 days afresh. */
@@ -116,7 +118,7 @@ export async function syncDinnerReminders(input: ReminderInput) {
       if (quick && at.getTime() > now.getTime()) {
         await N.scheduleNotificationAsync({
           identifier: SAVER_ID,
-          content: { ...streakSaverText(input.streak ?? 0, quick.recipe, input.tone), data: { recipeId: quick.recipe.id, kind: 'dinner' } },
+          content: { ...streakSaverText(input.streak ?? 0, quick.recipe, input.tone, input.fox), data: { recipeId: quick.recipe.id, kind: 'dinner' } },
           trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: at },
         });
       }
@@ -133,7 +135,7 @@ export async function syncDinnerReminders(input: ReminderInput) {
       if (!pick) continue;
       await N.scheduleNotificationAsync({
         identifier: `${PREFIX}${dayKey(at)}`,
-        content: { ...reminderText(pick.recipe, pick.have, pick.needed, input.tone, dayNumberOf(at)), data: { recipeId: pick.recipe.id, kind: 'dinner' } },
+        content: { ...reminderText(pick.recipe, pick.have, pick.needed, input.tone, dayNumberOf(at), input.fox), data: { recipeId: pick.recipe.id, kind: 'dinner' } },
         trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: at },
       });
     }

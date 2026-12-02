@@ -5,14 +5,18 @@
  * Reduce Motion: no confetti, no bounce; things simply fade in.
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { Icon } from '../components/Icon';
 import { Mascot } from '../components/mascot/Fox';
-import { CountUp, Glow, SpeechBubble } from '../components/night';
+import { CountUp, Glow, PopIn, SpeechBubble, Tag } from '../components/night';
+import { MILESTONE_LINES, foxLine } from '../components/mascot/lineBank';
+import { streakSticker } from '../data/stickers';
+import { useFoxMemory } from '../lib/foxContext';
+import { useStore } from '../state/store';
 import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
 import { haptics } from '../lib/haptics';
@@ -34,10 +38,19 @@ export default function StreakScreen() {
   const reduceMotion = useReducedMotion();
   const { streak, streakDates } = useStats();
   const best = longestStreak(streakDates);
+  const memory = useFoxMemory();
+  const { fun, addStickers } = useStore();
+  // 3, 7, 14, 30, 50 and 100 days: a bigger celebration, its own line and a sticker.
+  const milestone = streakSticker(streak);
+  const [newSticker] = useState(() => !!milestone && !(fun.stickers ?? []).includes(milestone.id));
   useEffect(() => {
     haptics.success();
     playSound('celebrate');
+    if (milestone && newSticker) addStickers([milestone.id]);
+    // Once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const line = milestone ? MILESTONE_LINES[streak](memory) : foxLine('streakExtended', { ...memory, streak, best }, new Date().toDateString());
 
   // This week, Monday to Sunday: which days count, and which one is today.
   const monday = weekStart(new Date());
@@ -62,17 +75,23 @@ export default function StreakScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
-      <ConfettiBurst count={36} />
+      <ConfettiBurst count={milestone ? 64 : 36} />
+      {milestone && <ConfettiBurst count={40} delay={700} />}
       <SpeechBubble tail="down" center style={{ alignSelf: 'center', maxWidth: 330 }}>
-        {streak > 1 ? 'I knew you’d cook! Same time tomorrow? I’ll bring the appetite.' : 'Day one! Same time tomorrow? I’ll bring the appetite.'}
+        {line}
       </SpeechBubble>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 18 }}>
         <Glow size={fox * 1.7} />
-        <Mascot pose="celebration" size={fox} mood="lively" entrance="drop" delay={120} shadow testID="streak-fox" />
+        <Mascot pose={milestone ? 'champion' : 'celebration'} size={fox} mood="lively" entrance="drop" delay={120} shadow says="streakExtended" testID="streak-fox" />
       </View>
       <Animated.View entering={celebrateIn(200, reduceMotion)} style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
         <CountUp to={streak} from={Math.max(0, streak - 1)} ms={600} delay={350} style={[styles.number, { color: night.saffron }]} />
         <Text style={[styles.label, { color: night.saffron }]}>day streak</Text>
+        {milestone && (
+          <PopIn delay={650} style={{ marginTop: 10 }}>
+            <Tag label={newSticker ? `${streak}-day milestone · New sticker: ${milestone.name}` : `${streak}-day milestone`} accent="saffron" />
+          </PopIn>
+        )}
         <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 8, textAlign: 'center' }]}>
           {streak > 1 && streak >= best ? 'Your longest yet. Leftovers count too.' : 'Leftovers count too.'}
         </Text>

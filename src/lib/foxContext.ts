@@ -5,7 +5,9 @@
 import type { FoxContext } from '../components/mascot/controller';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { longestStreak } from './progress';
+import { foxNameOf } from '../data/onboarding';
+import type { LineVars } from '../components/mascot/lineBank';
+import { longestStreak, streakInfo } from './progress';
 
 const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -30,5 +32,35 @@ export function useFoxContext(now: Date = new Date()): FoxContext {
       cooked.map((c) => c.date),
       now,
     ),
+  };
+}
+
+/**
+ * What the fox remembers about you: your last dish, the one you loved most recently ("Loved it"),
+ * days since you last cooked, your longest streak, and the streak that just broke (if one did).
+ * Plus both your names. Feed it straight into foxLine().
+ */
+export function useFoxMemory(now: Date = new Date()): LineVars {
+  const { cooked, getRecipe, profile } = useStore();
+  const stats = useStats(now);
+  const newest = [...cooked].sort((a, b) => b.date.localeCompare(a.date));
+  const last = newest[0] ? getRecipe(newest[0].recipeId) : undefined;
+  const loved = newest.find((c) => c.rating === 'amazing');
+  const favorite = loved ? getRecipe(loved.recipeId) : undefined;
+  const away = daysSince(
+    cooked.map((c) => c.date),
+    now,
+  );
+  // The streak as it stood on the last day you cooked: what broke, if today's streak is 0.
+  const lost = stats.streak === 0 && newest[0] ? streakInfo(stats.streakDates, new Date(newest[0].date)).days : 0;
+  return {
+    fox: foxNameOf(profile),
+    you: profile.name.trim().split(/\s+/)[0] || undefined,
+    lastDish: last?.title,
+    favorite: favorite?.title,
+    days: away,
+    best: longestStreak(stats.streakDates),
+    streak: stats.streak,
+    lost,
   };
 }

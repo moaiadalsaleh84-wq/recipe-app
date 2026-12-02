@@ -27,7 +27,8 @@ import { haptics } from '../../lib/haptics';
 import { EASE_IN_OUT, EASE_OUT, springs } from '../../motion';
 import { useTheme } from '../../theme';
 import { Text } from '../Text';
-import { DIZZY_TAPS, DIZZY_WINDOW, PEEK_POSES, happyPose, pickLine, tapLines, type FoxReaction, type IdleAction } from './controller';
+import { DIZZY_TAPS, DIZZY_WINDOW, PEEK_POSES, happyPose, type FoxReaction, type IdleAction } from './controller';
+import { foxLineNow, type LineVars, type Situation } from './lineBank';
 import { sayFromFox } from './FoxBubble';
 import { FOX_ART, type FoxArtPose } from './foxImages';
 import { isMove, onFoxReact } from './foxReact';
@@ -68,6 +69,9 @@ type MascotProps = {
   reacts?: boolean;
   /** A speech bubble with a short line when tapped (default on). */
   talk?: boolean;
+  /** What kind of line he says when tapped (default: tapped), and the facts for it. */
+  says?: Situation;
+  sayVars?: LineVars;
   /** A soft floor shadow under his feet, for a fox standing on the page itself (no card under him). */
   shadow?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -97,7 +101,7 @@ function MascotArt({ pose, boxWidth, height }: { pose: MascotPose; boxWidth: num
 /** Spring for the pop-in: quick, with one small overshoot. */
 const POP = { duration: 560, dampingRatio: 0.55 } as const;
 
-export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, talk = true, shadow = false, style, testID }: MascotProps) {
+export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, talk = true, says = 'tapped', sayVars, shadow = false, style, testID }: MascotProps) {
   const reduceMotion = useReducedMotion();
   const box = useRef<ComponentRef<typeof View>>(null);
   // A pose shown for a moment (a tap, a reaction, an idle swap), then back to his own.
@@ -236,7 +240,7 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
         tilt.set(withSequence(withTiming(-10, { duration: 90 }), withTiming(10, { duration: 140 }), withTiming(-8, { duration: 140 }), withTiming(6, { duration: 140 }), withTiming(-4, { duration: 140 }), withSpring(0, springs.pop)));
         squash();
       }
-      say(pickLine(tapLines.dizzy));
+      say(foxLineNow('dizzy', sayVars));
       return;
     }
     if (!reduceMotion) {
@@ -244,7 +248,7 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
       doHop(12);
     }
     showFor(happyPose(basePose), 1400);
-    say(pickLine(tapLines.tap));
+    say(foxLineNow(says, sayVars));
   };
 
   const anim = useAnimatedStyle(() => {

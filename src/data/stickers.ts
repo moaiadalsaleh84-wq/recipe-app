@@ -32,8 +32,24 @@ export const levelStickers: (Sticker & { level: number })[] = [
   { id: 'lv-flag', name: 'Kitchen Legend', icon: 'flag', color: 'sunshine', level: 8 },
 ];
 
-/** Every sticker in the book: the ones you find, then the level ones. */
-export const allStickers: Sticker[] = [...stickers, ...levelStickers];
+/**
+ * One sticker per streak milestone (3, 7, 14, 30, 50, 100 days), given on the Streak screen with
+ * the bigger celebration. Never found at random.
+ */
+export const streakStickers: (Sticker & { days: number })[] = [
+  { id: 'st-3', name: 'Three-Peat', icon: 'flameFill', color: 'sunshine', days: 3 },
+  { id: 'st-7', name: 'Week Warrior', icon: 'calendar', color: 'tomato', days: 7 },
+  { id: 'st-14', name: 'Fortnight Feast', icon: 'pot', color: 'leaf', days: 14 },
+  { id: 'st-30', name: 'Month of Meals', icon: 'trophy', color: 'sky', days: 30 },
+  { id: 'st-50', name: 'Half-Century Chef', icon: 'crown', color: 'berry', days: 50 },
+  { id: 'st-100', name: 'Hundred Club', icon: 'star', color: 'lilac', days: 100 },
+];
+export const MILESTONES = streakStickers.map((s) => s.days);
+/** The sticker for reaching exactly this streak (none between milestones). */
+export const streakSticker = (days: number) => streakStickers.find((s) => s.days === days);
+
+/** Every sticker in the book: the ones you find, then the level and streak ones. */
+export const allStickers: Sticker[] = [...stickers, ...levelStickers, ...streakStickers];
 
 /** The sticker that comes with a level (none for level 1). */
 export const levelSticker = (level: number) => levelStickers.find((s) => s.level === level);

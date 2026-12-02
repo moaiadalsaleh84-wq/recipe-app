@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -7,7 +7,7 @@ import { PressableScale } from '../components/PressableScale';
 import { useToast } from '../components/Toast';
 import { Chip, Section, Segmented } from '../components/ui';
 import { goalsOn, type Units } from '../data/mock';
-import { dietOptions, timeLabel } from '../data/onboarding';
+import { DEFAULT_FOX_NAME, dietOptions, timeLabel } from '../data/onboarding';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { showPaywall, useProGate } from '../lib/pro';
 import { MANAGE_SUBSCRIPTIONS_URL } from '../lib/purchases';
@@ -61,6 +61,25 @@ export default function Settings() {
           <View style={styles.row}>
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Units</Text>
             <Segmented label="Units" value={units} onChange={(u: Units) => setUnits(u)} options={[{ label: 'Metric', value: 'metric' }, { label: 'US', value: 'us' }]} />
+          </View>
+        </Section>
+        {/* The fox's name (set in onboarding): used in his lines and your notifications. */}
+        <Section>
+          <View style={styles.row}>
+            <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Your fox’s name</Text>
+            <TextInput
+              value={profile.foxName ?? DEFAULT_FOX_NAME}
+              onChangeText={(v) => setProfile({ foxName: v })}
+              onEndEditing={() => !profile.foxName?.trim() && setProfile({ foxName: DEFAULT_FOX_NAME })}
+              placeholder={DEFAULT_FOX_NAME}
+              placeholderTextColor={t.colors.tertiaryLabel}
+              maxLength={16}
+              autoCapitalize="words"
+              returnKeyType="done"
+              accessibilityLabel="Your fox’s name"
+              style={[t.type.body, styles.nameInput, { color: t.colors.label, backgroundColor: t.night.raised }]}
+              testID="fox-name-setting"
+            />
           </View>
         </Section>
         {/* Soft sounds for ticks and celebrations (they follow the silent switch). On by default. */}
@@ -178,6 +197,7 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  nameInput: { minWidth: 120, maxWidth: 170, minHeight: 40, paddingHorizontal: 12, borderRadius: 10, textAlign: 'right', outlineStyle: 'none' } as never,
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, minHeight: 60, gap: 12 },
   dietRow: { paddingHorizontal: 16, paddingVertical: 14, gap: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },

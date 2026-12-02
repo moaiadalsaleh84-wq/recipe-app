@@ -138,7 +138,7 @@ export default function ExploreScreen() {
 
       {nothing ? (
         <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} style={styles.none} testID="explore-none">
-          <Mascot pose="thinking" size={FOX_SIZE.hero} shadow />
+          <Mascot pose="thinking" size={FOX_SIZE.hero} shadow says="empty" />
           <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} {...t.noWidows.props}>
             Hmm, nobody’s made that… yet.
           </Text>

@@ -167,7 +167,16 @@ Where things live:
   `src/data/stickers.ts`); Profile shows "NEXT: <sticker>" by the XP bar.
 - **Home after dinner:** "Tonight's done! Streak safe." with tomorrow's dinner (`useTomorrowDinner`).
 - **Recipe ⋯ menu:** Delete (with a confirm sheet), Change photo and Use my own photo live there.
-- **Dinner reminder:** set in one place, the Reminder screen (time, tone, and "Turn off reminders").
+- **The fox is a friend** (Part 3 of the Duo pass): you name him in onboarding (default "Pip";
+  Settings → Your fox's name). His lines live in `src/components/mascot/lineBank.ts` (15+ per
+  situation, specific to the dish, the pantry, the streak, days away; "we", never guilt). He
+  remembers your last dish, your "Loved it" dish, days away and your best streak
+  (`useFoxMemory`). He greets you once a day on Home (tap to skip). Streak milestones (3, 7, 14,
+  30, 50, 100) get a bigger celebration, their own line and a sticker. A broken streak after one
+  missed night offers "Use a freeze for yesterday". His celebration pose matches the dish
+  (`servePoseFor`). Notifications carry his name as the title.
+- **Dinner reminder:** off by default; onboarding no longer asks. After your first dinner the fox
+  asks once on Home. Set in one place, the Reminder screen (time, tone, and "Turn off reminders").
   The Settings and Profile rows just open it.
 
 ---

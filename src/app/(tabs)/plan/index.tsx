@@ -114,7 +114,7 @@ export default function PlanScreen() {
 
       {weekEmpty && (
         <View style={{ marginTop: 22 }} testID="plan-empty">
-          <Mascot pose="fridge" size={110} style={{ marginLeft: 10 }} />
+          <Mascot pose="fridge" size={110} style={{ marginLeft: 10 }} says="empty" />
           <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
             An empty week! Pick tonight’s dinner and I’ll write the shopping list.
           </SpeechBubble>

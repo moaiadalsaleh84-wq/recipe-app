@@ -55,7 +55,7 @@ export default function RecapScreen() {
         <MonoLabel style={{ flex: 1, textAlign: 'center' }}>{`Your week · ${weekRange(recap.monday, recap.sunday)}`}</MonoLabel>
         <View style={{ width: 40 }} />
       </View>
-      <Mascot pose="loving" size={fox} style={{ alignSelf: 'center', marginTop: 10 }} testID="recap-fox" />
+      <Mascot pose="celebration" size={fox} shadow style={{ alignSelf: 'center', marginTop: 10 }} testID="recap-fox" />
       <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 16, fontSize: 40, lineHeight: 42 }]} accessibilityRole="header">
         {headline(recap.dinners)}
       </Text>

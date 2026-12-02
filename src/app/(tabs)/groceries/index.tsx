@@ -13,6 +13,7 @@ import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { Icon, type IconName } from '../../../components/Icon';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact } from '../../../components/mascot/Fox';
+import { foxLine } from '../../../components/mascot/lineBank';
 import { Bar, Card, CheckCircle, CountUp, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
 import { PopButton } from '../../../components/pop';
 import { TabScreen } from '../../../components/TabScreen';
@@ -147,10 +148,10 @@ export default function GroceriesScreen() {
           <Animated.View entering={enter(0, reduceMotion)} testID="list-done">
             {/* The tired fox sits on the card's top edge, next to his bag. */}
             <View style={{ marginTop: 148 }}>
-              <MascotPerch pose="tired" size={FOX_SIZE.side} side="top" center sink={4} />
+              <MascotPerch pose="tired" size={FOX_SIZE.side} side="top" center sink={4} says="listDone" sayVars={{ count: total, dinners }} />
               <Card bordered style={styles.doneCard}>
                 <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>We survived the store.</Text>
-                <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Don’t forget the bags in the car.</Text>
+                <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>{foxLine('listDone', { count: total, dinners }, new Date().toDateString())}</Text>
                 <View style={styles.doneChips}>
                   <Tag label={`${total} ${total === 1 ? 'item' : 'items'}`} accent="green" />
                   {dinners > 0 && <Tag label={`${dinners} ${dinners === 1 ? 'dinner' : 'dinners'} covered`} accent="sky" />}
@@ -172,16 +173,16 @@ export default function GroceriesScreen() {
             {total > 0 && (
               <View style={styles.foxRow}>
                 <SpeechBubble tail="right" tailAt={0.5} style={{ flex: 1 }}>
-                  {total >= 8 ? `Are we feeding a village or just making ${word}?` : total >= 4 ? 'A good list. In and out like a ninja.' : 'Short list. I like it.'}
+                  {foxLine(left >= 8 ? 'longList' : 'shortList', { count: left, dinners, dish: tonight?.recipe.title }, `${new Date().toDateString()}:${left >= 8}`)}
                 </SpeechBubble>
                 {/* A long list overwhelms him; a short one makes him bounce. He hops when you tick. */}
-                <Mascot pose={left >= 8 ? 'overwhelmed' : left >= 4 ? 'shopping' : 'playful'} size={FOX_SIZE.perch} style={{ marginLeft: 8 }} reacts mood={left >= 8 ? 'lively' : 'calm'} testID="groceries-fox" />
+                <Mascot pose={left >= 8 ? 'overwhelmed' : left >= 4 ? 'shopping' : 'playful'} size={FOX_SIZE.perch} style={{ marginLeft: 8 }} reacts mood={left >= 8 ? 'lively' : 'calm'} says={left >= 8 ? 'longList' : 'shortList'} sayVars={{ count: left, dinners }} testID="groceries-fox" />
               </View>
             )}
             <AddItemField />
             {total === 0 ? (
               <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
-                <Mascot pose="doze" size={FOX_SIZE.side} shadow />
+                <Mascot pose="doze" size={FOX_SIZE.side} shadow says="empty" />
                 <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing to buy yet.</Text>
                 <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
                 {tonight && (

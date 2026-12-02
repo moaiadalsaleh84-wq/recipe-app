@@ -1,7 +1,7 @@
 /**
  * First launch, in about a minute:
- *   Welcome → Name → Goal → Cooking for → Diet → Dinner moment → Reminder
- *   → Building (the first pick is worked out here) → First pick → Paywall → that recipe.
+ *   Welcome → Name → The fox’s name → Goal → Cooking for → Diet → Dinner moment
+ *   → Building (the first pick is worked out here) → First pick → that recipe. (Reminders: the fox asks after your first dinner.)
  *
  * Rules: one-answer questions move on by themselves (no checkboxes, no Continue); several-answer
  * questions have checkmarks and a Continue. Every answer is saved as it's given, and the current
@@ -11,10 +11,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import { PressableScale } from '../components/PressableScale';
 import Animated, { FadeIn, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppIcon } from '../components/AppIcon';
 import { BottomBar } from '../components/BottomBar';
 import { Chunky } from '../components/Chunky';
 import { DrawnCheck } from '../components/ui';
@@ -23,9 +21,8 @@ import { PopButton, PopCard, PopIconButton } from '../components/pop';
 import { isImported } from '../components/ImportCredit';
 import { Text } from '../components/Text';
 import { useToast } from '../components/Toast';
-import { dietOptions, dinnerMoments, goalOptions, householdOptions, timeLabel, type Goal } from '../data/onboarding';
+import { DEFAULT_FOX_NAME, FOX_NAME_IDEAS, dietOptions, dinnerMoments, goalOptions, householdOptions, type Goal } from '../data/onboarding';
 import { track } from '../lib/analytics';
-import { askReminderPermission, reminderText } from '../lib/dinnerReminders';
 import { haptics } from '../lib/haptics';
 import { rankPicks, type Pick } from '../lib/onboardingPicks';
 import { restore } from '../lib/purchases';
@@ -34,13 +31,13 @@ import { duration, riseIn, uiEase } from '../motion';
 import { useStore } from '../state/store';
 import { fonts, night, noWidows, pop, stroke, useTheme } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { Fox, Mascot } from '../components/mascot/Fox';
+import { FOX_SIZE, Fox, Mascot } from '../components/mascot/Fox';
 import { SpeechBubble } from '../components/night';
 
-const SCREENS = ['welcome', 'name', 'goal', 'household', 'diet', 'dinner', 'reminder', 'building', 'pick'] as const;
+const SCREENS = ['welcome', 'name', 'foxname', 'goal', 'household', 'diet', 'dinner', 'building', 'pick'] as const;
 type Screen = (typeof SCREENS)[number];
 /** Which of the 7 progress segments each screen fills (0 = no bar). */
-const SEGMENT: Record<Screen, number> = { welcome: 0, name: 1, goal: 2, household: 3, diet: 4, dinner: 5, reminder: 6, building: 0, pick: 7 };
+const SEGMENT: Record<Screen, number> = { welcome: 0, name: 1, foxname: 2, goal: 3, household: 4, diet: 5, dinner: 6, building: 0, pick: 7 };
 const SEGMENTS = 7;
 
 /** Where the current step is kept, so a closed app resumes on it. */
@@ -91,13 +88,12 @@ export default function Onboarding() {
     setHistory((h) => h.slice(0, -1));
     setBackwards(true);
     // Never back into the "building" moment: straight to the step before it.
-    setScreen(prev === 'building' ? 'reminder' : prev);
+    setScreen(prev === 'building' ? 'dinner' : prev);
   };
 
   const name = profile.name.trim().split(/\s+/)[0] ?? '';
   const goal = profile.goals[0] as Goal | undefined;
   const servings = profile.household ?? 2;
-  const dinnerTime = profile.dinnerTime ?? profile.reminder?.time ?? '18:00';
 
   // Imported recipes (and their pictures and credits) are never used in onboarding.
   const computePicks = () => rankPicks({ recipes: allRecipes.filter((r) => !isImported(r)), pantry: [], diets: profile.diets, goal });
@@ -135,7 +131,7 @@ export default function Onboarding() {
 
   const segment = SEGMENT[screen];
   // Big surfaces are soft tints; bright colors stay on buttons and small accents.
-  const bg = screen === 'welcome' ? night.bg : screen === 'reminder' ? pop.skyTint : screen === 'pick' ? pop.sunshineTint : pop.white;
+  const bg = screen === 'welcome' ? night.bg : screen === 'pick' ? pop.sunshineTint : pop.white;
 
   let body: ReactNode;
   switch (screen) {
@@ -144,6 +140,9 @@ export default function Onboarding() {
       break;
     case 'name':
       body = <NameStep value={profile.name} onChange={(v) => setProfile({ name: v })} onDone={next} />;
+      break;
+    case 'foxname':
+      body = <FoxNameStep you={name} value={profile.foxName ?? DEFAULT_FOX_NAME} onChange={(v) => setProfile({ foxName: v })} onDone={next} />;
       break;
     case 'goal':
       body = (
@@ -176,27 +175,9 @@ export default function Onboarding() {
         <DinnerStep
           selected={profile.dinnerTime}
           onPick={(time) => {
-            // The reminder is offered at the same time.
+            // The reminder stays off: the fox offers it after your first dinner.
             setProfile({ dinnerTime: time, reminder: { enabled: profile.reminder?.enabled ?? false, time } });
             setTimeout(next, ADVANCE_MS);
-          }}
-        />
-      );
-      break;
-    case 'reminder':
-      body = (
-        <ReminderStep
-          time={dinnerTime}
-          preview={computePicks()[0]}
-          onYes={async () => {
-            const granted = await askReminderPermission();
-            setProfile({ reminder: { enabled: granted, time: dinnerTime } });
-            if (!granted && Platform.OS !== 'web') toast({ message: 'No problem. You can turn it on later in Settings.', tone: 'info' });
-            next();
-          }}
-          onNo={() => {
-            setProfile({ reminder: { enabled: false, time: dinnerTime } });
-            next();
           }}
         />
       );
@@ -378,6 +359,48 @@ function NameStep({ value, onChange, onDone }: { value: string; onChange: (v: st
 }
 
 /* ------------------------------------------------------------------ */
+/* 1b. The fox's name                                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * "And what should I be called?" The fox waves; his suggested name is filled in, with a few more
+ * to tap. Used in his lines and in your notifications.
+ */
+function FoxNameStep({ you, value, onChange, onDone }: { you: string; value: string; onChange: (v: string) => void; onDone: () => void }) {
+  const name = value.trim() || DEFAULT_FOX_NAME;
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Step
+        title={you ? `Nice to meet you, ${you}! What should you call me?` : 'What should you call me?'}
+        subtitle="I’m the fox who’ll cook with you. Pick a name, or keep mine."
+        footer={<PopButton label={`Hi, ${name}!`} onPress={onDone} testID="ob-fox-next" />}
+      >
+        <Mascot pose="hello" size={FOX_SIZE.side} shadow style={{ alignSelf: 'center', marginBottom: 18 }} testID="ob-fox" />
+        <TextInput
+          maxFontSizeMultiplier={1.3}
+          value={value}
+          onChangeText={onChange}
+          placeholder={DEFAULT_FOX_NAME}
+          placeholderTextColor={pop.inkMuted}
+          autoCapitalize="words"
+          returnKeyType="next"
+          onSubmitEditing={onDone}
+          maxLength={16}
+          accessibilityLabel="The fox's name"
+          style={styles.input}
+          testID="ob-fox-name"
+        />
+        <View style={[styles.wrap, { marginTop: 14 }]}>
+          {FOX_NAME_IDEAS.map((n) => (
+            <DietChip key={n} label={n} checked={value.trim() === n} onPress={() => onChange(n)} />
+          ))}
+        </View>
+      </Step>
+    </KeyboardAvoidingView>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* 2. Goal                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -533,59 +556,6 @@ function DinnerStep({ selected, onPick }: { selected: string | null; onPick: (t:
 
 /* ------------------------------------------------------------------ */
 /* 6. Reminder (the friendly ask before iOS asks)                       */
-/* ------------------------------------------------------------------ */
-
-function ReminderStep({ time, preview, onYes, onNo }: { time: string; preview: Pick | undefined; onYes: () => void; onNo: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const label = timeLabel(time);
-  const text = preview ? reminderText(preview.recipe, preview.have, preview.needed) : null;
-  return (
-    <Step
-      title={`Want tonight’s pick at ${label}?`}
-      subtitle="One friendly nudge a day. Turn it off anytime."
-      footer={
-        <View style={{ gap: 4 }}>
-          <PopButton
-            label="Yes, remind me"
-            disabled={busy}
-            onPress={async () => {
-              setBusy(true);
-              await onYes();
-            }}
-            testID="ob-remind-yes"
-          />
-          <PressableScale onPress={onNo} haptic={null} scaleTo={0.99} accessibilityRole="button" style={styles.link} testID="ob-remind-no">
-            <Text style={styles.linkText}>Not now</Text>
-          </PressableScale>
-        </View>
-      }
-    >
-      {text ? (
-        <View style={styles.notif} accessibilityLabel={`Example notification: ${text.body}`} accessible>
-          <AppIcon size={38} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.notifApp}>PANTRY POP · {label.toUpperCase()}</Text>
-            <Text style={styles.notifTitle}>Pantry Pop</Text>
-            <Text style={styles.notifBody}>{text.body}</Text>
-          </View>
-        </View>
-      ) : null}
-      <View style={{ gap: 14, marginTop: 24 }}>
-        {['A dinner idea that fits what you have', 'Quiet on days you already cooked', 'No “we miss you” spam. Ever.'].map((line) => (
-          <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={[styles.badge, { backgroundColor: pop.leaf }]}>
-              <Icon name="check" size={15} color={pop.ink} weight="bold" />
-            </View>
-            <Text style={[styles.rowLabel, { flex: 1, fontSize: 16 }]}>{line}</Text>
-          </View>
-        ))}
-      </View>
-    </Step>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Building                                                             */
 /* ------------------------------------------------------------------ */
 
 function Building({ servings, onCompute, onDone }: { servings: number; onCompute: () => void; onDone: () => void }) {

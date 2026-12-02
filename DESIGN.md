@@ -103,6 +103,8 @@ recolored**. After adding or replacing art, run `node scripts/fox-images.mjs`.
   timer ends; the grocery fox is overwhelmed by a long list.
 - **Always on a surface:** a card edge (`MascotPerch`) or a soft floor shadow (`shadow`).
 - Pose changes cross-fade (160 ms). Reduce Motion: a still image that fades in.
+- **A friend:** named by you (default Pip), says "we", remembers your dishes and your streak; his
+  lines (`lineBank.ts`) are specific and never guilt-trip. Daily hello on Home, milestone lines.
 - He appears where he adds feeling: greetings, empty states, celebrations, the reminder screen,
   Profile. One short line in a bubble (about 12 words).
 

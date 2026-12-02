@@ -49,6 +49,7 @@ import { useTimers } from '../../state/timers';
 import { fonts, night, pop, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
+import { servePoseFor } from '../../components/mascot/controller';
 import { CheckCircle as NightCheck, CountUp, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
@@ -418,7 +419,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                         {!chefTip && (
                           <>
                             <View style={{ flex: 1 }} />
-                            <Mascot pose="cooking" size={FOX_SIZE.small + 8} shadow reacts mood="calm" testID="step-fox" />
+                            <Mascot pose="cooking" size={FOX_SIZE.small + 8} shadow reacts mood="calm" says="cookingStep" sayVars={{ dish: recipe.title, step: page, steps: steps.length }} testID="step-fox" />
                           </>
                         )}
                       </View>
@@ -715,7 +716,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
           </Animated.View>
           {/* The fox stands on the challenge card, serving the dish. */}
           <View style={{ marginTop: 20 }}>
-            <MascotPerch pose="proudserve" size={104} side="top" inset={14} delay={220} entrance="drop" />
+            <MascotPerch pose={servePoseFor(recipe.title)} size={104} side="top" inset={14} delay={220} entrance="drop" says="finished" sayVars={{ dish: recipe.title, minutes: recipe.minutes, streak: stats.streak, count: stats.mealsCooked }} />
             <PinkCard>
               <MonoLabel color={night.onPink}>{`Week ${stats.week} · Challenge`}</MonoLabel>
               <Text style={[t.type.title2, { color: night.onPink }]} testID="finish-challenge">{`${done} of ${goal} dinners. ${TO_GO[Math.max(0, goal - done)] ?? ''}`}</Text>

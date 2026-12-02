@@ -438,7 +438,7 @@ export default function ImportScreen() {
               <Divider />
             </View>
             <View style={{ marginTop: 26 }}>
-              <Mascot pose="studying" size={96} style={{ marginLeft: 10 }} testID="import-fox" />
+              <Mascot pose="studying" size={FOX_SIZE.perch} style={{ marginLeft: 10 }} says="importWorking" sayVars={{ source: fromLabel }} testID="import-fox" />
               <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
                 {handle ? `Squinting at ${handle}’s chaotic captions… almost got it! Go browse, I’ll come running the second it’s in your Cookbook.` : 'Reading every line… almost got it! Go browse, I’ll come running the second it’s in your Cookbook.'}
               </SpeechBubble>
@@ -449,7 +449,7 @@ export default function ImportScreen() {
 
         {failure && (
           <Animated.View entering={FadeIn.duration(200)} testID="import-failed">
-            <Mascot pose="clumsy" size={FOX_SIZE.hero} shadow style={{ alignSelf: 'center', marginTop: 8 }} />
+            <Mascot pose="clumsy" size={FOX_SIZE.hero} shadow says="importFailed" sayVars={{ source: fromLabel }} style={{ alignSelf: 'center', marginTop: 8 }} />
             <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 22 }]} accessibilityRole="header">
               {failureTitle(failure)}
             </Text>

@@ -25,7 +25,15 @@ export type Profile = {
   streakSaver?: boolean;
   /** Soft app sounds (ticks, celebrations). On unless turned off in Settings. */
   sounds?: boolean;
+  /** What you named the fox (onboarding, or Settings). Empty = the suggested name. */
+  foxName?: string;
 };
+
+/** The fox's suggested name, and a few more to pick from. */
+export const DEFAULT_FOX_NAME = 'Pip';
+export const FOX_NAME_IDEAS = ['Pip', 'Maple', 'Rusty', 'Toast', 'Ember'] as const;
+/** The fox's name: yours, or the suggested one. */
+export const foxNameOf = (p: Pick<Profile, 'foxName'>) => p.foxName?.trim() || DEFAULT_FOX_NAME;
 
 /** How pushy the dinner reminders are. Cheeky is the default. */
 export type ReminderTone = 'gentle' | 'cheeky' | 'dramatic';

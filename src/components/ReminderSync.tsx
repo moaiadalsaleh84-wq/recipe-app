@@ -1,3 +1,4 @@
+import { foxNameOf } from '../data/onboarding';
 import { useEffect } from 'react';
 import { syncDinnerReminders } from '../lib/dinnerReminders';
 import { useStats } from '../state/stats';
@@ -12,11 +13,12 @@ export function ReminderSync() {
   const { enabled, time, tone = 'cheeky' } = profile.reminder ?? { enabled: false, time: '18:00' };
   const saver = !!profile.streakSaver;
   const streak = useStats().streak;
-  const key = [enabled, time, tone, saver, streak, pantry.join('|'), profile.diets.join('|'), profile.goals[0] ?? '', cooked.length, allRecipes.length].join('#');
+  const fox = foxNameOf(profile);
+  const key = [enabled, time, tone, fox, saver, streak, pantry.join('|'), profile.diets.join('|'), profile.goals[0] ?? '', cooked.length, allRecipes.length].join('#');
   useEffect(() => {
     if (!hydrated) return;
     const id = setTimeout(() => {
-      void syncDinnerReminders({ enabled, time, recipes: allRecipes, pantry, diets: profile.diets, goal: profile.goals[0], cookedDates: cooked.map((c) => c.date), streakSaver: saver, streak, tone });
+      void syncDinnerReminders({ enabled, time, recipes: allRecipes, pantry, diets: profile.diets, goal: profile.goals[0], cookedDates: cooked.map((c) => c.date), streakSaver: saver, streak, tone, fox });
     }, 800);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps

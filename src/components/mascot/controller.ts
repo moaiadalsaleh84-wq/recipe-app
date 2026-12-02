@@ -4,9 +4,8 @@
  *
  *   const fox = homeFox({ now, streak, todaySafe, cookedToday, ... })   → { pose, mood, line }
  *   FOX_SIZE.perch                                                         → same size everywhere
- *   tapReaction(lastPose)                                                  → what a tap does
  *
- * Lines here are the fallbacks; the full line bank (Part 3) plugs into the same `say*` helpers.
+ * What he says lives in lineBank.ts (by situation).
  */
 import type { FoxArtPose as Pose } from './foxImages';
 
@@ -95,23 +94,18 @@ export const MOOD_MOTION: Record<FoxMoodName, 'calm' | 'lively' | 'still'> = {
 export const DIZZY_WINDOW = 2500;
 export const DIZZY_TAPS = 5;
 
-const TAP_LINES = ['Hehe, that tickles!', 'Boop! Right back at you.', 'Careful, I bruise like a banana.', 'Is it dinner yet?', 'You found my favorite spot.', 'I was practicing my pose!', 'Snack break? No? Okay.', 'Hi! Hello! Hi again!'];
-const DIZZY_LINES = ['Whoa… the kitchen is spinning.', 'Too many boops! I see three of you.', 'I need to sit down. Next to a snack.'];
-
-let lastLine = '';
-/** A random line from `list`, never the same as the last one he said. */
-export function pickLine(list: readonly string[]) {
-  const pool = list.length > 1 ? list.filter((l) => l !== lastLine) : list;
-  const line = pool[Math.floor(Math.random() * pool.length)] ?? '';
-  lastLine = line;
-  return line;
-}
-
-/** Replaceable by the line bank: what he says when tapped, and when dizzy. */
-export const tapLines = { tap: TAP_LINES, dizzy: DIZZY_LINES };
-
 /** A happy pose different from the one he's in. */
 export function happyPose(current: Pose): Pose {
   const pool = HAPPY_POSES.filter((p) => p !== current);
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/**
+ * His celebration pose for the dish you made: he only holds a pizza when it was pizza, and pasta
+ * when it was pasta. Anything else: a fist pump in his chef hat (no food in his paws).
+ */
+export function servePoseFor(title = ''): Pose {
+  if (/pizza/i.test(title)) return 'proudserve';
+  if (/pasta|spaghetti|penne|lasagn|carbonara|linguine|tagliatelle|rigatoni|fusilli|mac (and|&) cheese/i.test(title)) return 'loving';
+  return 'fistpump';
 }

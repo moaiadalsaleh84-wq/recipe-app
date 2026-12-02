@@ -20,6 +20,7 @@ import { TimersProvider } from '../state/timers';
 import { DevDevice } from '../components/DevDevice';
 import { LookProvider } from '../components/mascot/look';
 import { FoxBubbleHost } from '../components/mascot/FoxBubble';
+import { FoxVarsSync } from '../components/mascot/FoxVarsSync';
 import { loadAppearance, useTheme } from '../theme';
 import { prefetchFoxArt } from '../lib/prefetch';
 
@@ -98,6 +99,7 @@ export default function RootLayout() {
               <CelebrationProvider>
               <ProgressWatcher />
               <ReminderSync />
+              <FoxVarsSync />
               <SoundSync />
               <NotificationTaps />
               <EntitlementSync />

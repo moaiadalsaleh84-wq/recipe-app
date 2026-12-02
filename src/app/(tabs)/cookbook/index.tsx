@@ -86,7 +86,7 @@ export default function CookbookScreen() {
     return (
       <TabScreen title="Cookbook" scrollToTopTab="cookbook">
         <View style={styles.empty} testID="cookbook-empty">
-          <Mascot pose="doze" size={FOX_SIZE.hero} shadow />
+          <Mascot pose="doze" size={FOX_SIZE.hero} shadow says="empty" />
           <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }]}>Nothing here yet.</Text>
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
             I’ll nap until you save something tasty. Any TikTok, Instagram or YouTube recipe works.

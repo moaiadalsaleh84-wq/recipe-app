@@ -19,15 +19,15 @@ const MAX_MS = 1800;
  * A one-shot confetti shower: it starts below the status bar, ignores touches, lasts at most
  * 1.8 seconds and then unmounts. Nothing with Reduce Motion on.
  */
-export function ConfettiBurst({ count = 36 }: { count?: number }) {
+export function ConfettiBurst({ count = 36, delay: start = 0 }: { count?: number; /** Wait before the shower (a second burst). */ delay?: number }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const [over, setOver] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setOver(true), MAX_MS);
+    const id = setTimeout(() => setOver(true), MAX_MS + start);
     return () => clearTimeout(id);
-  }, []);
+  }, [start]);
   // Scattered but deterministic layout (render must stay pure).
   const pieces = useMemo(
     () =>
@@ -36,7 +36,7 @@ export function ConfettiBurst({ count = 36 }: { count?: number }) {
         return {
           x: r(1) * width,
           drift: (r(2) - 0.5) * 120,
-          delay: r(3) * 250,
+          delay: start + r(3) * 250,
           spin: (r(4) > 0.5 ? 1 : -1) * (360 + r(5) * 540),
           w: 7 + r(6) * 5,
           h: 10 + r(7) * 8,
@@ -45,7 +45,7 @@ export function ConfettiBurst({ count = 36 }: { count?: number }) {
           duration: 1100 + r(8) * 400,
         };
       }),
-    [count, width],
+    [count, width, start],
   );
   if (reduceMotion || over) return null;
   return (
