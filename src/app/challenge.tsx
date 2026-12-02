@@ -65,7 +65,7 @@ export default function ChallengeScreen() {
       <RoundButton icon="close" label="Close" onPress={home} size={40} />
       <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
         <Glow size={fox * 1.8} color={night.pink} opacity={0.12} />
-        <Mascot pose="champion" size={fox} mood="lively" testID="challenge-fox" />
+        <Mascot pose="champion" size={fox} mood="lively" entrance="drop" delay={120} testID="challenge-fox" />
       </View>
       <MonoLabel color={night.pink} style={{ textAlign: 'center', marginTop: 18 }}>{`Week ${stats.week} · Challenge complete`}</MonoLabel>
       <Text style={[t.type.hero, styles.center, { color: t.colors.label, marginTop: 10, fontSize: 44, lineHeight: 46 }]} accessibilityRole="header">

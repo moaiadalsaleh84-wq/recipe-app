@@ -73,8 +73,11 @@ build and test it, what was done, and what's still open.
 - **Don't change prices or recipe data** unless the owner asks for exactly that.
 - **No new native packages without asking.** Expo Go only has its built-in native modules. Always
   `npx expo install <pkg>`, never plain `npm install <pkg>`, and check AGENTS.md (read the SDK 58 docs).
-- **Motion:** no scale "pops" and no bounces anywhere. Springs are critically damped or
-  overshoot-clamped. Respect **Reduce Motion** everywhere (fades instead of movement).
+- **Motion:** one system, `src/motion.ts` (springs, durations, curves, `usePress`) and
+  `src/lib/haptics.ts` (the haptics map). Everything on the UI thread with Reanimated. Every
+  tappable presses in (0.96–0.97, 90 ms) and springs back. Bounce only in happy, rare moments
+  (celebrations, the fox, a check or tab icon popping); everyday UI settles without overshoot.
+  Respect **Reduce Motion** everywhere (fades instead of movement, no confetti).
 - **Keep the 16pt screen margin.** Check every changed screen at **375pt and 430pt** wide, with
   long titles and large text.
 - CLAUDE.md rule 4 still holds for anything not asked: if something else looks wrong, mention it
@@ -88,7 +91,7 @@ build and test it, what was done, and what's still open.
 - **Stack:** Expo SDK 58, React Native 0.88 (new architecture), React 19, TypeScript, Expo
   Router 58. Also Reanimated 4.7, Gesture Handler 3.3, react-native-worklets, expo-image,
   expo-audio, expo-haptics, expo-symbols, expo-linear-gradient and react-native-svg.
-- **Not installed:** FlashList, Lottie, Skia.
+- **Not installed:** Lottie, Skia. FlashList 2 (pure JS, in Expo Go) is used for long lists.
 - **Routes** (`src/app/`):
   - **Tabs** in `(tabs)/`: `(recipes)` (Home: "Recipes"), `plan`, `groceries` (the List),
     `discover`. The app's own tab bar is `src/components/TabBar.tsx`.
@@ -181,8 +184,10 @@ Where things live:
   `removeClippedSubviews` (see `src/app/plan-picker.tsx`).
 - **Photos:** expo-image with `cachePolicy="memory-disk"`, `recyclingKey`, and blurhash where we
   have one.
-- **Press feedback** starts on press-in, on the UI thread: `PressableScale` (rows only dim),
-  `PopButton` and `PopCard`.
+- **Press feedback** starts on press-in, on the UI thread: `usePress` in `motion.ts`, used by
+  `PressableScale`, `PopButton`, `PopCard`, `PopChip`, `PopIconButton`, the tab bar. Never use a raw
+  `Pressable` for something tappable (backdrops are the only exception).
+- **Prefetch:** every fox pose at launch, the first photos of Explore and Cookbook (`lib/prefetch.ts`).
 - **Numbers from the last speed pass** (dev build in a browser at 4× CPU slowdown, comparisons
   only):
 

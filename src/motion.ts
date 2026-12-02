@@ -1,46 +1,144 @@
 /**
- * Motion tokens: one set of timings and springs for the whole app, so everything moves alike.
+ * Motion: the one place for springs, durations, curves and press feedback, so everything in the
+ * app moves (and buzzes, see lib/haptics.ts) the same way.
  *
  * Rules:
- * - Animate transform and opacity only (they run at 60fps on the UI thread). Progress bars are the
- *   one exception (their width springs).
- * - No layout animations on lists longer than 20 items.
- * - Reduce Motion: movement is replaced by a short fade, or nothing. Every helper here checks it.
- * - Worklets (useAnimatedStyle, gesture callbacks) only do math on plain numbers: no JS helper calls.
+ * - Everything runs on the UI thread with Reanimated (shared values, layout animations). No core
+ *   Animated API, no setState per frame. Animate transform and opacity; progress fills are the one
+ *   exception (an absolutely placed, childless bar).
+ * - Presses: in 90 ms with a strong ease-out, back with a soft spring.
+ * - Bounce lives only in rare, happy moments: celebrations, the fox, a check popping, the tab icon.
+ *   Everyday UI settles without overshoot.
+ * - Reduce Motion: movement becomes a short fade; no bounce, no confetti. Every helper here checks it.
+ * - Worklets only do math on plain numbers: no JS helper calls inside useAnimatedStyle.
  */
 import { Platform } from 'react-native';
-import { Easing, FadeIn, FadeInDown, Keyframe, type WithSpringConfig } from 'react-native-reanimated';
+import {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  Keyframe,
+  LinearTransition,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+  type WithSpringConfig,
+} from 'react-native-reanimated';
+
+/* ------------------------------------------------------------------ */
+/* Curves and durations                                                */
+/* ------------------------------------------------------------------ */
+
+/** Strong ease-out for anything entering, leaving or responding: starts fast, settles softly. */
+export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+/** For things moving on screen from one place to another. */
+export const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
+/** iOS sheet curve. */
+export const EASE_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
+/** Older name, kept for call sites: the same strong ease-out. */
+export const EASE_CUBIC = EASE_OUT;
+export const easeOut = EASE_OUT;
 
 export const duration = {
-  /** Presses, small checks. */
+  /** Presses, small checks, fades of images and skeletons. */
   fast: 150,
+  /** Tab cross-fades and most small state changes. */
+  tab: 180,
   /** Most transitions. */
   base: 250,
   /** Counting numbers, bigger moments. */
   slow: 400,
+  /** Images and skeletons fade in (never pop). */
+  imageFade: 180,
 } as const;
 
-/** Snappy, settles without overshooting (no bounce anywhere in the app). */
-export const spring: WithSpringConfig = { damping: 24, stiffness: 220, mass: 1, overshootClamping: true };
-/** Faster, for press-in / release. */
-export const pressSpring: WithSpringConfig = { damping: 24, stiffness: 600, mass: 0.6, overshootClamping: true };
-/** Kept for older call sites: the same no-overshoot settle as `spring` (there are no pops anymore). */
-export const popSpring: WithSpringConfig = spring;
+/* ------------------------------------------------------------------ */
+/* Springs (Apple-style: duration + dampingRatio)                       */
+/* ------------------------------------------------------------------ */
 
-/** The one curve for timed motion: Easing.out(Easing.cubic). */
-export const EASE_CUBIC = Easing.out(Easing.cubic);
-/** Press: a button, card or chip moves down in 90 ms (visibly moving from the first frame, well
- * under 50 ms) and back up in 160 ms. */
-export const pressIn = { duration: 90, easing: EASE_CUBIC };
-export const pressOut = { duration: 160, easing: EASE_CUBIC };
+export const springs = {
+  /** Release after a press: soft, the faintest give. */
+  release: { duration: 320, dampingRatio: 0.62 },
+  /** Default settle, no overshoot. */
+  settle: { duration: 400, dampingRatio: 1 },
+  /** Quick state changes that should feel physical (tab square sliding, toggles). */
+  snappy: { duration: 300, dampingRatio: 0.86 },
+  /** Sheets, menus, modals. */
+  sheet: { duration: 340, dampingRatio: 0.88 },
+  /** Progress bars and segments filling. */
+  fill: { duration: 520, dampingRatio: 0.82 },
+  /** A small pop back to rest (a check, the tab icon, a badge). */
+  pop: { duration: 420, dampingRatio: 0.5 },
+  /** Celebration cards: 0.9 to 1 with a happy bounce. */
+  bouncy: { duration: 600, dampingRatio: 0.55 },
+  /** The fox dropping or popping in: a real overshoot. */
+  drop: { duration: 650, dampingRatio: 0.45 },
+} satisfies Record<string, WithSpringConfig>;
+
+/** Older names, kept for call sites. */
+export const spring: WithSpringConfig = { ...springs.settle, overshootClamping: true };
+export const pressSpring: WithSpringConfig = springs.release;
+export const popSpring: WithSpringConfig = springs.pop;
+
+/* ------------------------------------------------------------------ */
+/* Press feedback                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Press-in: 90 ms, strong ease-out (visibly moving from the first frame). */
+export const pressIn = { duration: 90, easing: EASE_OUT };
+/** Older timed release (kept for call sites that can't spring). */
+export const pressOut = { duration: 160, easing: EASE_OUT };
+
+/** How far things shrink while pressed. Small things a little more, big rows a little less. */
+export const PRESS = { small: 0.96, base: 0.97 } as const;
+
+type PressOptions = {
+  /** Scale while pressed (default 0.97). */
+  scale?: number;
+  /** For 3D buttons: how far the face drops onto its edge (pt). The face style is separate. */
+  drop?: number;
+  /** Extra dimming while pressed (0..1). */
+  dim?: number;
+};
 
 /**
- * The strong ease-out for anything entering, leaving or responding: starts fast, settles softly.
- * (Reanimated's default curve starts slow, which makes arrivals feel sluggish.)
+ * Press feedback for anything tappable, on the UI thread: shrinks to `scale` in 90 ms when the
+ * finger lands, springs back softly when it lifts. 3D buttons also get `faceStyle`, which drops the
+ * face onto its edge. Reduce Motion: no movement, the element only dims.
  */
-export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-/** For fades. */
-export const easeOut = EASE_OUT;
+export function usePress({ scale = PRESS.base, drop = 0, dim = 0 }: PressOptions = {}) {
+  const reduce = useReducedMotion();
+  const p = useSharedValue(0);
+  const shrink = reduce ? 0 : 1 - scale;
+  const fade = reduce ? Math.max(dim, 0.25) : dim;
+  const style = useAnimatedStyle(() => {
+    const v = p.get();
+    return { opacity: 1 - Math.max(0, v) * fade, transform: [{ scale: 1 - v * shrink }] };
+  });
+  const faceStyle = useAnimatedStyle(() => ({ transform: [{ translateY: reduce ? 0 : Math.min(1, Math.max(0, p.get())) * drop }] }));
+  return {
+    style,
+    faceStyle,
+    pressed: p,
+    onPressIn: () => p.set(reduce ? 1 : withTiming(1, pressIn)),
+    onPressOut: () => p.set(reduce ? withTiming(0, { duration: duration.fast }) : withSpring(0, springs.release)),
+  };
+}
+
+/** A quick "pop": up to `peak` and springs back to 1 (the tab icon, a check landing). */
+export function popTo(peak = 1.15, reduce = false) {
+  'worklet';
+  if (reduce) return 1;
+  return withSequence(withTiming(peak, { duration: 110, easing: EASE_OUT }), withSpring(1, springs.pop));
+}
+
+/* ------------------------------------------------------------------ */
+/* Entering, leaving, lists                                            */
+/* ------------------------------------------------------------------ */
 
 /**
  * Gives an entering/exiting animation the strong ease-out on phones. Web layout animations don't
@@ -50,28 +148,37 @@ export function uiEase<T extends { easing: (e: typeof EASE_OUT) => T }>(builder:
   return Platform.OS === 'web' ? builder : builder.easing(EASE_OUT);
 }
 
-/** Stagger between items appearing one after another. */
-export const STAGGER = 40;
-/** Only the first few items of a list are staggered; the rest appear with the last one. */
-export const MAX_STAGGERED = 6;
+/** Stagger between items appearing one after another (35 ms, at most 8 items). */
+export const STAGGER = 35;
+export const MAX_STAGGERED = 8;
+const STAGGER_DELAYS = [0, 35, 70, 100, 130, 160, 185, 210] as const;
 
 /**
  * The standard "arrive" animation for screens, sections, cards and rows: fade in while rising 12pt,
- * 220 ms, staggered 40 ms by index (max 6). Only on first open (it's an entering animation).
+ * 220 ms, staggered by index (max 8). Only on first open (it's an entering animation).
  * With Reduce Motion: a plain short fade.
  */
-/** Delays for the first 6 items, 40 ms apart. The rest arrive with the last one. */
-const STAGGER_DELAYS = [0, 40, 80, 120, 160, 200] as const;
-
 export function enter(index = 0, reduceMotion = false) {
   const delay = STAGGER_DELAYS[Math.min(index, MAX_STAGGERED - 1)];
   if (reduceMotion) return FadeIn.duration(duration.fast).delay(delay);
   const base = uiEase(FadeInDown.duration(220).delay(delay));
   // Phones: start 12pt lower (FadeInDown's default is 25). On web, custom start values make Reanimated
-  // position the element absolutely (sections then overlap), so web keeps the default. Custom easing
-  // isn't supported by web layout animations either, so the default ease is used everywhere.
+  // position the element absolutely (sections then overlap), so web keeps the default.
   return Platform.OS === 'web' ? base : base.withInitialValues({ opacity: 0, transform: [{ translateY: 12 }] });
 }
+
+/** A list item leaving: fades out quickly while the rest close the gap (see `listLayout`). */
+export function leave(reduceMotion = false) {
+  return FadeOut.duration(reduceMotion ? duration.fast : 160);
+}
+
+/** Siblings sliding into the gap a removed (or added) item leaves: no jumps. */
+export function listLayout(reduceMotion = false) {
+  return reduceMotion ? undefined : LinearTransition.springify().duration(springs.snappy.duration).dampingRatio(springs.snappy.dampingRatio);
+}
+
+/** Images and skeletons: a 180 ms fade, never a pop. */
+export const imageFade = duration.imageFade;
 
 /**
  * A one-time entrance (the welcome screen): rises `distance` pt while fading in, `ms` long, after
@@ -88,13 +195,39 @@ export function riseIn(delay: number, reduceMotion = false, distance = 16, ms = 
 }
 
 /**
- * A menu or popover opening from its button: fades in while sliding 6pt down into place, 180 ms
- * ease-out. No scaling. Reduce Motion: a fade.
+ * A menu or popover opening from its button: fades in while sliding 6pt down and growing from 96%,
+ * 200 ms ease-out. Reduce Motion: a fade.
  */
 export function popoverIn(reduceMotion = false) {
   if (reduceMotion) return FadeIn.duration(duration.fast);
   return new Keyframe({
-    0: { opacity: 0, transform: [{ translateY: -6 }] },
-    100: { opacity: 1, transform: [{ translateY: 0 }], ...(Platform.OS === 'web' ? {} : { easing: EASE_OUT }) },
-  }).duration(180);
+    0: { opacity: 0, transform: [{ translateY: -6 }, { scale: 0.96 }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }], ...(Platform.OS === 'web' ? {} : { easing: EASE_OUT }) },
+  }).duration(200);
+}
+
+/** A menu closing: faster than it opened. */
+export function popoverOut(reduceMotion = false) {
+  return FadeOut.duration(reduceMotion ? duration.fast : 130);
+}
+
+/**
+ * A celebration card arriving: fades in and grows from 0.9 with a happy bounce (springs.bouncy).
+ * Reduce Motion: a fade.
+ */
+export function celebrateIn(delay = 0, reduceMotion = false) {
+  if (reduceMotion) return FadeIn.duration(220).delay(delay);
+  return new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.9 }] },
+    45: { opacity: 1, transform: [{ scale: 1.03 }], ...(Platform.OS === 'web' ? {} : { easing: EASE_OUT }) },
+    72: { opacity: 1, transform: [{ scale: 0.99 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }] },
+  })
+    .duration(springs.bouncy.duration)
+    .delay(delay);
+}
+
+/** A backdrop fading in behind a sheet, menu or celebration. */
+export function backdropIn(reduceMotion = false) {
+  return FadeIn.duration(reduceMotion ? duration.fast : 220);
 }

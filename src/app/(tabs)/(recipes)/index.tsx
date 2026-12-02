@@ -9,7 +9,7 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { Mascot, MascotPerch } from '../../../components/mascot/Fox';
 import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, StatPills, Tag, TextButton } from '../../../components/night';
@@ -30,6 +30,7 @@ import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore, useStoreSelector } from '../../../state/store';
 import { night, useTheme } from '../../../theme';
+import { PressableScale } from '../../../components/PressableScale';
 
 const openRecipe = (id: string) => router.push({ pathname: '/recipe/[id]', params: { id } });
 const startCooking = (id: string) => router.push({ pathname: '/cook/[id]', params: { id } });
@@ -127,9 +128,9 @@ function HomeHeader({ title }: { title: string }) {
   return (
     <View style={{ marginBottom: 20 }}>
       <View style={styles.topRow}>
-        <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
+        <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
           <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
-        </Pressable>
+        </PressableScale>
         <View style={{ flex: 1 }} />
         <StatPills />
         <RoundButton icon="plus" label="Import a recipe" size={37} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} />
@@ -170,7 +171,7 @@ function DoneView() {
       {next && (
         <View style={{ marginTop: 22 }}>
           <MonoLabel color={t.night.pink}>{`Tomorrow · ${day}${next.fromPlan ? ' · planned' : ''}`}</MonoLabel>
-          <Pressable onPress={() => openRecipe(next.recipe.id)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={({ pressed }) => [styles.tomorrowRow, { opacity: pressed ? 0.8 : 1 }]} testID="home-tomorrow">
+          <PressableScale onPress={() => openRecipe(next.recipe.id)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={[styles.tomorrowRow]} testID="home-tomorrow">
             <PhotoFrame recipe={next.recipe} radius={14} square style={styles.tomorrowThumb} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[t.type.title3, { color: t.colors.label }]} numberOfLines={2}>
@@ -181,7 +182,7 @@ function DoneView() {
                 {next.have > 0 && <Text style={{ color: t.night.green }}>{`${next.have} of ${next.needed} at home`}</Text>}
               </Text>
             </View>
-          </Pressable>
+          </PressableScale>
           <PopButton label="Open tomorrow’s recipe" onPress={() => openRecipe(next.recipe.id)} style={{ marginTop: 14 }} testID="home-open-tomorrow" />
         </View>
       )}
@@ -199,9 +200,9 @@ function PickCard({ recipe, label, have, needed }: { recipe: Recipe; label: stri
   const toggleFavorite = useStoreSelector((s) => s.toggleFavorite);
   return (
     <View>
-      <Pressable onPress={() => openRecipe(recipe.id)} accessibilityRole="button" accessibilityLabel={`${recipe.title}. Open the recipe`}>
+      <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button" accessibilityLabel={`${recipe.title}. Open the recipe`}>
         <PhotoFrame radius={16} recipe={recipe} style={{ aspectRatio: 2.19 }} />
-      </Pressable>
+      </PressableScale>
       <RoundButton
         icon={fav ? 'heartFill' : 'heart'}
         color={fav ? t.night.pink : t.night.text}
@@ -216,11 +217,11 @@ function PickCard({ recipe, label, have, needed }: { recipe: Recipe; label: stri
       <MonoLabel color={t.night.pink} style={{ marginTop: 16 }}>
         {label}
       </MonoLabel>
-      <Pressable onPress={() => openRecipe(recipe.id)} accessibilityRole="button">
+      <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button">
         <Text style={[t.type.display, { color: t.colors.label, marginTop: 4 }]} numberOfLines={2}>
           {recipe.title}
         </Text>
-      </Pressable>
+      </PressableScale>
       <View style={styles.meta}>
         <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>
           {recipe.minutes} min · {recipe.difficulty}
@@ -288,7 +289,7 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
       {rescue.list.map(({ recipe, have, needed }) => (
         <View key={recipe.id}>
           <Divider />
-          <Pressable onPress={() => openRecipe(recipe.id)} accessibilityRole="button" style={({ pressed }) => [styles.rescueRow, { opacity: pressed ? 0.7 : 1 }]}>
+          <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button" style={[styles.rescueRow]}>
             <PhotoFrame radius={12} recipe={recipe} square style={styles.thumb} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[t.type.title3, styles.oneLine, { color: t.colors.label }]} numberOfLines={1}>
@@ -303,7 +304,7 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
                 {have} of {needed} at home
               </Text>
             )}
-          </Pressable>
+          </PressableScale>
         </View>
       ))}
       <PopButton kind="secondary" label="I’m eating leftovers" onPress={onLeftovers} style={{ marginTop: 24 }} testID="eating-leftovers" />

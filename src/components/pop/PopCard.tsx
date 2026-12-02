@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { EASE_CUBIC, pressOut } from '../../motion';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESS, usePress } from '../../motion';
+import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
 import { pop, radius as RADIUS } from '../../theme';
 
@@ -31,15 +31,11 @@ type Props = {
 
 /**
  * A card: white or tinted, flat, a 2px light border (#E7E5EE), radius 16, no shadow. With
- * `onPress` the whole card is a button: while pressed it dims slightly and settles to 98% (100 ms
- * in, 160 ms out, no bounce). `pressed` (a selected tile) gets the ink border: ink marks selection.
+ * `onPress` the whole card is a button: it shrinks to 97% while pressed and springs back (motion.ts),
+ * with a light haptic. `pressed` (a selected tile) gets the ink border: ink marks selection.
  */
 export function PopCard({ children, color = pop.white, radius = RADIUS.lg, style, contentStyle, onPress, accessibilityLabel, accessibilityHint, haptic = null, testID, clip = true, pressed = false }: Props) {
-  const reduceMotion = useReducedMotion();
-  const down = useSharedValue(0);
-  // Numbers only in here: this runs on the UI thread.
-  const feel = useAnimatedStyle(() => ({ opacity: 1 - down.get() * 0.12, transform: [{ scale: reduceMotion ? 1 : 1 - down.get() * 0.02 }] }));
-  const press = (to: number) => down.set(reduceMotion ? to : withTiming(to, to ? { duration: 100, easing: EASE_CUBIC } : pressOut));
+  const press = usePress({ scale: PRESS.base, dim: 0.06 });
   // Every card is radius 16 (older callers asking for 20–24 get 16 too).
   const r = Math.min(radius, RADIUS.lg);
   const face = [styles.face, { backgroundColor: color, borderRadius: r, overflow: clip ? ('hidden' as const) : ('visible' as const) }, pressed && styles.selected, contentStyle];
@@ -58,15 +54,16 @@ export function PopCard({ children, color = pop.white, radius = RADIUS.lg, style
       accessibilityHint={accessibilityHint}
       aria-selected={pressed || undefined}
       testID={testID}
-      onPressIn={() => press(1)}
-      onPressOut={() => press(0)}
+      pressRetentionOffset={12}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       onPress={() => {
-        if (haptic) haptics[haptic]();
+        haptics.press(haptic ?? 'tap');
         onPress();
       }}
       style={style}
     >
-      <Animated.View style={[face, feel]}>{children}</Animated.View>
+      <Animated.View style={[face, press.style]}>{children}</Animated.View>
     </Pressable>
   );
 }

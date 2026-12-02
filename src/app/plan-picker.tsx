@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, PixelRatio, StyleSheet, View, type ListRenderItem } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '../components/PressableScale';
@@ -41,23 +42,13 @@ export default function PlanPicker() {
     toast({ message: `${r.title} added to ${weekDaysFor()[day].long}`, icon: 'calendar' });
   };
 
-  // One virtualized list: a title row, then that group's recipes, each row a fixed height (so the
-  // list knows where everything is without measuring, and only renders what's on screen).
+  // One recycled list (FlashList): a title row, then that group's recipes.
   const items = useMemo<Item[]>(() => {
     const group = (title: string, list: Recipe[]): Item[] => (list.length ? [{ kind: 'title', key: `t-${title}`, title }, ...list.map((r, i) => ({ kind: 'row' as const, key: r.id, recipe: r, first: i === 0, last: i === list.length - 1 }))] : []);
     return [...group(`${meal} recipes`, suggested), ...group(suggested.length ? 'Other recipes' : 'All recipes', others)];
   }, [meal, suggested, others]);
-  const offsets = useMemo(() => {
-    let y = 0;
-    return items.map((it) => {
-      const at = { offset: y, length: it.kind === 'title' ? TITLE_H : ROW_H };
-      y += at.length;
-      return at;
-    });
-  }, [items]);
   // Exact at the default text size; with larger text, rows grow and the list measures them itself.
   const fixedSizes = PixelRatio.getFontScale() <= 1;
-  const getItemLayout = useCallback((_: ArrayLike<Item> | null | undefined, index: number) => ({ ...offsets[index], index }), [offsets]);
   const renderItem: ListRenderItem<Item> = ({ item }) =>
     item.kind === 'title' ? (
       <View style={[styles.title, fixedSizes && { height: TITLE_H }]}>
@@ -90,14 +81,12 @@ export default function PlanPicker() {
       <View style={styles.search}>
         <SearchField value={query} onChangeText={setQuery} placeholder="Search recipes" />
       </View>
-      <FlatList
+      {/* FlashList: recycles rows, so even a long list scrolls at full frame rate. */}
+      <FlashList
         data={items}
         renderItem={renderItem}
         keyExtractor={(it) => it.key}
-        getItemLayout={fixedSizes ? getItemLayout : undefined}
-        removeClippedSubviews
-        initialNumToRender={10}
-        windowSize={7}
+        getItemType={(it) => it.kind}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}

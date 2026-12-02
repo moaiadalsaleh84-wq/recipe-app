@@ -7,7 +7,7 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
@@ -23,6 +23,8 @@ import { showPaywall, useProGate } from '../../../lib/pro';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { useStore } from '../../../state/store';
 import { night, useTheme } from '../../../theme';
+import { PressableScale } from '../../../components/PressableScale';
+import { usePrefetchPhotos } from '../../../lib/prefetch';
 
 type ChipId = 'for-you' | 'quick' | 'protein' | 'comfort' | 'veg';
 const CHIPS: { id: ChipId; label: string }[] = [
@@ -101,6 +103,8 @@ export default function ExploreScreen() {
   }, [allRecipes, picks, chip, words]);
   const trending = useMemo(() => (published ?? []).filter((c) => cardFits(c, chip)).sort((a, b) => b.weekSaves - a.weekSaves || b.saves - a.saves), [published, chip]);
   const shownTrending = seeAll ? trending : trending.slice(0, 4);
+  // The first photos you'll see, fetched before their tiles scroll in.
+  usePrefetchPhotos([...shownTrending.map((c) => ({ image: c.imageUrl ? { uri: c.imageUrl } : null })), ...own]);
   const nothing = !!words.length && own.length === 0 && trending.length === 0 && published !== null;
 
   const search = (text: string) => {
@@ -126,9 +130,9 @@ export default function ExploreScreen() {
           testID="explore-search"
         />
         {q ? (
-          <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
+          <PressableScale onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
             <Icon name="closeCircle" size={20} color={t.colors.tertiaryLabel} />
-          </Pressable>
+          </PressableScale>
         ) : null}
       </View>
 
@@ -208,9 +212,9 @@ export default function ExploreScreen() {
               <View style={styles.sectionHead}>
                 <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{q ? 'From creators' : 'Trending this week'}</Text>
                 {trending.length > 4 && (
-                  <Pressable onPress={() => setSeeAll((v) => !v)} accessibilityRole="button" hitSlop={8}>
+                  <PressableScale onPress={() => setSeeAll((v) => !v)} accessibilityRole="button" hitSlop={8}>
                     <MonoLabel>{seeAll ? 'Less' : 'See all'}</MonoLabel>
-                  </Pressable>
+                  </PressableScale>
                 )}
               </View>
               <Masonry items={shownTrending} width={contentWidth} render={(c, w, aspect) => <DiscoverTile key={c.id} card={c} width={w} aspect={aspect} />} />

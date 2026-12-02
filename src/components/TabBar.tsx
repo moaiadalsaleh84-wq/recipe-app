@@ -1,10 +1,10 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '../lib/haptics';
-import { EASE_CUBIC } from '../motion';
+import { PRESS, popTo, springs, usePress } from '../motion';
 import { fonts, night } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -52,12 +52,22 @@ export function onTabReselect(fn: (tab: string) => void) {
 /**
  * The app's tab bar: five equal tabs on the page color under a thin divider. Every icon always
  * shows in its own color; the selected tab sits in a tinted rounded square with a thin border in
- * that color, and its label turns cream and bold. The square fades in (150 ms).
+ * that color, and its label turns cream and bold.
+ * Switching: the square slides to the new tab with a spring while its color blends, and the new
+ * icon pops (1 → 1.15 → 1). Each tab presses in like every button. All on the UI thread.
+ * Reduce Motion: the square moves without sliding and the icon doesn't pop.
  */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
   const routes = state.routes.filter((r) => tabs[r.name]);
   const activeKey = state.routes[state.index]?.key;
+  const activeIndex = Math.max(0, routes.findIndex((r) => r.key === activeKey));
+  const [width, setWidth] = useState(0);
+  const pos = useSharedValue(activeIndex);
+  useEffect(() => {
+    pos.set(reduce ? activeIndex : withSpring(activeIndex, springs.snappy));
+  }, [activeIndex, reduce, pos]);
 
   const open = (key: string, name: string) => {
     const e = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
@@ -66,51 +76,77 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     else navigateToTab(key);
   };
 
+  // The sliding square: centered in its tab, its tint and border blending between tab colors.
+  const n = routes.length;
+  const tabW = width > 0 ? (width - BAR_PAD * 2) / n : 0;
+  const tints = routes.map((r) => tabs[r.name].tint);
+  const lines = routes.map((r) => tabs[r.name].line);
+  const steps = routes.map((_, i) => i);
+  const square = useAnimatedStyle(() => ({
+    opacity: tabW > 0 ? 1 : 0,
+    backgroundColor: n > 1 ? interpolateColor(pos.get(), steps, tints) : tints[0],
+    borderColor: n > 1 ? interpolateColor(pos.get(), steps, lines) : lines[0],
+    transform: [{ translateX: BAR_PAD + pos.get() * tabW + (tabW - SQUARE_W) / 2 }],
+  }));
+
   return (
-    <View style={[styles.bar, { paddingBottom: bottomPad(insets.bottom) }]} accessibilityRole="tablist">
+    <View style={[styles.bar, { paddingBottom: bottomPad(insets.bottom) }]} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <Animated.View pointerEvents="none" style={[styles.square, styles.squareFill, square]} />
       {routes.map((route) => {
         const tab = tabs[route.name];
         const selected = route.key === activeKey;
         return (
-          <Pressable
+          <TabButton
             key={route.key}
-            accessibilityRole="tab"
-            aria-selected={selected}
-            accessibilityLabel={tab.label}
-            testID={`tab-${tab.label.toLowerCase()}`}
+            label={tab.label}
+            icon={tab.icon}
+            color={tab.color}
+            selected={selected}
             onPress={() => {
               if (!selected) haptics.select();
               open(route.key, route.name);
             }}
-            style={styles.tab}
-          >
-            <TabSquare selected={selected} tint={tab.tint} line={tab.line}>
-              <Icon name={tab.icon} size={26} color={tab.color} />
-            </TabSquare>
-            <Text style={[styles.label, selected ? styles.labelOn : styles.labelOff]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
-              {tab.label}
-            </Text>
-          </Pressable>
+          />
         );
       })}
     </View>
   );
 }
 
-function TabSquare({ selected, tint, line, children }: { selected: boolean; tint: string; line: string; children: React.ReactNode }) {
-  const reduceMotion = useReducedMotion();
-  const on = useSharedValue(selected ? 1 : 0);
+function TabButton({ label, icon, color, selected, onPress }: { label: string; icon: IconName; color: string; selected: boolean; onPress: () => void }) {
+  const reduce = useReducedMotion();
+  const press = usePress({ scale: PRESS.small });
+  const pop = useSharedValue(1);
+  const was = useRef(selected);
   useEffect(() => {
-    on.set(reduceMotion ? (selected ? 1 : 0) : withTiming(selected ? 1 : 0, { duration: 150, easing: EASE_CUBIC }));
-  }, [selected, reduceMotion, on]);
-  const fade = useAnimatedStyle(() => ({ opacity: on.get() }));
+    if (selected && !was.current) pop.set(popTo(1.15, reduce));
+    was.current = selected;
+  }, [selected, reduce, pop]);
+  const iconPop = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
   return (
-    <View style={styles.square}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.squareFill, { backgroundColor: tint, borderColor: line }, fade]} />
-      {children}
-    </View>
+    <AnimatedPressable
+      accessibilityRole="tab"
+      aria-selected={selected}
+      accessibilityLabel={label}
+      testID={`tab-${label.toLowerCase()}`}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      onPress={onPress}
+      style={[styles.tab, press.style]}
+    >
+      <Animated.View style={[styles.square, styles.iconSpot, iconPop]}>
+        <Icon name={icon} size={26} color={color} />
+      </Animated.View>
+      <Text style={[styles.label, selected ? styles.labelOn : styles.labelOff]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+        {label}
+      </Text>
+    </AnimatedPressable>
   );
 }
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const BAR_PAD = 6;
+const SQUARE_W = 48;
 
 const styles = StyleSheet.create({
   // Pinned to the bottom over the screen; the screens leave room for it (useTabBarSpace).
@@ -124,12 +160,14 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth * 2,
     borderTopColor: 'rgba(243,239,232,0.09)',
     paddingTop: 8,
-    paddingHorizontal: 6,
+    paddingHorizontal: BAR_PAD,
   },
   // Five equal tabs: the same width whether selected or not.
   tab: { flex: 1, alignItems: 'center', gap: 4, height: TAB_BAR_HEIGHT - 8, minWidth: 0 },
-  square: { width: 48, height: 36, alignItems: 'center', justifyContent: 'center' },
-  squareFill: { borderRadius: 11, borderWidth: 1.5, borderCurve: 'continuous' },
+  square: { width: SQUARE_W, height: 36, alignItems: 'center', justifyContent: 'center' },
+  // The one sliding square, behind the icons (same top as the icon spot).
+  squareFill: { position: 'absolute', top: 8, left: 0, borderRadius: 11, borderWidth: 1.5, borderCurve: 'continuous' },
+  iconSpot: { zIndex: 1 },
   label: { fontSize: 12, lineHeight: 15 },
   labelOn: { fontFamily: fonts.interSemi, color: night.text },
   labelOff: { fontFamily: fonts.inter, color: night.secondary },

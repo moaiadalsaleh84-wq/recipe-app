@@ -9,7 +9,7 @@
  */
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
 import { Divider, MonoLabel, SpeechBubble } from '../../../components/night';
@@ -25,6 +25,7 @@ import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
 import { fonts, night, useTheme } from '../../../theme';
+import { PressableScale } from '../../../components/PressableScale';
 
 export default function PlanScreen() {
   const t = useTheme();
@@ -77,7 +78,7 @@ export default function PlanScreen() {
           const past = d.index < today;
           const dot = cookedOn[d.index] ? night.green : planned[d.index] ? night.cream : 'transparent';
           return (
-            <Pressable
+            <PressableScale
               key={d.index}
               onPress={() => {
                 if (past) return;
@@ -96,7 +97,7 @@ export default function PlanScreen() {
                 <Text style={[styles.date, { color: d.isToday ? night.onBright : past ? t.colors.secondaryLabel : t.colors.label }]}>{d.date}</Text>
               </View>
               <View style={[styles.dot, { backgroundColor: dot }]} />
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>
@@ -143,12 +144,12 @@ export default function PlanScreen() {
               {dinner ? (
                 <DinnerRow recipe={dinner} meta={`${dinner.minutes} min · ${servings(dinner)} servings`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: dinner.id } })} onLongPress={() => options(d.index, 'Dinner', dinner)} testID={`plan-dinner-${d.index}`} />
               ) : (
-                <Pressable onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={({ pressed }) => [styles.addRow, { opacity: pressed ? 0.6 : 1 }]} testID={`add-dinner-${d.index}`}>
+                <PressableScale onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={[styles.addRow]} testID={`add-dinner-${d.index}`}>
                   <View style={[styles.addIcon, { borderColor: night.edge }]}>
                     <Icon name="plus" size={18} color={t.colors.secondaryLabel} />
                   </View>
                   <Text style={[t.type.headline, { color: t.colors.secondaryLabel }]}>Add dinner</Text>
-                </Pressable>
+                </PressableScale>
               )}
               {others.map(({ meal, recipe }) => (
                 <DinnerRow key={meal} recipe={recipe} meta={`${meal} · ${recipe.minutes} min`} small onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={() => options(d.index, meal, recipe)} />
@@ -184,7 +185,7 @@ export default function PlanScreen() {
 function DinnerRow({ recipe, meta, onPress, onLongPress, small = false, testID }: { recipe: Recipe; meta: string; onPress: () => void; onLongPress: () => void; small?: boolean; testID?: string }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${recipe.title}, ${meta}`} accessibilityHint="Opens the recipe. Hold to change or remove it." style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]} testID={testID}>
+    <PressableScale onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${recipe.title}, ${meta}`} accessibilityHint="Opens the recipe. Hold to change or remove it." style={[styles.row]} testID={testID}>
       <PhotoFrame recipe={recipe} radius={10} square iconSize={18} style={small ? styles.thumbSmall : styles.thumb} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[small ? t.type.headline : t.type.title3, styles.oneLine, { color: t.colors.label }]} numberOfLines={1}>
@@ -195,7 +196,7 @@ function DinnerRow({ recipe, meta, onPress, onLongPress, small = false, testID }
         </Text>
       </View>
       <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

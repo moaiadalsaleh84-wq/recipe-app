@@ -3,13 +3,13 @@
  * same: the streak/XP pills, speech bubbles, mono labels, tag chips, check circles, progress bars,
  * the pink challenge card and round icon buttons.
  */
-import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useEffect, type ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { haptics } from '../../lib/haptics';
-import { EASE_CUBIC } from '../../motion';
+import { EASE_OUT, PRESS, springs } from '../../motion';
+import { PressableScale } from '../PressableScale';
 import { useStats } from '../../state/stats';
 import { fonts, night, type as typeScale } from '../../theme';
 import { Icon, type IconName } from '../Icon';
@@ -28,34 +28,52 @@ export function MonoLabel({ children, color = night.secondary, style, numberOfLi
   );
 }
 
-/** A number that counts up from `from` to `to` (rare moments: XP earned, the streak). */
-export function CountUp({ to, from = 0, ms = 700, delay = 0, style, format = (n: number) => String(n) }: { to: number; from?: number; ms?: number; delay?: number; style?: StyleProp<TextStyle>; format?: (n: number) => string }) {
-  const reduceMotion = useReducedMotion();
-  const [n, setN] = useState(reduceMotion ? to : from);
-  useEffect(() => {
-    let raf = 0;
-    if (reduceMotion || to === from) {
-      raf = requestAnimationFrame(() => setN(to));
-      return () => cancelAnimationFrame(raf);
-    }
-    let start = 0;
-    const tick = (now: number) => {
-      if (!start) start = now;
-      const p = Math.min(1, (now - start) / ms);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setN(Math.round(from + (to - from) * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    const id = setTimeout(() => (raf = requestAnimationFrame(tick)), delay);
-    return () => {
-      clearTimeout(id);
-      cancelAnimationFrame(raf);
-    };
-  }, [to, from, ms, delay, reduceMotion]);
+/**
+ * A number that rolls from `from` to `to`, digit by digit like an odometer (XP earned, the streak,
+ * counts). Each digit is a column of 0–9 moved with a transform on the UI thread: no re-render per
+ * frame. When `to` changes later it rolls again. Reduce Motion: the number just changes.
+ */
+export function CountUp({ to, from, ms = 700, delay = 0, style, format = (n: number) => String(n) }: { to: number; from?: number; ms?: number; delay?: number; style?: StyleProp<TextStyle>; format?: (n: number) => string }) {
+  const flat = StyleSheet.flatten(style) ?? {};
+  const h = flat.lineHeight ?? Math.round((flat.fontSize ?? 16) * 1.2);
+  const now = format(to);
+  const start = format(from ?? to);
+  const chars = now.split('');
   return (
-    <Text style={style} accessibilityLabel={format(to)}>
-      {format(n)}
-    </Text>
+    <View style={styles.roll} accessible accessibilityRole="text" accessibilityLabel={now}>
+      {chars.map((c, i) => {
+        const fromRight = chars.length - 1 - i;
+        if (!/[0-9]/.test(c)) {
+          return (
+            <Text key={`s${fromRight}`} style={[style, { lineHeight: h }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              {c}
+            </Text>
+          );
+        }
+        const prev = start[start.length - 1 - fromRight];
+        return <RollDigit key={`d${fromRight}`} digit={+c} from={prev && /[0-9]/.test(prev) ? +prev : 0} h={h} ms={ms} delay={delay} style={style} />;
+      })}
+    </View>
+  );
+}
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+function RollDigit({ digit, from, h, ms, delay, style }: { digit: number; from: number; h: number; ms: number; delay: number; style?: StyleProp<TextStyle> }) {
+  const reduce = useReducedMotion();
+  const y = useSharedValue(reduce ? digit : from);
+  useEffect(() => {
+    y.set(reduce ? digit : withDelay(delay, withTiming(digit, { duration: ms, easing: EASE_OUT })));
+  }, [digit, reduce, delay, ms, y]);
+  const roll = useAnimatedStyle(() => ({ transform: [{ translateY: -y.get() * h }] }));
+  return (
+    <View style={{ height: h, overflow: 'hidden' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Animated.View style={roll}>
+        {DIGITS.map((n) => (
+          <Text key={n} style={[style, { lineHeight: h, height: h, textAlign: 'center' }]}>
+            {n}
+          </Text>
+        ))}
+      </Animated.View>
+    </View>
   );
 }
 
@@ -71,16 +89,16 @@ export function StatPills({ style }: { style?: StyleProp<ViewStyle> }) {
   const { streak, xp, mealsCooked } = useStats();
   if (mealsCooked === 0) return null;
   return (
-    <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={`${streak} day streak, ${xp} XP. Open your profile`} style={[styles.pills, style]} hitSlop={6}>
+    <PressableScale onPress={() => router.push('/progress')} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={`${streak} day streak, ${xp} XP. Open your profile`} style={[styles.pills, style]} hitSlop={6}>
       <View style={styles.pill}>
         <Icon name="flameFill" size={17} color={night.saffron} />
-        <Text style={[styles.pillNum, { color: night.saffron }]}>{streak}</Text>
+        <CountUp to={streak} ms={450} style={[styles.pillNum, { color: night.saffron }]} />
       </View>
       <View style={styles.pill}>
         <Icon name="bolt" size={17} color={night.lilac} />
-        <Text style={[styles.pillNum, { color: night.lilac }]}>{xp}</Text>
+        <CountUp to={xp} ms={450} style={[styles.pillNum, { color: night.lilac }]} />
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -139,9 +157,9 @@ export function Tag({ label, accent, size = 'large', onPress, style }: { label: 
     </View>
   );
   return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <PressableScale onPress={onPress} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label}>
       {body}
-    </Pressable>
+    </PressableScale>
   ) : (
     body
   );
@@ -150,11 +168,10 @@ export function Tag({ label, accent, size = 'large', onPress, style }: { label: 
 /** A filter chip: filled when selected (pink, or cream with `cream`), outlined otherwise. */
 export function FilterChip({ label, selected, onPress, cream = false }: { label: string; selected: boolean; onPress: () => void; cream?: boolean }) {
   return (
-    <Pressable
-      onPress={() => {
-        haptics.select();
-        onPress();
-      }}
+    <PressableScale
+      onPress={onPress}
+      haptic="select"
+      scaleTo={PRESS.small}
       accessibilityRole="button"
       aria-selected={selected}
       // 36pt tall chips, 44pt to tap.
@@ -164,7 +181,7 @@ export function FilterChip({ label, selected, onPress, cream = false }: { label:
       <Text style={[styles.filterText, { color: selected ? night.onBright : night.text }]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -188,9 +205,9 @@ export function CheckCircle({ checked, size = 28 }: { checked: boolean; size?: n
     }
     if (checked) {
       on.set(withSpring(1, { duration: 260, dampingRatio: 0.7 }));
-      pop.set(withDelay(60, withSpring(1, { duration: 320, dampingRatio: 0.45 })));
+      pop.set(withDelay(60, withSpring(1, springs.pop)));
     } else {
-      on.set(withTiming(0, { duration: 140, easing: EASE_CUBIC }));
+      on.set(withTiming(0, { duration: 140, easing: EASE_OUT }));
       pop.set(withTiming(0, { duration: 100 }));
     }
   }, [checked, reduceMotion, on, pop]);
@@ -216,7 +233,7 @@ export function Bar({ value, color, track = night.track, height = 8, delay = 0, 
   const v = Math.max(0, Math.min(1, value));
   const w = useSharedValue(reduceMotion ? v : 0);
   useEffect(() => {
-    w.set(reduceMotion ? v : withDelay(delay, withSpring(v, { duration: 650, dampingRatio: 0.85 })));
+    w.set(reduceMotion ? v : withDelay(delay, withSpring(v, springs.fill)));
   }, [v, reduceMotion, delay, w]);
   const fill = useAnimatedStyle(() => ({ width: `${Math.max(0, w.get()) * 100}%` }));
   return (
@@ -226,7 +243,7 @@ export function Bar({ value, color, track = night.track, height = 8, delay = 0, 
   );
 }
 
-/** Progress in equal segments (cook steps, the 5 challenge dinners). Newly filled ones fade in one by one. */
+/** Progress in equal segments (cook steps, the 5 challenge dinners). Newly filled ones fill with a spring, one by one. */
 export function Segments({ total, done, color, track = night.track, height = 6, gap = 6, style }: { total: number; done: number; color: string; track?: string; height?: number; gap?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ flexDirection: 'row', gap }, style]} accessibilityRole="progressbar" accessibilityLabel={`${done} of ${total}`}>
@@ -240,12 +257,13 @@ function Segment({ on, index, color, track, height }: { on: boolean; index: numb
   const reduceMotion = useReducedMotion();
   const v = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    v.set(reduceMotion ? (on ? 1 : 0) : withDelay(on ? index * 70 : 0, withTiming(on ? 1 : 0, { duration: 220, easing: EASE_CUBIC })));
+    v.set(reduceMotion ? withTiming(on ? 1 : 0, { duration: 150 }) : withDelay(on ? index * 40 : 0, on ? withSpring(1, springs.fill) : withTiming(0, { duration: 160, easing: EASE_OUT })));
   }, [on, index, reduceMotion, v]);
-  const fill = useAnimatedStyle(() => ({ opacity: v.get() }));
+  // Fills from the left with a spring (a transform: no layout per frame). Reduce Motion: a fade.
+  const fill = useAnimatedStyle(() => (reduceMotion ? { opacity: v.get() } : { opacity: v.get() > 0.01 ? 1 : 0, transform: [{ scaleX: Math.max(0, v.get()) }] }));
   return (
     <View style={{ flex: 1, height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color, borderRadius: height / 2 }, fill]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color, borderRadius: height / 2, transformOrigin: 'left' }, fill]} />
     </View>
   );
 }
@@ -263,9 +281,9 @@ export function PinkCard({ children, style, onPress }: { children: ReactNode; st
     </View>
   );
   return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button">
+    <PressableScale onPress={onPress} accessibilityRole="button">
       {card}
-    </Pressable>
+    </PressableScale>
   ) : (
     card
   );
@@ -277,15 +295,19 @@ export function Card({ children, style, bordered = false }: { children: ReactNod
 }
 
 /** Three stats side by side with dividers: colored mono label over a value. */
-export function StatsRow({ items, style }: { items: { label: string; value: string; color: string }[]; style?: StyleProp<ViewStyle> }) {
+export function StatsRow({ items, style }: { items: { label: string; value: string; color: string; /** Roll the number up (celebrations). */ count?: { to: number; from?: number; format: (n: number) => string; delay?: number } }[]; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.stats, style]}>
       {items.map((it, i) => (
         <View key={it.label} style={[styles.stat, i > 0 && styles.statDivider]} accessible accessibilityLabel={`${it.label}: ${it.value}`}>
           <MonoLabel color={it.color}>{it.label}</MonoLabel>
-          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {it.value}
-          </Text>
+          {it.count ? (
+            <CountUp to={it.count.to} from={it.count.from ?? 0} format={it.count.format} delay={it.count.delay ?? 300} style={styles.statValue} />
+          ) : (
+            <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {it.value}
+            </Text>
+          )}
         </View>
       ))}
     </View>
@@ -299,24 +321,25 @@ export function StatsRow({ items, style }: { items: { label: string; value: stri
 /** A 40pt round icon button: dark (#1A1917), or see-through dark on photos. */
 export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, color = night.text, style }: { icon: IconName; onPress: () => void; label: string; onPhoto?: boolean; size?: number; color?: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      scaleTo={PRESS.small}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
-      style={({ pressed }) => [styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: onPhoto ? night.onPhoto : night.card, opacity: pressed ? 0.7 : 1 }, style]}
+      hitSlop={Math.max(6, Math.ceil((44 - size) / 2))}
+      style={[styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: onPhoto ? night.onPhoto : night.card }, style]}
     >
       <Icon name={icon} size={size * 0.45} color={color} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
 /** A plain text button in the secondary color ("Actually, let's cook"). */
 export function TextButton({ label, onPress, color = night.secondary, small = false, style, testID }: { label: string; onPress: () => void; color?: string; /** Footnote-sized, for links inside a line of help. */ small?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.textButton, { opacity: pressed ? 0.6 : 1 }, style]} testID={testID}>
+    <PressableScale onPress={onPress} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[styles.textButton, style]} testID={testID}>
       <Text style={[small ? typeScale.footnote : typeScale.buttonLarge, { color, fontFamily: small ? fonts.interSemi : fonts.titleSemi }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -330,7 +353,7 @@ export function PopIn({ children, delay = 0, style }: { children: ReactNode; del
   const reduceMotion = useReducedMotion();
   const v = useSharedValue(0);
   useEffect(() => {
-    v.set(withDelay(delay, reduceMotion ? withTiming(1, { duration: 200 }) : withSequence(withSpring(1, { duration: 420, dampingRatio: 0.6 }))));
+    v.set(withDelay(delay, reduceMotion ? withTiming(1, { duration: 200 }) : withSpring(1, springs.pop)));
   }, [delay, reduceMotion, v]);
   const s = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 1.4), transform: [{ scale: reduceMotion ? 1 : 0.9 + 0.1 * v.get() }] }));
   return <Animated.View style={[s, style]}>{children}</Animated.View>;
@@ -355,6 +378,7 @@ export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { s
 
 const styles = StyleSheet.create({
   pills: { flexDirection: 'row', gap: 8 },
+  roll: { flexDirection: 'row', alignItems: 'flex-end' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: night.card },
   pillNum: { fontFamily: fonts.title, fontSize: 17, lineHeight: 21 },
   bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },

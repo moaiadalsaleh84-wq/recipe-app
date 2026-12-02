@@ -6,7 +6,7 @@
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '../components/BottomSheet';
@@ -209,19 +209,19 @@ export default function ProfileScreen() {
         {/* Badges: your three newest, then the next to earn ("23 / 50"). Tap one for what it takes. */}
         <View style={[styles.between, { marginTop: 28, marginBottom: 14 }]}>
           <Text style={[t.type.title2, { color: t.colors.label }]}>Badges</Text>
-          <Pressable onPress={() => {
+          <PressableScale onPress={() => {
               setShowAll(!showAll);
               setAllStickers(!showAll);
             }} accessibilityRole="button" accessibilityLabel={showAll ? 'Hide all badges' : 'See all badges'} hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}>
             <MonoLabel>{showAll ? 'Hide' : `See all ${BADGES.length}`}</MonoLabel>
-          </Pressable>
+          </PressableScale>
         </View>
         <View style={styles.badges} testID="badge-row">
           {badgeRow.map((b) => {
             const got = fun.badges.includes(b.id);
             const [done, needed] = b.count(input);
             return (
-              <Pressable
+              <PressableScale
                 key={b.id}
                 onPress={() => toast({ message: got ? `${b.title}: ${b.hint}. Done!` : `${b.title}: ${b.hint} to earn it.`, icon: got ? b.icon : 'lock', tone: 'info' })}
                 accessibilityRole="button"
@@ -239,7 +239,7 @@ export default function ProfileScreen() {
                     {`${Math.min(done, needed)} / ${needed}`}
                   </MonoLabel>
                 )}
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
@@ -280,7 +280,7 @@ export default function ProfileScreen() {
           {rows.map((r, i) => (
             <View key={r.label}>
               {i > 0 && <Divider />}
-              <Pressable onPress={r.onPress} accessibilityRole="button" accessibilityLabel={r.value ? `${r.label}, ${r.value}` : r.label} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} testID={r.testID}>
+              <PressableScale onPress={r.onPress} accessibilityRole="button" accessibilityLabel={r.value ? `${r.label}, ${r.value}` : r.label} style={[styles.row]} testID={r.testID}>
                 <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>{r.label}</Text>
                 {!!r.value && (
                   <Text style={[t.type.body, { color: r.color ?? t.colors.secondaryLabel, flexShrink: 1, textAlign: 'right' }]} numberOfLines={1}>
@@ -288,7 +288,7 @@ export default function ProfileScreen() {
                   </Text>
                 )}
                 <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
-              </Pressable>
+              </PressableScale>
             </View>
           ))}
         </Card>

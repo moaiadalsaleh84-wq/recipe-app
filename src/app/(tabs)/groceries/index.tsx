@@ -6,14 +6,14 @@
  * covered, and one button to start tonight's dinner.
  */
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Share, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { Icon, type IconName } from '../../../components/Icon';
 import { Mascot, MascotPerch } from '../../../components/mascot/Fox';
-import { Bar, Card, CheckCircle, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
+import { Bar, Card, CheckCircle, CountUp, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
 import { PopButton } from '../../../components/pop';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -25,9 +25,10 @@ import { XP } from '../../../lib/progress';
 import { showAmount } from '../../../lib/scale';
 import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
-import { enter } from '../../../motion';
+import { enter, leave, listLayout } from '../../../motion';
 import { useStore } from '../../../state/store';
 import { night, useTheme } from '../../../theme';
+import { PressableScale } from '../../../components/PressableScale';
 
 /** Each aisle's name on screen and its dot color. */
 const AISLES: Record<string, { name: string; accent: Accent }> = {
@@ -90,7 +91,7 @@ export default function GroceriesScreen() {
     }
   };
   const remove = (item: GroceryItem) => {
-    haptics.heavy();
+    haptics.warning();
     removeGrocery(item.key);
     toast({ message: `Removed ${item.name}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
   };
@@ -113,11 +114,12 @@ export default function GroceriesScreen() {
           </MonoLabel>
           <MonoLabel style={{ fontSize: 13 }}>{n ? `${n} left` : 'Done'}</MonoLabel>
         </View>
+        {/* A removed row fades out while the rows below slide up into its place (no jumps). */}
         {g.items.map((item) => (
-          <View key={item.key}>
+          <Animated.View key={item.key} exiting={leave(reduceMotion)} layout={listLayout(reduceMotion)}>
             <Divider />
             <GroceryRow item={item} onToggle={(quiet) => toggle(item, quiet)} onDelete={() => remove(item)} />
-          </View>
+          </Animated.View>
         ))}
       </Animated.View>
     );
@@ -130,9 +132,13 @@ export default function GroceriesScreen() {
           <View style={styles.progress} accessible accessibilityLabel={allDone ? `All ${total} items bought` : `${done} of ${total} bought, ${left} left`}>
             <Bar value={done / total} color={night.green} height={7} style={{ flex: 1 }} />
             <View testID="grocery-progress">
-              <MonoLabel color={night.green} style={{ fontSize: 13 }}>
-                {allDone ? `${total} of ${total} · Done` : `${done} of ${total} · ${left} left`}
-              </MonoLabel>
+              {/* The counts roll as you tick. */}
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end' }} accessibilityElementsHidden>
+                <CountUp to={done} ms={350} style={[t.type.label, { color: night.green, fontSize: 13 }]} />
+                <MonoLabel color={night.green} style={{ fontSize: 13 }}>{allDone ? ` of ${total} · Done` : ` of ${total} · `}</MonoLabel>
+                {!allDone && <CountUp to={left} ms={350} style={[t.type.label, { color: night.green, fontSize: 13 }]} />}
+                {!allDone && <MonoLabel color={night.green} style={{ fontSize: 13 }}>{' left'}</MonoLabel>}
+              </View>
             </View>
           </View>
         )}
@@ -265,8 +271,11 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
   };
   const tick = () => {
     if (swiping.current || ticking) return;
-    haptics.select();
-    if (item.checked) return toggleNow();
+    if (item.checked) {
+      haptics.tap();
+      return toggleNow();
+    }
+    haptics.medium();
     setTicking(true);
     playSound('tick');
     tickTimer.current = setTimeout(() => {
@@ -299,8 +308,9 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
       renderLeftActions={(progress) => <SwipeAction progress={progress} side="left" color={night.green} icon={item.checked ? 'close' : 'check'} label={item.checked ? `Untick ${item.name}` : `Tick ${item.name}`} onPress={toggleNow} />}
       renderRightActions={(progress) => <SwipeAction progress={progress} side="right" color={night.pink} icon="trash" label={`Delete ${item.name}`} onPress={onDelete} />}
     >
-      <Pressable
+      <PressableScale
         onPress={tick}
+        haptic={null}
         accessibilityRole="checkbox"
         aria-checked={shown}
         accessibilityLabel={`${item.name}, ${amount}${combined ? ' total' : ''}${sub ? `, for ${names.length > 1 ? names.join(', ') : sub}` : ''}`}
@@ -310,7 +320,7 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
         testID={`grocery-${item.key}`}
       >
         <CheckCircle checked={shown} />
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <DimWhen on={shown} style={{ flex: 1, minWidth: 0 }}>
           <Text style={[t.type.item, { color: shown ? t.colors.secondaryLabel : t.colors.label }]} numberOfLines={2}>
             {item.name}
           </Text>
@@ -319,23 +329,33 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
               {sub}
             </Text>
           ) : null}
-        </View>
-        <Text style={[t.type.mono, { fontSize: 16, color: shown ? t.colors.secondaryLabel : t.colors.label }]}>
-          {amount}
-        </Text>
-      </Pressable>
+        </DimWhen>
+        <DimWhen on={shown}>
+          <Text style={[t.type.mono, { fontSize: 16, color: shown ? t.colors.secondaryLabel : t.colors.label }]}>{amount}</Text>
+        </DimWhen>
+      </PressableScale>
     </ReanimatedSwipeable>
   );
 }
 
 /** The colored panel under a swiped row: green with a check (tick), pink with a bin (delete). */
+/** Ticked: the text dims to 55% (180 ms) while the check pops. */
+function DimWhen({ on, style, children }: { on: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const v = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    v.set(withTiming(on ? 1 : 0, { duration: 180 }));
+  }, [on, v]);
+  const dim = useAnimatedStyle(() => ({ opacity: 1 - v.get() * 0.45 }));
+  return <Animated.View style={[style, dim]}>{children}</Animated.View>;
+}
+
 function SwipeAction({ progress, side, color, icon, label, onPress }: { progress: SharedValue<number>; side: 'left' | 'right'; color: string; icon: IconName; label: string; onPress: () => void }) {
   const style = useAnimatedStyle(() => ({ opacity: progress.get() > 0.01 ? 1 : 0 }));
   return (
     <Animated.View style={[styles.swipeAction, { backgroundColor: color, alignItems: side === 'left' ? 'flex-start' : 'flex-end' }, style]}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.swipeTap}>
+      <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.swipeTap}>
         <Icon name={icon} size={22} color={night.onBright} />
-      </Pressable>
+      </PressableScale>
     </Animated.View>
   );
 }

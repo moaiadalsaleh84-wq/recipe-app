@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
 import Animated, {
@@ -40,11 +40,11 @@ import {
 import { saveImportedPicture } from '../lib/photos';
 import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
-import { isIOS } from '../navigation/screenOptions';
 import { FREE_LIMITS, useStore } from '../state/store';
 import { night, useTheme } from '../theme';
 import { noWidow } from '../lib/text';
 import { PhotoFrame } from '../components/PhotoFrame';
+import { PressableScale } from '../components/PressableScale';
 
 type Phase = { name: 'input' } | { name: 'loading' } | { name: 'failed'; failure: ImportFailure };
 
@@ -333,7 +333,8 @@ export default function ImportScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: night.bg }}>
-      <View style={[styles.header, { paddingTop: isIOS && !fromOnboarding ? 14 : insets.top + 8 }]}>
+      {/* Full screen (it slides up; swipe down to close), so it clears the clock on every phone. */}
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <View style={styles.headerSide}>{!fromOnboarding && <RoundButton icon="close" label="Close" onPress={close} size={40} />}</View>
         <View style={styles.headerCenter} pointerEvents="none">
           <MonoLabel numberOfLines={1}>{phase.name === 'input' ? 'Import a recipe' : `Importing from ${fromLabel}`}</MonoLabel>
@@ -384,10 +385,10 @@ export default function ImportScreen() {
               />
               <View style={styles.inputActions}>
                 {input ? <NightTextButton label="Clear" onPress={() => setInput('')} /> : null}
-                <Pressable onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" hitSlop={6} style={[styles.pasteBtn, { backgroundColor: night.pinkTint }]}>
+                <PressableScale onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" hitSlop={6} style={[styles.pasteBtn, { backgroundColor: night.pinkTint }]}>
                   <Icon name="paste" size={15} color={night.pink} />
                   <Text style={[t.type.subhead, { color: night.pink, fontFamily: t.fonts.titleSemi, fontSize: 15 }]}>Paste</Text>
-                </Pressable>
+                </PressableScale>
               </View>
             </View>
             <View style={styles.helpRow}>

@@ -15,6 +15,7 @@
  * behind the photo must be ink too (see RecipeCard).
  */
 import { Image } from 'expo-image';
+import { imageFade } from '../motion';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Recipe, RecipeImage } from '../data/mock';
@@ -92,7 +93,7 @@ export function RecipePhoto({
             source={source}
             style={{ position: 'absolute', width: `${100 / crop.w}%`, height: `${100 / crop.h}%`, left: `${(-crop.x / crop.w) * 100}%`, top: `${(-crop.y / crop.h) * 100}%` }}
             contentFit="cover"
-            transition={200}
+            transition={imageFade}
             cachePolicy="memory-disk"
             recyclingKey={recipe.id}
             onError={() => setFailed(image)}
@@ -112,7 +113,7 @@ export function RecipePhoto({
           placeholderContentFit="cover"
           style={[StyleSheet.absoluteFill, round]}
           contentFit="cover"
-          transition={200}
+          transition={imageFade}
           cachePolicy="memory-disk"
           recyclingKey={recipe.id}
           onLoad={(e) => {
@@ -177,7 +178,7 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
               source={{ uri: photoUri(uri) }}
               style={[StyleSheet.absoluteFill, cornerRadii(inner, corners)]}
               contentFit="cover"
-              transition={200}
+              transition={imageFade}
               cachePolicy="memory-disk"
               recyclingKey={uri}
               onError={onError}

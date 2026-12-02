@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
 import Animated, {
   FadeIn,
@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../../components/BottomBar';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
-import { EASE_CUBIC, uiEase } from '../../motion';
+import { EASE_CUBIC, EASE_OUT, celebrateIn, springs, uiEase } from '../../motion';
 import { scheduleOnRN } from 'react-native-worklets';
 import { mainIngredient, rollBonus, type Bonus } from '../../lib/bonus';
 import { Icon } from '../../components/Icon';
@@ -49,10 +49,11 @@ import { useTimers } from '../../state/timers';
 import { fonts, night, pop, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot, MascotPerch, mascotWidth } from '../../components/mascot/Fox';
-import { CheckCircle as NightCheck, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
+import { CheckCircle as NightCheck, CountUp, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
 import { stickers } from '../../data/stickers';
+import { PressableScale } from '../../components/PressableScale';
 
 /** What finishing recorded: the history entry's date, and the XP, streak and challenge just before it. */
 type FinishEntry = { date: string; xpBefore: number; streakBefore: number; challengeBefore: number; bonus: Bonus };
@@ -136,13 +137,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
         const left = screenW / 0.6 - Math.abs(e.translationX);
         const ms = Math.max(90, Math.min(200, (left / Math.max(1, Math.abs(e.velocityX))) * 1000));
         drag.set(
-          withTiming(dir * (screenW / 0.6), { duration: ms, easing: Easing.out(Easing.quad) }, (done) => {
+          withTiming(dir * (screenW / 0.6), { duration: ms, easing: EASE_OUT }, (done) => {
             if (done) scheduleOnRN(onSwipe, dir < 0 ? 1 : -1);
           }),
         );
       } else {
         // Not far enough: spring back, carrying the finger's speed.
-        drag.set(withSpring(0, { duration: 300, dampingRatio: 1, velocity: e.velocityX }));
+        drag.set(withSpring(0, { ...springs.snappy, velocity: e.velocityX }));
       }
     },
   });
@@ -154,7 +155,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
 
   const go = (p: number) => {
     const next = Math.max(0, Math.min(last, p));
-    haptics.select();
+    // A finished step lands with a medium tap; going back is a light selection.
+    if (next > page) haptics.medium();
+    else haptics.select();
     setForward(next >= page);
     // A finished timer doesn't follow you to the next step. Running ones keep counting.
     for (const tm of timers) if (tm.status === 'ringing' || tm.status === 'done') stop(tm.id);
@@ -209,12 +212,15 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const toggleGathered = (key: string) => {
     const next = { ...gathered, [key]: !gathered[key] };
     setGathered(next);
-    if (gathered[key]) return;
+    if (gathered[key]) return haptics.tap();
     // Set out: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
     if (gatherTiles.every((g) => next[g.key])) {
       haptics.success();
       playSound('celebrate');
-    } else playSound('tick');
+    } else {
+      haptics.medium();
+      playSound('tick');
+    }
   };
   const setOut = gatherTiles.filter((g) => gathered[g.key]).length;
   const allOut = setOut === gatherTiles.length;
@@ -318,9 +324,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
           {page > 0 && (
             <View style={ns.segments} accessibilityLabel="Steps" accessibilityValue={{ min: 0, max: steps.length, now: page }} testID="step-progress">
               {steps.map((_, i) => (
-                <Pressable key={i} onPress={() => go(i + 1)} hitSlop={{ top: 12, bottom: 12 }} accessibilityLabel={`Go to step ${i + 1}${i + 1 < page ? ', done' : i + 1 === page ? ', current' : ''}`} style={{ flex: 1 }}>
+                <PressableScale key={i} onPress={() => go(i + 1)} haptic={null} hitSlop={{ top: 12, bottom: 12 }} accessibilityLabel={`Go to step ${i + 1}${i + 1 < page ? ', done' : i + 1 === page ? ', current' : ''}`} style={{ flex: 1 }}>
                   <StepSegment on={i < page} />
-                </Pressable>
+                </PressableScale>
               ))}
             </View>
           )}
@@ -328,7 +334,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
           <View style={{ flex: 1 }}>
             <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
               {page === 0 && (
-                <Animated.View key="gather" entering={uiEase((forward ? FadeInRight : FadeInLeft).duration(240))}>
+                <Animated.View key="gather" entering={stepIn(forward, reduceMotion)}>
                   <View style={ns.readyTop}>
                     <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
                       Before you start
@@ -348,7 +354,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                             <Text style={[t.type.item, { color: t.colors.label }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
                             <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`Takes about ${PREHEAT_SECONDS / 60} min, so do it now`}</Text>
                           </View>
-                          <Pressable
+                          <PressableScale
                             onPress={() =>
                               preheatTimer
                                 ? preheatTimer.status === 'running'
@@ -362,7 +368,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                             testID="preheat-start"
                           >
                             <Text style={[ns.skyPillText, { color: night.sky }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(PREHEAT_SECONDS)}`}</Text>
-                          </Pressable>
+                          </PressableScale>
                         </View>
                       </View>
                     )}
@@ -373,13 +379,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                       return (
                         <View key={key}>
                           <Divider />
-                          <Pressable onPress={() => toggleGathered(key)} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={qty ? `${qty} ${name}` : name} style={ns.readyRow}>
+                          <PressableScale onPress={() => toggleGathered(key)} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={qty ? `${qty} ${name}` : name} style={ns.readyRow}>
                             <NightCheck checked={on} />
                             <View style={{ flex: 1, minWidth: 0 }}>
                               <Text style={[t.type.item, { color: on ? t.colors.secondaryLabel : t.colors.label }]}>{name}</Text>
                               {note ? <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{note}</Text> : null}
                             </View>
-                          </Pressable>
+                          </PressableScale>
                         </View>
                       );
                     })}
@@ -389,12 +395,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
               )}
 
               {onStep && (
-                <Animated.View key={page} entering={uiEase((forward ? FadeInRight : FadeInLeft).duration(240))}>
+                <Animated.View key={page} entering={stepIn(forward, reduceMotion)}>
                   {/* Swipe the step: left = next, right = previous (as well as the buttons). */}
                   <GestureDetector gesture={swipe}>
                     <Animated.View style={reduceMotion ? undefined : dragStyle}>
                       <View style={ns.bigNumber} accessibilityElementsHidden>
-                        <Text style={[ns.number, { color: night.pink }]}>{String(page).padStart(2, '0')}</Text>
+                        {/* The big number rolls to the next one (odometer, UI thread). */}
+                        <CountUp to={page} from={forward ? page - 1 : page + 1} ms={420} format={(n) => String(n).padStart(2, '0')} style={[ns.number, { color: night.pink }]} />
                         <Text style={[ns.numberOf, { color: t.colors.secondaryLabel }]}>{`/ ${String(steps.length).padStart(2, '0')}`}</Text>
                       </View>
                       <Text style={[t.type.step, stepSize(main), t.noWidows.style, { color: t.colors.label, marginTop: 10 }]} {...t.noWidows.props} testID="cook-step" accessibilityRole="header">
@@ -412,10 +419,10 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                           <View key={ing.id}>
                             <Divider />
                             {/* Tap one once it's in the pan: it dims (tap again to undo). */}
-                            <Pressable onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
+                            <PressableScale onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic={on ? 'tap' : 'medium'} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
                               <Text style={[t.type.item, { color: on ? t.colors.tertiaryLabel : t.colors.label, flex: 1 }]}>{name}</Text>
                               <Text style={[t.type.mono, { color: on ? t.colors.tertiaryLabel : t.colors.label, fontSize: 16 }]}>{qty}</Text>
-                            </Pressable>
+                            </PressableScale>
                           </View>
                         );
                       })}
@@ -465,10 +472,10 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
               return (
                 <View key={`${ing.id}-${i}`}>
                   {i > 0 && <Divider />}
-                  <Pressable onPress={() => toggleGathered(key)} accessibilityRole="checkbox" aria-checked={!!gathered[key]} accessibilityLabel={amountOf(ing)} style={ns.sheetRow}>
+                  <PressableScale onPress={() => toggleGathered(key)} haptic={null} accessibilityRole="checkbox" aria-checked={!!gathered[key]} accessibilityLabel={amountOf(ing)} style={ns.sheetRow}>
                     <NightCheck checked={!!gathered[key]} />
                     <Text style={[t.type.item, { color: gathered[key] ? t.colors.secondaryLabel : t.colors.label, flex: 1 }]}>{amountOf(ing)}</Text>
-                  </Pressable>
+                  </PressableScale>
                 </View>
               );
             })}
@@ -509,17 +516,27 @@ function generalTip(recipe: Recipe) {
   return list.length ? list[recipe.id.length % list.length].tip : null;
 }
 
-/** A thin step segment that fills pink (fades in, 200 ms). */
+/**
+ * The next step slides in from the side you're heading to (40pt, 260 ms, strong ease-out) while it
+ * fades in. Reduce Motion: a fade.
+ */
+function stepIn(forward: boolean, reduceMotion: boolean) {
+  if (reduceMotion) return FadeIn.duration(160);
+  const base = uiEase((forward ? FadeInRight : FadeInLeft).duration(260));
+  return Platform.OS === 'web' ? base : base.withInitialValues({ opacity: 0, transform: [{ translateX: forward ? 40 : -40 }] });
+}
+
+/** A thin step segment that fills pink from the left with a spring. Reduce Motion: a fade. */
 function StepSegment({ on }: { on: boolean }) {
   const reduceMotion = useReducedMotion();
   const v = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    v.set(reduceMotion ? (on ? 1 : 0) : withTiming(on ? 1 : 0, { duration: 200, easing: EASE_CUBIC }));
+    v.set(reduceMotion ? withTiming(on ? 1 : 0, { duration: 150 }) : on ? withSpring(1, springs.fill) : withTiming(0, { duration: 160, easing: EASE_CUBIC }));
   }, [on, reduceMotion, v]);
-  const fill = useAnimatedStyle(() => ({ opacity: v.get() }));
+  const fill = useAnimatedStyle(() => (reduceMotion ? { opacity: v.get() } : { opacity: v.get() > 0.01 ? 1 : 0, transform: [{ scaleX: Math.max(0, v.get()) }] }));
   return (
     <View style={ns.segment}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: night.pink, borderRadius: 2 }, fill]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: night.pink, borderRadius: 2, transformOrigin: 'left' }, fill]} />
     </View>
   );
 }
@@ -590,18 +607,15 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
           </View>
         )}
       </View>
-      <Pressable
-        onPress={() => {
-          haptics.select();
-          main();
-        }}
+      <PressableScale
+        onPress={main}
         accessibilityRole="button"
         accessibilityLabel={done ? 'Stop timer' : running ? 'Pause timer' : ready ? `Start a ${durationLabel(seconds)} timer` : 'Resume timer'}
-        style={({ pressed }) => [ns.timerButton, { backgroundColor: night.cream, opacity: pressed ? 0.8 : 1 }]}
+        style={[ns.timerButton, { backgroundColor: night.cream }]}
         testID={first ? 'timer-main' : undefined}
       >
         <Icon name={icon} size={22} color={night.onBright} />
-      </Pressable>
+      </PressableScale>
     </Animated.View>
   );
 }
@@ -623,6 +637,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { width } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
   const stats = useStats();
   const [rating, setRating] = useState<Rating | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -675,12 +690,14 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         {photo ? <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={{ width, height: Math.round(width * 0.69) }} /> : <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={{ width, height: Math.round(width * 0.69) }} />}
         <View style={{ paddingHorizontal: 20, paddingTop: 22 }}>
           <MonoLabel color={night.pink} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
-          <Text style={[t.type.hero, { color: t.colors.label, marginTop: 8, fontSize: 47, lineHeight: 48, paddingRight: 120 }]} accessibilityRole="header" testID="finish-title">
-            {'Dinner’s served.'}
-          </Text>
+          <Animated.View entering={celebrateIn(60, reduceMotion)}>
+            <Text style={[t.type.hero, { color: t.colors.label, marginTop: 8, fontSize: 47, lineHeight: 48, paddingRight: 120 }]} accessibilityRole="header" testID="finish-title">
+              {'Dinner’s served.'}
+            </Text>
+          </Animated.View>
           {/* The fox stands on the challenge card, serving the dish. */}
           <View style={{ marginTop: 20 }}>
-            <MascotPerch pose="proudserve" size={104} side="top" inset={14} delay={200} />
+            <MascotPerch pose="proudserve" size={104} side="top" inset={14} delay={220} entrance="drop" />
             <PinkCard>
               <MonoLabel color={night.onPink}>{`Week ${stats.week} · Challenge`}</MonoLabel>
               <Text style={[t.type.title2, { color: night.onPink }]} testID="finish-challenge">{`${done} of ${goal} dinners. ${TO_GO[Math.max(0, goal - done)] ?? ''}`}</Text>
@@ -691,8 +708,8 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
             style={{ marginTop: 20 }}
             items={[
               { label: 'Time', value: duration(recipe.minutes), color: night.sky },
-              { label: 'Earned', value: `+${gained} XP`, color: night.lilac },
-              { label: 'Meals cooked', value: `${stats.mealsCooked} total`, color: night.green },
+              { label: 'Earned', value: `+${gained} XP`, color: night.lilac, count: { to: gained, format: (n) => `+${n} XP`, delay: 350 } },
+              { label: 'Meals cooked', value: `${stats.mealsCooked} total`, color: night.green, count: { to: stats.mealsCooked, from: Math.max(0, stats.mealsCooked - (entry ? 1 : 0)), format: (n) => `${n} total`, delay: 450 } },
             ]}
           />
           {xpHint && (

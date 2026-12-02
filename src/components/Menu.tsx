@@ -1,8 +1,10 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './Text';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { popoverIn } from '../motion';
+import { EASE_OUT, springs } from '../motion';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -18,18 +20,53 @@ export type MenuRow = {
 };
 
 /**
+ * The shell every popover menu uses: a see-through Modal with a dimmed backdrop and the menu
+ * anchored at its button's corner. Opening, the backdrop fades in and the menu grows from 94% out of
+ * that corner with a spring; closing plays it back (faster), then the Modal goes. Tapping outside
+ * closes it. Reduce Motion: fades only.
+ */
+export function Popover({ visible, onClose, style, children }: { visible: boolean; onClose: () => void; style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const t = useTheme();
+  const reduce = useReducedMotion();
+  // Stays mounted while it closes.
+  const [shown, setShown] = useState(visible);
+  if (visible && !shown) setShown(true);
+  const p = useSharedValue(0);
+  useEffect(() => {
+    if (!shown) return;
+    if (visible) p.set(reduce ? withTiming(1, { duration: 150 }) : withSpring(1, springs.sheet));
+    else
+      p.set(
+        withTiming(0, { duration: reduce ? 120 : 140, easing: EASE_OUT }, (done) => {
+          if (done) scheduleOnRN(setShown, false);
+        }),
+      );
+  }, [visible, shown, reduce, p]);
+  const backdrop = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, p.get())) }));
+  const menu = useAnimatedStyle(() => {
+    const v = p.get();
+    return { opacity: Math.min(1, Math.max(0, v * 1.4)), transform: reduce ? [] : [{ translateY: (1 - v) * -6 }, { scale: 0.94 + 0.06 * v }] };
+  });
+  if (!shown) return null;
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim }, backdrop]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close menu" />
+      </Animated.View>
+      <Animated.View style={[style, { transformOrigin: 'top right' }, menu]}>{children}</Animated.View>
+    </Modal>
+  );
+}
+
+/**
  * A small floating menu anchored near the top right of the screen (the + menu, sort options).
  * Tapping outside closes it.
  */
 export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boolean; onClose: () => void; rows: MenuRow[]; top?: number; label: string }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim }]} onPress={onClose} accessibilityLabel="Close menu" />
-      {/* Grows out of the button's corner (top right), not out of nowhere. */}
-      <Animated.View entering={popoverIn(reduceMotion)} style={[styles.menu, { top: insets.top + top, transformOrigin: 'top right' }]}>
+    <Popover visible={visible} onClose={onClose} style={[styles.menu, { top: insets.top + top }]}>
       <Lift radius={20}>
         <View style={[styles.menuFace, { backgroundColor: t.colors.elevated, ...t.chunky.card }]} accessibilityRole="menu" accessibilityLabel={label}>
           {rows.map((r, i) => (
@@ -56,8 +93,7 @@ export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boo
           ))}
         </View>
       </Lift>
-      </Animated.View>
-    </Modal>
+    </Popover>
   );
 }
 

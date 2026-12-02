@@ -1,25 +1,27 @@
 /**
  * Full-screen celebrations for the big moments: the streak grows, you level up, you earn a badge.
- * A soft dimmed backdrop, one card with a big colored circle, the news and a Continue button.
- * Smooth, never bouncy: the card fades in and rises 12pt (320 ms, ease-out), the circle settles from
- * 92% to full size, a confetti shower, the celebration chime (Settings → Sounds) and a success haptic.
- * Reduce Motion: a plain fade, no confetti.
+ * A dark, blurred backdrop fades in; the card grows from 90% with a happy bounce; the fox drops onto
+ * the card's top edge with an overshoot; one confetti burst (kept above the tab bar); the number
+ * rolls up; the celebration chime (Settings → Sounds) and a success haptic, once.
+ * Reduce Motion: plain fades, no confetti, no bounce.
  *
  * Several at once (first dish: streak, badge, level) queue and show one after another. They wait
  * while you're in Cook Mode, onboarding, the paywall or a sheet, and show once you're back.
  */
+import { BlurView } from 'expo-blur';
 import { useSegments } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { EASE_OUT } from '../motion';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { EASE_OUT, springs } from '../motion';
 import { haptics } from '../lib/haptics';
 import { playSound } from '../lib/sounds';
-import { edge, fonts, pop, useTheme } from '../theme';
+import { edge, fonts, night, useTheme } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
-import { Fox } from './mascot/Fox';
+import { MascotPerch, type MascotPose } from './mascot/Fox';
 import { PopButton } from './pop/PopButton';
+import { useTabBarHeight } from './TabBar';
 import { Text } from './Text';
 import { Odometer } from './ui';
 
@@ -61,61 +63,63 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
   return (
     <CelebrationContext.Provider value={celebrate}>
       {children}
-      {current && <CelebrationView key={current.id} info={current} onDone={() => done(current.id)} />}
+      {current && <CelebrationView key={current.id} info={current} overTabs={(segments[0] ?? '(tabs)') === '(tabs)'} onDone={() => done(current.id)} />}
     </CelebrationContext.Provider>
   );
 }
 
-function CelebrationView({ info, onDone }: { info: CelebrationInfo; onDone: () => void }) {
+/** The fox's pose for each kind of news. */
+const POSE: Record<CelebrationInfo['kind'], MascotPose> = { streak: 'celebration', level: 'champion', badge: 'fistpump' };
+
+function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; onDone: () => void; overTabs: boolean }) {
   const t = useTheme();
   const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
-  const rise = useSharedValue(reduceMotion ? 0 : 12);
+  const tabBar = useTabBarHeight();
   const fade = useSharedValue(0);
-  const grow = useSharedValue(reduceMotion ? 1 : 0.92);
+  const grow = useSharedValue(reduceMotion ? 1 : 0.9);
 
   useEffect(() => {
     // The chime and the haptic land with the card.
     haptics.success();
     playSound('celebrate');
-    fade.set(withTiming(1, { duration: reduceMotion ? 180 : 320, easing: EASE_OUT }));
-    if (!reduceMotion) {
-      rise.set(withTiming(0, { duration: 320, easing: EASE_OUT }));
-      grow.set(withDelay(60, withTiming(1, { duration: 420, easing: EASE_OUT })));
-    }
-  }, [fade, rise, grow, reduceMotion]);
+    fade.set(withTiming(1, { duration: reduceMotion ? 180 : 220, easing: EASE_OUT }));
+    if (!reduceMotion) grow.set(withDelay(40, withSpring(1, springs.bouncy)));
+  }, [fade, grow, reduceMotion]);
 
-  const card = useAnimatedStyle(() => ({ opacity: fade.get(), transform: [{ translateY: rise.get() }] }));
-  const circle = useAnimatedStyle(() => ({ transform: [{ scale: grow.get() }] }));
+  const card = useAnimatedStyle(() => ({ opacity: fade.get(), transform: [{ scale: grow.get() }] }));
 
   return (
-    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
-      {!reduceMotion && <ConfettiBurst count={48} />}
-      <Animated.View style={[styles.card, { width: Math.min(340, width - 48), backgroundColor: t.pop.white }, card]} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID={`celebration-${info.kind}`}>
-        {/* The fox cheers from the card's top edge. */}
-        <Fox pose="cheer" size={84} style={styles.fox} />
-        <Animated.View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }, circle]}>
-          {info.number != null ? (
-            <Odometer value={info.number} style={styles.big} />
-          ) : (
-            <Icon name={info.icon} size={52} color={pop.ink} weight="bold" />
-          )}
-        </Animated.View>
+    <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
+      {/* A dark, neutral blur over the page (static blur; only its opacity animates). */}
+      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,13,12,0.62)' }]} />
+      {/* Confetti falls over the page but stops above the tab bar. */}
+      {!reduceMotion && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: overTabs ? tabBar : 0, overflow: 'hidden' }]}>
+          <ConfettiBurst count={48} />
+        </View>
+      )}
+      <Animated.View style={[styles.card, { width: Math.min(340, width - 48), backgroundColor: night.card, borderColor: night.edge }, card]} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID={`celebration-${info.kind}`}>
+        {/* The fox lands on the card's top edge (feet on the border, never floating). */}
+        <MascotPerch side="top" center pose={POSE[info.kind]} size={96} entrance="drop" delay={140} mood="lively" />
+        <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }]}>
+          {info.number != null ? <Odometer value={info.number} style={styles.big} /> : <Icon name={info.icon} size={52} color={night.onBright} weight="bold" />}
+        </View>
         <Text style={[t.type.hero, styles.center, { color: t.colors.label }]} accessibilityRole="header">
           {info.title}
         </Text>
         <Text style={[t.type.body, styles.center, { color: t.colors.secondaryLabel }]}>{info.message}</Text>
-        <PopButton label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
+        <PopButton label="Continue" onPress={onDone} haptic={null} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
       </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: 'rgba(27, 19, 64, 0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
-  fox: { position: 'absolute', top: -58, alignSelf: 'center' },
-  card: { alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 36, paddingBottom: 20, borderRadius: 24, borderCurve: 'continuous' },
+  backdrop: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
+  card: { alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: 24, borderWidth: 2, borderCurve: 'continuous' },
   circle: { width: 112, height: 112, borderRadius: 56, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  big: { fontFamily: fonts.heading, fontSize: 52, lineHeight: 60, color: pop.ink },
+  big: { fontFamily: fonts.heading, fontSize: 52, lineHeight: 60, color: night.onBright },
   center: { textAlign: 'center' },
 });

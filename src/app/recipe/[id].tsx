@@ -10,10 +10,10 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { scheduleOnRN } from 'react-native-worklets';
 import { startTransition, useEffect, useState } from 'react';
-import { Modal, Pressable, Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
-import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
-import { popoverIn } from '../../motion';
+import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { Popover } from '../../components/Menu';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
 import { PressableScale } from '../../components/PressableScale';
@@ -136,9 +136,14 @@ function RecipeScreen() {
   const have = listed.filter((i) => atHome(i.name)).length;
   const missing = listed.length - have;
   const toggleHome = (name: string) => {
-    haptics.select();
-    if (atHome(name)) pantry.filter((p) => pantryHas([p], name)).forEach(removePantry);
-    else addPantry(name);
+    // Ticking something at home: a medium tap. Unticking: a light one.
+    if (atHome(name)) {
+      haptics.tap();
+      pantry.filter((p) => pantryHas([p], name)).forEach(removePantry);
+    } else {
+      haptics.medium();
+      addPantry(name);
+    }
   };
 
   const onFavorite = () => {
@@ -308,9 +313,11 @@ function RecipeScreen() {
                 return (
                   <View key={`${ing.id}-${i}`}>
                     <Divider />
-                    <Pressable
+                    <PressableScale
                       onPress={staple ? undefined : () => toggleHome(ing.name)}
+                      haptic={null}
                       disabled={staple}
+                      dimWhenDisabled={false}
                       accessibilityRole="checkbox"
                       aria-checked={home}
                       accessibilityLabel={`${shown.text} ${label}${home ? ', at home' : ''}`.trim()}
@@ -335,7 +342,7 @@ function RecipeScreen() {
                           <Text style={[t.type.subhead, { color: night.green, fontFamily: fonts.interMedium }]}>At home</Text>
                         </View>
                       )}
-                    </Pressable>
+                    </PressableScale>
                   </View>
                 );
               })}
@@ -446,12 +453,10 @@ function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
       {tabs.map((x) => {
         const on = x.id === value;
         return (
-          <Pressable
+          <PressableScale
             key={x.id}
-            onPress={() => {
-              if (!on) haptics.select();
-              onChange(x.id);
-            }}
+            onPress={() => onChange(x.id)}
+            haptic={on ? null : 'select'}
             accessibilityRole="tab"
             aria-selected={on}
             style={styles.tab}
@@ -459,7 +464,7 @@ function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
           >
             <Text style={[styles.tabText, { color: on ? t.colors.label : t.colors.secondaryLabel }]}>{x.label}</Text>
             <View style={[styles.tabLine, { backgroundColor: on ? night.pink : 'transparent' }]} />
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -560,12 +565,9 @@ function Nutrition({ recipe, proteinGoal }: { recipe: Recipe; proteinGoal?: numb
 /** The ⋯ menu: save to a cookbook, edit, report and the like. */
 function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: () => void; top: number; rows: { label: string; icon: IconName; onPress: () => void; destructive?: boolean }[] }) {
   const t = useTheme();
-  const reduceMotion = useReducedMotion();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim }]} onPress={onClose} accessibilityLabel="Close menu" />
-      {/* Grows out of the ⋯ button's corner (top right). */}
-      <Animated.View entering={popoverIn(reduceMotion)} style={[styles.menu, { top, transformOrigin: 'top right' }]}>
+    // Springs out of the ⋯ button's corner (top right) and back.
+    <Popover visible={visible} onClose={onClose} style={[styles.menu, { top }]}>
         <View style={[styles.menuFace, { backgroundColor: t.night.card, borderColor: t.night.edge }]} accessibilityRole="menu">
           {rows.map((r, i) => (
             <PressableScale
@@ -584,8 +586,7 @@ function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: 
             </PressableScale>
           ))}
         </View>
-      </Animated.View>
-    </Modal>
+    </Popover>
   );
 }
 

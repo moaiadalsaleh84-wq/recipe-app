@@ -3,23 +3,78 @@ import { Platform } from 'react-native';
 
 const enabled = Platform.OS === 'ios' || Platform.OS === 'android';
 
-const run = (fn: () => Promise<void>) => {
+/**
+ * The haptics map (one meaning each, used everywhere):
+ * - tap      light impact: normal taps on buttons, cards, rows, icons
+ * - select   selection: chips, tabs, steppers, segmented controls, pickers
+ * - medium   medium impact: ticking an ingredient or a grocery, finishing a cooking step
+ * - success  notification success: finishing a dinner, a badge, the streak, the challenge, saving
+ * - warning  notification warning: delete, a timer ringing
+ *
+ * Never two at once: within 120 ms only the stronger one plays (a button's own light tap gives way
+ * to the success its action fires).
+ */
+const RANK = { select: 0, tap: 1, medium: 2, success: 3, warning: 3 } as const;
+export type HapticKind = keyof typeof RANK | 'heavy';
+
+const WINDOW = 120;
+let last = { at: -Infinity, rank: -1 };
+let pending: ReturnType<typeof setTimeout> | null = null;
+let pendingRank = -1;
+
+const engines: Record<keyof typeof RANK, () => Promise<void>> = {
+  select: () => Haptics.selectionAsync(),
+  tap: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+  medium: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
+  success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  warning: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+};
+
+function fire(kind: keyof typeof RANK) {
+  const now = Date.now();
+  const rank = RANK[kind];
+  // Something as strong (or stronger) just played: this one would be a double buzz.
+  if (now - last.at < WINDOW && rank <= last.rank) return;
+  last = { at: now, rank };
   if (!enabled) return;
-  fn().catch(() => {
+  engines[kind]().catch(() => {
     // Haptics are a nice-to-have; ignore devices without a Taptic Engine.
   });
-};
+}
 
-/** Thin wrapper so screens express intent, not engine details. */
+/**
+ * A button's default haptic: waits one tick so the action it triggers can play a stronger one
+ * instead (then only that one plays).
+ */
+function soft(kind: 'tap' | 'select') {
+  const rank = RANK[kind];
+  if (pending && pendingRank >= rank) return;
+  if (pending) clearTimeout(pending);
+  pendingRank = rank;
+  const firedBefore = last.at;
+  pending = setTimeout(() => {
+    pending = null;
+    pendingRank = -1;
+    if (last.at !== firedBefore && Date.now() - last.at < WINDOW) return;
+    fire(kind);
+  }, 0);
+}
+
 export const haptics = {
-  /** Standard tap on a button or card. */
-  tap: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
-  /** Changing a selection: chips, steppers, day picker, checkboxes. */
-  select: () => run(() => Haptics.selectionAsync()),
-  success: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
-  warning: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
-  /** Destructive action like delete. */
-  heavy: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
+  /** Normal taps on buttons, cards, rows and icons. */
+  tap: () => fire('tap'),
+  /** Chips, tabs, steppers, segmented controls. */
+  select: () => fire('select'),
+  /** Ticking an ingredient or grocery, finishing a cooking step. */
+  medium: () => fire('medium'),
+  /** Finishing a dinner, a badge, the streak, the challenge, a save. */
+  success: () => fire('success'),
+  /** Delete, a timer ringing. */
+  warning: () => fire('warning'),
+  /** Older name for medium. */
+  heavy: () => fire('medium'),
+  /** For pressables: the default haptic, which yields to a stronger one fired by the action. */
+  soft,
+  /** What a pressable plays on press: taps and selections yield to the action's own haptic. */
+  press: (kind: HapticKind) => (kind === 'tap' || kind === 'select' ? soft(kind) : fire(kind === 'heavy' ? 'medium' : kind)),
 };
-
-export type HapticKind = keyof typeof haptics;

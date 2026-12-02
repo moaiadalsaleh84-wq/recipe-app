@@ -7,7 +7,7 @@
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
 import { FilterChip, TextButton } from '../../../components/night';
@@ -21,6 +21,8 @@ import { useBackgroundImport } from '../../../lib/importStatus';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { useStore } from '../../../state/store';
 import { night, useTheme } from '../../../theme';
+import { PressableScale } from '../../../components/PressableScale';
+import { usePrefetchPhotos } from '../../../lib/prefetch';
 
 type Filter = 'all' | 'imported' | 'favorites' | 'cooked' | `book:${string}`;
 
@@ -56,6 +58,7 @@ export default function CookbookScreen() {
     cooked.forEach((c) => add(getRecipe(c.recipeId)));
     return out;
   }, [customRecipes, favorites, cooked, getRecipe]);
+  usePrefetchPhotos(mine);
 
   const lists: Record<string, Recipe[]> = {
     all: mine,
@@ -104,7 +107,7 @@ export default function CookbookScreen() {
         <PopButton label="Import" icon="plus" size="small" color={night.pink} onPress={startImport} accessibilityLabel="Import a recipe" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
       }
     >
-      <Pressable onPress={startImport} accessibilityRole="button" accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={({ pressed }) => [styles.importCard, { backgroundColor: night.pinkTint, opacity: pressed ? 0.85 : 1 }]} testID="cookbook-import">
+      <PressableScale onPress={startImport} accessibilityRole="button" accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.importCard, { backgroundColor: night.pinkTint }]} testID="cookbook-import">
         <View style={[styles.importIcon, { backgroundColor: night.pink }]}>
           <Icon name="link" size={22} color={night.onBright} />
         </View>
@@ -115,7 +118,7 @@ export default function CookbookScreen() {
           </Text>
         </View>
         <Icon name="chevronRight" size={15} color={t.colors.label} />
-      </Pressable>
+      </PressableScale>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
         {/* Empty ones are left out (no "Imported 0"), except All and the one you're on. */}

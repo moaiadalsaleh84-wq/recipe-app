@@ -8,11 +8,12 @@ import { Link, router } from 'expo-router';
 import { Children, useEffect, useRef, type ReactNode } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useStoreSelector } from '../../state/store';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import type { Recipe } from '../../data/mock';
 import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import type { DiscoverCardData } from '../../lib/discoverApi';
-import { haptics } from '../../lib/haptics';
+import { PRESS, springs } from '../../motion';
+import { PressableScale } from '../PressableScale';
 import { noWidow } from '../../lib/text';
 import { night, useTheme } from '../../theme';
 import { Icon } from '../Icon';
@@ -62,15 +63,13 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
       first.current = false;
       return;
     }
-    if (on && !reduceMotion) scale.set(withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, { duration: 360, dampingRatio: 0.45 })));
+    if (on && !reduceMotion) scale.set(withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, springs.pop)));
   }, [on, reduceMotion, scale]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
-    <Pressable
-      onPress={() => {
-        haptics.tap();
-        onPress();
-      }}
+    <PressableScale
+      onPress={onPress}
+      scaleTo={PRESS.small}
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-pressed={on}
@@ -81,7 +80,7 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
       <Animated.View style={pop}>
         <Icon name={on ? 'heartFill' : 'heart'} size={17} color={on ? night.pink : night.text} />
       </Animated.View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -109,16 +108,16 @@ export function RecipeTile({ recipe, width, aspect = TALL, kicker, meta, heart =
     <View style={{ width }} testID={`tile-${recipe.id}`}>
       {Platform.OS === 'ios' ? (
         <Link href={{ pathname: '/recipe/[id]', params: { id: recipe.id } }} asChild>
-          <Pressable accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+          <PressableScale accessibilityRole="button" accessibilityLabel={label}>
             <Link.AppleZoom>{photo}</Link.AppleZoom>
             <TileText kicker={kicker} title={recipe.title} meta={meta ?? `${recipe.minutes} min`} />
-          </Pressable>
+          </PressableScale>
         </Link>
       ) : (
-        <Pressable onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+        <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} accessibilityRole="button" accessibilityLabel={label}>
           {photo}
           <TileText kicker={kicker} title={recipe.title} meta={meta ?? `${recipe.minutes} min`} />
-        </Pressable>
+        </PressableScale>
       )}
       {/* Beside the card's button, not inside it (a button in a button confuses screen readers). */}
       {heart && (
@@ -138,18 +137,14 @@ export function DiscoverTile({ card, width, aspect = TALL }: { card: DiscoverCar
   const recipe = { id: `discover-${card.id}`, title: card.title, image: card.imageUrl ? { uri: card.imageUrl } : null, ...(card.crop ? { photoCrop: card.crop } : {}), ingredients: [], steps: [] } as unknown as Recipe;
   return (
     <View style={{ width }} testID={`discover-card-${card.id}`}>
-      <Pressable
-        onPress={() => {
-          haptics.tap();
-          void open(card);
-        }}
+      <PressableScale
+        onPress={() => void open(card)}
         accessibilityRole="button"
         accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}
-        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
       >
         <PhotoFrame recipe={recipe} radius={16} style={{ width, aspectRatio: aspect }} />
         <TileText kicker={card.creatorHandle} title={card.title} meta={savesLabel(card.saves)} heart={card.saves > 0} />
-      </Pressable>
+      </PressableScale>
       {/* The heart saves a copy to your recipes (it's then in your Cookbook). */}
       <View style={styles.heartSpot}>
         <HeartButton on={!!mine} onPress={() => (mine ? router.push({ pathname: '/recipe/[id]', params: { id: mine.id } }) : void save(card.id, card.sourceUrl))} label={mine ? `Saved. Open ${card.title}` : `Save ${card.title} to your recipes`} />

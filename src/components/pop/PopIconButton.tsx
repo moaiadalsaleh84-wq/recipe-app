@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../Text';
-import { EASE_CUBIC, pressOut } from '../../motion';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESS, usePress } from '../../motion';
+import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
 import { edge, fonts, night, pop } from '../../theme';
 import { isLight } from './PopButton';
@@ -30,16 +30,16 @@ type Props = {
   children?: ReactNode;
 };
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 /**
  * A round icon button, 3D like every button: white with a 2px light border on a light 3px edge (a
- * colored one sits on its darker shade). Presses down onto the edge in 100 ms. 40 to look at, 44+
+ * colored one sits on its darker shade). Shrinks to 96% and drops onto the edge while pressed. 40 to look at, 44+
  * to tap.
  */
 export function PopIconButton({ icon, onPress, accessibilityLabel, accessibilityHint, color = pop.white, iconColor: iconColorProp, size = 40, iconSize, badge, disabled, haptic = null, style, testID, children }: Props) {
-  const reduceMotion = useReducedMotion();
-  const down = useSharedValue(0);
   const depth = 3;
-  const move = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() * depth }] }));
+  const press = usePress({ scale: PRESS.small, drop: depth });
   const d = size;
   const light = color.toUpperCase() === pop.white;
   // Dark icons on bright faces (a sunshine "Cook again"), cream on dark ones.
@@ -47,13 +47,13 @@ export function PopIconButton({ icon, onPress, accessibilityLabel, accessibility
   const face = disabled ? pop.surface : color;
   const slop = Math.max(0, Math.ceil((44 - d) / 2));
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={() => {
-        if (haptic) haptics[haptic]();
+        haptics.press(haptic ?? 'tap');
         onPress();
       }}
-      onPressIn={() => down.set(reduceMotion ? 1 : withTiming(1, { duration: 100, easing: EASE_CUBIC }))}
-      onPressOut={() => down.set(reduceMotion ? 0 : withTiming(0, pressOut))}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       disabled={disabled}
       aria-disabled={!!disabled}
       accessibilityRole="button"
@@ -61,10 +61,10 @@ export function PopIconButton({ icon, onPress, accessibilityLabel, accessibility
       accessibilityHint={accessibilityHint}
       testID={testID}
       hitSlop={slop}
-      style={[{ width: d, height: d + depth }, style]}
+      style={[{ width: d, height: d + depth }, style, press.style]}
     >
       <View style={[styles.shadow, { top: depth, width: d, height: d, borderRadius: d / 2, backgroundColor: disabled ? pop.track : light ? pop.line : edge(color) }]} />
-      <Animated.View style={[styles.face, { width: d, height: d, borderRadius: d / 2, backgroundColor: face, borderColor: light || disabled ? pop.line : face }, move]}>
+      <Animated.View style={[styles.face, { width: d, height: d, borderRadius: d / 2, backgroundColor: face, borderColor: light || disabled ? pop.line : face }, press.faceStyle]}>
         {children ?? <Icon name={icon} size={iconSize ?? Math.round(d * 0.42)} color={disabled ? pop.inkMuted : iconColor} weight="bold" />}
       </Animated.View>
       {badge ? (
@@ -74,7 +74,7 @@ export function PopIconButton({ icon, onPress, accessibilityLabel, accessibility
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

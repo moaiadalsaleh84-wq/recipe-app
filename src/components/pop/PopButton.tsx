@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { Text } from '../Text';
-import { EASE_CUBIC, pressOut } from '../../motion';
+import { PRESS, usePress } from '../../motion';
 import { haptics, type HapticKind } from '../../lib/haptics';
 import { depth as DEPTH, edge, layout, night, radius, type as typeScale } from '../../theme';
 import { Icon, type IconName } from '../Icon';
@@ -43,7 +43,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   style?: StyleProp<ViewStyle>;
   /** Layout inside the face (padding, row, height). */
   faceStyle?: StyleProp<ViewStyle>;
-  /** Haptic on press-in. Default: a light impact. */
+  /** Haptic on the tap. Default: a light impact (it yields to a stronger one the action plays). */
   haptic?: HapticKind | null;
 };
 
@@ -56,10 +56,12 @@ export function isLight(hex: string) {
   return lum > 140;
 }
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 /**
  * The app's 3D button (Duolingo style): a face sitting on a 4pt bottom edge. While your finger is
- * down the face moves down 4pt onto the edge, so the edge disappears (90 ms in, 160 ms out, no
- * bounce), with a light haptic on press-in.
+ * down the whole button shrinks to 97% and the face drops 4pt onto the edge, so the edge disappears
+ * (90 ms in, soft spring back), with a light haptic on the tap. Reduce Motion: it dims instead.
  */
 export function PopButton({
   label,
@@ -85,13 +87,9 @@ export function PopButton({
   accessibilityLabel,
   ...rest
 }: Props) {
-  const reduceMotion = useReducedMotion();
   const depth = depthProp ?? DEPTH.button;
-  const down = useSharedValue(0);
-  // Only plain numbers in here: this runs on the UI thread.
-  const faceMove = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() * depth }] }));
+  const press = usePress({ scale: PRESS.base, drop: depth });
   const large = size === 'large';
-  const press = (to: number) => down.set(reduceMotion ? to : withTiming(to, to ? { duration: 90, easing: EASE_CUBIC } : pressOut));
 
   // Pick the look: an explicit kind, or one that fits the face color.
   const kind: PopButtonKind | 'custom' = kindProp ?? (color && color !== night.cream ? (color === night.bg || color === night.card ? 'secondary' : 'custom') : 'primary');
@@ -125,23 +123,26 @@ export function PopButton({
   const labelColor = disabled ? night.tertiary : textColor;
 
   return (
-    <Pressable
+    <AnimatedPressable
       {...rest}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       accessibilityLabel={accessibilityLabel ?? [label, badge, trailing].filter(Boolean).join(', ')}
       disabled={disabled}
       aria-disabled={!!disabled}
+      pressRetentionOffset={12}
       onPressIn={(e) => {
-        press(1);
-        if (haptic) haptics[haptic]();
+        press.onPressIn();
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        press(0);
+        press.onPressOut();
         onPressOut?.(e);
       }}
-      onPress={onPress}
-      style={[{ paddingBottom: depth }, style]}
+      onPress={(e) => {
+        if (haptic) haptics.press(haptic);
+        onPress?.(e);
+      }}
+      style={[{ paddingBottom: depth }, style, press.style]}
     >
       <View style={[styles.edge, { top: depth, borderRadius: r, backgroundColor: edgeColor }]} />
       <Animated.View
@@ -156,7 +157,7 @@ export function PopButton({
             justifyContent: trailing ? 'space-between' : 'center',
           },
           faceStyle,
-          faceMove,
+          press.faceStyle,
         ]}
       >
         {children ?? (
@@ -185,7 +186,7 @@ export function PopButton({
           </>
         )}
       </Animated.View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

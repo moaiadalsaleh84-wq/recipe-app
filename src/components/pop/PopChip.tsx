@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../Text';
-import { EASE_CUBIC, pressOut } from '../../motion';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESS, usePress } from '../../motion';
+import Animated from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
 import { edge, fonts, night, pop, radius } from '../../theme';
 import { isLight } from './PopButton';
@@ -29,13 +29,11 @@ type Props = {
 };
 
 /**
- * A chip: 36 tall, radius 18, a 2px light border, flat. Pressed: dims and settles to 97% (100 ms).
+ * A chip: 36 tall, radius 18, a 2px light border, flat. Pressed: shrinks to 96% and springs back (motion.ts), selection haptic.
  * Selected: a sunshine fill with its darker sunshine edge and a check (no bounce).
  */
 export function PopChip({ label, color = pop.white, icon, leading, trailing, selected = false, onPress, toggle = false, accessibilityLabel, style, small }: Props) {
-  const reduceMotion = useReducedMotion();
-  const down = useSharedValue(0);
-  const faceMove = useAnimatedStyle(() => ({ opacity: 1 - down.get() * 0.15, transform: [{ scale: reduceMotion ? 1 : 1 - down.get() * 0.03 }] }));
+  const press = usePress({ scale: PRESS.small });
 
   // Dark text on bright chips (green "Save 50%", the sunshine selected one), cream on dark ones.
   const ink = isLight(selected ? pop.sunshine : color) ? night.onBright : night.text;
@@ -60,11 +58,11 @@ export function PopChip({ label, color = pop.white, icon, leading, trailing, sel
   return (
     <Pressable
       onPress={() => {
-        haptics.select();
+        haptics.press('select');
         onPress();
       }}
-      onPressIn={() => down.set(reduceMotion ? 1 : withTiming(1, { duration: 100, easing: EASE_CUBIC }))}
-      onPressOut={() => down.set(reduceMotion ? 0 : withTiming(0, pressOut))}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       accessibilityRole={toggle ? 'togglebutton' : 'button'}
       aria-selected={toggle ? selected : undefined}
       accessibilityLabel={accessibilityLabel ?? label}
@@ -72,7 +70,7 @@ export function PopChip({ label, color = pop.white, icon, leading, trailing, sel
       hitSlop={small ? 7 : 4}
       style={style}
     >
-      <Animated.View style={[faceStyle, faceMove]}>{content}</Animated.View>
+      <Animated.View style={[faceStyle, press.style]}>{content}</Animated.View>
     </Pressable>
   );
 }

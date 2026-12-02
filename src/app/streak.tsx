@@ -6,7 +6,7 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
@@ -16,11 +16,13 @@ import { CountUp, Glow, SpeechBubble } from '../components/night';
 import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
 import { haptics } from '../lib/haptics';
+import { celebrateIn } from '../motion';
 import { longestStreak, weekStart } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useTomorrowDinner } from '../lib/tonightPick';
 import { fonts, night, useTheme } from '../theme';
+import { PressableScale } from '../components/PressableScale';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -29,6 +31,7 @@ export default function StreakScreen() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const { next } = useLocalSearchParams<{ next?: string }>();
+  const reduceMotion = useReducedMotion();
   const { streak, streakDates } = useStats();
   const best = longestStreak(streakDates);
   useEffect(() => {
@@ -65,15 +68,15 @@ export default function StreakScreen() {
       </SpeechBubble>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 18 }}>
         <Glow size={fox * 1.7} />
-        <Mascot pose="celebration" size={fox} mood="lively" testID="streak-fox" />
+        <Mascot pose="celebration" size={fox} mood="lively" entrance="drop" delay={120} testID="streak-fox" />
       </View>
-      <View style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
+      <Animated.View entering={celebrateIn(200, reduceMotion)} style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
         <CountUp to={streak} from={Math.max(0, streak - 1)} ms={600} delay={350} style={[styles.number, { color: night.saffron }]} />
         <Text style={[styles.label, { color: night.saffron }]}>day streak</Text>
         <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 8, textAlign: 'center' }]}>
           {streak > 1 && streak >= best ? 'Your longest yet. Leftovers count too.' : 'Leftovers count too.'}
         </Text>
-      </View>
+      </Animated.View>
       <View style={styles.week} accessibilityLabel={`This week: ${days.filter((d) => d.done).length} days cooked`}>
         {days.map((d, i) => (
           <DayCircle key={i} {...d} index={i} />
@@ -99,11 +102,11 @@ function TomorrowLine() {
   if (!next) return null;
   const { recipe, have, needed } = next;
   return (
-    <Pressable
+    <PressableScale
       onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
       accessibilityRole="button"
       accessibilityLabel={`Tomorrow: ${recipe.title}${have > 0 ? `, ${have} of ${needed} at home` : ''}. Open the recipe`}
-      style={({ pressed }) => [styles.tomorrow, { opacity: pressed ? 0.6 : 1 }]}
+      style={[styles.tomorrow]}
       testID="streak-tomorrow"
     >
       <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
@@ -112,7 +115,7 @@ function TomorrowLine() {
         {have > 0 ? ` (${have} of ${needed} at home)` : ''}
       </Text>
       <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
+import { springs } from '../../motion';
 import { useTheme } from '../../theme';
 import { Text } from '../Text';
 import { FOX_ART, type FoxArtPose } from './foxImages';
@@ -51,6 +52,8 @@ type MascotProps = {
   onPress?: () => void;
   /** Pop in with a spring when he appears (default on). */
   popIn?: boolean;
+  /** How he arrives: pop (grows in, default) or drop (falls onto his spot with an overshoot). */
+  entrance?: 'pop' | 'drop';
   /** Wait this long before popping in (ms). */
   delay?: number;
   /** Shows a quick reaction pose (foxReact) for 1.2 s. */
@@ -73,7 +76,7 @@ function MascotArt({ pose, width, height }: { pose: MascotPose; width: number; h
 /** Spring for the pop-in: quick, with one small overshoot. */
 const POP = { duration: 520, dampingRatio: 0.62 } as const;
 
-export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, delay = 0, reacts = false, style, testID }: MascotProps) {
+export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance = 'pop', delay = 0, reacts = false, style, testID }: MascotProps) {
   const reduceMotion = useReducedMotion();
   const [reaction, setReaction] = useState<MascotPose | null>(null);
   useEffect(() => {
@@ -103,8 +106,8 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
 
   useEffect(() => {
     if (!popIn) return;
-    appear.set(withDelay(delay, reduceMotion ? withTiming(1, { duration: 200 }) : withSpring(1, POP)));
-  }, [popIn, delay, reduceMotion, appear]);
+    appear.set(withDelay(delay, reduceMotion ? withTiming(1, { duration: 200 }) : withSpring(1, entrance === 'drop' ? springs.drop : POP)));
+  }, [popIn, delay, reduceMotion, appear, entrance]);
 
   useEffect(() => {
     if (reduceMotion || mood === 'still') {
@@ -118,11 +121,13 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
 
   const anim = useAnimatedStyle(() => {
     const a = appear.get();
-    const s = reduceMotion ? 1 : 0.9 + 0.1 * a;
+    const drop = entrance === 'drop' && !reduceMotion;
+    const s = reduceMotion || drop ? 1 : 0.9 + 0.1 * a;
     const stretch = 1 + breath.get() * (mood === 'lively' ? 0.03 : 0.02);
     return {
-      opacity: Math.min(1, a * 1.6),
-      transform: [{ translateY: hop.get() }, { rotate: `${wobble.get()}deg` }, { scale: s }, { scaleY: stretch }],
+      opacity: Math.min(1, a * (drop ? 4 : 1.6)),
+      // drop: falls 48pt onto his spot and overshoots a little into it (springs.drop).
+      transform: [{ translateY: hop.get() + (drop ? (1 - a) * -48 : 0) }, { rotate: `${wobble.get()}deg` }, { scale: s }, { scaleY: stretch }],
     };
   });
 

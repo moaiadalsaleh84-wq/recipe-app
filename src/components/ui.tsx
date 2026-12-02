@@ -6,12 +6,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { noWidow, num } from '../lib/text';
-import { EASE_CUBIC, duration as motionDuration } from '../motion';
+import { EASE_CUBIC, duration as motionDuration, imageFade } from '../motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptics } from '../lib/haptics';
 import Animated, {
   Easing,
+  FadeIn,
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
@@ -599,9 +600,10 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   }, [sweep, reduceMotion]);
   const band = useAnimatedStyle(() => ({ transform: [{ translateX: -w * 0.6 + sweep.get() * w * 1.6 }] }));
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: t.night.card, borderRadius: t.radius.sm, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
+    // Fades in (180 ms) rather than popping onto the page.
+    <Animated.View entering={FadeIn.duration(imageFade)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: t.night.card, borderRadius: t.radius.sm, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
       {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: 'rgba(243,239,232,0.07)' }, band]} />}
-    </View>
+    </Animated.View>
   );
 }
 

@@ -4,6 +4,7 @@ import { Modal, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { springs } from '../motion';
 import { night } from '../theme';
 
 type Props = {
@@ -33,7 +34,7 @@ export function BottomSheet({ visible, onClose, children, style, accessibilityLa
   // A button inside asked to close: slide away first, then tell the parent.
   const [closing, setClosing] = useState(false);
   // Sheet spring: ~300 ms, a little give, no bounce past the top.
-  const animationConfigs = useBottomSheetSpringConfigs({ duration: 320, dampingRatio: 0.9, overshootClamping: true, reduceMotion: ReduceMotion.System });
+  const animationConfigs = useBottomSheetSpringConfigs({ ...springs.sheet, overshootClamping: true, reduceMotion: ReduceMotion.System });
   useEffect(() => {
     if (!visible || closing) ref.current?.close();
   }, [visible, closing]);

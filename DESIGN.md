@@ -101,9 +101,24 @@ recolored**. After adding or replacing art, run `node scripts/fox-images.mjs`.
 
 ## Motion
 
-- Content fades in and rises on first open; tabs cross-fade.
-- Numbers count up (`CountUp`); progress bars fill.
-- Celebrations (Finished, Streak +1, Challenge complete): confetti, a glow, a haptic and a sound.
+One system: [`src/motion.ts`](src/motion.ts) (springs, durations, curves, `usePress`) and
+[`src/lib/haptics.ts`](src/lib/haptics.ts). Everything runs on the UI thread (Reanimated).
+
+- **Press:** every tappable shrinks to 97% (small things 96%) in 90 ms and springs back softly;
+  3D buttons also drop 4pt onto their edge.
+- **Haptics:** light = taps; selection = chips, tabs, steppers; medium = ticking an ingredient or a
+  grocery, finishing a step; success = dinner, badge, streak, challenge; warning = delete. Never
+  two at once.
+- **Tabs:** 180 ms cross-fade with a 6pt upward drift; the tinted square slides, the icon pops.
+- **Screens:** recipe tile → recipe page zooms (iOS); Import and Cook slide up full screen (Import
+  swipes down to close); Cook steps slide sideways and can be swiped; the step number rolls.
+- **Celebrations:** dark blur fades in, the card grows 0.9 → 1 with a bounce, the fox drops onto
+  its top edge, one confetti burst, numbers roll up.
+- **Sheets and menus** spring open and closed; backdrops fade.
+- **Lists:** items arrive with a 35 ms stagger (max 8); removed rows fade while the rest slide up.
+- **Numbers** roll digit by digit (`CountUp`); progress bars and segments fill with a spring.
+- **Images and skeletons** fade in (180 ms).
+- **Bounce** only in rare, happy moments (celebrations, the fox, a check or tab icon popping).
 - Everything respects Reduce Motion (no confetti or bounce; things simply fade in).
 
 ## Tone of voice
