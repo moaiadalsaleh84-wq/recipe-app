@@ -897,7 +897,7 @@ export function Segmented<T extends string>({
         {measured && first && (
           <Animated.View
             pointerEvents="none"
-            style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.pop.sunshine, borderColor: t.pop.sunshine, borderBottomColor: t.edge(t.pop.sunshine), borderWidth: 2 }, thumbStyle]}
+            style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.night.cream, borderColor: t.night.cream, borderBottomColor: t.night.creamEdge, borderWidth: 2 }, thumbStyle]}
           />
         )}
         {options.map((o, i) => {
@@ -926,9 +926,9 @@ export function Segmented<T extends string>({
                 });
               }}
               // Until the thumb is ready, the chosen option draws its own yellow pill.
-              style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: t.stroke.thin, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.pop.sunshine, borderColor: t.pop.sunshine }]}
+              style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: t.stroke.thin, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.night.cream, borderColor: t.night.cream }]}
             >
-              <Text style={[t.type.footnote, { color: selected ? t.colors.label : t.colors.secondaryLabel, fontFamily: selected ? t.fonts.black : t.fonts.bold, fontSize: small ? 13 : 14 }]}>{o.label}</Text>
+              <Text style={[t.type.footnote, { color: selected ? t.night.onBright : t.colors.secondaryLabel, fontFamily: selected ? t.fonts.black : t.fonts.bold, fontSize: small ? 13 : 14 }]}>{o.label}</Text>
             </PressableScale>
           );
         })}
