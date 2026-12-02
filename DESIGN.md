@@ -92,10 +92,17 @@ recolored**. After adding or replacing art, run `node scripts/fox-images.mjs`.
 - One component: `<Mascot pose size mood onPress>`. Peeking over a card: `<MascotPerch>`, which
   puts the art's cut edge (`POSE_CUTS`) exactly on the card edge so the cut never shows.
 - Clean art only: no specks, halos or stray lines. Check every pose at 3x after any change.
-- Motion: springs in when the screen opens, breathes (2% from his feet, 2.6 s), wobbles and hops
-  when tapped (with a haptic). Reduce Motion: a still image that fades in.
-- **Swap point** for final animated art (Rive or Lottie): `MascotArt` in `Fox.tsx` is the only
-  place that draws him.
+- **FoxController** (`src/components/mascot/controller.ts`) decides his pose, size and mood from
+  context (time of day, streak, what you're doing): `foxMood`, `MOOD_POSE`, `FOX_SIZE` (hero 200,
+  side 136, perch 96, small 64).
+- **Never still:** arrives every time his screen opens (pop, drop or peek, with an overshoot),
+  breathes (1 → 1.02 over 3 s), sways a little, and every 6–10 s hops, tilts his head or swaps pose.
+- **Tap:** squash and stretch, a hop, a light haptic, a happy pose and a bubble with a short line
+  (drawn at the root by `FoxBubble.tsx`, so it's never clipped). Five quick taps: dizzy.
+- **Reactions** (`foxReact`): hop when you tick something, nod after a cooking step, cheer when a
+  timer ends; the grocery fox is overwhelmed by a long list.
+- **Always on a surface:** a card edge (`MascotPerch`) or a soft floor shadow (`shadow`).
+- Pose changes cross-fade (160 ms). Reduce Motion: a still image that fades in.
 - He appears where he adds feeling: greetings, empty states, celebrations, the reminder screen,
   Profile. One short line in a bubble (about 12 words).
 

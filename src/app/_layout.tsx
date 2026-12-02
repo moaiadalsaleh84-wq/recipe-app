@@ -19,6 +19,7 @@ import { StoreProvider, useStore } from '../state/store';
 import { TimersProvider } from '../state/timers';
 import { DevDevice } from '../components/DevDevice';
 import { LookProvider } from '../components/mascot/look';
+import { FoxBubbleHost } from '../components/mascot/FoxBubble';
 import { loadAppearance, useTheme } from '../theme';
 import { prefetchFoxArt } from '../lib/prefetch';
 
@@ -131,6 +132,8 @@ export default function RootLayout() {
                 <Stack.Screen name="publish/[id]" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
                 <Stack.Screen name="admin" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
               </Stack>
+              {/* The fox's tap bubbles, above every screen. */}
+              <FoxBubbleHost />
               </CelebrationProvider>
               </TimersProvider>
             </Hydrated>

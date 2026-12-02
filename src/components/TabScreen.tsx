@@ -16,6 +16,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { onTabReselect, useTabBarSpace } from './TabBar';
 
+/** The pull-to-refresh fox's height. */
+const PULL_FOX = 60;
+
 /** Height of the small bar under the status bar. */
 export const BAR = 44;
 /** Height of the large title row. */
@@ -69,7 +72,8 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
   // The small bar is always solid (nothing shows through it): it slides down from behind the
   // status strip instead of fading in.
   const barStyle = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(y.get(), [fadeAt - 24, fadeAt - 4], [-BAR - 4, 0], Extrapolation.CLAMP) }] }));
-  // Pull to refresh: the fox hangs upside down from the top edge, lowered as far as you pull.
+  // Pull to refresh: the fox peeks down from under the clock as the gap opens, standing on the page's
+  // top edge, and waves (a little wiggle that follows your pull). Refreshing: he cheers.
   const [refreshing, setRefreshing] = useState(false);
   const refresh = onRefresh
     ? async () => {
@@ -82,8 +86,9 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
       }
     : undefined;
   const foxStyle = useAnimatedStyle(() => {
-    const pull = Math.min(96, Math.max(0, -y.get()));
-    return { opacity: pull > 6 ? 1 : 0, transform: [{ translateY: -60 + pull * 0.9 }, { rotate: '180deg' }] };
+    const pull = Math.min(PULL_FOX + 24, Math.max(0, -y.get()));
+    const wave = Math.sin(pull / 9) * 7 * Math.min(1, pull / 30);
+    return { opacity: pull > 4 ? 1 : 0, transform: [{ translateY: Math.min(pull, PULL_FOX + 8) - PULL_FOX }, { rotate: `${wave}deg` }] };
   });
 
   return (
@@ -133,7 +138,7 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
       </Animated.View>
       {refresh && (
         <Animated.View pointerEvents="none" style={[styles.pullFox, { top: insets.top }, foxStyle]}>
-          <Mascot pose={refreshing ? 'celebration' : 'playful'} size={56} mood="still" popIn={false} />
+          <Mascot pose={refreshing ? 'fistpump' : 'hello'} size={PULL_FOX} mood={refreshing ? 'lively' : 'still'} popIn={false} talk={false} />
         </Animated.View>
       )}
       {overlay}
@@ -144,7 +149,7 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
 }
 
 const styles = StyleSheet.create({
-  pullFox: { position: 'absolute', alignSelf: 'center' },
+  pullFox: { position: 'absolute', alignSelf: 'center', transformOrigin: 'bottom' },
   titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },

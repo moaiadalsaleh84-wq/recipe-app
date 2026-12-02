@@ -4,8 +4,8 @@
  * the pink challenge card and round icon buttons.
  */
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { FadeIn, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
@@ -111,8 +111,11 @@ export type TailSide = 'down' | 'up' | 'right' | 'left';
 /**
  * A dark speech bubble with a 2px #2E2C29 border and a tail that points at the fox.
  * `tailAt` places the tail along its edge: a fraction (0–1) or points from the start.
+ * It pops in from the tail's side (a small spring) and types its words out quickly (about 25 ms a
+ * word). Reduce Motion: it fades in with all its words.
  */
 export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, style, textStyle, aside }: { children: ReactNode; tail: TailSide; tailAt?: number; center?: boolean; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; /** A quieter aside after the main line ("(That old sauce…)"). */ aside?: string }) {
+  const reduce = useReducedMotion();
   const along = tailAt <= 1 ? (`${tailAt * 100}%` as const) : tailAt;
   const out = -TAIL / 2 - 1;
   const pos: ViewStyle =
@@ -127,13 +130,51 @@ export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, sty
     right: { borderRightWidth: 2, borderTopWidth: 2 },
     left: { borderLeftWidth: 2, borderBottomWidth: 2 },
   };
+  // Grows out of the tail's side, toward the fox.
+  const origin = tail === 'down' ? 'bottom' : tail === 'up' ? 'top' : tail;
+  const text = typeof children === 'string' ? children : null;
+  const ink = [typeScale.bubble, { color: night.text, textAlign: center ? ('center' as const) : ('left' as const) }, textStyle];
   return (
-    <View style={[styles.bubble, style]}>
+    <Animated.View entering={bubbleIn(reduce)} style={[styles.bubble, { transformOrigin: origin }, style]}>
       <View style={[styles.tail, pos, sides[tail]]} />
-      <Text style={[typeScale.bubble, { color: night.text, textAlign: center ? 'center' : 'left' }, textStyle]}>
-        {children}
-        {aside ? <Text style={{ color: night.secondary }}>{` ${aside}`}</Text> : null}
-      </Text>
+      {text !== null && !reduce ? (
+        <Typed key={text + (aside ?? '')} text={text} aside={aside} center={center} style={ink} />
+      ) : (
+        <Text style={ink}>
+          {children}
+          {aside ? <Text style={{ color: night.secondary }}>{` ${aside}`}</Text> : null}
+        </Text>
+      )}
+    </Animated.View>
+  );
+}
+
+/** Pop in: from 88% with a small overshoot, while fading in. */
+function bubbleIn(reduce: boolean) {
+  // Web: keyframe entrances take the element out of the layout, so a plain fade there.
+  if (reduce || Platform.OS === 'web') return FadeIn.duration(160);
+  return new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.88 }] },
+    55: { opacity: 1, transform: [{ scale: 1.03 }], easing: EASE_OUT },
+    100: { opacity: 1, transform: [{ scale: 1 }] },
+  }).duration(300);
+}
+
+/**
+ * The line typed out word by word (each word fades in, ~25 ms apart, after the bubble lands).
+ * The words keep their final places from the start, so the bubble never changes size while typing.
+ */
+function Typed({ text, aside, center, style }: { text: string; aside?: string; center: boolean; style: StyleProp<TextStyle> }) {
+  const words = text.split(' ');
+  const extra = aside ? aside.split(' ') : [];
+  const all = [...words.map((w) => ({ w, quiet: false })), ...extra.map((w) => ({ w, quiet: true }))];
+  return (
+    <View style={[styles.typed, center && { justifyContent: 'center' }]} accessible accessibilityRole="text" accessibilityLabel={aside ? `${text} ${aside}` : text}>
+      {all.map((x, i) => (
+        <Animated.View key={i} entering={FadeIn.duration(140).delay(120 + i * 25)} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Text style={[style, x.quiet && { color: night.secondary }]}>{i < all.length - 1 ? `${x.w} ` : x.w}</Text>
+        </Animated.View>
+      ))}
     </View>
   );
 }
@@ -379,6 +420,7 @@ export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { s
 const styles = StyleSheet.create({
   pills: { flexDirection: 'row', gap: 8 },
   roll: { flexDirection: 'row', alignItems: 'flex-end' },
+  typed: { flexDirection: 'row', flexWrap: 'wrap' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: night.card },
   pillNum: { fontFamily: fonts.title, fontSize: 17, lineHeight: 21 },
   bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },

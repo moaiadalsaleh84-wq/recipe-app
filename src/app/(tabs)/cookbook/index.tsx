@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { Mascot } from '../../../components/mascot/Fox';
+import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
 import { FilterChip, TextButton } from '../../../components/night';
 import { RecipeTile, SkeletonTile } from '../../../components/night/Tiles';
 import { PopButton } from '../../../components/pop';
@@ -86,7 +86,7 @@ export default function CookbookScreen() {
     return (
       <TabScreen title="Cookbook" scrollToTopTab="cookbook">
         <View style={styles.empty} testID="cookbook-empty">
-          <Mascot pose="doze" size={200} />
+          <Mascot pose="doze" size={FOX_SIZE.hero} shadow />
           <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }]}>Nothing here yet.</Text>
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
             I’ll nap until you save something tasty. Any TikTok, Instagram or YouTube recipe works.

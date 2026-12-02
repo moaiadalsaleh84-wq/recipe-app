@@ -48,7 +48,7 @@ import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
 import { fonts, night, pop, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
-import { Mascot, MascotPerch, mascotWidth } from '../../components/mascot/Fox';
+import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
 import { CheckCircle as NightCheck, CountUp, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
@@ -96,6 +96,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const [entry, setEntry] = useState<FinishEntry | null>(null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
   const { timers, now, support, start, pause, resume, reset, stop, addTime } = useTimers();
+  // A timer just finished: the fox cheers.
+  const ringing = timers.filter((tm) => tm.status === 'ringing').length;
+  const wasRinging = useRef(ringing);
+  useEffect(() => {
+    if (ringing > wasRinging.current) foxReact('cheer');
+    wasRinging.current = ringing;
+  }, [ringing]);
 
   const steps = recipe.steps;
   const last = steps.length + 1;
@@ -156,8 +163,11 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const go = (p: number) => {
     const next = Math.max(0, Math.min(last, p));
     // A finished step lands with a medium tap; going back is a light selection.
-    if (next > page) haptics.medium();
-    else haptics.select();
+    if (next > page) {
+      haptics.medium();
+      // A step done: the fox nods along.
+      if (page >= 1) foxReact('nod');
+    } else haptics.select();
     setForward(next >= page);
     // A finished timer doesn't follow you to the next step. Running ones keep counting.
     for (const tm of timers) if (tm.status === 'ringing' || tm.status === 'done') stop(tm.id);
@@ -219,6 +229,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
       playSound('celebrate');
     } else {
       haptics.medium();
+      foxReact('hop');
       playSound('tick');
     }
   };
@@ -342,7 +353,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                     <SpeechBubble tail="right" tailAt={0.5} style={{ marginTop: 14, marginRight: 104 }}>
                       {allOut ? 'All here. Let’s cook!' : 'Put it all on the counter first. Future you will say thanks.'}
                     </SpeechBubble>
-                    <Mascot pose={allOut ? 'celebration' : 'cooking'} size={140} style={ns.readyFox} testID="gather-fox" />
+                    <Mascot pose={allOut ? 'celebration' : 'cooking'} size={140} style={ns.readyFox} reacts testID="gather-fox" />
                   </View>
                   <View style={{ marginTop: 22 }}>
                     {preheat && (
@@ -403,6 +414,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                         {/* The big number rolls to the next one (odometer, UI thread). */}
                         <CountUp to={page} from={forward ? page - 1 : page + 1} ms={420} format={(n) => String(n).padStart(2, '0')} style={[ns.number, { color: night.pink }]} />
                         <Text style={[ns.numberOf, { color: t.colors.secondaryLabel }]}>{`/ ${String(steps.length).padStart(2, '0')}`}</Text>
+                        {/* Without a chef's tip on this step, the fox cooks along here (and nods when you finish a step). */}
+                        {!chefTip && (
+                          <>
+                            <View style={{ flex: 1 }} />
+                            <Mascot pose="cooking" size={FOX_SIZE.small + 8} shadow reacts mood="calm" testID="step-fox" />
+                          </>
+                        )}
                       </View>
                       <Text style={[t.type.step, stepSize(main), t.noWidows.style, { color: t.colors.label, marginTop: 10 }]} {...t.noWidows.props} testID="cook-step" accessibilityRole="header">
                         {keepTogether(main)}
@@ -553,7 +571,7 @@ function ChefTip({ tip }: { tip: string }) {
   const aside = tip.match(/^(.*?)\s*(\([^)]*\))\s*$/);
   return (
     <View style={{ marginTop: 26, marginLeft: peek - 4 }} testID="chef-tip">
-      <MascotPerch pose="chefpeek" size={fox} side="left" inset={12} popIn={false} />
+      <MascotPerch pose="chefpeek" size={fox} side="left" inset={12} popIn={false} reacts />
       <View style={[ns.tipCard, { backgroundColor: night.amberTint }]}>
         <MonoLabel color={night.saffron}>Chef’s tip</MonoLabel>
         <Text style={[t.type.body, { color: t.colors.label, marginTop: 8, fontSize: 17, lineHeight: 24 }]}>

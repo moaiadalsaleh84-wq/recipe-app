@@ -1,32 +1,40 @@
 /**
  * The fox mascot. Only the owner's PNG artwork (assets/mascot/fox-<pose>.png), never redrawn,
- * never recolored.
+ * never recolored. What he does is decided by the FoxController (controller.ts).
  *
- *   <Mascot pose="hello" size={220} />                 standing on his own
+ *   <Mascot pose="hello" size={FOX_SIZE.hero} />        standing on his own
  *   <MascotPerch pose="cardpeek" size={…} side="top">  peeking over / standing on a card edge
  *
- * Motion (Reduce Motion: a still image that fades in, no bounce):
- * - pops in with a spring when the screen opens (scale 0.9 → 1 + fade, a little overshoot)
- * - breathes: a 2% stretch up from his feet (or from the card edge he peeks over), 2.6 s a cycle,
- *   so his feet and cut edges never leave the card
- * - tap: a quick wobble plus a little hop, with a light haptic
+ * He's never still (Reduce Motion: a still image that fades in, no bounce):
+ * - arrives every time his screen opens: pops up, drops in, or peeks in, with an overshoot spring
+ * - idle: breathes (1 → 1.02 over 3 s, from his feet), sways a little, and every 6–10 s does a tiny
+ *   thing: a hop, a head tilt (±4°), or a quick pose swap and back
+ * - tap: squash and stretch (1.1×0.9, 0.92×1.1, spring back), a hop, a light haptic, a cross-fade to
+ *   a happy pose and a speech bubble with a short line (never the same twice in a row). Five quick
+ *   taps: he gets dizzy (wobble + thinking pose) and says something funny
+ * - reacts to what you do (foxReact): hop, nod, cheer, or a pose for a moment
+ * - pose changes cross-fade (160 ms), never blink
  *
  * SWAP POINT for final animated art (Rive or Lottie): `MascotArt` below is the only place that
  * draws the fox. Replace its body with a Rive/Lottie view per pose; size, anchors and motion stay.
  */
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { NavigationContext } from 'expo-router/react-navigation';
+import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
-import { springs } from '../../motion';
+import { EASE_IN_OUT, EASE_OUT, springs } from '../../motion';
 import { useTheme } from '../../theme';
 import { Text } from '../Text';
+import { DIZZY_TAPS, DIZZY_WINDOW, PEEK_POSES, happyPose, pickLine, tapLines, type FoxReaction, type IdleAction } from './controller';
+import { sayFromFox } from './FoxBubble';
 import { FOX_ART, type FoxArtPose } from './foxImages';
-import { onFoxReact } from './foxReact';
+import { isMove, onFoxReact } from './foxReact';
 
 export type MascotPose = FoxArtPose;
 export { foxReact } from './foxReact';
+export { FOX_SIZE } from './controller';
 
 /**
  * Where a pose's artwork was cut out of a bigger picture, as a fraction of the image. That cut
@@ -40,24 +48,28 @@ export const POSE_CUTS: Partial<Record<MascotPose, { side: 'bottom' | 'right'; a
   chefpeek: { side: 'right', at: 802 / 890 },
 };
 
-/** How lively he is. calm = breathing only; still = no idle motion at all (tiny inline foxes). */
+/** How lively he is. calm = breathing and small idle actions; lively = more of both; still = none (tiny inline foxes). */
 export type MascotMood = 'calm' | 'lively' | 'still';
 
 type MascotProps = {
   pose: MascotPose;
-  /** Height in points (the width follows the artwork). */
+  /** Height in points (the width follows the artwork). Use FOX_SIZE. */
   size: number;
   mood?: MascotMood;
-  /** Tap him: he wobbles and hops (and this runs). */
+  /** Tap him: he reacts (and this runs). */
   onPress?: () => void;
-  /** Pop in with a spring when he appears (default on). */
+  /** Arrive with a spring when the screen opens (default on). */
   popIn?: boolean;
-  /** How he arrives: pop (grows in, default) or drop (falls onto his spot with an overshoot). */
-  entrance?: 'pop' | 'drop';
-  /** Wait this long before popping in (ms). */
+  /** How he arrives: pop (grows in), drop (falls onto his spot), peek (rises from behind his edge). Default: peek for peeking poses, else pop. */
+  entrance?: 'pop' | 'drop' | 'peek';
+  /** Wait this long before arriving (ms). */
   delay?: number;
-  /** Shows a quick reaction pose (foxReact) for 1.2 s. */
+  /** Reacts to foxReact signals (hops, nods, cheers, poses). */
   reacts?: boolean;
+  /** A speech bubble with a short line when tapped (default on). */
+  talk?: boolean;
+  /** A soft floor shadow under his feet, for a fox standing on the page itself (no card under him). */
+  shadow?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -68,92 +80,209 @@ export function mascotWidth(pose: MascotPose, height: number) {
   return Math.round((height * a.w) / a.h);
 }
 
-/** SWAP POINT: the only component that draws the fox (see the note at the top). */
-function MascotArt({ pose, width, height }: { pose: MascotPose; width: number; height: number }) {
-  return <Image source={FOX_ART[pose].source} style={{ width, height }} contentFit="contain" cachePolicy="memory" transition={0} />;
+/**
+ * SWAP POINT: the only component that draws the fox (see the note at the top). A new pose fades
+ * in over the old one (160 ms), bottom-centered, so his feet stay put. Full resolution (no
+ * downscaling), so he stays sharp while he breathes and bounces.
+ */
+function MascotArt({ pose, boxWidth, height }: { pose: MascotPose; boxWidth: number; height: number }) {
+  const width = mascotWidth(pose, height);
+  return (
+    <Animated.View key={pose} entering={FadeIn.duration(160)} exiting={FadeOut.duration(160)} style={[styles.art, { left: (boxWidth - width) / 2, width, height }]}>
+      <Image source={FOX_ART[pose].source} style={{ width, height }} contentFit="contain" cachePolicy="memory" allowDownscaling={false} transition={0} />
+    </Animated.View>
+  );
 }
 
 /** Spring for the pop-in: quick, with one small overshoot. */
-const POP = { duration: 520, dampingRatio: 0.62 } as const;
+const POP = { duration: 560, dampingRatio: 0.55 } as const;
 
-export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance = 'pop', delay = 0, reacts = false, style, testID }: MascotProps) {
+export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, talk = true, shadow = false, style, testID }: MascotProps) {
   const reduceMotion = useReducedMotion();
-  const [reaction, setReaction] = useState<MascotPose | null>(null);
-  useEffect(() => {
-    if (!reacts) return;
-    let back: ReturnType<typeof setTimeout>;
-    const off = onFoxReact((p) => {
-      setReaction(p);
-      clearTimeout(back);
-      back = setTimeout(() => setReaction(null), 1200);
-    });
-    return () => {
-      off();
-      clearTimeout(back);
-    };
-  }, [reacts]);
-  const pose = reaction ?? basePose;
-  const width = mascotWidth(pose, size);
-  const cut = POSE_CUTS[pose];
-  // Everything scales and wobbles around the point that touches the card: his feet, or the cut.
+  const box = useRef<ComponentRef<typeof View>>(null);
+  // A pose shown for a moment (a tap, a reaction, an idle swap), then back to his own.
+  const [flash, setFlash] = useState<MascotPose | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const showFor = useCallback((p: MascotPose, ms: number) => {
+    clearTimeout(flashTimer.current);
+    setFlash(p);
+    flashTimer.current = setTimeout(() => setFlash(null), ms);
+  }, []);
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
+
+  const pose = flash ?? basePose;
+  const width = mascotWidth(basePose, size);
+  const cut = POSE_CUTS[basePose];
+  const peeking = !!cut || PEEK_POSES.includes(basePose);
+  const kind = entrance ?? (peeking ? 'peek' : 'pop');
+  // Everything scales and wobbles around the point that touches the surface: his feet, or the cut.
   const origin = cut?.side === 'bottom' ? `${cut.at * 100}%` : '100%';
   const transformOrigin: [string, string, number] = ['50%', origin, 0];
 
   const appear = useSharedValue(popIn ? 0 : 1);
   const breath = useSharedValue(0);
-  const wobble = useSharedValue(0);
+  const sway = useSharedValue(0);
   const hop = useSharedValue(0);
+  const tilt = useSharedValue(0);
+  const sx = useSharedValue(1);
+  const sy = useSharedValue(1);
 
+  // Arrive: on mount, and again each time his screen comes back into focus.
+  const arrive = useCallback(() => {
+    appear.set(0);
+    appear.set(withDelay(delay, reduceMotion ? withTiming(1, { duration: 200 }) : withSpring(1, kind === 'drop' ? springs.drop : POP)));
+  }, [appear, delay, reduceMotion, kind]);
   useEffect(() => {
-    if (!popIn) return;
-    appear.set(withDelay(delay, reduceMotion ? withTiming(1, { duration: 200 }) : withSpring(1, entrance === 'drop' ? springs.drop : POP)));
-  }, [popIn, delay, reduceMotion, appear, entrance]);
+    if (popIn) arrive();
+  }, [popIn, arrive]);
+  const navigation = useContext(NavigationContext);
+  useEffect(() => {
+    if (!navigation || !popIn) return;
+    const mountedAt = Date.now();
+    return navigation.addListener('focus', () => {
+      if (Date.now() - mountedAt > 400) arrive();
+    });
+  }, [navigation, popIn, arrive]);
 
+  // Idle: breathing (3 s a breath) and a slow sway.
   useEffect(() => {
     if (reduceMotion || mood === 'still') {
       breath.set(0);
+      sway.set(0);
       return;
     }
-    const ms = mood === 'lively' ? 1000 : 1300;
-    breath.set(withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.sin) }), -1, true));
-    return () => cancelAnimation(breath);
-  }, [reduceMotion, mood, breath]);
-
-  const anim = useAnimatedStyle(() => {
-    const a = appear.get();
-    const drop = entrance === 'drop' && !reduceMotion;
-    const s = reduceMotion || drop ? 1 : 0.9 + 0.1 * a;
-    const stretch = 1 + breath.get() * (mood === 'lively' ? 0.03 : 0.02);
-    return {
-      opacity: Math.min(1, a * (drop ? 4 : 1.6)),
-      // drop: falls 48pt onto his spot and overshoots a little into it (springs.drop).
-      transform: [{ translateY: hop.get() + (drop ? (1 - a) * -48 : 0) }, { rotate: `${wobble.get()}deg` }, { scale: s }, { scaleY: stretch }],
+    breath.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.sin) }), -1, true));
+    sway.set(withSequence(withTiming(-1, { duration: 1050, easing: Easing.inOut(Easing.sin) }), withRepeat(withTiming(1, { duration: 2100, easing: Easing.inOut(Easing.sin) }), -1, true)));
+    return () => {
+      cancelAnimation(breath);
+      cancelAnimation(sway);
     };
-  });
+  }, [reduceMotion, mood, breath, sway]);
 
+  const doHop = useCallback(
+    (height = 10) => {
+      if (peeking) {
+        // Peeking poses can't leave their edge: a quick stretch up instead.
+        sy.set(withSequence(withTiming(1.08, { duration: 120, easing: EASE_OUT }), withSpring(1, springs.pop)));
+        return;
+      }
+      hop.set(withSequence(withTiming(-height, { duration: 140, easing: EASE_OUT }), withSpring(0, springs.pop)));
+    },
+    [peeking, hop, sy],
+  );
+  const doIdle = useCallback(
+    (a: IdleAction) => {
+      if (a === 'hop') doHop(8);
+      else if (a === 'tilt' && !peeking) {
+        const dir = Math.random() < 0.5 ? -4 : 4;
+        tilt.set(withSequence(withTiming(dir, { duration: 240, easing: EASE_IN_OUT }), withDelay(600, withSpring(0, springs.settle))));
+      } else showFor(happyPose(basePose), 750);
+    },
+    [doHop, peeking, tilt, showFor, basePose],
+  );
+  // Every 6–10 s a tiny action of his own.
+  useEffect(() => {
+    if (reduceMotion || mood === 'still') return;
+    let id: ReturnType<typeof setTimeout>;
+    const next = () => {
+      id = setTimeout(() => {
+        const acts: IdleAction[] = peeking ? ['hop', 'swap'] : ['hop', 'tilt', 'swap'];
+        doIdle(acts[Math.floor(Math.random() * acts.length)]);
+        next();
+      }, (mood === 'lively' ? 5000 : 6000) + Math.random() * 4000);
+    };
+    next();
+    return () => clearTimeout(id);
+  }, [reduceMotion, mood, peeking, doIdle]);
+
+  const squash = useCallback(() => {
+    sx.set(withSequence(withTiming(1.1, { duration: 80, easing: EASE_OUT }), withTiming(0.92, { duration: 110, easing: EASE_IN_OUT }), withSpring(1, springs.pop)));
+    sy.set(withSequence(withTiming(0.9, { duration: 80, easing: EASE_OUT }), withTiming(1.1, { duration: 110, easing: EASE_IN_OUT }), withSpring(1, springs.pop)));
+  }, [sx, sy]);
+
+  // Reactions to what you do elsewhere on the screen.
+  const react = useCallback(
+    (m: FoxReaction) => {
+      if (reduceMotion) return;
+      if (m === 'hop') doHop(10);
+      else if (m === 'nod') sy.set(withSequence(withTiming(0.95, { duration: 110 }), withTiming(1, { duration: 120 }), withTiming(0.96, { duration: 110 }), withSpring(1, springs.pop)));
+      else if (m === 'cheer') {
+        showFor('fistpump', 1500);
+        doHop(16);
+      } else showFor(happyPose(basePose), 900);
+    },
+    [reduceMotion, doHop, sy, showFor, basePose],
+  );
+  useEffect(() => {
+    if (!reacts) return;
+    return onFoxReact((sig) => (isMove(sig) ? react(sig) : showFor(sig, 1200)));
+  }, [reacts, react, showFor]);
+
+  // Taps: five quick ones make him dizzy.
+  const taps = useRef<number[]>([]);
+  const say = (line: string) => {
+    if (!talk || !line) return;
+    box.current?.measureInWindow((x, y, w, h) => sayFromFox({ x, y, w, h }, line));
+  };
   const tap = () => {
     haptics.tap();
     onPress?.();
-    if (reduceMotion) return;
-    // Peeking poses can't rotate or hop (the cut edge would show): a squash-and-stretch instead.
-    if (cut) {
-      breath.set(withSequence(withTiming(2.2, { duration: 110 }), withSpring(0, { duration: 420, dampingRatio: 0.45 }), withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), -1, true)));
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < DIZZY_WINDOW), now];
+    if (taps.current.length >= DIZZY_TAPS) {
+      taps.current = [];
+      showFor('thinking', 2200);
+      if (!reduceMotion) {
+        tilt.set(withSequence(withTiming(-10, { duration: 90 }), withTiming(10, { duration: 140 }), withTiming(-8, { duration: 140 }), withTiming(6, { duration: 140 }), withTiming(-4, { duration: 140 }), withSpring(0, springs.pop)));
+        squash();
+      }
+      say(pickLine(tapLines.dizzy));
       return;
     }
-    wobble.set(withSequence(withTiming(-7, { duration: 70 }), withTiming(6, { duration: 90 }), withTiming(-4, { duration: 90 }), withSpring(0, { duration: 300, dampingRatio: 0.5 })));
-    hop.set(withSequence(withTiming(-10, { duration: 130, easing: Easing.out(Easing.quad) }), withSpring(0, { duration: 380, dampingRatio: 0.5 })));
+    if (!reduceMotion) {
+      squash();
+      doHop(12);
+    }
+    showFor(happyPose(basePose), 1400);
+    say(pickLine(tapLines.tap));
   };
 
-  const body = (
-    <Animated.View style={[{ width, height: size, transformOrigin }, anim]}>
-      <MascotArt pose={pose} width={width} height={size} />
-    </Animated.View>
-  );
+  const anim = useAnimatedStyle(() => {
+    const a = appear.get();
+    let ty = hop.get();
+    let s = 1;
+    let opacity = Math.min(1, a * 1.6);
+    if (!reduceMotion) {
+      if (kind === 'drop') {
+        ty += (1 - a) * -48;
+        opacity = Math.min(1, a * 4);
+      } else if (kind === 'peek') {
+        ty += (1 - a) * size * 0.3;
+        opacity = Math.min(1, a * 3);
+      } else s = 0.9 + 0.1 * a;
+    }
+    const stretch = 1 + breath.get() * (mood === 'lively' ? 0.03 : 0.02);
+    const rot = tilt.get() + (peeking ? 0 : sway.get() * 1.2);
+    return {
+      opacity,
+      transform: [{ translateY: ty }, { rotate: `${rot}deg` }, { scale: s }, { scaleX: sx.get() }, { scaleY: sy.get() * stretch }],
+    };
+  });
+
+  // The floor shadow shrinks and fades while he's in the air.
+  const floor = useAnimatedStyle(() => {
+    const up = Math.min(1, Math.abs(hop.get()) / 16);
+    return { opacity: Math.min(1, appear.get()) * (1 - up * 0.5), transform: [{ scaleX: 1 - up * 0.3 }] };
+  });
+
   return (
-    <View style={[{ width, height: size }, style]} testID={testID ?? `fox-${pose}`} accessibilityElementsHidden={!onPress} importantForAccessibility={onPress ? 'yes' : 'no-hide-descendants'}>
-      {/* Every fox can be tapped for a wobble; only a fox with onPress is a real button. */}
+    <View ref={box} collapsable={false} style={[{ width, height: size }, style]} testID={testID ?? `fox-${basePose}`} accessibilityElementsHidden={!onPress} importantForAccessibility={onPress ? 'yes' : 'no-hide-descendants'}>
+      {shadow && <Animated.View pointerEvents="none" style={[styles.floor, { width: width * 0.72, left: width * 0.14, height: Math.max(6, size * 0.07), borderRadius: size }, floor]} />}
+      {/* Every fox can be tapped; only a fox with onPress is announced as a button. */}
       <Pressable onPress={tap} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? 'Fox' : undefined} style={StyleSheet.absoluteFill}>
-        {body}
+        <Animated.View style={[{ width, height: size, transformOrigin }, anim]}>
+          <MascotArt pose={pose} boxWidth={width} height={size} />
+        </Animated.View>
       </Pressable>
     </View>
   );
@@ -228,6 +357,8 @@ export function FoxSays({ pose = 'idle', text, size = 48, onPress, style, testID
 
 const styles = StyleSheet.create({
   perch: { position: 'absolute', zIndex: 2 },
+  art: { position: 'absolute', bottom: 0 },
+  floor: { position: 'absolute', bottom: -3, backgroundColor: 'rgba(243,239,232,0.09)' },
   says: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bubble: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 2, borderCurve: 'continuous' },
 });

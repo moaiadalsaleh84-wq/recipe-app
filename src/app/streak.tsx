@@ -68,7 +68,7 @@ export default function StreakScreen() {
       </SpeechBubble>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 18 }}>
         <Glow size={fox * 1.7} />
-        <Mascot pose="celebration" size={fox} mood="lively" entrance="drop" delay={120} testID="streak-fox" />
+        <Mascot pose="celebration" size={fox} mood="lively" entrance="drop" delay={120} shadow testID="streak-fox" />
       </View>
       <Animated.View entering={celebrateIn(200, reduceMotion)} style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
         <CountUp to={streak} from={Math.max(0, streak - 1)} ms={600} delay={350} style={[styles.number, { color: night.saffron }]} />

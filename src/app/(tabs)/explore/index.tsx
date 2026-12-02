@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../../../components/Icon';
-import { Mascot } from '../../../components/mascot/Fox';
+import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
 import { FilterChip, MonoLabel, Tag, TextButton } from '../../../components/night';
 import { DiscoverTile, Masonry, RecipeTile, SkeletonTile } from '../../../components/night/Tiles';
 import { TabScreen } from '../../../components/TabScreen';
@@ -138,7 +138,7 @@ export default function ExploreScreen() {
 
       {nothing ? (
         <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} style={styles.none} testID="explore-none">
-          <Mascot pose="thinking" size={196} />
+          <Mascot pose="thinking" size={FOX_SIZE.hero} shadow />
           <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} {...t.noWidows.props}>
             Hmm, nobody’s made that… yet.
           </Text>

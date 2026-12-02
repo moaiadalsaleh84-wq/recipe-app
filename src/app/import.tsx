@@ -14,7 +14,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { Mascot } from '../components/mascot/Fox';
+import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Divider, MonoLabel, RoundButton, SpeechBubble, TextButton as NightTextButton } from '../components/night';
 import { PopButton } from '../components/pop';
 import { Icon } from '../components/Icon';
@@ -449,7 +449,7 @@ export default function ImportScreen() {
 
         {failure && (
           <Animated.View entering={FadeIn.duration(200)} testID="import-failed">
-            <Mascot pose="clumsy" size={210} style={{ alignSelf: 'center', marginTop: 8 }} />
+            <Mascot pose="clumsy" size={FOX_SIZE.hero} shadow style={{ alignSelf: 'center', marginTop: 8 }} />
             <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 22 }]} accessibilityRole="header">
               {failureTitle(failure)}
             </Text>

@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Mascot } from '../components/mascot/Fox';
+import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Divider, MonoLabel, RoundButton, TextButton } from '../components/night';
 import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
@@ -81,7 +81,7 @@ export default function ReminderScreen() {
           <Text style={[t.type.hero, { color: t.colors.label, flex: 1, marginTop: 40 }]} accessibilityRole="header">
             {'How pushy\nshould I be?'}
           </Text>
-          <Mascot pose="giggle" size={128} style={{ marginRight: -12 }} />
+          <Mascot pose="giggle" size={FOX_SIZE.side} shadow style={{ marginRight: -12 }} />
         </View>
         {/* Notifications switched off in the phone's Settings: nothing can reach you, so say so first. */}
         {perm === 'denied' && (

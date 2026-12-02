@@ -31,7 +31,7 @@ import { haptics } from '../lib/haptics';
 import { nb, noWidow } from '../lib/text';
 import { useProGate, type PaywallSource } from '../lib/pro';
 import { useTonightPick } from '../lib/tonightPick';
-import { Mascot } from '../components/mascot/Fox';
+import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { RoundButton, TextButton as NightTextButton } from '../components/night';
 import {
   MANAGE_SUBSCRIPTIONS_URL,
@@ -79,7 +79,7 @@ function CookFirst({ source }: { source: Source }) {
     <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 12 }} testID="cook-first">
       <RoundButton icon="close" label="Close" onPress={back} />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Mascot pose="chef" size={190} />
+        <Mascot pose="chef" size={FOX_SIZE.hero} shadow />
         <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 18 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
           Let’s cook one first!
         </Text>

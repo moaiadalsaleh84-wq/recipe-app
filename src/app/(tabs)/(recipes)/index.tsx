@@ -11,7 +11,9 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { Mascot, MascotPerch } from '../../../components/mascot/Fox';
+import { FOX_SIZE, Mascot, MascotPerch } from '../../../components/mascot/Fox';
+import { MOOD_MOTION, MOOD_POSE, foxMood } from '../../../components/mascot/controller';
+import { useFoxContext } from '../../../lib/foxContext';
 import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, StatPills, Tag, TextButton } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { PopButton } from '../../../components/pop';
@@ -78,6 +80,8 @@ function useWeeklyRecap() {
 function TonightView() {
   const { profile, pantry } = useStore();
   const stats = useStats();
+  // His mood follows the time of day and the streak (FoxController).
+  const mood = foxMood(useFoxContext());
   const [shift, setShift] = useState(0);
   const { tonight } = useTonightPick(shift);
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
@@ -111,7 +115,7 @@ function TonightView() {
           </SpeechBubble>
         ) : null}
         <View>
-          <MascotPerch pose="cardpeek" size={82} side="top" inset={20} delay={250} />
+          <MascotPerch pose={MOOD_POSE[mood]} size={FOX_SIZE.perch} side="top" inset={20} delay={250} mood={MOOD_MOTION[mood]} reacts testID="home-fox" />
           <ChallengeCard done={stats.challenge.done} goal={stats.challenge.goal} week={stats.week} complete={stats.challenge.complete && !stats.challengeClaimed} />
         </View>
       </View>
@@ -149,6 +153,7 @@ function HomeHeader({ title }: { title: string }) {
 function DoneView() {
   const t = useTheme();
   const stats = useStats();
+  const doneMood = foxMood(useFoxContext());
   const next = useTomorrowDinner();
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -165,7 +170,7 @@ function DoneView() {
             {stats.leftoversToday && !stats.cookedToday ? `Leftovers count. That’s ${stats.streak} days in a row.` : `That’s ${stats.streak} ${stats.streak === 1 ? 'day' : 'days'} in a row. Put your feet up.`}
           </Text>
         </View>
-        <Mascot pose="tasting" size={150} style={{ marginRight: -10 }} />
+        <Mascot pose={doneMood === 'late' ? 'doze' : 'tasting'} size={FOX_SIZE.side} shadow style={{ marginRight: -10 }} testID="home-done-fox" />
       </View>
 
       {next && (
@@ -282,7 +287,7 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }]}>Even eggs on toast counts. I won’t tell.</Text>
         </View>
         {/* He's mid-step out of the card: his foot crosses its bottom edge. */}
-        <Mascot pose="jumping" size={116} mood="lively" style={styles.riskFox} />
+        <Mascot pose={MOOD_POSE.atRisk} size={116} mood="lively" style={styles.riskFox} testID="home-risk-fox" />
       </View>
 
       <MonoLabel color={t.colors.label} style={{ marginTop: 28, marginBottom: 12 }}>{`Rescue dinners · Under ${rescue.limit} min`}</MonoLabel>
@@ -326,7 +331,7 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
   return (
     <TabScreen title="Tonight" scrollToTopTab="(recipes)" contentContainerStyle={{ alignItems: 'stretch' }}>
       <View style={{ alignItems: 'center', marginTop: 8 }}>
-        <Mascot pose="tasting" size={196} />
+        <Mascot pose="tasting" size={FOX_SIZE.hero} shadow />
         <Text style={[t.type.display, { color: t.colors.label, marginTop: 28, textAlign: 'center' }]}>Leftovers count!</Text>
         <Text style={[t.type.body, styles.centerBody, { color: t.colors.secondaryLabel }, t.noWidows.style]} {...t.noWidows.props}>
           {last ? `${last.label} keeps your ${next}-day streak alive. Honestly, it’s better the next day.` : `Leftovers keep your ${next}-day streak alive. Honestly, they’re better the next day.`}

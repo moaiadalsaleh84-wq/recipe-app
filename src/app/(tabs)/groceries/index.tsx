@@ -12,7 +12,7 @@ import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { Icon, type IconName } from '../../../components/Icon';
-import { Mascot, MascotPerch } from '../../../components/mascot/Fox';
+import { FOX_SIZE, Mascot, MascotPerch, foxReact } from '../../../components/mascot/Fox';
 import { Bar, Card, CheckCircle, CountUp, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
 import { PopButton } from '../../../components/pop';
 import { TabScreen } from '../../../components/TabScreen';
@@ -147,7 +147,7 @@ export default function GroceriesScreen() {
           <Animated.View entering={enter(0, reduceMotion)} testID="list-done">
             {/* The tired fox sits on the card's top edge, next to his bag. */}
             <View style={{ marginTop: 148 }}>
-              <MascotPerch pose="tired" size={138} side="top" center sink={4} />
+              <MascotPerch pose="tired" size={FOX_SIZE.side} side="top" center sink={4} />
               <Card bordered style={styles.doneCard}>
                 <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>We survived the store.</Text>
                 <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Don’t forget the bags in the car.</Text>
@@ -174,13 +174,14 @@ export default function GroceriesScreen() {
                 <SpeechBubble tail="right" tailAt={0.5} style={{ flex: 1 }}>
                   {total >= 8 ? `Are we feeding a village or just making ${word}?` : total >= 4 ? 'A good list. In and out like a ninja.' : 'Short list. I like it.'}
                 </SpeechBubble>
-                <Mascot pose="overwhelmed" size={92} style={{ marginLeft: 8 }} testID="groceries-fox" />
+                {/* A long list overwhelms him; a short one makes him bounce. He hops when you tick. */}
+                <Mascot pose={left >= 8 ? 'overwhelmed' : left >= 4 ? 'shopping' : 'playful'} size={FOX_SIZE.perch} style={{ marginLeft: 8 }} reacts mood={left >= 8 ? 'lively' : 'calm'} testID="groceries-fox" />
               </View>
             )}
             <AddItemField />
             {total === 0 ? (
               <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
-                <Mascot pose="doze" size={130} />
+                <Mascot pose="doze" size={FOX_SIZE.side} shadow />
                 <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing to buy yet.</Text>
                 <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
                 {tonight && (
@@ -276,6 +277,7 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
       return toggleNow();
     }
     haptics.medium();
+    foxReact('hop');
     setTicking(true);
     playSound('tick');
     tickTimer.current = setTimeout(() => {

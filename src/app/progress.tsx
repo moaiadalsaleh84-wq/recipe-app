@@ -11,7 +11,7 @@ import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
-import { Mascot } from '../components/mascot/Fox';
+import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Bar, Card, Divider, MonoLabel, RoundButton } from '../components/night';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PopButton, PopCard, PopIconButton } from '../components/pop';
@@ -138,7 +138,7 @@ export default function ProfileScreen() {
               {`${lvl.title} · Lv\u00A0${lvl.level} · ${xp}\u00A0XP`}
             </MonoLabel>
           </View>
-          <Mascot pose="fistpump" size={150} style={{ marginRight: -14, marginTop: -44 }} />
+          <Mascot pose="fistpump" size={FOX_SIZE.side} shadow style={{ marginRight: -14, marginTop: -30 }} />
         </View>
 
         {/* XP toward the next level. */}

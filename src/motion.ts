@@ -216,10 +216,11 @@ export function popoverOut(reduceMotion = false) {
  * Reduce Motion: a fade.
  */
 export function celebrateIn(delay = 0, reduceMotion = false) {
-  if (reduceMotion) return FadeIn.duration(220).delay(delay);
+  // Web: keyframe entrances take the element out of the layout, so a plain fade there.
+  if (reduceMotion || Platform.OS === 'web') return FadeIn.duration(220).delay(delay);
   return new Keyframe({
     0: { opacity: 0, transform: [{ scale: 0.9 }] },
-    45: { opacity: 1, transform: [{ scale: 1.03 }], ...(Platform.OS === 'web' ? {} : { easing: EASE_OUT }) },
+    45: { opacity: 1, transform: [{ scale: 1.03 }], easing: EASE_OUT },
     72: { opacity: 1, transform: [{ scale: 0.99 }] },
     100: { opacity: 1, transform: [{ scale: 1 }] },
   })
