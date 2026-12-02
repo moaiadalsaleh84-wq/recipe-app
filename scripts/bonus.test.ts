@@ -34,3 +34,13 @@ test('a new sticker is never one you already have; all collected falls back to a
   assert.equal(s.kind === 'sticker' && s.id, stickers[11].id);
   assert.equal(rollBonus(rice, stickers.map((x) => x.id), 0.01, 0.5).kind, 'tip');
 });
+
+test('every level from 2 up has its own sticker, never found at random', async () => {
+  const { levelStickers, levelSticker } = await import('../src/data/stickers.ts');
+  const { LEVELS } = await import('../src/lib/progress.ts');
+  assert.equal(levelStickers.length, LEVELS.length - 1);
+  for (let lv = 2; lv <= LEVELS.length; lv++) assert.ok(levelSticker(lv), `level ${lv}`);
+  assert.equal(levelSticker(5)?.name, 'Taller Hat');
+  const ids = new Set(stickers.map((s) => s.id));
+  assert.ok(levelStickers.every((s) => !ids.has(s.id)));
+});

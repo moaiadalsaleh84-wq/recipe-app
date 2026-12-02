@@ -21,7 +21,7 @@ import { useToast } from '../components/Toast';
 import { AnimatedNumber, Button, IconButton, ProgressBar, Section, SectionHeader, Separator, Stepper } from '../components/ui';
 import { goalsOn } from '../data/mock';
 import { timeLabel } from '../data/onboarding';
-import { stickers } from '../data/stickers';
+import { allStickers as stickers, levelSticker } from '../data/stickers';
 import { enter } from '../motion';
 import { showPaywall, useProGate } from '../lib/pro';
 import { BADGES } from '../lib/progress';
@@ -139,11 +139,11 @@ export default function ProfileScreen() {
         </View>
 
         {/* XP toward the next level. */}
-        <View style={{ marginTop: 18 }} accessible accessibilityLabel={`${xp} XP. ${lvl.next ? `${lvl.toNext} XP to ${lvl.next.title}` : 'Top level'}`} testID="xp-label">
+        <View style={{ marginTop: 18 }} accessible accessibilityLabel={`${xp} XP. ${lvl.next ? `${lvl.toNext} XP to ${lvl.next.title}. Next reward: the ${levelSticker(lvl.level + 1)?.name ?? ''} sticker` : 'Top level'}`} testID="xp-label">
           <Bar value={lvl.progress} color={night.lilac} height={10} />
           <View style={styles.between}>
             <MonoLabel>{lvl.next ? `${lvl.toNext} XP to ${lvl.next.title}` : 'Top level'}</MonoLabel>
-            {lvl.next && <MonoLabel>{`${xp} / ${lvl.next.at} XP`}</MonoLabel>}
+            {lvl.next && <MonoLabel color={night.lilac}>{`Next: ${levelSticker(lvl.level + 1)?.name ?? lvl.next.title}`}</MonoLabel>}
           </View>
         </View>
 

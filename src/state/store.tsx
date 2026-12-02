@@ -106,6 +106,7 @@ type Store = Saved & {
   /** The after-cook surprise: extra XP (Lucky pan) or a sticker for the Sticker book. */
   claimBonus: (b: { xp?: number; sticker?: string }) => void;
   addListDone: () => void;
+  addStickers: (ids: string[]) => void;
   unlockBadges: (ids: string[]) => void;
   setLastLevel: (n: number) => void;
   markImportHintSeen: () => void;
@@ -361,6 +362,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
     [update],
   );
+  /** Adds stickers to the book (the ones that come with a level). */
+  const addStickers = useCallback(
+    (ids: string[]) =>
+      update((s) => {
+        const have = s.fun.stickers ?? [];
+        const add = ids.filter((id) => !have.includes(id));
+        return add.length ? { fun: { ...s.fun, stickers: [...have, ...add] } } : {};
+      }),
+    [update],
+  );
   const addListDone = useCallback(() => update((s) => ({ fun: { ...s.fun, listsDone: s.fun.listsDone + 1 } })), [update]);
   const unlockBadges = useCallback(
     (ids: string[]) => update((s) => ({ fun: { ...s.fun, badges: [...s.fun.badges, ...ids.filter((id) => !s.fun.badges.includes(id))] } })),
@@ -544,6 +555,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addPet,
       claimBonus,
       addListDone,
+      addStickers,
       unlockBadges,
       setLastLevel,
       markImportHintSeen,
@@ -598,7 +610,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       undoGroceries,
     }),
     [
-      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, unlockBadges, setLastLevel, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
+      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, restoreCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted, undoGroceries,

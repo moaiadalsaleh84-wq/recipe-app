@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { BADGES } from '../lib/progress';
+import { levelStickers, levelSticker } from '../data/stickers';
+import { BADGES, XP, levelFor } from '../lib/progress';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { pop } from '../theme';
@@ -13,7 +14,7 @@ export function ProgressWatcher() {
   const store = useStore();
   const celebrate = useCelebrate();
   const lastStreak = useRef<number | null>(null);
-  const { cooked, customRecipes, plan, favorites, fun, groceries, unlockBadges, addListDone, setLastLevel, onboarded } = store;
+  const { cooked, customRecipes, plan, favorites, fun, groceries, unlockBadges, addListDone, addStickers, setLastLevel, onboarded } = store;
   const ready = useRef(false);
   const listWasDone = useRef<boolean | null>(null);
 
@@ -32,6 +33,8 @@ export function ProgressWatcher() {
   const newlyEarned = BADGES.filter((b) => !fun.badges.includes(b.id) && b.earned(input));
   const { level, title } = stats.level;
   const earnedKey = newlyEarned.map((b) => b.id).join(',');
+  // Each level from 2 up comes with a sticker (kept, even if XP ever drops).
+  const owedStickers = levelStickers.filter((s) => s.level <= level && !(fun.stickers ?? []).includes(s.id)).map((s) => s.id);
 
   useEffect(() => {
     if (!onboarded) return;
@@ -39,8 +42,13 @@ export function ProgressWatcher() {
       // First run after launch: record silently, never celebrate old progress.
       ready.current = true;
       lastStreak.current = streak;
+      // Badges unlocked here add XP, which can tip you into a new level: record that level too,
+      // so it isn't celebrated a moment later as if it just happened.
+      const settled = levelFor(stats.xp + newlyEarned.length * XP.badge).level;
       if (newlyEarned.length) unlockBadges(newlyEarned.map((b) => b.id));
-      if (level !== fun.lastLevel) setLastLevel(level);
+      const owedNow = levelStickers.filter((s) => s.level <= settled && !(fun.stickers ?? []).includes(s.id)).map((s) => s.id);
+      if (owedNow.length) addStickers(owedNow);
+      if (settled !== fun.lastLevel) setLastLevel(settled);
       return;
     }
     // The streak itself is celebrated by its own screen after cooking (Finished → Streak), and
@@ -50,9 +58,11 @@ export function ProgressWatcher() {
       unlockBadges(newlyEarned.map((b) => b.id));
       for (const b of newlyEarned) celebrate({ kind: 'badge', title: 'New badge!', message: `${b.title}: ${b.hint.charAt(0).toLowerCase()}${b.hint.slice(1)}. +25 XP`, icon: b.icon, color: pop.leaf });
     }
+    if (owedStickers.length) addStickers(owedStickers);
     if (level > fun.lastLevel) {
       setLastLevel(level);
-      celebrate({ kind: 'level', title: `Level ${level}!`, message: `You’re now a ${title}.`, icon: 'crown', color: pop.lilac });
+      const sticker = levelSticker(level);
+      celebrate({ kind: 'level', title: `Level ${level}!`, message: `You’re now a ${title}.${sticker ? ` New sticker: ${sticker.name}.` : ''}`, icon: 'crown', color: pop.lilac });
     } else if (level < fun.lastLevel) {
       setLastLevel(level);
     }
