@@ -76,7 +76,13 @@ see-through dark).
   title (2 lines) and one meta line. Explore tiles have a small heart; Cookbook tiles don't.
   Explore is a two-column staggered grid (tall and wide photos alternating).
 - **Pink challenge card** on Home: "WEEK 48 · CHALLENGE", the goal, progress segments.
-- **Toasts**: sonner-native, at the bottom. **Sheets**: @gorhom/bottom-sheet.
+- **Toasts**: sonner-native, at the bottom. **Sheets**: @gorhom/bottom-sheet, shown inside a
+  see-through Modal (`src/components/BottomSheet.tsx`; the library's own portal drew nothing).
+- **Loading**: shimmering skeleton tiles in the tile's shape (`SkeletonTile`), never a spinner on
+  an empty page. **Offline / permission off / empty**: a short card or the fox, with the next step.
+- **Touch targets**: at least 44pt (use `hitSlop` when the visible shape is smaller).
+- **Contrast**: WCAG AA (4.5:1 for body text, 3:1 for large); dark text on bright fills. No text
+  under 11pt.
 
 ## The fox
 

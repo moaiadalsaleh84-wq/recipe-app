@@ -155,6 +155,15 @@ Where things live:
 - **Units:** Metric/US lives only in Settings.
 - **Recipes:** Toast Pizza is skipped; don't rename recipes. The star icon is fine.
 - **Never show a big "0"** or walls of empty placeholders to a new user; show the next step.
+  The streak and XP pills stay hidden until the first cooked dinner; the fox explains XP once on
+  that first "Dinner's served".
+- **Pro only after the first "Dinner's served":** no paywall at the end of onboarding, no "Try
+  free" rows before then; a free limit hit before cooking shows "Let's cook one first!"
+  (`offerPro` in `src/lib/pro.ts`).
+- **Level rewards:** every level from 2 up brings its title and a sticker (`levelStickers` in
+  `src/data/stickers.ts`); Profile shows "NEXT: <sticker>" by the XP bar.
+- **Home after dinner:** "Tonight's done! Streak safe." with tomorrow's dinner (`useTomorrowDinner`).
+- **Recipe ⋯ menu:** Delete (with a confirm sheet), Change photo and Use my own photo live there.
 
 ---
 
@@ -220,8 +229,10 @@ Where things live:
 
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
-- **Profile "NEXT: TALLER HAT":** the mockup names a reward per level, but the app has no level
-  rewards yet, so Profile shows "460 / 500 XP" there instead. Ask the owner before adding rewards.
+- **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
+  button) and lock-screen Live Activity timers while cooking.
+- **Two places set the reminder time:** Settings (Daily dinner idea) and the Reminder tone screen.
+  Ask the owner whether Settings should simply open the Reminder screen.
 - **"saves" counts** on Explore are real only for published recipes.
 - **Photos to replace** (`docs/photo-report.md`): cottage cheese flatbread, strawberry cream
   squares, garlic parmesan smashed potatoes, baked feta pasta, protein baked oats, crispy samosas,
