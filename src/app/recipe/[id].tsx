@@ -9,7 +9,7 @@ import { withProfiler } from '../../lib/devProfiler';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { scheduleOnRN } from 'react-native-worklets';
-import { startTransition, useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { Modal, Pressable, Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
 import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
@@ -24,10 +24,11 @@ import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
 import { PopButton } from '../../components/pop';
-import { Bar, CheckCircle, Divider, MonoLabel, RoundButton, StatsRow, Tag, TextButton } from '../../components/night';
+import { Bar, CheckCircle, Divider, MonoLabel, RoundButton, StatsRow, Tag } from '../../components/night';
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
+import { BottomSheet } from '../../components/BottomSheet';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { isStaple, pantryHas } from '../../lib/pantry';
@@ -77,8 +78,6 @@ function RecipeScreen() {
     return () => cancelAnimationFrame(raf);
   }, []);
   const [noteDraft, setNoteDraft] = useState(recipe ? notes[recipe.id] ?? '' : '');
-  const deleteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(deleteTimer.current), []);
 
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -156,15 +155,22 @@ function RecipeScreen() {
     }
   };
   const onDelete = () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      clearTimeout(deleteTimer.current);
-      deleteTimer.current = setTimeout(() => setConfirmDelete(false), 3000);
-      return;
-    }
     deleteRecipe(recipe.id);
     router.dismissTo('/');
     toast({ message: `Deleted ${recipe.title}`, icon: 'trash', tone: 'info' });
+  };
+  // Your own (written) recipe: add or change its photo.
+  const pickOwnPhoto = async () => {
+    try {
+      const uri = await pickPhoto();
+      if (uri) {
+        setRecipeImage(recipe.id, { uri });
+        haptics.success();
+        toast({ message: 'Photo saved', icon: 'camera' });
+      }
+    } catch {
+      toast({ message: 'Couldn’t open your photos', tone: 'warning' });
+    }
   };
   // Imported recipes: your own photo replaces the imported one; the original is kept (⋯ menu).
   const onOwnPhoto = async () => {
@@ -203,7 +209,10 @@ function RecipeScreen() {
     ...(imported && recipe.creatorUrl ? [{ label: 'Open creator’s profile', icon: 'people' as const, onPress: () => openLink(recipe.creatorUrl) }] : []),
     ...(needsPhotoRetry(recipe) ? [{ label: 'Retry photo', icon: 'camera' as const, onPress: () => void retryPhoto() }] : []),
     ...(usingOwnPhoto && recipe.importedImage ? [{ label: 'Use imported photo', icon: 'undo' as const, onPress: () => setRecipeImage(recipe.id, { uri: recipe.importedImage!.card }) }] : []),
+    ...(recipe.custom && !imported && recipe.image ? [{ label: 'Change photo', icon: 'camera' as const, onPress: () => void pickOwnPhoto() }] : []),
+    ...(imported && !recipe.discover ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
     ...(discoverId ? [{ label: 'Report', icon: 'flag' as const, onPress: () => router.push({ pathname: '/report/[id]', params: { id: discoverId } }) }] : []),
+    ...(recipe.custom ? [{ label: 'Delete recipe', icon: 'trash' as const, destructive: true, onPress: () => setConfirmDelete(true) }] : []),
   ];
 
   return (
@@ -232,30 +241,10 @@ function RecipeScreen() {
             <PhotoFrame recipe={recipe} hero iconSize={64} radius={0} style={{ width, height: heroHeight }}>
               {/* A soft shade behind the clock and the buttons only. */}
               <LinearGradient pointerEvents="none" colors={['rgba(14,13,12,0.35)', 'rgba(14,13,12,0)']} style={[styles.heroTop, { height: insets.top + 64 }]} />
-              {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} onOwnPhoto={onOwnPhoto} ownPhoto={usingOwnPhoto} />}
+              {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
             </PhotoFrame>
           </Link.AppleZoomTarget>
-          {recipe.custom && !imported && (
-            <PopButton
-              label={recipe.image ? 'Change photo' : 'Add a photo'}
-              icon="camera"
-              size="small"
-              kind="secondary"
-              onPress={async () => {
-                try {
-                  const uri = await pickPhoto();
-                  if (uri) {
-                    setRecipeImage(recipe.id, { uri });
-                    haptics.success();
-                    toast({ message: 'Photo saved', icon: 'camera' });
-                  }
-                } catch {
-                  toast({ message: 'Couldn’t open your photos', tone: 'warning' });
-                }
-              }}
-              style={styles.heroButton}
-            />
-          )}
+          {recipe.custom && !imported && !recipe.image && <PopButton label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
         </View>
 
         <View style={styles.body}>
@@ -405,13 +394,22 @@ function RecipeScreen() {
                   </HorizontalList>
                 </>
               )}
-              {recipe.custom && <TextButton label={confirmDelete ? 'Tap again to delete' : 'Delete recipe'} color={t.colors.destructive} onPress={onDelete} style={{ marginTop: 24 }} />}
             </>
           )}
         </View>
       </Animated.ScrollView>
 
       <MoreMenu visible={menuOpen} onClose={() => setMenuOpen(false)} top={insets.top + 60} rows={menuRows} />
+      <BottomSheet visible={confirmDelete} onClose={() => setConfirmDelete(false)} accessibilityLabel="Delete this recipe?">
+        {(close) => (
+          <View style={styles.sheet}>
+            <Text style={[t.type.title2, { color: t.colors.label }]}>{`Delete ${recipe.title}?`}</Text>
+            <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>It leaves your Cookbook and your plan. This can’t be undone.</Text>
+            <PopButton label="Delete recipe" color={t.colors.destructive} onPress={onDelete} testID="confirm-delete" />
+            <PopButton label="Keep it" kind="secondary" onPress={close} />
+          </View>
+        )}
+      </BottomSheet>
 
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
@@ -419,7 +417,7 @@ function RecipeScreen() {
         <PopButton
           kind="secondary"
           icon="cart"
-          label={missing > 0 ? `Add ${missing}` : 'Add'}
+          label={missing > 0 ? `Add ${missing} to list` : 'Add to list'}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
           faceStyle={{ paddingHorizontal: 14, gap: 6 }}
@@ -559,7 +557,7 @@ function Nutrition({ recipe, proteinGoal }: { recipe: Recipe; proteinGoal?: numb
 }
 
 /** The ⋯ menu: save to a cookbook, edit, report and the like. */
-function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: () => void; top: number; rows: { label: string; icon: IconName; onPress: () => void }[] }) {
+function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: () => void; top: number; rows: { label: string; icon: IconName; onPress: () => void; destructive?: boolean }[] }) {
   const t = useTheme();
   const reduceMotion = useReducedMotion();
   return (
@@ -580,8 +578,8 @@ function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: 
               scaleTo={0.98}
               style={[styles.menuRow, i > 0 && { borderTopWidth: 1, borderTopColor: t.colors.separator }]}
             >
-              <Icon name={r.icon} size={18} color={night.pink} />
-              <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>{r.label}</Text>
+              <Icon name={r.icon} size={18} color={r.destructive ? t.colors.destructive : night.pink} />
+              <Text style={[t.type.body, { color: r.destructive ? t.colors.destructive : t.colors.label, flex: 1 }]}>{r.label}</Text>
             </PressableScale>
           ))}
         </View>
@@ -606,6 +604,7 @@ function shareText(r: Recipe, servings: number, units: Units) {
 }
 
 const styles = StyleSheet.create({
+  sheet: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
   heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
   body: { paddingHorizontal: 20, paddingTop: 16 },

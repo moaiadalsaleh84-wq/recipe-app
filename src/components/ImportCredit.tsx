@@ -47,7 +47,7 @@ export function chooseOwnPhoto(): Promise<string | null> {
  * the user's own photo) and a
  * camera button to use your own photo instead (bottom-right, 44pt).
  */
-export function ImportedPhotoOverlay({ recipe, onOwnPhoto, ownPhoto }: { recipe: Recipe; onOwnPhoto: () => void; /** The user's own photo is showing: it isn't from the source, so no sticker. */ ownPhoto: boolean }) {
+export function ImportedPhotoOverlay({ recipe, onOwnPhoto, ownPhoto }: { recipe: Recipe; /** Shows a camera button for your own photo (the recipe page has it in its ⋯ menu instead). */ onOwnPhoto?: () => void; /** The user's own photo is showing: it isn't from the source, so no sticker. */ ownPhoto: boolean }) {
   return (
     <>
       {!!recipe.imageCreditText && !ownPhoto && (
@@ -55,9 +55,11 @@ export function ImportedPhotoOverlay({ recipe, onOwnPhoto, ownPhoto }: { recipe:
           <Sticker label={recipe.imageCreditText} rotate={0} caps={false} color={pop.white} style={{ maxWidth: '100%' }} />
         </View>
       )}
-      <View style={styles.cameraSpot}>
-        <PopIconButton icon="camera" accessibilityLabel="Use my own photo" accessibilityHint="Opens the camera or your photo library" onPress={onOwnPhoto} testID="own-photo" />
-      </View>
+      {onOwnPhoto && (
+        <View style={styles.cameraSpot}>
+          <PopIconButton icon="camera" accessibilityLabel="Use my own photo" accessibilityHint="Opens the camera or your photo library" onPress={onOwnPhoto} testID="own-photo" />
+        </View>
+      )}
     </>
   );
 }
