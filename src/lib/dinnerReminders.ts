@@ -28,6 +28,21 @@ async function load(): Promise<Notifications | null> {
   }
 }
 
+export type ReminderPermission = 'granted' | 'denied' | 'undetermined' | 'unavailable';
+
+/** Whether notifications can reach you, without asking. "denied": turned off in the phone's Settings. */
+export async function reminderPermission(): Promise<ReminderPermission> {
+  const N = await load();
+  if (!N) return 'unavailable';
+  try {
+    const perm = await N.getPermissionsAsync();
+    if (perm.granted) return 'granted';
+    return perm.canAskAgain ? 'undetermined' : 'denied';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 /** Asks iOS for permission (only call after the person said yes). True if allowed. */
 export async function askReminderPermission(): Promise<boolean> {
   const N = await load();

@@ -3,9 +3,9 @@
  * three example notifications in that tone (with tonight's real dish, what's at home and your
  * streak), the time, and Save. Saving turns the dinner reminder on (asking for permission).
  */
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot } from '../components/mascot/Fox';
@@ -19,6 +19,8 @@ import { haptics } from '../lib/haptics';
 import { pantryMatch } from '../lib/moods';
 import { TONES, toneText } from '../lib/reminderTone';
 import { useTonightPick } from '../lib/tonightPick';
+import { useReminderPermission } from '../lib/useReminderPermission';
+import { Icon } from '../components/Icon';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { fonts, night, useTheme } from '../theme';
@@ -43,6 +45,8 @@ export default function ReminderScreen() {
   const { profile, setProfile, pantry } = useStore();
   const { streak } = useStats();
   const { tonight } = useTonightPick();
+  const { perm: permParam } = useLocalSearchParams<{ perm?: string }>();
+  const perm = useReminderPermission(permParam);
   const saved = profile.reminder ?? { enabled: false, time: '17:00' };
   const [tone, setTone] = useState<ReminderTone>(saved.tone ?? 'cheeky');
   const [time, setTime] = useState(saved.time);
@@ -74,6 +78,17 @@ export default function ReminderScreen() {
           </Text>
           <Mascot pose="giggle" size={128} style={{ marginRight: -12 }} />
         </View>
+        {/* Notifications switched off in the phone's Settings: nothing can reach you, so say so first. */}
+        {perm === 'denied' && (
+          <View style={[styles.off, { backgroundColor: night.amberTint, borderColor: night.saffronLine }]} testID="notifications-off">
+            <View style={styles.offHead}>
+              <Icon name="bell" size={18} color={night.amber} />
+              <Text style={[t.type.cardTitle, { color: t.colors.label, flex: 1 }]}>Notifications are off</Text>
+            </View>
+            <Text style={[t.type.subhead, { color: t.colors.label, marginTop: 4 }]}>Your streak reminders and dinner nudges need them to reach you. Turn them on for Pantry Pop in Settings.</Text>
+            <PopButton label="Open Settings" kind="secondary" size="small" onPress={() => void Linking.openSettings()} style={{ marginTop: 12, alignSelf: 'flex-start' }} faceStyle={{ paddingHorizontal: 16 }} testID="open-settings" />
+          </View>
+        )}
         <View style={styles.options} accessibilityRole="radiogroup">
           {TONES.map((o) => {
             const on = o.id === tone;
@@ -126,6 +141,8 @@ export default function ReminderScreen() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-end' },
   options: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  off: { marginTop: 18, padding: 14, borderRadius: 16, borderWidth: 1, borderCurve: 'continuous' },
+  offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
   optionLabel: { fontFamily: fonts.title, fontSize: 18, lineHeight: 22 },
   notif: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: 18, borderCurve: 'continuous' },

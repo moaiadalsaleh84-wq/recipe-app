@@ -27,6 +27,7 @@ import { showPaywall, useProGate } from '../lib/pro';
 import { BADGES } from '../lib/progress';
 import { nb, noWidow } from '../lib/text';
 import { useTonightPick } from '../lib/tonightPick';
+import { useReminderPermission } from '../lib/useReminderPermission';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
 import { fonts, night, useTheme } from '../theme';
@@ -43,6 +44,7 @@ export default function ProfileScreen() {
   const { streak, xp, level: lvl, freezesLeft, todaySafe } = useStats();
   const { tonight } = useTonightPick();
   const { isPro, offerPro } = useProGate();
+  const perm = useReminderPermission();
   const [showAll, setShowAll] = useState(false);
   const [allStickers, setAllStickers] = useState(false);
   const [allHistory, setAllHistory] = useState(false);
@@ -114,7 +116,7 @@ export default function ProfileScreen() {
   const rows: { label: string; value: string; color?: string; onPress: () => void; testID: string }[] = [
     // Pro is offered only after your first "Dinner's served".
     ...(isPro || offerPro ? [{ label: 'Pantry Pop Pro', value: isPro ? 'Active' : 'Try free', color: isPro ? night.green : night.pink, onPress: () => (isPro ? router.push('/settings') : showPaywall('settings')), testID: 'row-pro' }] : []),
-    { label: 'Dinner reminder', value: reminder?.enabled ? timeLabel(reminder.time) : 'Off', onPress: () => router.push('/reminder'), testID: 'row-reminder' },
+    { label: 'Dinner reminder', value: reminder?.enabled ? (perm === 'denied' ? 'Notifications off' : timeLabel(reminder.time)) : 'Off', color: reminder?.enabled && perm === 'denied' ? night.amber : undefined, onPress: () => router.push('/reminder'), testID: 'row-reminder' },
     { label: 'Diet & allergies', value: diets || 'None', onPress: () => router.push('/settings'), testID: 'row-diet' },
     { label: 'Settings', value: '', onPress: () => router.push('/settings'), testID: 'row-settings' },
   ];
