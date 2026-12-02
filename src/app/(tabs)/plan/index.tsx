@@ -65,6 +65,8 @@ export default function PlanScreen() {
   const fridge = tonight ? pantryMatch(tonight, pantry) : null;
   const shop = () => (groceries.length > 0 && leftToBuy > 0 ? router.navigate('/groceries') : router.push({ pathname: '/add-to-list', params: { week: '1' } }));
   const anyPlanned = days.some((d) => meals.some((m) => plan[d.index]?.[m]));
+  // Nothing planned from today on: one friendly start instead of a wall of empty "Add dinner" rows.
+  const weekEmpty = days.filter((d) => d.index >= today).every((d) => !meals.some((m) => plan[d.index]?.[m]));
   const servings = (r: Recipe) => profile.household ?? r.servings;
 
   return (
@@ -109,8 +111,19 @@ export default function PlanScreen() {
         </Text>
       </View>
 
+      {weekEmpty && (
+        <View style={{ marginTop: 22 }} testID="plan-empty">
+          <Mascot pose="fridge" size={110} style={{ marginLeft: 10 }} />
+          <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
+            An empty week! Pick tonight’s dinner and I’ll write the shopping list.
+          </SpeechBubble>
+          <PopButton label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ marginTop: 22 }} testID="plan-empty-add" />
+          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 12 }]}>Or tap any day above.</Text>
+        </View>
+      )}
+
       {/* Tonight and the rest of the week. */}
-      {days
+      {!weekEmpty && days
         .filter((d) => d.index >= today)
         .map((d) => {
           const dinner = getRecipe(plan[d.index]?.Dinner);
@@ -147,6 +160,7 @@ export default function PlanScreen() {
       {anyPlanned && <PopButton label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} TO BUY` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
 
       {/* The fox peeks out of the fridge, about tonight. */}
+      {!weekEmpty && (
       <View style={{ marginTop: 22 }}>
         <Mascot pose="fridge" size={86} style={{ marginLeft: 10 }} testID="plan-fox" />
         <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }} aside={tonight && fridge && fridge.have > 0 && fridge.have < fridge.needed ? '(That old sauce in the back looks suspicious.)' : undefined}>
@@ -161,6 +175,7 @@ export default function PlanScreen() {
                   : `I peeked in your fridge: ${fridge.have} of ${fridge.needed} for tonight’s ${tonight.title} are here.`}
         </SpeechBubble>
       </View>
+      )}
     </TabScreen>
   );
 }

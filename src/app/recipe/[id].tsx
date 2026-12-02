@@ -1,7 +1,7 @@
 /**
  * The recipe page (redesign 03): the photo edge to edge with back / share / heart floating on it,
  * the creator credit, the title, chips, a stats row, and three tabs: Ingredients (tick what you have
- * at home), Steps and Nutrition. At the bottom: "Add 3" (what's missing, to your list) and
+ * at home), Steps and Nutrition. At the bottom: "Add 3 to list" (what's missing) and
  * "Start cooking", over a soft fade.
  */
 import { Link, router, useLocalSearchParams } from 'expo-router';
@@ -295,7 +295,8 @@ function RecipeScreen() {
             <View testID="tab-ingredients">
               <View style={styles.servingsRow}>
                 <Text style={[t.type.body, { color: t.colors.secondaryLabel, flex: 1 }]} testID="at-home-count">
-                  {listed.length ? `${have} of ${listed.length} at home` : ''}
+                  {/* Nothing ticked yet: say what the circles are for, instead of a bare "0 of 6". */}
+                  {listed.length ? (have > 0 ? `${have} of ${listed.length} at home` : 'Tap what’s at home') : ''}
                 </Text>
                 <Stepper value={servings} onChange={setServings} />
               </View>
