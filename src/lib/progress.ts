@@ -9,8 +9,8 @@ import type { CookedEntry, Recipe, WeekPlan } from '../data/mock';
 export const XP = { cooked: 50, ownRecipe: 30, imported: 5, importsPerDay: 3, listDone: 20, badge: 25, pet: 2, petCap: 25, challenge: 100 } as const;
 
 export const LEVELS = [
-  // A young fox is a kit: the first title fits our fox.
-  { at: 0, title: 'Kitchen Kit' },
+  // A baby fox is a cub: the first title fits our fox.
+  { at: 0, title: 'Kitchen Cub' },
   { at: 100, title: 'Prep Cook' },
   // Added in the redesign so the numbers match the owner's screens (Line Cook = Level 4, Sous Chef =
   // Level 5). The XP needed for every other title is unchanged.

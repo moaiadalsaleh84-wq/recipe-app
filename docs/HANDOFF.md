@@ -145,7 +145,7 @@ Where things live:
 - **Explore:** a small heart on each recipe card (saves to Favorites with a pop and a haptic);
   Cookbook cards have none. "Trending this week" is hidden when nothing is published.
 - **Welcome:** "I already have an account" is hidden.
-- **Levels:** Kitchen Kit (a young fox is a kit; was Kitten), Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
+- **Levels:** Kitchen Cub (a baby fox is a cub; was Kitten), Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
   Chef, Head Chef, Master Chef, Legendary Chef. XP rules unchanged.
 - **Flow:** Recipe → Get ready → Cook → Finished → Streak +1 → (Challenge complete) → Home.
   Leftovers count for the streak; a freeze can bridge a missed day; "streak at risk" shows in the
