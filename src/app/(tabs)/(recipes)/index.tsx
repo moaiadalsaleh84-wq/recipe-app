@@ -86,7 +86,7 @@ function DailyGreeting() {
   if (!show) return null;
   return (
     <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(220)} style={[StyleSheet.absoluteFill, { backgroundColor: t.night.bg }]} testID="daily-greeting">
-      <PressableScale onPress={() => setShow(false)} haptic={null} scaleTo={1} accessibilityLabel={`${line} Tap to continue`} style={styles.greet}>
+      <PressableScale onPress={() => setShow(false)} scaleTo={1} accessibilityLabel={`${line} Tap to continue`} style={styles.greet}>
         <SpeechBubble tail="down" center style={{ maxWidth: 300, marginBottom: 14 }}>
           {line}
         </SpeechBubble>
@@ -125,9 +125,7 @@ function useWeeklyRecap() {
 /* ------------------------------------------------------------------ */
 
 function TonightView() {
-  const t = useTheme();
-  const toast = useToast();
-  const { profile, pantry, spendFreeze } = useStore();
+  const { profile, pantry } = useStore();
   const stats = useStats();
   // His mood follows the time of day and the streak (FoxController); his lines remember you.
   const mood = foxMood(useFoxContext());
@@ -139,7 +137,6 @@ function TonightView() {
   const match = recipe ? pantryMatch(recipe, pantry) : { have: 0, needed: 0 };
   const morning = new Date().getHours() < 11;
   const today = new Date().toDateString();
-  const canRepair = mood === 'broken' && memory.days === 2 && stats.freezesLeft > 0 && (memory.lost ?? 0) > 0;
 
   const another = () => {
     haptics.select();
@@ -168,23 +165,6 @@ function TonightView() {
               : foxLine('tonightPick', { ...memory, dish: recipe.title, minutes: recipe.minutes, have: match.have, needed: match.needed }, `${today}:${recipe.id}`)}
           </SpeechBubble>
         ) : null}
-        {/* Missed just one night? The week's freeze can cover it, and the streak comes back. */}
-        {canRepair && (
-          <TextButton
-            label="Use a freeze for yesterday"
-            small
-            color={t.night.sky}
-            onPress={() => {
-              const y = new Date();
-              y.setDate(y.getDate() - 1);
-              spendFreeze(y.toISOString());
-              haptics.success();
-              toast({ message: `Streak saved! Back to ${memory.lost} days.`, icon: 'snowflake' });
-            }}
-            style={{ alignSelf: 'flex-start', marginTop: -6, marginBottom: 8, paddingHorizontal: 0 }}
-            testID="repair-streak"
-          />
-        )}
         <View>
           <MascotPerch pose={MOOD_POSE[mood]} size={FOX_SIZE.perch} side="top" inset={20} delay={250} mood={MOOD_MOTION[mood]} reacts testID="home-fox" />
           <ChallengeCard done={stats.challenge.done} goal={stats.challenge.goal} week={stats.week} complete={stats.challenge.complete && !stats.challengeClaimed} />
@@ -407,19 +387,20 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
           <Divider />
           <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button" style={[styles.rescueRow]}>
             <PhotoFrame radius={12} recipe={recipe} square style={styles.thumb} />
+            {/* The whole title (two lines), and the at-home count under it, never squeezing it. */}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.title3, styles.oneLine, { color: t.colors.label }]} numberOfLines={1}>
+              <Text style={[t.type.title3, { color: t.colors.label }]} numberOfLines={2}>
                 {recipe.title}
               </Text>
               <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
                 {rescueNote(recipe)}
               </Text>
+              {have > 0 && (
+                <Text style={[t.type.subhead, { color: t.night.green, fontFamily: t.fonts.interSemi }]} numberOfLines={1}>
+                  {have} of {needed} at home
+                </Text>
+              )}
             </View>
-            {have > 0 && (
-              <Text style={[t.type.subhead, { color: t.night.green, fontFamily: t.fonts.interSemi }]}>
-                {have} of {needed} at home
-              </Text>
-            )}
           </PressableScale>
         </View>
       ))}

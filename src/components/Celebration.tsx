@@ -110,7 +110,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
           {info.title}
         </Text>
         <Text style={[t.type.body, styles.center, { color: t.colors.secondaryLabel }]}>{info.message}</Text>
-        <PopButton label="Continue" onPress={onDone} haptic={null} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
+        <PopButton label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
       </Animated.View>
     </Animated.View>
   );

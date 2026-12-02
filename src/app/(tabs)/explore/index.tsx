@@ -159,7 +159,7 @@ export default function ExploreScreen() {
               }}
             />
           </View>
-          <TextButton label="Import a recipe" color={night.pink} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} style={{ marginTop: 14 }} />
+          <TextButton label="Import a recipe" onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} style={{ marginTop: 14 }} />
         </Animated.View>
       ) : (
         <>

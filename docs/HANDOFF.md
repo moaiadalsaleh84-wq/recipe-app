@@ -172,8 +172,8 @@ Where things live:
   situation, specific to the dish, the pantry, the streak, days away; "we", never guilt). He
   remembers your last dish, your "Loved it" dish, days away and your best streak
   (`useFoxMemory`). He greets you once a day on Home (tap to skip). Streak milestones (3, 7, 14,
-  30, 50, 100) get a bigger celebration, their own line and a sticker. A broken streak after one
-  missed night offers "Use a freeze for yesterday". His celebration pose matches the dish
+  30, 50, 100) get a bigger celebration, their own line and a sticker. (One missed night is
+  already covered by the week's automatic freeze, so a streak only breaks without one.) His celebration pose matches the dish
   (`servePoseFor`). Notifications carry his name as the title.
 - **Dinner reminder:** off by default; onboarding no longer asks. After your first dinner the fox
   asks once on Home. Set in one place, the Reminder screen (time, tone, and "Turn off reminders").
@@ -256,7 +256,9 @@ Where things live:
   crispy rice salmon bites.
 - **Never checked on a real iPhone** (only in the browser so far): haptics and sounds, the fox
   spring and breathing, bottom sheets, the photo zoom, the press-and-hold menu, cook step swipes,
-  notifications in each reminder tone.
+  notifications in each reminder tone. Since the Duo pass also: press feel and the haptics map,
+  the tab square sliding, Import's slide up and swipe down, the fox's idle actions, taps, dizzy and
+  drop-in, the pull-to-refresh fox, the bubble typing, the step number rolling, 120 fps.
 
 ---
 

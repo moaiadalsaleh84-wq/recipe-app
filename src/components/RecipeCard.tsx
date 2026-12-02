@@ -142,7 +142,7 @@ function RecipeCardView({ recipe, width }: { recipe: Recipe; width: number; /** 
         // iPhone: tap opens the recipe; press and hold for the system menu (Cook, Add to plan, Favorite).
         <Link href={{ pathname: '/recipe/[id]', params: { id: recipe.id } }} asChild>
           <Link.Trigger>
-            <PressableScale haptic={null} accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold for more">
+            <PressableScale accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold for more">
               {face(true)}
             </PressableScale>
           </Link.Trigger>
@@ -159,7 +159,7 @@ function RecipeCardView({ recipe, width }: { recipe: Recipe; width: number; /** 
           </Link.Menu>
         </Link>
       ) : (
-        <PressableScale onPress={() => openRecipe(recipe.id)} haptic={null} accessibilityLabel={label} accessibilityHint="Opens the recipe">
+        <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityLabel={label} accessibilityHint="Opens the recipe">
           {face(false)}
         </PressableScale>
       )}
@@ -244,7 +244,7 @@ export function TonightCard({
     // No box: a big 16:10 photo (it opens the recipe), the title, one meta line and ONE button.
     <View style={{ gap: 12 }}>
       <View>
-        <PressableScale onPress={() => openRecipe(recipe.id)} haptic={null} accessibilityLabel={`${label}: ${recipe.title}, ${recipe.minutes} minutes`} accessibilityHint="Opens the recipe">
+        <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityLabel={`${label}: ${recipe.title}, ${recipe.minutes} minutes`} accessibilityHint="Opens the recipe">
           <PhotoFrame recipe={recipe} iconSize={48} radius={16} style={styles.tonightPhoto}>
             <SourceMark recipe={recipe} />
           </PhotoFrame>

@@ -21,17 +21,14 @@ export function daysSince(dates: string[], now: Date) {
 
 export function useFoxContext(now: Date = new Date()): FoxContext {
   const stats = useStats(now);
-  const { cooked } = useStore();
   return {
     now,
     streak: stats.streak,
     todaySafe: stats.todaySafe,
     cookedToday: stats.cookedToday,
     best: longestStreak(stats.streakDates),
-    daysAway: daysSince(
-      cooked.map((c) => c.date),
-      now,
-    ),
+    // Leftovers count as showing up, like they do for the streak.
+    daysAway: daysSince(stats.streakDates, now),
   };
 }
 
@@ -47,12 +44,11 @@ export function useFoxMemory(now: Date = new Date()): LineVars {
   const last = newest[0] ? getRecipe(newest[0].recipeId) : undefined;
   const loved = newest.find((c) => c.rating === 'amazing');
   const favorite = loved ? getRecipe(loved.recipeId) : undefined;
-  const away = daysSince(
-    cooked.map((c) => c.date),
-    now,
-  );
-  // The streak as it stood on the last day you cooked: what broke, if today's streak is 0.
-  const lost = stats.streak === 0 && newest[0] ? streakInfo(stats.streakDates, new Date(newest[0].date)).days : 0;
+  // Days since you last showed up (a dinner or leftovers), like the streak counts them.
+  const away = daysSince(stats.streakDates, now);
+  const lastDay = stats.streakDates.length ? stats.streakDates.reduce((a, b) => (a > b ? a : b)) : null;
+  // The streak as it stood on the last day that counted: what broke, if today's streak is 0.
+  const lost = stats.streak === 0 && lastDay ? streakInfo(stats.streakDates, new Date(lastDay)).days : 0;
   return {
     fox: foxNameOf(profile),
     you: profile.name.trim().split(/\s+/)[0] || undefined,

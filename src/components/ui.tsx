@@ -120,7 +120,7 @@ export function TextButton({ label, onPress, icon, color, small, disabled, style
     <PressableScale
       onPress={onPress}
       disabled={disabled}
-      haptic={null}
+      
       scaleTo={0.99}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}

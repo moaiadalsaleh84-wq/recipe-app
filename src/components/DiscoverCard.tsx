@@ -92,7 +92,7 @@ export function DiscoverCard({ card, width }: { card: DiscoverCardData; width: n
     <View style={{ width }} testID={`discover-card-${card.id}`}>
       {/* The same card as every recipe: the photo (the owner's crop), then the title and one meta
           line ("@creator · 3 saves") underneath, no box. */}
-      <PressableScale onPress={() => void open(card)} haptic={null} accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(count)}`} accessibilityHint="Opens the recipe">
+      <PressableScale onPress={() => void open(card)} accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(count)}`} accessibilityHint="Opens the recipe">
         <PhotoFrame recipe={photoRecipe(card)} radius={16} style={styles.photo} />
         <CardText title={card.title} meta={`${card.creatorHandle}\u00A0· ${savesLabel(count)}`} metaTestID="discover-saves" />
       </PressableScale>

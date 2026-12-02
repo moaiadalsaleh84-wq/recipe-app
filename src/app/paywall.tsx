@@ -272,9 +272,8 @@ function PaywallScreen() {
               ? `${nb(trial, 'days')} free, then ${money(selected.price)} per ${selected.period}. Renews automatically. Cancel anytime in Settings at least 24 hours before the trial ends.`
               : `Renews ${selected.period === 'year' ? 'yearly' : 'monthly'}. Cancel anytime in Settings.`}
         </Text>
-        <PressableScale onPress={close} style={styles.free} accessibilityLabel={source === 'onboarding' ? 'Continue with the free version' : 'Not now'}>
-          <Text style={[t.type.subhead, { color: t.colors.tint, fontFamily: t.fonts.semibold }]}>{source === 'onboarding' ? 'Continue with the free version' : 'Not now'}</Text>
-        </PressableScale>
+        {/* The app's one link style (cream, underlined). */}
+        <NightTextButton label={source === 'onboarding' ? 'Continue with the free version' : 'Not now'} small onPress={close} style={styles.free} testID="paywall-not-now" />
       </BottomBar>
     </View>
   );

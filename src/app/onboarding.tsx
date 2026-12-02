@@ -311,7 +311,7 @@ function Welcome({ onStart }: { onStart: () => void; onRestore: () => void; rest
           Hi! Let’s figure out dinner together.
         </SpeechBubble>
       </Animated.View>
-      <Mascot pose="hello" size={foxSize} delay={120} style={{ alignSelf: 'center', marginTop: 16 }} testID="welcome-fox" />
+      <Mascot pose="hello" size={foxSize} delay={120} shadow style={{ alignSelf: 'center', marginTop: 16 }} testID="welcome-fox" />
       <Animated.View entering={riseIn(520, reduceMotion, 12)}>
         <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 26, fontSize: 45, lineHeight: 48 }]}>Dinner, sorted.</Text>
       </Animated.View>
@@ -336,7 +336,7 @@ function NameStep({ value, onChange, onDone }: { value: string; onChange: (v: st
   const has = value.trim().length > 0;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Step title="What should we call you?" subtitle="So your kitchen feels like yours." footer={<PopButton label={has ? 'Continue' : 'Skip'} color={has ? pop.sunshine : pop.white} onPress={onDone} testID="ob-name-next" />}>
+      <Step title="What should we call you?" subtitle="So your kitchen feels like yours." footer={<PopButton label={has ? 'Continue' : 'Skip'} kind={has ? 'primary' : 'secondary'} onPress={onDone} testID="ob-name-next" />}>
         <TextInput maxFontSizeMultiplier={1.3}
           value={value}
           onChangeText={onChange}
