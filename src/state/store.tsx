@@ -48,7 +48,7 @@ type Saved = {
   pro: Entitlement | null;
   /** Fun stuff: counters behind XP, levels and badges. */
   /** bonusXp and stickers are newer, optional fields (older saves don't have them). */
-  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** Weekly recaps already shown (week keys). */ recapsSeen?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[] };
+  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** Weekly recaps already shown (week keys). */ recapsSeen?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** The fox explained XP once (first Finished). */ seenXpHint?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[] };
   /** Successful imports so far (the free version includes FREE_LIMITS.imports). */
   importsUsed: number;
   /** Ingredients the user has at home, as typed. */
@@ -110,6 +110,7 @@ type Store = Saved & {
   unlockBadges: (ids: string[]) => void;
   setLastLevel: (n: number) => void;
   markImportHintSeen: () => void;
+  markXpHintSeen: () => void;
   /** Remembers that a one-time fix for saved imports has run. */
   markUpkeepDone: (job: string) => void;
   isPro: boolean;
@@ -378,6 +379,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [update],
   );
   const setLastLevel = useCallback((n: number) => update((s) => ({ fun: { ...s.fun, lastLevel: n } })), [update]);
+  const markXpHintSeen = useCallback(() => update((s) => (s.fun.seenXpHint ? {} : { fun: { ...s.fun, seenXpHint: true } })), [update]);
   const markImportHintSeen = useCallback(() => update((s) => (s.fun.seenImportHint ? {} : { fun: { ...s.fun, seenImportHint: true } })), [update]);
   const markUpkeepDone = useCallback(
     (job: string) => update((s) => (s.fun.upkeep?.includes(job) ? {} : { fun: { ...s.fun, upkeep: [...(s.fun.upkeep ?? []), job] } })),
@@ -559,6 +561,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       unlockBadges,
       setLastLevel,
       markImportHintSeen,
+      markXpHintSeen,
       markUpkeepDone,
       isPro: !!saved.pro,
       countImport,
@@ -610,7 +613,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       undoGroceries,
     }),
     [
-      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
+      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, restoreCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted, undoGroceries,

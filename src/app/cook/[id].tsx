@@ -635,6 +635,12 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   }, []);
 
   const gained = entry ? Math.max(0, stats.xp - entry.xpBefore) : 0;
+  // Your first XP: the fox explains it once, right where "+50 XP" appears.
+  const { fun, markXpHintSeen } = useStore();
+  const [xpHint] = useState(() => !!entry && stats.mealsCooked === 1 && !fun.seenXpHint);
+  useEffect(() => {
+    if (xpHint) markXpHintSeen();
+  }, [xpHint, markXpHintSeen]);
   const streakUp = !!entry && stats.streak > entry.streakBefore;
   const justCompleted = !!entry && stats.challenge.complete && !stats.challengeClaimed && entry.challengeBefore < stats.challenge.goal;
   const { done, goal } = stats.challenge;
@@ -689,6 +695,14 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
               { label: 'Meals cooked', value: `${stats.mealsCooked} total`, color: night.green },
             ]}
           />
+          {xpHint && (
+            <View style={styles2.xpHint} testID="xp-hint">
+              <Mascot pose="giggle" size={64} mood="still" />
+              <SpeechBubble tail="left" style={{ flex: 1 }}>
+                That’s XP! Every dinner earns some. Level up for new titles and stickers.
+              </SpeechBubble>
+            </View>
+          )}
           {/* The small surprise for finishing (Lucky pan XP or a sticker), opened like a gift. */}
           {entry && entry.bonus.kind !== 'tip' && <GiftCard bonus={entry.bonus} />}
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 22, fontSize: 18 }]}>How was it?</Text>
@@ -769,6 +783,7 @@ function GiftCard({ bonus }: { bonus: Extract<Bonus, { kind: 'lucky' | 'sticker'
 }
 
 const styles2 = StyleSheet.create({
+  xpHint: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 },
   gift: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, padding: 14, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous' },
   giftIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   finishBar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12, backgroundColor: night.bg },

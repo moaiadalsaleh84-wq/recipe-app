@@ -63,9 +63,13 @@ export function CountUp({ to, from = 0, ms = 700, delay = 0, style, format = (n:
 /* Streak and XP pills                                                  */
 /* ------------------------------------------------------------------ */
 
-/** The streak (saffron flame) and XP (lilac bolt) pills from the top of every main tab. Tap: Profile. */
+/**
+ * The streak (saffron flame) and XP (lilac bolt) pills from the top of every main tab. Tap: Profile.
+ * Hidden until your first cooked dinner, so a new user never sees "0 · 0".
+ */
 export function StatPills({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { streak, xp } = useStats();
+  const { streak, xp, mealsCooked } = useStats();
+  if (mealsCooked === 0) return null;
   return (
     <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={`${streak} day streak, ${xp} XP. Open your profile`} style={[styles.pills, style]} hitSlop={6}>
       <View style={styles.pill}>
