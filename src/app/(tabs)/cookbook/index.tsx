@@ -13,6 +13,7 @@ import { Mascot } from '../../../components/mascot/Fox';
 import { FilterChip, TextButton } from '../../../components/night';
 import { RecipeTile } from '../../../components/night/Tiles';
 import { PopButton } from '../../../components/pop';
+import { useTabBarHeight } from '../../../components/TabBar';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import type { Recipe } from '../../../data/mock';
@@ -27,6 +28,7 @@ export default function CookbookScreen() {
   const { width } = useWindowDimensions();
   const { customRecipes, favorites, cooked, cookbooks, getRecipe } = useStore();
   const { canImport, canAddRecipe } = useProGate();
+  const tabBar = useTabBarHeight();
   const [filter, setFilter] = useState<Filter>('all');
 
   // How many times each recipe was cooked.
@@ -91,7 +93,14 @@ export default function CookbookScreen() {
   }
 
   return (
-    <TabScreen title="Cookbook" scrollToTopTab="cookbook">
+    <TabScreen
+      title="Cookbook"
+      scrollToTopTab="cookbook"
+      overlay={
+        // Import within thumb reach: bottom right, just above the tab bar (the card on top stays too).
+        <PopButton label="Import" icon="plus" size="small" color={night.pink} onPress={startImport} accessibilityLabel="Import a recipe" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
+      }
+    >
       <Pressable onPress={startImport} accessibilityRole="button" accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={({ pressed }) => [styles.importCard, { backgroundColor: night.pinkTint, opacity: pressed ? 0.85 : 1 }]} testID="cookbook-import">
         <View style={[styles.importIcon, { backgroundColor: night.pink }]}>
           <Icon name="link" size={22} color={night.onBright} />
@@ -123,7 +132,7 @@ export default function CookbookScreen() {
           ))}
         </View>
       )}
-      <TextButton label="Write a recipe yourself" onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={{ marginTop: 18 }} />
+      <TextButton label="Write a recipe yourself" onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={{ marginTop: 18, marginBottom: 72 }} />
     </TabScreen>
   );
 }
@@ -134,5 +143,6 @@ const styles = StyleSheet.create({
   chipScroll: { marginTop: 16, marginHorizontal: -20 },
   chips: { gap: 10, paddingHorizontal: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, rowGap: 22, marginTop: 18 },
+  fab: { position: 'absolute', right: 20 },
   empty: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 4 },
 });
