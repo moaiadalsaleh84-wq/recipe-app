@@ -9,7 +9,7 @@ import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot } from '../components/mascot/Fox';
-import { Divider, MonoLabel, RoundButton } from '../components/night';
+import { Divider, MonoLabel, RoundButton, TextButton } from '../components/night';
 import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
 import { useToast } from '../components/Toast';
@@ -65,6 +65,11 @@ export default function ReminderScreen() {
     setProfile({ reminder: { enabled: granted, time, tone } });
     haptics.success();
     toast(granted ? { message: `${label} reminders at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Notifications are off for Pantry Pop. Turn them on in Settings.', tone: 'warning' });
+    close();
+  };
+  const turnOff = () => {
+    setProfile({ reminder: { ...saved, enabled: false } });
+    toast({ message: 'Dinner reminders off', icon: 'bell' });
     close();
   };
 
@@ -133,6 +138,8 @@ export default function ReminderScreen() {
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
         <PopButton label="Save" onPress={() => void save()} testID="reminder-save" />
+        {/* The only place reminders are set, so also the place to switch them off. */}
+        {saved.enabled && <TextButton label="Turn off reminders" small onPress={turnOff} style={{ alignSelf: 'center', marginTop: 10 }} testID="reminder-off" />}
       </View>
     </View>
   );

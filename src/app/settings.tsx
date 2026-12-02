@@ -6,7 +6,6 @@ import { PageHeader } from '../components/PageHeader';
 import { PressableScale } from '../components/PressableScale';
 import { useToast } from '../components/Toast';
 import { Chip, Section, Segmented } from '../components/ui';
-import { PopIconButton } from '../components/pop';
 import { goalsOn, type Units } from '../data/mock';
 import { dietOptions, timeLabel } from '../data/onboarding';
 import { askReminderPermission } from '../lib/dinnerReminders';
@@ -17,13 +16,6 @@ import { useStore } from '../state/store';
 import { pop, useTheme } from '../theme';
 import { useAdminMode } from '../lib/discoverApi';
 
-/** Moves an "HH:MM" time by 30 minutes, kept between 3 pm and 9:30 pm. */
-function shiftTime(hhmm: string, by: number) {
-  const [h, m] = hhmm.split(':').map(Number);
-  const mins = Math.min(21 * 60 + 30, Math.max(15 * 60, h * 60 + m + by));
-  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
-}
-
 /** Settings: Pro, units, the daily dinner idea, privacy. Opened from the gear on the Progress tab. */
 export default function Settings() {
   const t = useTheme();
@@ -31,13 +23,6 @@ export default function Settings() {
   const toast = useToast();
   const { units, setUnits, pro, profile, setProfile, goals, setGoals } = useStore();
   const reminder = profile.reminder ?? { enabled: false, time: '18:00' };
-  const setReminderOn = async (on: boolean) => {
-    if (!on) return setProfile({ reminder: { ...reminder, enabled: false } });
-    // Only asks iOS once the person turns it on.
-    const granted = (await askReminderPermission()) || Platform.OS === 'web';
-    if (granted) setProfile({ reminder: { ...reminder, enabled: true } });
-    else toast({ message: 'Notifications are off for Pantry Pop. Turn them on in iOS Settings.', tone: 'warning' });
-  };
   const { isPro, trialDaysLeft, offerPro } = useProGate();
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
@@ -138,32 +123,16 @@ export default function Settings() {
           </Section>
         )}
         <Section>
-          <View style={styles.row}>
+          {/* The time and tone are set in one place: the Reminder screen. */}
+          <PressableScale onPress={() => router.push('/reminder')} style={styles.row} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? timeLabel(reminder.time) : 'off'}`} scaleTo={0.99} testID="reminder-row">
             <Icon name="clock" size={18} color={t.colors.label} />
             <View style={{ flex: 1 }}>
               <Text style={[t.type.body, { color: t.colors.label }]}>Daily dinner idea</Text>
               <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{noWidow('One nudge a day, skipped on days you cooked')}</Text>
             </View>
-            <Switch
-              value={reminder.enabled}
-              onValueChange={setReminderOn}
-              trackColor={{ true: pop.leaf, false: pop.lilacTint }}
-              thumbColor={pop.white}
-              ios_backgroundColor={pop.lilacTint}
-              accessibilityLabel="Daily dinner idea"
-              testID="reminder-switch"
-            />
-          </View>
-          {reminder.enabled && (
-            <View style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.colors.separator }]}>
-              <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Time</Text>
-              <PopIconButton icon="minus" accessibilityLabel="30 minutes earlier" onPress={() => setProfile({ reminder: { ...reminder, time: shiftTime(reminder.time, -30) } })} haptic="select" />
-              <Text style={[t.type.headline, { color: t.colors.label, minWidth: 76, textAlign: 'center' }]} testID="reminder-time" accessibilityLiveRegion="polite">
-                {timeLabel(reminder.time)}
-              </Text>
-              <PopIconButton icon="plus" accessibilityLabel="30 minutes later" onPress={() => setProfile({ reminder: { ...reminder, time: shiftTime(reminder.time, 30) } })} haptic="select" />
-            </View>
-          )}
+            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} testID="reminder-value">{reminder.enabled ? timeLabel(reminder.time) : 'Off'}</Text>
+            <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />
+          </PressableScale>
           <View style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.colors.separator }]}>
             <Icon name="flameFill" size={18} color={t.pop.tomato} />
             <View style={{ flex: 1 }}>

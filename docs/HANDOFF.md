@@ -164,6 +164,8 @@ Where things live:
   `src/data/stickers.ts`); Profile shows "NEXT: <sticker>" by the XP bar.
 - **Home after dinner:** "Tonight's done! Streak safe." with tomorrow's dinner (`useTomorrowDinner`).
 - **Recipe ⋯ menu:** Delete (with a confirm sheet), Change photo and Use my own photo live there.
+- **Dinner reminder:** set in one place, the Reminder screen (time, tone, and "Turn off reminders").
+  The Settings and Profile rows just open it.
 
 ---
 
@@ -231,8 +233,6 @@ Where things live:
   tip per step. Cook Mode shows tips only where a recipe has them.
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.
-- **Two places set the reminder time:** Settings (Daily dinner idea) and the Reminder tone screen.
-  Ask the owner whether Settings should simply open the Reminder screen.
 - **"saves" counts** on Explore are real only for published recipes.
 - **Photos to replace** (`docs/photo-report.md`): cottage cheese flatbread, strawberry cream
   squares, garlic parmesan smashed potatoes, baked feta pasta, protein baked oats, crispy samosas,
