@@ -24,6 +24,7 @@ import { Icon } from '../components/Icon';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { fonts, night, useTheme } from '../theme';
+import { TopFade } from '../components/TopFade';
 
 /** "17:00" moved by `min` minutes, kept within the day. */
 function shift(time: string, min: number) {
@@ -136,6 +137,8 @@ export default function ReminderScreen() {
           <RoundButton icon="plus" label="30 minutes later" onPress={() => setTime((x) => shift(x, 30))} size={34} />
         </View>
       </ScrollView>
+      {/* Nothing scrolls up under the clock. */}
+      <TopFade />
       <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
         <PopButton label="Save" onPress={() => void save()} testID="reminder-save" />
         {/* The only place reminders are set, so also the place to switch them off. */}

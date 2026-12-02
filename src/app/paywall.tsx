@@ -51,6 +51,7 @@ import {
 import { FREE_LIMITS, useStore } from '../state/store';
 import { fonts, night, useTheme } from '../theme';
 import { Lift } from '../components/pop/Lift';
+import { TopFade } from '../components/TopFade';
 
 type Source = PaywallSource;
 
@@ -255,6 +256,8 @@ function PaywallScreen() {
           </Text>
         )}
       </ScrollView>
+      {/* Nothing scrolls up under the clock. */}
+      <TopFade />
 
       {/* Sticky purchase area: price and renewal terms are always visible next to the button */}
       <BottomBar color={t.colors.background} border direction="column" style={{ gap: 0 }}>

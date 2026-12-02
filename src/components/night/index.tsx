@@ -341,7 +341,10 @@ export function StatsRow({ items, style }: { items: { label: string; value: stri
     <View style={[styles.stats, style]}>
       {items.map((it, i) => (
         <View key={it.label} style={[styles.stat, i > 0 && styles.statDivider]} accessible accessibilityLabel={`${it.label}: ${it.value}`}>
-          <MonoLabel color={it.color}>{it.label}</MonoLabel>
+          {/* One line always, so the three values stay level. */}
+          <MonoLabel color={it.color} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {it.label}
+          </MonoLabel>
           {it.count ? (
             <CountUp to={it.count.to} from={it.count.from ?? 0} format={it.count.format} delay={it.count.delay ?? 300} style={styles.statValue} />
           ) : (
@@ -375,14 +378,20 @@ export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, 
   );
 }
 
-/** A plain text button in the secondary color ("Actually, let's cook"). */
-export function TextButton({ label, onPress, color = night.secondary, small = false, style, testID }: { label: string; onPress: () => void; color?: string; /** Footnote-sized, for links inside a line of help. */ small?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
+/**
+ * A text link ("I’ve got everything", "Not now", "Share list"): one clear style everywhere, cream
+ * Inter SemiBold with a soft underline, so it never reads as a disabled heading. 44pt to tap.
+ * `small` is for links inside a line of help (footnote size). `color` only for meaning (red delete).
+ */
+export function TextButton({ label, onPress, color = night.text, small = false, style, testID }: { label: string; onPress: () => void; color?: string; /** Footnote-sized, for links inside a line of help. */ small?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
   return (
     <PressableScale onPress={onPress} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[styles.textButton, style]} testID={testID}>
-      <Text style={[small ? typeScale.footnote : typeScale.buttonLarge, { color, fontFamily: small ? fonts.interSemi : fonts.titleSemi }]}>{label}</Text>
+      <Text style={[small ? linkSmall : link, { color, textDecorationColor: /^#[0-9a-f]{6}$/i.test(color) ? `${color}73` : color }]}>{label}</Text>
     </PressableScale>
   );
 }
+const link: TextStyle = { fontFamily: fonts.interSemi, fontSize: 16, lineHeight: 22, textDecorationLine: 'underline' };
+const linkSmall: TextStyle = { ...link, fontSize: 14, lineHeight: 19 };
 
 /** A thin divider line. */
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {

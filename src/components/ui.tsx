@@ -106,12 +106,15 @@ type ButtonProps = {
 };
 
 /**
- * A text button ("Maybe later", "Not now", "See recipe"): Nunito 800, 16, ink, no underline, a
- * 44pt tap area, and 60% opacity while pressed. `small` is for fine print links (13, muted).
+ * A text link ("Maybe later", "Not now", "See recipe"): the same link style as night/TextButton
+ * (cream Inter SemiBold, soft underline), a 44pt tap area. `small` is for fine print links.
  */
+/** The underline: the link's color at 45% (hex colors only). */
+const soft = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? `${c}73` : c);
+
 export function TextButton({ label, onPress, icon, color, small, disabled, style, accessibilityLabel, accessibilityRole = 'button', testID }: { label: string; onPress: () => void; icon?: IconName; color?: string; small?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityRole?: 'button' | 'link'; testID?: string }) {
   const t = useTheme();
-  const ink = color ?? (small ? t.colors.secondaryLabel : t.colors.label);
+  const ink = color ?? t.colors.label;
   return (
     // Dims the moment your finger lands (on the UI thread), like every other button.
     <PressableScale
@@ -125,7 +128,7 @@ export function TextButton({ label, onPress, icon, color, small, disabled, style
       style={[styles.textButton, style]}
     >
       {icon && <Icon name={icon} size={small ? 13 : 16} color={ink} weight="bold" />}
-      <Text style={[small ? styles.textButtonSmall : styles.textButtonLabel, { color: ink }]}>{label}</Text>
+      <Text style={[small ? styles.textButtonSmall : styles.textButtonLabel, { color: ink, textDecorationLine: 'underline', textDecorationColor: soft(ink) }]}>{label}</Text>
     </PressableScale>
   );
 }
@@ -556,10 +559,15 @@ export function AnimatedNumber({ value, style, duration = 500, prefix = '', suff
   useEffect(() => {
     shown.set(reduceMotion ? value : withTiming(value, { duration, easing: Easing.out(Easing.cubic) }));
   }, [value, reduceMotion, duration, shown]);
-  const props = useAnimatedProps(() => {
-    const n = String(Math.round(shown.get())).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return { text: prefix + n + suffix, defaultValue: prefix + n + suffix } as object;
-  });
+  // Re-made when the words around the number change (e.g. "of 195 g" after editing a goal), not
+  // only when the number moves: otherwise the old goal stayed on screen.
+  const props = useAnimatedProps(
+    () => {
+      const n = String(Math.round(shown.get())).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return { text: prefix + n + suffix, defaultValue: prefix + n + suffix } as object;
+    },
+    [prefix, suffix],
+  );
   const flat = StyleSheet.flatten([{ fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }, style]);
   const finalText = `${prefix}${num(value)}${suffix}`;
   return (
@@ -750,8 +758,8 @@ export function SearchField({ value, onChangeText, placeholder, style, onFocus, 
 
 const styles = StyleSheet.create({
   textButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
-  textButtonLabel: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, flexShrink: 1 },
-  textButtonSmall: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
+  textButtonLabel: { fontFamily: fonts.interSemi, fontSize: 16, lineHeight: 22, flexShrink: 1 },
+  textButtonSmall: { fontFamily: fonts.interSemi, fontSize: 14, lineHeight: 19 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

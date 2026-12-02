@@ -62,7 +62,8 @@ Cards and photos radius 16, buttons 14, chips 18. Minimum tap size 44pt.
 - **secondary**: page-colored face, 2px `#2E2C29` border and edge.
 - **selected**: pink label and border on a pink tint ("Cheeky", "Loved it").
 
-Text buttons are plain secondary-colored labels. Round 40pt icon buttons are dark cards (on photos:
+Text links (`TextButton`) are one style everywhere: cream Inter SemiBold with a soft underline
+(never grey bold, which reads as disabled); `small` inside help lines; red only for delete. Round 40pt icon buttons are dark cards (on photos:
 see-through dark).
 
 ## Layout and pieces
@@ -80,6 +81,9 @@ see-through dark).
   see-through Modal (`src/components/BottomSheet.tsx`; the library's own portal drew nothing).
 - **Loading**: shimmering skeleton tiles in the tile's shape (`SkeletonTile`), never a spinner on
   an empty page. **Offline / permission off / empty**: a short card or the fox, with the next step.
+- **Top of the screen**: no extra header bar on the tabs; every screen without a header has a
+  `TopFade` (solid behind the clock, then a short fade), so nothing scrolls under the time.
+- **Bottom**: every scroll view ends with room for the tab bar or its bottom buttons.
 - **Touch targets**: at least 44pt (use `hitSlop` when the visible shape is smaller).
 - **Contrast**: WCAG AA (4.5:1 for body text, 3:1 for large); dark text on bright fills. No text
   under 11pt.

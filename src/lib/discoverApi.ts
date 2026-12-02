@@ -31,6 +31,9 @@ export type DiscoverCardData = {
   saves: number;
   weekSaves: number;
   publishedAt: string;
+  /** For the card's "45 min · Medium" line (older servers send none). */
+  minutes?: number | null;
+  difficulty?: string | null;
 };
 export type DiscoverItem = DiscoverCardData & { recipe: Partial<Recipe> & Record<string, unknown> };
 export type ReportReason = 'wrong_recipe' | 'not_food' | 'creator';

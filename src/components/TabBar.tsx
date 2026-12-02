@@ -34,10 +34,10 @@ export function useTabBarHeight() {
 
 /**
  * Room a scrolling tab screen leaves at the bottom, so its last item never hides behind the bar:
- * the bar's full height plus 24pt.
+ * the bar's full height plus 36pt.
  */
 export function useTabBarSpace() {
-  return useTabBarHeight() + 24;
+  return useTabBarHeight() + 36;
 }
 
 /** Tapping the tab you're already on: screens can listen (e.g. scroll back to the top). */

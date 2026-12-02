@@ -66,7 +66,7 @@ export default function Settings() {
         {/* The fox's name (set in onboarding): used in his lines and your notifications. */}
         <Section>
           <View style={styles.row}>
-            <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Your fox’s name</Text>
+            <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]} numberOfLines={1}>Fox’s name</Text>
             <TextInput
               value={profile.foxName ?? DEFAULT_FOX_NAME}
               onChangeText={(v) => setProfile({ foxName: v })}

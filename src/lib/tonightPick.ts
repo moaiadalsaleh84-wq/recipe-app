@@ -34,14 +34,20 @@ export function useTonightPick(shift = 0) {
   }, [cooked]);
   const planned = getRecipe(plan[todayIndex()]?.Dinner);
   const goal = profile.goals[0] as Goal | undefined;
-  const picks = useMemo(() => rankPicks({ recipes: allRecipes, pantry, diets: profile.diets, goal, ratings }), [allRecipes, pantry, profile.diets, goal, ratings]);
+  // Tonight's pick is always a dinner (Explore may call a dish "Lunch"; then it's not tonight's
+  // dinner). Only when no dinner fits do the other mains come in.
+  const picks = useMemo(() => {
+    const all = rankPicks({ recipes: allRecipes, pantry, diets: profile.diets, goal, ratings });
+    const dinners = all.filter((p) => p.recipe.category === 'Dinner');
+    return dinners.length ? dinners : all;
+  }, [allRecipes, pantry, profile.diets, goal, ratings]);
 
   const tonight: TonightPick | undefined = useMemo(() => {
     // The planned dinner comes first; "another idea" (shift) moves on to the day's picks.
     if (planned && shift === 0) return { ...withMatch(planned, pantry), fromPlan: true };
     const p = pickForDay(picks, dayNumber() + shift);
     // No pick that fits: the first main dish (never a dessert, snack or breakfast), else nothing.
-    const main = allRecipes.find((r) => r.category === 'Dinner' || r.category === 'Lunch');
+    const main = allRecipes.find((r) => r.category === 'Dinner') ?? allRecipes.find((r) => r.category === 'Lunch');
     return p ? { ...p, fromPlan: false } : main ? { ...withMatch(main, pantry), fromPlan: false } : undefined;
   }, [planned, picks, pantry, allRecipes, shift]);
 

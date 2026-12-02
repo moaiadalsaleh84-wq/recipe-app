@@ -119,7 +119,7 @@ export default function ExploreScreen() {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="Dishes, ingredients, creators"
+          placeholder="Search recipes"
           placeholderTextColor={t.colors.secondaryLabel}
           returnKeyType="search"
           onFocus={() => setFocused(true)}

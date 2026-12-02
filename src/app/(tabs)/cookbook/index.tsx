@@ -8,7 +8,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Icon } from '../../../components/Icon';
 import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
 import { FilterChip, TextButton } from '../../../components/night';
 import { RecipeTile, SkeletonTile } from '../../../components/night/Tiles';
@@ -21,7 +20,6 @@ import { useBackgroundImport } from '../../../lib/importStatus';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { useStore } from '../../../state/store';
 import { night, useTheme } from '../../../theme';
-import { PressableScale } from '../../../components/PressableScale';
 import { usePrefetchPhotos } from '../../../lib/prefetch';
 
 type Filter = 'all' | 'imported' | 'favorites' | 'cooked' | `book:${string}`;
@@ -79,7 +77,8 @@ export default function CookbookScreen() {
   const col = Math.floor((Math.min(width, 700) - t.layout.screen * 2 - 12) / 2);
   const meta = (r: Recipe) => {
     const n = times.get(r.id) ?? 0;
-    return n ? `${r.minutes} min · Cooked ${n}×` : `${r.minutes} min`;
+    // Time · level, like every other card (and how often you made it).
+    return n ? `${r.minutes} min · ${r.difficulty} · ${n}×` : `${r.minutes} min · ${r.difficulty}`;
   };
 
   if (mine.length === 0 && !importing) {
@@ -103,22 +102,17 @@ export default function CookbookScreen() {
       title="Cookbook"
       scrollToTopTab="cookbook"
       overlay={
-        // Import within thumb reach: bottom right, just above the tab bar (the card on top stays too).
-        <PopButton label="Import" icon="plus" size="small" color={night.pink} onPress={startImport} accessibilityLabel="Import a recipe" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
+        // Import within thumb reach: bottom right, just above the tab bar (the only Import here).
+        <PopButton label="Import a recipe" icon="plus" size="small" color={night.pink} onPress={startImport} accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
       }
     >
-      <PressableScale onPress={startImport} accessibilityRole="button" accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.importCard, { backgroundColor: night.pinkTint }]} testID="cookbook-import">
-        <View style={[styles.importIcon, { backgroundColor: night.pink }]}>
-          <Icon name="link" size={22} color={night.onBright} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[t.type.title2, { color: t.colors.label }]}>Import a recipe</Text>
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, fontSize: 15 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-            From TikTok, Instagram or YouTube
-          </Text>
-        </View>
-        <Icon name="chevronRight" size={15} color={t.colors.label} />
-      </PressableScale>
+      {/* One Import (the button at the bottom right, in thumb reach); writing your own sits up here, where nothing covers it. */}
+      <View style={styles.topRow}>
+        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, flex: 1 }]} numberOfLines={1}>
+          {`${mine.length} ${mine.length === 1 ? 'recipe' : 'recipes'}`}
+        </Text>
+        <TextButton label="Write a recipe yourself" small onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={{ paddingHorizontal: 0 }} testID="cookbook-write" />
+      </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
         {/* Empty ones are left out (no "Imported 0"), except All and the one you're on. */}
@@ -139,15 +133,15 @@ export default function CookbookScreen() {
           ))}
         </View>
       )}
-      <TextButton label="Write a recipe yourself" onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={{ marginTop: 18, marginBottom: 72 }} />
+      {/* Room for the Import button, so the last tiles are never under it. */}
+      <View style={{ height: 64 }} />
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  importCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, paddingRight: 14, borderRadius: 16, borderCurve: 'continuous' },
-  importIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  chipScroll: { marginTop: 16, marginHorizontal: -20 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
+  chipScroll: { marginTop: 8, marginHorizontal: -20 },
   chips: { gap: 10, paddingHorizontal: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, rowGap: 22, marginTop: 18 },
   fab: { position: 'absolute', right: 20 },

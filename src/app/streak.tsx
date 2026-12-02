@@ -6,7 +6,8 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { TopFade } from '../components/TopFade';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
@@ -74,9 +75,9 @@ export default function StreakScreen() {
   const fox = Math.round(Math.min(214, height * 0.25));
 
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
-      <ConfettiBurst count={milestone ? 64 : 36} />
-      {milestone && <ConfettiBurst count={40} delay={700} />}
+    <View style={{ flex: 1, backgroundColor: night.bg }}>
+      {/* The content scrolls on short phones; the buttons stay pinned and fully visible. */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
       <SpeechBubble tail="down" center style={{ alignSelf: 'center', maxWidth: 330 }}>
         {line}
       </SpeechBubble>
@@ -102,11 +103,15 @@ export default function StreakScreen() {
         ))}
       </View>
       <TomorrowLine />
-      <View style={{ flex: 1 }} />
-      <View style={styles.buttons}>
+      </ScrollView>
+      <View style={[styles.buttons, { paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
         <PopButton kind="secondary" icon="share" iconColor={night.sky} accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
         <PopButton label="I’M COMMITTED" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
       </View>
+      <TopFade />
+      {/* Confetti over everything, once. */}
+      <ConfettiBurst count={milestone ? 64 : 36} />
+      {milestone && <ConfettiBurst count={40} delay={700} />}
     </View>
   );
 }
@@ -128,11 +133,13 @@ function TomorrowLine() {
       style={[styles.tomorrow]}
       testID="streak-tomorrow"
     >
-      <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>
-        {'Tomorrow: '}
-        <Text style={{ color: t.colors.label, fontFamily: fonts.interSemi }}>{recipe.title}</Text>
-        {have > 0 ? ` (${have} of ${needed} at home)` : ''}
-      </Text>
+      <View style={{ flexShrink: 1, alignItems: 'center' }}>
+        <Text style={[t.type.body, { color: t.colors.label, fontFamily: fonts.interSemi, textAlign: 'center' }]} numberOfLines={1}>
+          <Text style={{ color: t.colors.secondaryLabel, fontFamily: fonts.inter }}>{'Tomorrow: '}</Text>
+          {recipe.title}
+        </Text>
+        {have > 0 && <Text style={[t.type.subhead, { color: night.green, marginTop: 2 }]}>{`${have} of ${needed} at home`}</Text>}
+      </View>
       <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
     </PressableScale>
   );

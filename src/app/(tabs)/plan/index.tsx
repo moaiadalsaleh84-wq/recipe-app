@@ -103,11 +103,13 @@ export default function PlanScreen() {
       </View>
       <Divider style={{ marginTop: 12 }} />
       <View style={styles.legend}>
+        {/* The legend words never break ("Planne / d"); the count gives way first. */}
         <View style={[styles.legendDot, { backgroundColor: night.green }]} />
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>Cooked</Text>
-        <View style={[styles.legendDot, { backgroundColor: night.cream, marginLeft: 14 }]} />
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel, flex: 1 }]}>Planned</Text>
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel }]} testID="plan-count">
+        <Text style={[t.type.subhead, styles.legendWord, { color: t.colors.secondaryLabel }]} numberOfLines={1}>Cooked</Text>
+        <View style={[styles.legendDot, { backgroundColor: night.cream, marginLeft: 12 }]} />
+        <Text style={[t.type.subhead, styles.legendWord, { color: t.colors.secondaryLabel }]} numberOfLines={1}>Planned</Text>
+        <View style={{ flex: 1 }} />
+        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, flexShrink: 1 }]} numberOfLines={1} testID="plan-count">
           {plannedCount} of 7 planned
         </Text>
       </View>
@@ -116,7 +118,7 @@ export default function PlanScreen() {
         <View style={{ marginTop: 22 }} testID="plan-empty">
           <Mascot pose="fridge" size={110} style={{ marginLeft: 10 }} says="empty" />
           <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
-            An empty week! Pick tonight’s dinner and I’ll write the shopping list.
+            {anyPlanned || plannedCount > 0 ? 'The rest of the week is wide open! Pick tonight’s dinner and I’ll write the shopping list.' : 'An empty week! Pick tonight’s dinner and I’ll write the shopping list.'}
           </SpeechBubble>
           <PopButton label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ marginTop: 22 }} testID="plan-empty-add" />
           <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 12 }]}>Or tap any day above.</Text>
@@ -208,6 +210,7 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
+  legendWord: { flexShrink: 0 },
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   headDot: { width: 9, height: 9, borderRadius: 5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },

@@ -145,7 +145,7 @@ Where things live:
 - **Explore:** a small heart on each recipe card (saves to Favorites with a pop and a haptic);
   Cookbook cards have none. "Trending this week" is hidden when nothing is published.
 - **Welcome:** "I already have an account" is hidden.
-- **Levels:** Kitchen Kitten, Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
+- **Levels:** Kitchen Kit (a young fox is a kit; was Kitten), Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
   Chef, Head Chef, Master Chef, Legendary Chef. XP rules unchanged.
 - **Flow:** Recipe → Get ready → Cook → Finished → Streak +1 → (Challenge complete) → Home.
   Leftovers count for the streak; a freeze can bridge a missed day; "streak at risk" shows in the
@@ -247,6 +247,9 @@ Where things live:
   tip per step. Cook Mode shows tips only where a recipe has them.
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.
+- **Server changes waiting for a deploy** (supabase/functions/import-recipe): an import with steps
+  but fewer than 3 ingredients now counts as incomplete (asks for the rest), and Explore cards
+  send their time and level. Until it's deployed, cards fall back to the saves count.
 - **"saves" counts** on Explore are real only for published recipes.
 - **Photos to replace** (`docs/photo-report.md`): cottage cheese flatbread, strawberry cream
   squares, garlic parmesan smashed potatoes, baked feta pasta, protein baked oats, crispy samosas,

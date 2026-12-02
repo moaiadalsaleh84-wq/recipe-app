@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import type { BuddyId } from '../components/cats/types';
 import { emptyProfile, type Profile } from '../data/onboarding';
 import type { RecipeDraft } from '../lib/importApi';
-import type { Entitlement } from '../lib/purchases';
+import { entitlementActive, type Entitlement } from '../lib/purchases';
 import {
   FAVORITES_ID,
   defaultGoals,
@@ -572,7 +572,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       markGreeted,
       markReminderAsked,
       markUpkeepDone,
-      isPro: !!saved.pro,
+      isPro: entitlementActive(saved.pro),
       countImport,
       draft,
       setDraft,

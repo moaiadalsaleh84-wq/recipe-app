@@ -92,3 +92,14 @@ export async function refreshEntitlement(): Promise<Entitlement | null | undefin
     return undefined; // offline or not configured: keep what's saved
   }
 }
+
+/**
+ * Is this saved entitlement really Pro right now? It needs a real plan and start date (older or
+ * broken saves don't count). A test purchase (mock mode: no store to renew it) ends with its trial,
+ * so trying the paywall once never leaves a phone on Pro forever.
+ */
+export function entitlementActive(e: Entitlement | null | undefined, now = Date.now()): boolean {
+  if (!e || (e.plan !== 'yearly' && e.plan !== 'monthly') || !e.since || Number.isNaN(Date.parse(e.since))) return false;
+  if (PURCHASES_ARE_MOCK && e.trialEndsAt && Date.parse(e.trialEndsAt) < now) return false;
+  return true;
+}

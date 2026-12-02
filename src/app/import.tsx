@@ -393,7 +393,7 @@ export default function ImportScreen() {
             </View>
             <View style={styles.helpRow}>
               <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, flex: 1 }]}>{noWidow('We read the caption or the page, never the video itself.')}</Text>
-              <NightTextButton small color={night.pink} label={helpOpen ? 'Less' : 'What works?'} onPress={() => setHelpOpen((v) => !v)} style={{ paddingHorizontal: 0 }} />
+              <NightTextButton small label={helpOpen ? 'Less' : 'What works?'} onPress={() => setHelpOpen((v) => !v)} style={{ paddingHorizontal: 0 }} />
             </View>
             {helpOpen && (
               <Animated.View entering={FadeIn.duration(180)} style={[styles.help, { backgroundColor: night.card }]} testID="import-help">
@@ -408,7 +408,7 @@ export default function ImportScreen() {
                 {importsLeft > 0 ? `${importsLeft} of ${FREE_LIMITS.imports} free imports left` : `You’ve used your ${FREE_LIMITS.imports} free imports. Pro imports without limits.`}
               </Text>
             )}
-            <NightTextButton label="What’s sent when you import?" onPress={() => router.push('/privacy')} style={{ marginTop: 6 }} />
+            <NightTextButton label="What’s sent when you import?" small onPress={() => router.push('/privacy')} style={{ marginTop: 10, alignSelf: 'center' }} />
           </Animated.View>
         )}
 

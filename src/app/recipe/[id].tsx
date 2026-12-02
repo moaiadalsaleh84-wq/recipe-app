@@ -239,7 +239,7 @@ function RecipeScreen() {
         </View>
       </Animated.View>
 
-      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior="never" keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior="never" keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
         <View style={{ width, height: heroHeight }} testID="hero">
           {/* Where a recipe card's photo zooms to (iPhone, iOS 18+). */}
           <Link.AppleZoomTarget>
@@ -283,7 +283,7 @@ function RecipeScreen() {
           <StatsRow
             style={{ marginTop: 20 }}
             items={[
-              { label: recipe.estimated?.time ? 'Time · est.' : 'Time', value: duration(recipe.minutes), color: night.sky },
+              { label: 'Time', value: recipe.estimated?.time ? `~${duration(recipe.minutes)}` : duration(recipe.minutes), color: night.sky },
               { label: 'Calories', value: nb(recipe.calories, 'kcal'), color: night.pink },
               { label: 'Level', value: recipe.difficulty, color: night.lilac },
             ]}
@@ -298,13 +298,27 @@ function RecipeScreen() {
 
           {rest && tab === 'ingredients' && (
             <View testID="tab-ingredients">
+              {/* The servings on their own row; the at-home hint on its own line under it (it never wraps beside the stepper). */}
               <View style={styles.servingsRow}>
-                <Text style={[t.type.body, { color: t.colors.secondaryLabel, flex: 1 }]} testID="at-home-count">
-                  {/* Nothing ticked yet: say what the circles are for, instead of a bare "0 of 6". */}
-                  {listed.length ? (have > 0 ? `${have} of ${listed.length} at home` : 'Tap what’s at home') : ''}
-                </Text>
+                <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>Servings</Text>
                 <Stepper value={servings} onChange={setServings} />
               </View>
+              {listed.length > 0 && (
+                <Text style={[t.type.subhead, { color: have > 0 ? night.green : t.colors.secondaryLabel, marginBottom: 8 }]} testID="at-home-count">
+                  {/* Nothing ticked yet: say what the circles are for, instead of a bare "0 of 6". */}
+                  {have > 0 ? `${have} of ${listed.length} at home` : 'Tap the circles for what you have at home'}
+                </Text>
+              )}
+              {/* An import that only brought one or two ingredients (the steps need more): say so and offer the fix. */}
+              {recipe.custom && recipe.ingredients.length < 3 && recipe.steps.length >= 2 && (
+                <View style={[styles.fewNote, { backgroundColor: night.amberTint }]} testID="few-ingredients">
+                  <Text style={[t.type.subhead, { color: t.colors.label }]}>
+                    {recipe.ingredients.length === 0 ? 'No ingredients came through from the original. ' : `Only ${recipe.ingredients.length} ${recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients'} came through from the original. `}
+                    Add the rest so Get ready and your list are right.
+                  </Text>
+                  <PopButton kind="secondary" size="small" label="Add ingredients" icon="edit" onPress={() => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } })} style={{ alignSelf: 'flex-start', marginTop: 10 }} testID="few-ingredients-edit" />
+                </View>
+              )}
               {recipe.ingredients.map((ing, i) => {
                 const shown = amountFor(ing, servings, recipe.servings, units);
                 const label = ingredientLabel(ing.name, shown);
@@ -325,9 +339,7 @@ function RecipeScreen() {
                       testID={`ing-row-${ing.id}`}
                     >
                       {staple ? <View style={{ width: 28 }} /> : <CheckCircle checked={home} />}
-                      <Text style={[t.type.mono, styles.amount, { color: t.colors.label }]} numberOfLines={1} testID={`qty-${ing.id}`}>
-                        {shown.text}
-                      </Text>
+                      {/* Name left, amount right: the same layout as Cook mode and Groceries. */}
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={[t.type.item, { color: t.colors.label }]}>{label}</Text>
                         {ing.note || ing.estimated ? (
@@ -342,6 +354,9 @@ function RecipeScreen() {
                           <Text style={[t.type.subhead, { color: night.green, fontFamily: fonts.interMedium }]}>At home</Text>
                         </View>
                       )}
+                      <Text style={[t.type.mono, styles.amount, { color: t.colors.label }]} numberOfLines={1} testID={`qty-${ing.id}`}>
+                        {shown.text}
+                      </Text>
                     </PressableScale>
                   </View>
                 );
@@ -422,13 +437,15 @@ function RecipeScreen() {
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
         <LinearGradient pointerEvents="none" colors={['rgba(14,13,12,0)', night.bg]} style={styles.fade} />
+        {/* Secondary: the smaller button text, so "Start cooking" (the main action) keeps its full size. */}
         <PopButton
           kind="secondary"
+          size="small"
           icon="cart"
           label={missing > 0 ? `Add ${missing} to list` : 'Add to list'}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
-          faceStyle={{ paddingHorizontal: 14, gap: 6 }}
+          faceStyle={{ paddingHorizontal: 12, gap: 6, minHeight: 56 }}
           testID="add-missing"
         />
         {/* The XP badge only when the button has room for it next to the full label (it depends on the "Add" button too). */}
@@ -606,6 +623,7 @@ function shareText(r: Recipe, servings: number, units: Units) {
 }
 
 const styles = StyleSheet.create({
+  fewNote: { borderRadius: 14, borderCurve: 'continuous', padding: 14, marginBottom: 12 },
   sheet: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
   heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
@@ -621,7 +639,7 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepperText: { minWidth: 92, textAlign: 'center', fontSize: 16 },
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 },
-  amount: { width: 64, fontSize: 16 },
+  amount: { minWidth: 48, maxWidth: 110, fontSize: 16, textAlign: 'right' },
   homeTag: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 14 },

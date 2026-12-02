@@ -31,6 +31,7 @@ import { useReminderPermission } from '../lib/useReminderPermission';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
 import { fonts, night, useTheme } from '../theme';
+import { TopFade } from '../components/TopFade';
 
 const dayKey = (d: Date) => d.toDateString();
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -43,7 +44,7 @@ export default function ProfileScreen() {
   const { cooked, getRecipe, goals, setGoals, customRecipes, plan, favorites, fun, profile } = useStore();
   const { streak, xp, level: lvl, freezesLeft, todaySafe } = useStats();
   const { tonight } = useTonightPick();
-  const { isPro, offerPro } = useProGate();
+  const { isPro, offerPro, trialDaysLeft } = useProGate();
   const perm = useReminderPermission();
   const [showAll, setShowAll] = useState(false);
   const [allStickers, setAllStickers] = useState(false);
@@ -115,7 +116,7 @@ export default function ProfileScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const rows: { label: string; value: string; color?: string; onPress: () => void; testID: string }[] = [
     // Pro is offered only after your first "Dinner's served".
-    ...(isPro || offerPro ? [{ label: 'Pantry Pop Pro', value: isPro ? 'Active' : 'Try free', color: isPro ? night.green : night.pink, onPress: () => (isPro ? router.push('/settings') : showPaywall('settings')), testID: 'row-pro' }] : []),
+    ...(isPro || offerPro ? [{ label: 'Pantry Pop Pro', value: isPro ? (trialDaysLeft !== null && trialDaysLeft >= 0 ? 'Free trial' : 'Active') : 'Try free', color: isPro ? night.green : night.pink, onPress: () => (isPro ? router.push('/settings') : showPaywall('settings')), testID: 'row-pro' }] : []),
     { label: 'Dinner reminder', value: reminder?.enabled ? (perm === 'denied' ? 'Notifications off' : timeLabel(reminder.time)) : 'Off', color: reminder?.enabled && perm === 'denied' ? night.amber : undefined, onPress: () => router.push('/reminder'), testID: 'row-reminder' },
     { label: 'Diet & allergies', value: diets || 'None', onPress: () => router.push('/settings'), testID: 'row-diet' },
     { label: 'Settings', value: '', onPress: () => router.push('/settings'), testID: 'row-settings' },
@@ -134,9 +135,11 @@ export default function ProfileScreen() {
             <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 14 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
               {firstName || 'You'}
             </Text>
-            <MonoLabel color={night.lilac} style={{ marginTop: 4 }} numberOfLines={2}>
-              {`${lvl.title} · Lv\u00A0${lvl.level} · ${xp}\u00A0XP`}
+            {/* Two short lines, never a bad wrap: the title, then level and XP. */}
+            <MonoLabel color={night.lilac} style={{ marginTop: 4 }} numberOfLines={1}>
+              {lvl.title}
             </MonoLabel>
+            <MonoLabel style={{ marginTop: 2 }} numberOfLines={1}>{`Level ${lvl.level} · ${xp} XP`}</MonoLabel>
           </View>
           <Mascot pose="fistpump" size={FOX_SIZE.side} shadow style={{ marginRight: -14, marginTop: -30 }} />
         </View>
@@ -228,9 +231,18 @@ export default function ProfileScreen() {
                 accessibilityLabel={got ? `${b.title}, earned` : `${b.title}, not earned yet. ${Math.min(done, needed)} of ${needed}. ${b.hint}.`}
                 style={styles.badgeCell}
               >
-                <View style={[styles.badgeCoin, got ? { backgroundColor: badgeColor(b.id) } : { backgroundColor: night.card, borderWidth: 2, borderColor: night.edge }]}>
-                  <Icon name={got ? b.icon : 'lock'} size={got ? 26 : 22} color={got ? night.onBright : night.tertiary} weight="bold" />
+                {/* Locked: the real badge, greyed out, with a small lock (so you want to earn it). */}
+                <View>
+                  <View style={[styles.badgeCoin, { backgroundColor: got ? badgeColor(b.id) : night.raised }, !got && { opacity: 0.55 }]}>
+                    <Icon name={b.icon} size={26} color={got ? night.onBright : night.secondary} weight="bold" />
+                  </View>
+                  {!got && (
+                    <View style={[styles.badgeLock, { backgroundColor: night.card, borderColor: night.bg }]}>
+                      <Icon name="lock" size={11} color={night.text} weight="bold" />
+                    </View>
+                  )}
                 </View>
+                {/* Two lines reserved for every name, so the "0 / 10" counts line up. */}
                 <Text style={[styles.badgeName, { color: got ? t.colors.label : t.colors.secondaryLabel }]} numberOfLines={2}>
                   {b.title}
                 </Text>
@@ -320,7 +332,7 @@ export default function ProfileScreen() {
           <>
             <SectionHeader title="Your kitchen" />
             {/* Three equal columns: a big number (or the favorite's photo) above a one-line label. */}
-            <PopCard color={t.pop.sunshineTint} contentStyle={styles.kitchen} testID="your-kitchen">
+            <PopCard color={night.card} contentStyle={styles.kitchen} testID="your-kitchen">
               <KitchenStat value={history.length} label={history.length === 1 ? 'meal cooked' : 'meals cooked'} />
               <KitchenStat value={minutesCooked} label="minutes" />
               {favorite && (
@@ -361,7 +373,7 @@ export default function ProfileScreen() {
             disabled={!tonight}
             scaleTo={0.98}
             accessibilityLabel={tonight ? `Your first dish shows up here. Cook tonight’s pick: ${tonight.recipe.title}` : 'Your first dish shows up here'}
-            style={[styles.emptyHistory, { backgroundColor: t.pop.lilacTint }]}
+            style={[styles.emptyHistory, { backgroundColor: night.card }]}
             testID="history-empty"
           >
             <Mascot pose="doze" size={44} mood="still" popIn={false} />
@@ -456,6 +468,8 @@ export default function ProfileScreen() {
           )}
         </BottomSheet>
       </ScrollView>
+      {/* Nothing scrolls up under the clock. */}
+      <TopFade />
     </View>
   );
 }
@@ -510,7 +524,8 @@ const styles = StyleSheet.create({
   legendDot: { width: 12, height: 12, borderRadius: 4 },
   badges: { flexDirection: 'row', gap: 8 },
   badgeCell: { flex: 1, alignItems: 'center', gap: 8, minHeight: 44 },
-  badgeName: { fontFamily: fonts.interSemi, fontSize: 13, lineHeight: 17, textAlign: 'center' },
+  badgeName: { fontFamily: fonts.interSemi, fontSize: 13, lineHeight: 17, minHeight: 34, textAlign: 'center' },
+  badgeLock: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   badgeCoin: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   rows: { marginTop: 28, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58 },

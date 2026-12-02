@@ -153,7 +153,7 @@ function TonightView() {
         <>
           <PickCard recipe={recipe} label={morning ? 'Today’s pick' : 'Tonight’s pick'} have={match.have} needed={match.needed} />
           <View style={styles.actions}>
-            <PopButton label="Cook this tonight" badge={`+${XP.cooked} XP`} style={{ flex: 1 }} onPress={() => startCooking(recipe.id)} testID="home-cook" />
+            <PopButton label="Cook tonight" badge={`+${XP.cooked} XP`} style={{ flex: 1 }} onPress={() => startCooking(recipe.id)} testID="home-cook" />
             <PopButton kind="secondary" icon="shuffle" accessibilityLabel="Another idea" onPress={another} style={{ width: 54 }} faceStyle={{ paddingHorizontal: 0 }} haptic={null} testID="home-shuffle" />
           </View>
         </>

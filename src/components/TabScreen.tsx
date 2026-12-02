@@ -1,8 +1,7 @@
 /**
  * The frame of every main tab: the big condensed title on the left and the streak + XP pills on the
- * right (the redesign's top bar). As you scroll, the title collapses into a small centered title on
- * a solid bar. A solid strip always sits behind the clock and battery, and the bottom leaves room
- * for the tab bar.
+ * right (the redesign's top bar). As you scroll, the title shrinks and scrolls away under a soft fade
+ * behind the clock (no extra header bar), and the bottom leaves room for the tab bar.
  *
  *   <TabScreen title="Groceries">…</TabScreen>       pills on the right by default
  */
@@ -15,6 +14,7 @@ import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScroll
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { onTabReselect, useTabBarSpace } from './TabBar';
+import { TopFade } from './TopFade';
 
 /** The pull-to-refresh fox's height. */
 const PULL_FOX = 60;
@@ -69,9 +69,6 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
       transform: [{ scale: interpolate(v, [0, fadeAt], [1, 0.92], Extrapolation.CLAMP) }, { translateY: interpolate(v, [0, fadeAt], [0, 10], Extrapolation.CLAMP) }],
     };
   });
-  // The small bar is always solid (nothing shows through it): it slides down from behind the
-  // status strip instead of fading in.
-  const barStyle = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(y.get(), [fadeAt - 24, fadeAt - 4], [-BAR - 4, 0], Extrapolation.CLAMP) }] }));
   // Pull to refresh: the fox peeks down from under the clock as the gap opens, standing on the page's
   // top edge, and waves (a little wiggle that follows your pull). Refreshing: he cheers.
   const [refreshing, setRefreshing] = useState(false);
@@ -130,20 +127,16 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
         {children}
       </Animated.ScrollView>
 
-      {/* The small bar, once the big title has scrolled away: the page color, a thin divider, the title on one line. */}
-      <Animated.View pointerEvents="none" style={[styles.bar, { top: insets.top, height: BAR, backgroundColor: t.colors.background, borderBottomColor: t.colors.separator }, barStyle]} testID="screen-bar" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={[t.type.title3, styles.barTitle, { color: t.colors.label }]} numberOfLines={1}>
-          {title}
-        </Text>
-      </Animated.View>
       {refresh && (
         <Animated.View pointerEvents="none" style={[styles.pullFox, { top: insets.top }, foxStyle]}>
           <Mascot pose={refreshing ? 'fistpump' : 'hello'} size={PULL_FOX} mood={refreshing ? 'lively' : 'still'} popIn={false} talk={false} />
         </Animated.View>
       )}
       {overlay}
-      {/* Behind the clock: always solid. */}
-      <View style={[styles.status, { height: insets.top, backgroundColor: t.colors.background }]} testID="screen-status" />
+      {/* Behind the clock: solid, then a short fade (no separate header bar: the big title simply scrolls away). */}
+      <View pointerEvents="none" style={[styles.status, { height: insets.top + 18 }]} testID="screen-status">
+        <TopFade color={t.colors.background} />
+      </View>
     </View>
   );
 }

@@ -85,19 +85,20 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
       scaleTo={0.98}
       testID="recipe-by"
     >
-      <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1 }]} numberOfLines={1}>
-        {name ? (
-          <>
+      {/* The name truncates; "· Watch" always stays visible. */}
+      {name ? (
+        <>
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1 }]} numberOfLines={1}>
             {'Recipe by '}
             <Text style={{ color: t.colors.label, fontFamily: t.fonts.interSemi }} testID="creator-handle">
               {name}
             </Text>
-            {` · ${action}`}
-          </>
-        ) : (
-          `${action} the original`
-        )}
-      </Text>
+          </Text>
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 0 }]}>{` · ${action}`}</Text>
+        </>
+      ) : (
+        <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1 }]} numberOfLines={1}>{`${action} the original`}</Text>
+      )}
       <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
     </PressableScale>
   );

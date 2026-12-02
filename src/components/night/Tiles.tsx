@@ -143,7 +143,8 @@ export function DiscoverTile({ card, width, aspect = TALL }: { card: DiscoverCar
         accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}
       >
         <PhotoFrame recipe={recipe} radius={16} style={{ width, aspectRatio: aspect }} />
-        <TileText kicker={card.creatorHandle} title={card.title} meta={savesLabel(card.saves)} heart={card.saves > 0} />
+        {/* Every card: time · level (like the app's recipes); older servers without the time: saves. */}
+        <TileText kicker={card.creatorHandle} title={card.title} meta={card.minutes ? `${card.minutes} min · ${card.difficulty ?? 'Easy'}` : savesLabel(card.saves)} heart={!card.minutes && card.saves > 0} />
       </PressableScale>
       {/* The heart saves a copy to your recipes (it's then in your Cookbook). */}
       <View style={styles.heartSpot}>

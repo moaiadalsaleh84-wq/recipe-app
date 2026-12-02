@@ -570,7 +570,13 @@ test('reused imports: the second import of a link (any form) skips the AI, still
     shared,
     ai: async (m) => {
       aiCalls += 1;
-      return fakeAi({ ingredients: [{ original: '600g chicken tenders', amount: 600, unit: 'g', name: 'chicken tenders' }] })(m);
+      return fakeAi({
+        ingredients: [
+          { original: '600g chicken tenders', amount: 600, unit: 'g', name: 'chicken tenders' },
+          { original: '100g cornflakes', amount: 100, unit: 'g', name: 'cornflakes' },
+          { original: '60g flour', amount: 60, unit: 'g', name: 'flour' },
+        ],
+      })(m);
     },
     fetchImpl: fakeFetch({
       'https://vm.tiktok.com/ZMcorn/': { status: 301, body: '', headers: { location: `${full}?_r=1&is_from_webapp=1` } },
@@ -609,4 +615,12 @@ test('reused imports: the second import of a link (any form) skips the AI, still
   let last;
   for (let i = 0; i < 11; i++) last = await post(busy, { url: full }, { 'x-install-id': 'device-eeeeeeeeeeeeeeee' });
   assert.equal(last!.status, 429);
+});
+
+test('an import with steps but only one ingredient is incomplete (asks for the rest)', async () => {
+  const { assemble } = await import('../supabase/functions/import-recipe/lib/handler.ts');
+  const recipe = { title: 'Chicken shawarma', ingredients: [{ original: '2 tbsp vegetable oil', amount: 2, unit: 'tbsp', name: 'Vegetable oil' }], steps: ['Marinate the chicken.', 'Roast it.'], servings: 4, minutes: 40 };
+  const r = assemble(recipe as never, { kind: 'tiktok', host: 'tiktok.com' } as never, [], true);
+  assert.equal(r.status, 'partial');
+  assert.ok(r.missing.includes('ingredients'));
 });

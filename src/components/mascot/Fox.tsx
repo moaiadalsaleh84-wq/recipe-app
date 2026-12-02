@@ -362,7 +362,7 @@ export function FoxSays({ pose = 'idle', text, size = 48, onPress, style, testID
 const styles = StyleSheet.create({
   perch: { position: 'absolute', zIndex: 2 },
   art: { position: 'absolute', bottom: 0 },
-  floor: { position: 'absolute', bottom: -3, backgroundColor: 'rgba(243,239,232,0.09)' },
+  floor: { position: 'absolute', bottom: -3, backgroundColor: 'rgba(243,239,232,0.07)' },
   says: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bubble: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 2, borderCurve: 'continuous' },
 });

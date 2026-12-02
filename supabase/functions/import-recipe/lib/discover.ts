@@ -66,6 +66,9 @@ export type DiscoverCardData = {
   saves: number;
   weekSaves: number;
   publishedAt: string;
+  /** For the card's "45 min · Medium" line (older servers send none). */
+  minutes?: number | null;
+  difficulty?: string | null;
 };
 
 export interface DiscoverStore {
@@ -142,6 +145,9 @@ export function toCard(r: DiscoverRow, week: Record<string, number> = {}): Disco
     saves: r.save_count,
     weekSaves: week[r.id] ?? 0,
     publishedAt: r.published_at,
+    // For the card's "45 min · Medium" line (every card shows time · level).
+    minutes: typeof r.recipe?.minutes === 'number' ? (r.recipe.minutes as number) : null,
+    difficulty: typeof r.recipe?.difficulty === 'string' ? (r.recipe.difficulty as string) : null,
   };
 }
 

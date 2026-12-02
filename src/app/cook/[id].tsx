@@ -12,6 +12,7 @@ import Animated, {
   FadeInLeft,
   FadeInRight,
   LinearTransition,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -38,7 +39,7 @@ import { clock, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimer
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
 import { playSound, playSuccess } from '../../lib/sounds';
-import { duration, keepTogether } from '../../lib/text';
+import { duration, keepTogether, noWidow } from '../../lib/text';
 import { ingredientsInStep, splitTip, warnStepProblems } from '../../lib/steps';
 import { durationLabel, findTimers } from '../../lib/timers';
 import { convertStepText } from '../../lib/units';
@@ -48,6 +49,7 @@ import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
 import { fonts, night, pop, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
+import { TopFade } from '../../components/TopFade';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
 import { servePoseFor } from '../../components/mascot/controller';
 import { CheckCircle as NightCheck, CountUp, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
@@ -256,7 +258,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // on purpose); older recipes find them in the step text.
   const meta = onStep ? recipe.stepMeta?.[page - 1] : undefined;
   const inStep = !onStep ? [] : meta ? meta.ingredientIds.map((id) => recipe.ingredients.find((i) => i.id === id)).filter((i): i is Ingredient => !!i) : ingredientsInStep(steps[page - 1], recipe.ingredients);
-  const stepTimers = !onStep ? [] : meta ? (meta.timerSeconds ? [{ label: durationLabel(meta.timerSeconds), seconds: meta.timerSeconds }] : []) : uniqueTimers(findTimers(stepText));
+  // The oven, if the recipe uses one: Get ready offers to preheat it first, for as long as the
+  // recipe says (one number everywhere).
+  const preheat = useMemo(() => preheatOf(steps, units, recipe.stepMeta), [steps, units, recipe.stepMeta]);
+  const baseTimers = !onStep ? [] : meta ? (meta.timerSeconds ? [{ label: durationLabel(meta.timerSeconds), seconds: meta.timerSeconds }] : []) : uniqueTimers(findTimers(stepText));
+  // The step that turns the oven on doesn't get a second, different preheat timer: the one from
+  // Get ready is the preheat (it floats here once started).
+  const stepTimers = preheat && page === preheat.step && /preheat|oven/i.test(stepText) ? baseTimers.filter((x) => x.seconds !== preheat.seconds) : baseTimers;
   const timerFor = (label: string) => timers.find((tm) => tm.recipeId === recipe.id && tm.step === page && tm.label === label);
   // This recipe's timers from other steps float as small pills, so you never lose them. Timers
   // from other recipes don't show here.
@@ -268,11 +276,12 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
     };
   });
 
-  // The oven, if the recipe uses one: Get ready offers to preheat it first.
-  const preheat = useMemo(() => preheatOf(steps, units), [steps, units]);
   const preheatTimer = preheat ? timers.find((tm) => tm.recipeId === recipe.id && tm.label === PREHEAT_LABEL) : undefined;
   // A chef's tip for the step: the recipe's own ("Tip: …"), or one general tip on the middle step.
-  const chefTip = tip ?? (onStep && page === Math.ceil(steps.length / 2) ? generalTip(recipe) : null);
+  // A general tip only on the step it really fits (the same ingredient and the same kind of
+  // action: "pat chicken dry" on the step that fries the chicken, never on a sauce step).
+  const fitted = useMemo(() => fittingTip(recipe, steps), [recipe, steps]);
+  const chefTip = tip ?? (onStep && fitted?.step === page ? fitted.tip : null);
   const timerCard = (tm: CookTimer | undefined, seconds: number, label: string, key: string, first: boolean, here: boolean) => (
     <NightTimer
       key={key}
@@ -347,14 +356,15 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
             <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
               {page === 0 && (
                 <Animated.View key="gather" entering={stepIn(forward, reduceMotion)}>
+                  {/* The title on its own line; the bubble and the fox under it, side by side (nothing overlaps). */}
+                  <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
+                    Before you start
+                  </Text>
                   <View style={ns.readyTop}>
-                    <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
-                      Before you start
-                    </Text>
-                    <SpeechBubble tail="right" tailAt={0.5} style={{ marginTop: 14, marginRight: 104 }}>
+                    <SpeechBubble tail="right" tailAt={0.6} style={{ flex: 1 }}>
                       {allOut ? 'All here. Let’s cook!' : 'Put it all on the counter first. Future you will say thanks.'}
                     </SpeechBubble>
-                    <Mascot pose={allOut ? 'celebration' : 'cooking'} size={140} style={ns.readyFox} reacts testID="gather-fox" />
+                    <Mascot pose={allOut ? 'celebration' : 'cooking'} size={FOX_SIZE.perch + 16} shadow reacts says="cookingStep" sayVars={{ dish: recipe.title }} testID="gather-fox" />
                   </View>
                   <View style={{ marginTop: 22 }}>
                     {preheat && (
@@ -364,7 +374,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                           <NightCheck checked={!!preheatTimer} />
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={[t.type.item, { color: t.colors.label }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
-                            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`Takes about ${PREHEAT_SECONDS / 60} min, so do it now`}</Text>
+                            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`Takes about ${Math.round(preheat.seconds / 60)} min, so do it now`}</Text>
                           </View>
                           <PressableScale
                             onPress={() =>
@@ -372,14 +382,14 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                                 ? preheatTimer.status === 'running'
                                   ? pause(preheatTimer.id)
                                   : resume(preheatTimer.id)
-                                : start({ label: PREHEAT_LABEL, total: PREHEAT_SECONDS, recipeId: recipe.id, recipeTitle: recipe.title, step: preheat.step, stepText: shortStep(steps[preheat.step - 1] ?? '') })
+                                : start({ label: PREHEAT_LABEL, total: preheat.seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: preheat.step, stepText: shortStep(steps[preheat.step - 1] ?? '') })
                             }
                             accessibilityRole="button"
-                            accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${PREHEAT_SECONDS / 60} minute oven timer`}
+                            accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
                             style={[ns.skyPill, { backgroundColor: night.skyTint }]}
                             testID="preheat-start"
                           >
-                            <Text style={[ns.skyPillText, { color: night.sky }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(PREHEAT_SECONDS)}`}</Text>
+                            <Text style={[ns.skyPillText, { color: night.sky }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
                           </PressableScale>
                         </View>
                       </View>
@@ -458,6 +468,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                 </Animated.View>
               )}
             </ScrollView>
+            {/* Content scrolling up fades out under the step bar instead of being cut off. */}
+            <LinearGradient pointerEvents="none" colors={[night.bg, `${night.bg}00`]} style={ns.scrollFade} />
             <LinearGradient pointerEvents="none" colors={[night.bg, 'rgba(14,13,12,0)']} style={styles.fadeTop} />
             <LinearGradient pointerEvents="none" colors={['rgba(14,13,12,0)', night.bg]} style={styles.fadeBottom} />
           </View>
@@ -509,11 +521,16 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
 /* Helpers for Get ready and the steps                                  */
 /* ------------------------------------------------------------------ */
 
-const PREHEAT_LABEL = 'Oven preheat';
+/** Short, so "OVEN · STEP 1" fits on the timer pill. */
+const PREHEAT_LABEL = 'Oven';
 const PREHEAT_SECONDS = 12 * 60;
 
-/** The first step that uses the oven, with its temperature in your units ("250 °C"). */
-function preheatOf(steps: string[], units: 'metric' | 'us'): { step: number; temp: string } | null {
+/**
+ * The first step that uses the oven: its temperature in your units ("250 °C") and how long to
+ * preheat: the recipe's own number when it gives one (a timer on a step that only preheats, or
+ * "preheat … for 15 minutes"), else about 12 minutes.
+ */
+function preheatOf(steps: string[], units: 'metric' | 'us', stepMeta?: Recipe['stepMeta']): { step: number; temp: string; seconds: number } | null {
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
     if (!/preheat|oven/i.test(s)) continue;
@@ -522,17 +539,48 @@ function preheatOf(steps: string[], units: 'metric' | 'us'): { step: number; tem
     if (!c && !f) continue;
     // A non-breaking space keeps "°C" with its number.
     const temp = units === 'us' ? (f ? `${f[1]}\u00A0°F` : `${Math.round((Number(c![1]) * 9) / 5 + 32)}\u00A0°F`) : c ? `${c[1]}\u00A0°C` : `${Math.round(((Number(f![1]) - 32) * 5) / 9)}\u00A0°C`;
-    return { step: i + 1, temp };
+    const said = s.match(/preheat[^.]*?(\d{1,2})\s*(?:min|minutes)\b/i);
+    const onlyPreheat = /preheat/i.test(s) && findTimers(s).length === 0 ? stepMeta?.[i]?.timerSeconds : undefined;
+    const seconds = said ? Number(said[1]) * 60 : onlyPreheat && onlyPreheat >= 5 * 60 && onlyPreheat <= 30 * 60 ? onlyPreheat : PREHEAT_SECONDS;
+    return { step: i + 1, temp, seconds };
   }
   return null;
 }
 
-/** One general chef's tip for the recipe's main ingredient (the same one every time). */
-function generalTip(recipe: Recipe) {
+/** Words that say which ingredient a tip is about. */
+const TIP_FOOD: Record<string, RegExp> = {
+  chicken: /chicken/,
+  rice: /\brice\b/,
+  pasta: /pasta|spaghetti|penne|noodle|linguine|fusilli|rigatoni/,
+  egg: /\beggs?\b/,
+  potato: /potato/,
+  tomato: /tomato/,
+  mushroom: /mushroom/,
+  cheese: /cheese|parmesan|feta|mozzarella|cheddar/,
+  pastry: /pastry|dough/,
+  chocolate: /chocolate/,
+  pepper: /\bpeppers?\b/,
+};
+/** What a tip is about doing; the step must do it too. */
+const TIP_ACTIONS = ['pan', 'fry', 'sear', 'brown', 'rest', 'slice', 'rinse', 'boil', 'water', 'sauce', 'oven', 'bake', 'roast', 'salt', 'stir', 'melt', 'grate', 'crisp', 'dry', 'heat', 'oil', 'lid', 'season', 'lemon', 'char'];
+
+/**
+ * The one general chef's tip for this recipe and the step it fits: the tip's ingredient is in the
+ * step (or it's an any-dish tip) and the step does what the tip is about. None when nothing fits.
+ */
+function fittingTip(recipe: Recipe, steps: string[]): { step: number; tip: string } | null {
   const key = mainIngredient(recipe);
-  const pool = chefTips.filter((x) => x.key === key);
-  const list = pool.length ? pool : chefTips.filter((x) => x.key === 'any');
-  return list.length ? list[recipe.id.length % list.length].tip : null;
+  const pool = [...chefTips.filter((x) => x.key === key), ...chefTips.filter((x) => x.key === 'any')];
+  for (const { key: k, tip } of pool) {
+    const acts = TIP_ACTIONS.filter((a) => new RegExp(`\\b${a}`, 'i').test(tip));
+    if (!acts.length) continue;
+    for (let i = 0; i < steps.length; i++) {
+      const text = steps[i].toLowerCase();
+      const food = k === 'any' || (TIP_FOOD[k]?.test(text) ?? false);
+      if (food && acts.some((a) => new RegExp(`\\b${a}`).test(text))) return { step: i + 1, tip };
+    }
+  }
+  return null;
 }
 
 /**
@@ -587,7 +635,7 @@ function ChefTip({ tip }: { tip: string }) {
 /**
  * A timer: a dark card with its label (sky, mono), the big time, a sky bar draining, and one round
  * cream button (start, pause, resume; stop when it rings). Paused or rung: Reset and +1 min below.
- * It never starts on its own. A timer from another step says which ("Oven preheat · from step 1").
+ * It never starts on its own. A timer from another step says which ("Oven · step 1").
  */
 function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart, onPause, onResume, onReset, onStop, onAddMinute }: { label: string; seconds: number; timer?: CookTimer; here: boolean; step: number; now: number; first: boolean; onStart: () => void; onPause: () => void; onResume: () => void; onReset: () => void; onStop: () => void; onAddMinute: () => void }) {
   const t = useTheme();
@@ -604,7 +652,7 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
     drain.set(running && !reduceMotion ? withTiming(to, { duration: 1000, easing: Easing.linear }) : to);
   }, [left, full, running, done, reduceMotion, drain]);
   const drainStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: drain.get() }] }));
-  const title = !here && tm ? (tm.step === step ? tm.label : `${tm.label} · from step ${tm.step}`) : `${durationLabel(seconds)} timer`;
+  const title = !here && tm ? (tm.step === step ? tm.label : `${tm.label} · step ${tm.step}`) : `${durationLabel(seconds)} timer`;
   const main = !tm ? onStart : done ? onStop : running ? onPause : onResume;
   const icon = done ? 'close' : running ? 'pause' : 'play';
   return (
@@ -621,8 +669,9 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         </View>
         {tm && !ready && !running && (
           <View style={ns.timerExtras}>
-            {!done && <TextButton label="Reset" onPress={onReset} style={ns.timerLink} />}
-            <TextButton label="+1 min" onPress={onAddMinute} style={ns.timerLink} />
+            {/* Real (small) buttons, so they never look disabled. */}
+            {!done && <PopButton kind="secondary" size="small" icon="restart" iconColor={night.sky} label="Reset" onPress={onReset} faceStyle={ns.timerChip} testID="timer-reset" />}
+            <PopButton kind="secondary" size="small" icon="plus" iconColor={night.sky} label="1 min" accessibilityLabel="Add 1 minute" onPress={onAddMinute} faceStyle={ns.timerChip} testID="timer-add" />
           </View>
         )}
       </View>
@@ -658,6 +707,10 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const stats = useStats();
+  const finishY = useSharedValue(0);
+  const onFinishScroll = useAnimatedScrollHandler((e) => {
+    finishY.set(e.contentOffset.y);
+  });
   const [rating, setRating] = useState<Rating | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const celebrated = useRef(false);
@@ -705,7 +758,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   return (
     <View style={{ flex: 1, backgroundColor: night.bg }}>
       <ConfettiBurst count={36} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} bounces={false}>
+      <Animated.ScrollView onScroll={onFinishScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 40 }} bounces={false}>
         {photo ? <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={{ width, height: Math.round(width * 0.69) }} /> : <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={{ width, height: Math.round(width * 0.69) }} />}
         <View style={{ paddingHorizontal: 20, paddingTop: 22 }}>
           <MonoLabel color={night.pink} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
@@ -719,7 +772,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
             <MascotPerch pose={servePoseFor(recipe.title)} size={104} side="top" inset={14} delay={220} entrance="drop" says="finished" sayVars={{ dish: recipe.title, minutes: recipe.minutes, streak: stats.streak, count: stats.mealsCooked }} />
             <PinkCard>
               <MonoLabel color={night.onPink}>{`Week ${stats.week} · Challenge`}</MonoLabel>
-              <Text style={[t.type.title2, { color: night.onPink }]} testID="finish-challenge">{`${done} of ${goal} dinners. ${TO_GO[Math.max(0, goal - done)] ?? ''}`}</Text>
+              <Text style={[t.type.title2, { color: night.onPink }]} testID="finish-challenge">{noWidow(`${done} of ${goal} dinners. ${TO_GO[Math.max(0, goal - done)] ?? ''}`)}</Text>
               <Segments total={goal} done={done} color={night.onPink} track={night.pinkTrack} height={10} style={{ marginTop: 8 }} />
             </PinkCard>
           </View>
@@ -728,7 +781,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
             items={[
               { label: 'Time', value: duration(recipe.minutes), color: night.sky },
               { label: 'Earned', value: `+${gained} XP`, color: night.lilac, count: { to: gained, format: (n) => `+${n} XP`, delay: 350 } },
-              { label: 'Meals cooked', value: `${stats.mealsCooked} total`, color: night.green, count: { to: stats.mealsCooked, from: Math.max(0, stats.mealsCooked - (entry ? 1 : 0)), format: (n) => `${n} total`, delay: 450 } },
+              { label: 'Cooked', value: `${stats.mealsCooked} ${stats.mealsCooked === 1 ? 'meal' : 'meals'}`, color: night.green, count: { to: stats.mealsCooked, from: Math.max(0, stats.mealsCooked - (entry ? 1 : 0)), format: (n) => `${n} ${n === 1 ? 'meal' : 'meals'}`, delay: 450 } },
             ]}
           />
           {xpHint && (
@@ -757,17 +810,23 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
                 }}
                 haptic="select"
                 style={{ flex: 1 }}
-                faceStyle={{ minHeight: 50, paddingHorizontal: 6 }}
+                faceStyle={{ minHeight: 50, paddingHorizontal: 4 }}
                 testID={`rate-${r.value}`}
-              />
+              >
+                <Text style={[t.type.button, { fontSize: 16, color: rating === r.value ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                  {r.label}
+                </Text>
+              </PopButton>
             ))}
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
       <View style={[styles2.finishBar, { paddingBottom: insets.bottom + 12 }]}>
         <PopButton kind="secondary" icon="camera" label={photo ? 'Change photo' : 'Add photo'} onPress={snap} faceStyle={{ paddingHorizontal: 18 }} accessibilityLabel={photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} />
         <PopButton label="Done" onPress={next} style={{ flex: 1 }} testID="finish-done" />
       </View>
+      {/* Nothing scrolls up under the clock (the photo starts there, so it appears as you scroll). */}
+      <TopFade scrollY={finishY} />
     </View>
   );
 }
@@ -918,13 +977,14 @@ const ns = StyleSheet.create({
   segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 6 },
   segment: { height: 4, borderRadius: 2, backgroundColor: night.track, overflow: 'hidden' },
   content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 32 },
-  readyTop: { minHeight: 150 },
-  readyFox: { position: 'absolute', right: -14, top: -14 },
+  readyTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   skyPill: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   skyPillText: { fontFamily: fonts.title, fontSize: 16, lineHeight: 20 },
   bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  number: { fontFamily: fonts.condensed, fontSize: 88, lineHeight: 88 },
+  scrollFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 18 },
+  // Line height above the font size: the tall condensed digits are never clipped (they roll in a box this tall).
+  number: { fontFamily: fonts.condensed, fontSize: 88, lineHeight: 100 },
   numberOf: { fontFamily: fonts.condensed, fontSize: 30, lineHeight: 36, marginBottom: 2 },
   inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8 },
   tipCard: { minHeight: 128, borderRadius: 16, borderCurve: 'continuous', padding: 18 },
@@ -932,8 +992,8 @@ const ns = StyleSheet.create({
   clock: { fontFamily: fonts.mono, fontSize: 44, lineHeight: 52, fontVariant: ['tabular-nums'], marginTop: 2 },
   drainTrack: { height: 4, borderRadius: 2, backgroundColor: night.track, overflow: 'hidden', marginTop: 6 },
   drainFill: { height: 4, borderRadius: 2, transformOrigin: 'left' },
-  timerExtras: { flexDirection: 'row', marginTop: 6 },
-  timerLink: { alignSelf: 'flex-start', paddingHorizontal: 0, paddingVertical: 4, marginRight: 14 },
+  timerExtras: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  timerChip: { minHeight: 36, paddingHorizontal: 12, gap: 6 },
   timerButton: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8 },
 });

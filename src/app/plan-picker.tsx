@@ -45,7 +45,7 @@ export default function PlanPicker() {
   // One recycled list (FlashList): a title row, then that group's recipes.
   const items = useMemo<Item[]>(() => {
     const group = (title: string, list: Recipe[]): Item[] => (list.length ? [{ kind: 'title', key: `t-${title}`, title }, ...list.map((r, i) => ({ kind: 'row' as const, key: r.id, recipe: r, first: i === 0, last: i === list.length - 1 }))] : []);
-    return [...group(`${meal} recipes`, suggested), ...group(suggested.length ? 'Other recipes' : 'All recipes', others)];
+    return [...group(`Good for ${meal.toLowerCase()}`, suggested), ...group(suggested.length ? 'Other recipes' : 'All recipes', others)];
   }, [meal, suggested, others]);
   // Exact at the default text size; with larger text, rows grow and the list measures them itself.
   const fixedSizes = PixelRatio.getFontScale() <= 1;
@@ -65,7 +65,8 @@ export default function PlanPicker() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
-      <View style={[styles.header, { paddingTop: isIOS ? 14 : insets.top + 8, borderBottomColor: t.colors.separator }]}>
+      {/* Opaque and above the list, so a title row can never slide under Cancel or the heading. */}
+      <View style={[styles.header, { paddingTop: isIOS ? 18 : insets.top + 8, borderBottomColor: t.colors.separator, backgroundColor: t.colors.groupedBackground }]}>
         <PressableScale onPress={close} style={styles.cancel} accessibilityLabel="Cancel">
           <Text style={[t.type.body, { color: t.colors.tint }]}>Cancel</Text>
         </PressableScale>
@@ -82,8 +83,11 @@ export default function PlanPicker() {
         <SearchField value={query} onChangeText={setQuery} placeholder="Search recipes" />
       </View>
       {/* FlashList: recycles rows, so even a long list scrolls at full frame rate. */}
+      <View style={{ flex: 1, overflow: 'hidden' }}>
       <FlashList
         data={items}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         renderItem={renderItem}
         keyExtractor={(it) => it.key}
         getItemType={(it) => it.kind}
@@ -115,6 +119,7 @@ export default function PlanPicker() {
           </View>
         }
       />
+      </View>
     </View>
   );
 }
@@ -131,7 +136,7 @@ const styles = StyleSheet.create({
   cell: { borderLeftWidth: 2, borderRightWidth: 2, overflow: 'hidden', justifyContent: 'center' },
   cellFirst: { borderTopWidth: 2, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   cellLast: { borderBottomWidth: 2, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
   cancel: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   titleWrap: { flex: 1, alignItems: 'center' },
   other: { marginTop: 18, alignItems: 'stretch' },
