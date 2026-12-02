@@ -19,9 +19,7 @@ import { haptics } from '../lib/haptics';
 import { longestStreak, weekStart } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
-import { useStore } from '../state/store';
-import { pantryMatch } from '../lib/moods';
-import { todayIndex, useTonightPick } from '../lib/tonightPick';
+import { useTomorrowDinner } from '../lib/tonightPick';
 import { fonts, night, useTheme } from '../theme';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -97,13 +95,9 @@ export default function StreakScreen() {
  */
 function TomorrowLine() {
   const t = useTheme();
-  const { plan, getRecipe, cooked, pantry } = useStore();
-  const { tomorrow, picks } = useTonightPick();
-  const tonight = cooked[0]?.recipeId;
-  const planned = getRecipe(plan[(todayIndex() + 1) % 7]?.Dinner);
-  const recipe = planned ?? [tomorrow, ...picks].find((p) => p && p.recipe.id !== tonight)?.recipe;
-  if (!recipe) return null;
-  const { have, needed } = pantryMatch(recipe, pantry);
+  const next = useTomorrowDinner();
+  if (!next) return null;
+  const { recipe, have, needed } = next;
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}

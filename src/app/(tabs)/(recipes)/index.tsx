@@ -3,11 +3,14 @@
  *   normal         "What's for dinner, Moaiad?": tonight's pick, the fox, the weekly challenge
  *   streak at risk 7 pm or later, a streak to keep and nothing counted today: rescue dinners
  *   leftovers      from "I'm eating leftovers": log them, use a freeze, or cook after all
+ *   done           dinner cooked (or leftovers logged) today: "Tonight's done! Streak safe." and
+ *                  tomorrow's dinner, one tap from its recipe
  * See docs/redesign-spec.md (screens 02, 09, 10).
  */
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Icon } from '../../../components/Icon';
 import { Mascot, MascotPerch } from '../../../components/mascot/Fox';
 import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, StatPills, Tag, TextButton } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
@@ -23,10 +26,10 @@ import { showPaywall, useProGate } from '../../../lib/pro';
 import { XP, isoWeek } from '../../../lib/progress';
 import { recapFor, recapWeek } from '../../../lib/recap';
 import { AT_RISK_HOUR, clockTime, foxLineFor, lastNightsDinner, recipeChips, rescueDinners, rescueNote } from '../../../lib/tonight';
-import { useTonightPick } from '../../../lib/tonightPick';
+import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore, useStoreSelector } from '../../../state/store';
-import { useTheme } from '../../../theme';
+import { night, useTheme } from '../../../theme';
 
 const openRecipe = (id: string) => router.push({ pathname: '/recipe/[id]', params: { id } });
 const startCooking = (id: string) => router.push({ pathname: '/cook/[id]', params: { id } });
@@ -40,6 +43,7 @@ function HomeScreen() {
   // Leftovers only make sense while today still needs saving.
   if (leftovers && !stats.todaySafe) return <LeftoversView now={now} onBack={() => setLeftovers(false)} />;
   if (atRisk) return <AtRiskView now={now} onLeftovers={() => setLeftovers(true)} />;
+  if (stats.cookedToday || stats.leftoversToday) return <DoneView />;
   return <TonightView />;
 }
 
@@ -71,12 +75,10 @@ function useWeeklyRecap() {
 /* ------------------------------------------------------------------ */
 
 function TonightView() {
-  const t = useTheme();
   const { profile, pantry } = useStore();
   const stats = useStats();
   const [shift, setShift] = useState(0);
   const { tonight } = useTonightPick(shift);
-  const { canImport } = useProGate();
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
   const recipe = tonight?.recipe;
   const match = recipe ? pantryMatch(recipe, pantry) : { have: 0, needed: 0 };
@@ -86,21 +88,7 @@ function TonightView() {
     haptics.select();
     setShift((n) => n + 1);
   };
-  const header = (
-    <View style={{ marginBottom: 20 }}>
-      <View style={styles.topRow}>
-        <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
-          <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
-        </Pressable>
-        <View style={{ flex: 1 }} />
-        <StatPills />
-        <RoundButton icon="plus" label="Import a recipe" size={37} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} />
-      </View>
-      <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 18, fontSize: 38, lineHeight: 41 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
-        {firstName ? `What’s for dinner, ${firstName}?` : 'What’s for dinner?'}
-      </Text>
-    </View>
-  );
+  const header = <HomeHeader title={firstName ? `What’s for dinner, ${firstName}?` : 'What’s for dinner?'} />;
 
   return (
     <TabScreen title="Home" header={header} scrollToTopTab="(recipes)" onRefresh={async () => another()}>
@@ -125,6 +113,81 @@ function TonightView() {
           <MascotPerch pose="cardpeek" size={82} side="top" inset={20} delay={250} />
           <ChallengeCard done={stats.challenge.done} goal={stats.challenge.goal} week={stats.week} complete={stats.challenge.complete && !stats.challengeClaimed} />
         </View>
+      </View>
+    </TabScreen>
+  );
+}
+
+/** Home's top: your avatar (opens Profile), the streak and XP pills, Import (+), then the title. */
+function HomeHeader({ title }: { title: string }) {
+  const t = useTheme();
+  const { profile } = useStore();
+  const { canImport } = useProGate();
+  const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
+  return (
+    <View style={{ marginBottom: 20 }}>
+      <View style={styles.topRow}>
+        <Pressable onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
+          <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
+        </Pressable>
+        <View style={{ flex: 1 }} />
+        <StatPills />
+        <RoundButton icon="plus" label="Import a recipe" size={37} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} />
+      </View>
+      <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 18, fontSize: 38, lineHeight: 41 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Done for today                                                       */
+/* ------------------------------------------------------------------ */
+
+function DoneView() {
+  const t = useTheme();
+  const stats = useStats();
+  const next = useTomorrowDinner();
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const day = `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
+  return (
+    <TabScreen title="Home" header={<HomeHeader title="Tonight’s done!" />} scrollToTopTab="(recipes)">
+      <View style={styles.doneTop} testID="home-done">
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={styles.safeRow}>
+            <Icon name="flameFill" size={22} color={t.night.saffron} />
+            <Text style={[t.type.title2, { color: t.night.saffron }]}>Streak safe.</Text>
+          </View>
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }, t.noWidows.style]} {...t.noWidows.props}>
+            {stats.leftoversToday && !stats.cookedToday ? `Leftovers count. That’s ${stats.streak} days in a row.` : `That’s ${stats.streak} ${stats.streak === 1 ? 'day' : 'days'} in a row. Put your feet up.`}
+          </Text>
+        </View>
+        <Mascot pose="tasting" size={150} style={{ marginRight: -10 }} />
+      </View>
+
+      {next && (
+        <View style={{ marginTop: 22 }}>
+          <MonoLabel color={t.night.pink}>{`Tomorrow · ${day}${next.fromPlan ? ' · planned' : ''}`}</MonoLabel>
+          <Pressable onPress={() => openRecipe(next.recipe.id)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={({ pressed }) => [styles.tomorrowRow, { opacity: pressed ? 0.8 : 1 }]} testID="home-tomorrow">
+            <PhotoFrame recipe={next.recipe} radius={14} square style={styles.tomorrowThumb} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[t.type.title3, { color: t.colors.label }]} numberOfLines={2}>
+                {next.recipe.title}
+              </Text>
+              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
+                {next.recipe.minutes} min{next.have > 0 ? ' · ' : ''}
+                {next.have > 0 && <Text style={{ color: t.night.green }}>{`${next.have} of ${next.needed} at home`}</Text>}
+              </Text>
+            </View>
+          </Pressable>
+          <PopButton label="Open tomorrow’s recipe" onPress={() => openRecipe(next.recipe.id)} style={{ marginTop: 14 }} testID="home-open-tomorrow" />
+        </View>
+      )}
+
+      <View style={{ marginTop: 26 }}>
+        <ChallengeCard done={stats.challenge.done} goal={stats.challenge.goal} week={stats.week} complete={stats.challenge.complete && !stats.challengeClaimed} />
       </View>
     </TabScreen>
   );
@@ -312,6 +375,10 @@ const styles = StyleSheet.create({
   thumb: { width: 52, height: 52 },
   // Titles are balanced over 2 lines on the web by default; a row title stays on one line.
   oneLine: { textWrap: 'nowrap' } as object,
+  doneTop: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -6 },
+  safeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, padding: 12, borderRadius: 16, borderCurve: 'continuous', backgroundColor: night.card },
+  tomorrowThumb: { width: 64, height: 64 },
   centerBody: { textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },
 });
 

@@ -61,3 +61,18 @@ function withMatch(recipe: Recipe, pantry: string[]): Pick {
   const m = pantryMatch(recipe, pantry);
   return { recipe, have: m.have, needed: m.needed };
 }
+
+/**
+ * Tomorrow's dinner, the same on Home (after tonight is done) and the Streak screen: the dinner
+ * planned for tomorrow, else tomorrow's pick, never what you cooked today.
+ */
+export function useTomorrowDinner(): (Pick & { fromPlan: boolean }) | undefined {
+  const { plan, getRecipe, cooked, pantry } = useStore();
+  const { tomorrow, picks } = useTonightPick();
+  const today = new Date().toDateString();
+  const cookedToday = new Set(cooked.filter((c) => new Date(c.date).toDateString() === today).map((c) => c.recipeId));
+  const planned = getRecipe(plan[(todayIndex() + 1) % 7]?.Dinner);
+  if (planned) return { ...withMatch(planned, pantry), fromPlan: true };
+  const p = [tomorrow, ...picks].find((x) => x && !cookedToday.has(x.recipe.id));
+  return p ? { ...p, fromPlan: false } : undefined;
+}
