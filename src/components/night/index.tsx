@@ -157,6 +157,8 @@ export function FilterChip({ label, selected, onPress, cream = false }: { label:
       }}
       accessibilityRole="button"
       aria-selected={selected}
+      // 36pt tall chips, 44pt to tap.
+      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
       style={[styles.filter, selected ? { backgroundColor: cream ? night.cream : night.pink, borderColor: cream ? night.cream : night.pink } : null]}
     >
       <Text style={[styles.filterText, { color: selected ? night.onBright : night.text }]} numberOfLines={1}>

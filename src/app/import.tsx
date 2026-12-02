@@ -384,7 +384,7 @@ export default function ImportScreen() {
               />
               <View style={styles.inputActions}>
                 {input ? <NightTextButton label="Clear" onPress={() => setInput('')} /> : null}
-                <Pressable onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" style={[styles.pasteBtn, { backgroundColor: night.pinkTint }]}>
+                <Pressable onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" hitSlop={6} style={[styles.pasteBtn, { backgroundColor: night.pinkTint }]}>
                   <Icon name="paste" size={15} color={night.pink} />
                   <Text style={[t.type.subhead, { color: night.pink, fontFamily: t.fonts.titleSemi, fontSize: 15 }]}>Paste</Text>
                 </Pressable>

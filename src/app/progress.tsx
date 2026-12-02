@@ -212,7 +212,7 @@ export default function ProfileScreen() {
           <Pressable onPress={() => {
               setShowAll(!showAll);
               setAllStickers(!showAll);
-            }} accessibilityRole="button" accessibilityLabel={showAll ? 'Hide all badges' : 'See all badges'} hitSlop={10}>
+            }} accessibilityRole="button" accessibilityLabel={showAll ? 'Hide all badges' : 'See all badges'} hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}>
             <MonoLabel>{showAll ? 'Hide' : `See all ${BADGES.length}`}</MonoLabel>
           </Pressable>
         </View>
