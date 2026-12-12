@@ -3,9 +3,9 @@
  * same: the streak/XP pills, speech bubbles, mono labels, tag chips, check circles, progress bars,
  * the pink challenge card and round icon buttons.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
@@ -112,7 +112,8 @@ export type TailSide = 'down' | 'up' | 'right' | 'left';
  * A dark speech bubble with a 2px #2E2C29 border and a tail that points at the fox.
  * `tailAt` places the tail along its edge: a fraction (0–1) or points from the start.
  * It pops in from the tail's side (a small spring) and types its words out quickly (about 25 ms a
- * word). Reduce Motion: it fades in with all its words.
+ * word). When its words change, the old ones fade out and the new ones type in as the bubble settles.
+ * Reduce Motion: it fades in with all its words.
  */
 export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, style, textStyle, aside }: { children: ReactNode; tail: TailSide; tailAt?: number; center?: boolean; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; /** A quieter aside after the main line ("(That old sauce…)"). */ aside?: string }) {
   const reduce = useReducedMotion();
@@ -133,12 +134,17 @@ export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, sty
   // Grows out of the tail's side, toward the fox.
   const origin = tail === 'down' ? 'bottom' : tail === 'up' ? 'top' : tail;
   const text = typeof children === 'string' ? children : null;
+  const swap = useSwap(text === null ? null : text + '\u0000' + (aside ?? ''), reduce);
+  const shownText = swap.shown === null ? text : swap.shown.split('\u0000')[0];
+  const shownAside = swap.shown === null ? aside : swap.shown.split('\u0000')[1] || undefined;
   const ink = [typeScale.bubble, { color: night.text, textAlign: center ? ('center' as const) : ('left' as const) }, textStyle];
   return (
-    <Animated.View entering={bubbleIn(reduce)} style={[styles.bubble, { transformOrigin: origin }, style]}>
+    <Animated.View entering={bubbleIn(reduce)} exiting={FadeOut.duration(140)} style={[styles.bubble, { transformOrigin: origin }, style, swap.bubbleStyle]}>
       <View style={[styles.tail, pos, sides[tail]]} />
-      {text !== null && !reduce ? (
-        <Typed key={text + (aside ?? '')} text={text} aside={aside} center={center} style={ink} />
+      {shownText !== null && !reduce ? (
+        <Animated.View style={swap.textStyle}>
+          <Typed key={shownText + (shownAside ?? '')} text={shownText} aside={shownAside} center={center} style={ink} />
+        </Animated.View>
       ) : (
         <Text style={ink}>
           {children}
@@ -147,6 +153,33 @@ export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, sty
       )}
     </Animated.View>
   );
+}
+
+/**
+ * A bubble's words changing: the old words fade out (90 ms), then the new ones type in while the bubble
+ * settles from 97% and 3pt lower (springs.snappy, no overshoot), so a new line never cuts in hard.
+ * Reduce Motion: the words simply change.
+ */
+function useSwap(key: string | null, reduce: boolean) {
+  const [shown, setShown] = useState(key);
+  const out = useSharedValue(0);
+  const settle = useSharedValue(1);
+  // Nothing to fade from (or Reduce Motion): show the new words straight away.
+  if (key !== shown && (reduce || key === null || shown === null)) setShown(key);
+  useEffect(() => {
+    if (key === shown || reduce || key === null || shown === null) return;
+    out.set(withTiming(1, { duration: 90, easing: EASE_OUT }));
+    const id = setTimeout(() => {
+      setShown(key);
+      out.set(0);
+      settle.set(0);
+      settle.set(withSpring(1, springs.snappy));
+    }, 90);
+    return () => clearTimeout(id);
+  }, [key, shown, reduce, out, settle]);
+  const textStyle = useAnimatedStyle(() => ({ opacity: 1 - out.get() }));
+  const bubbleStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - settle.get()) * 3 }, { scale: 0.97 + 0.03 * settle.get() }] }));
+  return { shown, textStyle, bubbleStyle };
 }
 
 /** Pop in: from 88% with a small overshoot, while fading in. */
@@ -268,18 +301,33 @@ export function CheckCircle({ checked, size = 28 }: { checked: boolean; size?: n
 /* Progress                                                             */
 /* ------------------------------------------------------------------ */
 
-/** A rounded progress bar. The fill springs to its new width (it's absolutely placed and empty). */
+/**
+ * A rounded progress bar. The fill is the full width of the track and slides in from the left with a
+ * spring (a transform, so no layout per frame); the track's rounded clip keeps both ends round.
+ */
 export function Bar({ value, color, track = night.track, height = 8, delay = 0, style }: { value: number; color: string; track?: string; height?: number; delay?: number; style?: StyleProp<ViewStyle> }) {
   const reduceMotion = useReducedMotion();
   const v = Math.max(0, Math.min(1, value));
   const w = useSharedValue(reduceMotion ? v : 0);
+  const width = useSharedValue(0);
   useEffect(() => {
     w.set(reduceMotion ? v : withDelay(delay, withSpring(v, springs.fill)));
   }, [v, reduceMotion, delay, w]);
-  const fill = useAnimatedStyle(() => ({ width: `${Math.max(0, w.get()) * 100}%` }));
+  const fill = useAnimatedStyle(() => {
+    const p = Math.max(0, Math.min(1.02, w.get()));
+    // Hidden until the track is measured, so it never flashes full.
+    return { opacity: width.get() > 0 && p > 0.001 ? 1 : 0, transform: [{ translateX: -(1 - p) * width.get() }] };
+  });
   return (
-    <View style={[{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }, style]} accessibilityRole="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: height / 2, backgroundColor: color }, fill]} />
+    <View
+      onLayout={(e) => width.set(e.nativeEvent.layout.width)}
+      style={[{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }, style]}
+      accessibilityRole="progressbar"
+      aria-valuenow={Math.round(v * 100)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: height / 2, backgroundColor: color }, fill]} />
     </View>
   );
 }

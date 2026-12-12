@@ -8,7 +8,8 @@
  * remove it. Breakfast or lunch planned earlier still show, under their day.
  */
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
@@ -26,6 +27,7 @@ import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
 import { fonts, night, useTheme } from '../../../theme';
 import { PressableScale } from '../../../components/PressableScale';
+import { EASE_OUT, duration, springs } from '../../../motion';
 
 export default function PlanScreen() {
   const t = useTheme();
@@ -96,7 +98,7 @@ export default function PlanScreen() {
               <View style={[styles.dateCircle, d.isToday && { backgroundColor: night.pink }]}>
                 <Text style={[styles.date, { color: d.isToday ? night.onBright : past ? t.colors.secondaryLabel : t.colors.label }]}>{d.date}</Text>
               </View>
-              <View style={[styles.dot, { backgroundColor: dot }]} />
+              <DayDot color={dot} />
             </PressableScale>
           );
         })}
@@ -200,6 +202,24 @@ function DinnerRow({ recipe, meta, onPress, onLongPress, small = false, testID }
       <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
     </PressableScale>
   );
+}
+
+/**
+ * The planned (cream) / cooked (green) dot under a day. A new dot pops in (springs.pop, a happy little
+ * moment); a removed one fades out. Reduce Motion: a fade.
+ */
+function DayDot({ color }: { color: string }) {
+  const reduce = useReducedMotion();
+  const on = color !== 'transparent';
+  const [ink, setInk] = useState(color);
+  // A dot fading out keeps its last color.
+  if (on && ink !== color) setInk(color);
+  const v = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    v.set(on ? (reduce ? withTiming(1, { duration: duration.fast }) : withSpring(1, springs.pop)) : withTiming(0, { duration: duration.fast, easing: EASE_OUT }));
+  }, [on, reduce, v]);
+  const style = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 1.5), transform: [{ scale: reduce ? 1 : Math.max(0, v.get()) }] }));
+  return <Animated.View style={[styles.dot, { backgroundColor: ink }, style]} />;
 }
 
 const styles = StyleSheet.create({

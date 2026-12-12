@@ -3,20 +3,21 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Text } from '../../components/Text';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { MAX_FONT_SCALE, Text } from '../../components/Text';
 import Animated, {
   FadeIn,
+  FadeOut,
   FadeInLeft,
   FadeInRight,
-  LinearTransition,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   Easing,
+  interpolateColor,
   withDelay,
   withSequence,
   withSpring,
@@ -27,7 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../../components/BottomBar';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
-import { EASE_CUBIC, EASE_OUT, celebrateIn, springs, uiEase } from '../../motion';
+import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, listLayout, springs, uiEase } from '../../motion';
 import { scheduleOnRN } from 'react-native-worklets';
 import { mainIngredient, rollBonus, type Bonus } from '../../lib/bonus';
 import { Icon } from '../../components/Icon';
@@ -404,7 +405,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                           <PressableScale onPress={() => toggleGathered(key)} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={qty ? `${qty} ${name}` : name} style={ns.readyRow}>
                             <NightCheck checked={on} />
                             <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text style={[t.type.item, { color: on ? t.colors.secondaryLabel : t.colors.label }]}>{name}</Text>
+                              <FadeInk on={on} from={t.colors.label} to={t.colors.secondaryLabel} style={t.type.item}>
+                                {name}
+                              </FadeInk>
                               {note ? <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{note}</Text> : null}
                             </View>
                           </PressableScale>
@@ -594,6 +597,20 @@ function stepIn(forward: boolean, reduceMotion: boolean) {
 }
 
 /** A thin step segment that fills pink from the left with a spring. Reduce Motion: a fade. */
+/** Text whose color cross-fades (150 ms) between `from` and `to`, e.g. a ticked row dimming. */
+function FadeInk({ on, from, to, style, children }: { on: boolean; from: string; to: string; style: StyleProp<TextStyle>; children: ReactNode }) {
+  const v = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    v.set(withTiming(on ? 1 : 0, { duration: motionDuration.fast, easing: EASE_OUT }));
+  }, [on, v]);
+  const ink = useAnimatedStyle(() => ({ color: interpolateColor(v.get(), [0, 1], [from, to]) }));
+  return (
+    <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[style, ink]}>
+      {children}
+    </Animated.Text>
+  );
+}
+
 function StepSegment({ on }: { on: boolean }) {
   const reduceMotion = useReducedMotion();
   const v = useSharedValue(on ? 1 : 0);
@@ -656,7 +673,7 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
   const main = !tm ? onStart : done ? onStop : running ? onPause : onResume;
   const icon = done ? 'close' : running ? 'pause' : 'play';
   return (
-    <Animated.View entering={FadeIn} layout={LinearTransition} style={[ns.timer, { backgroundColor: ringing ? night.pinkTint : night.card, borderColor: ringing ? night.pink : 'transparent' }]} testID={first ? 'timer-card' : undefined}>
+    <Animated.View entering={FadeIn.duration(motionDuration.base)} layout={listLayout(reduceMotion)} style={[ns.timer, { backgroundColor: ringing ? night.pinkTint : night.card, borderColor: ringing ? night.pink : 'transparent' }]} testID={first ? 'timer-card' : undefined}>
       <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityRole={ringing ? 'alert' : undefined} accessibilityLabel={`${label} timer. ${done ? 'Time’s up' : `${clock(left)} left`}`}>
         <MonoLabel color={ringing ? night.pink : night.sky} numberOfLines={1}>
           {ringing ? `Time’s up · ${title}` : title}
@@ -668,11 +685,11 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
           <Animated.View style={[ns.drainFill, { backgroundColor: ringing ? night.pink : night.sky }, drainStyle]} />
         </View>
         {tm && !ready && !running && (
-          <View style={ns.timerExtras}>
+          <Animated.View entering={FadeIn.duration(motionDuration.tab).delay(60)} exiting={FadeOut.duration(120)} style={ns.timerExtras}>
             {/* Real (small) buttons, so they never look disabled. */}
             {!done && <PopButton kind="secondary" size="small" icon="restart" iconColor={night.sky} label="Reset" onPress={onReset} faceStyle={ns.timerChip} testID="timer-reset" />}
             <PopButton kind="secondary" size="small" icon="plus" iconColor={night.sky} label="1 min" accessibilityLabel="Add 1 minute" onPress={onAddMinute} faceStyle={ns.timerChip} testID="timer-add" />
-          </View>
+          </Animated.View>
         )}
       </View>
       <PressableScale
