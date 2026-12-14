@@ -8,7 +8,8 @@ import { useCelebrate } from './Celebration';
 
 /**
  * Watches what you do and hands out badges, list-completion XP and level-ups, and celebrates them
- * full screen: the streak growing, a new level, a new badge (one after another). Renders nothing.
+ * full screen: a new badge, or a new level. A badge that also brings a level is one celebration
+ * (the level is a line on the badge's card). Renders nothing.
  */
 export function ProgressWatcher() {
   const store = useStore();
@@ -56,7 +57,25 @@ export function ProgressWatcher() {
     lastStreak.current = streak;
     if (newlyEarned.length) {
       unlockBadges(newlyEarned.map((b) => b.id));
-      for (const b of newlyEarned) celebrate({ kind: 'badge', title: 'New badge!', message: `${b.title}: ${b.hint.charAt(0).toLowerCase()}${b.hint.slice(1)}. +25 XP`, icon: b.icon, color: pop.leaf });
+      // One celebration for the moment, never two in a row: the badge(s), and a level the new XP
+      // brings (now, or a moment later once the badge XP counts) as a line on the same card.
+      const after = levelFor(stats.xp + newlyEarned.length * XP.badge);
+      const newLevel = Math.max(level, after.level);
+      const levelTitle = after.level >= level ? after.title : title;
+      const sticker = newLevel > fun.lastLevel ? levelSticker(newLevel) : undefined;
+      const also = newLevel > fun.lastLevel ? `And you’re now Level ${newLevel}, a ${levelTitle}!${sticker ? ` New sticker: ${sticker.name}.` : ''}` : undefined;
+      if (newLevel > fun.lastLevel) {
+        setLastLevel(newLevel);
+        const owedNow = levelStickers.filter((st) => st.level <= newLevel && !(fun.stickers ?? []).includes(st.id)).map((st) => st.id);
+        if (owedNow.length) addStickers(owedNow);
+      } else if (owedStickers.length) addStickers(owedStickers);
+      const b = newlyEarned[0];
+      celebrate(
+        newlyEarned.length === 1
+          ? { kind: 'badge', title: 'New badge!', message: `${b.title}: ${b.hint.charAt(0).toLowerCase()}${b.hint.slice(1)}. +${XP.badge} XP`, icon: b.icon, color: pop.leaf, also }
+          : { kind: 'badge', title: `${newlyEarned.length} new badges!`, message: `${newlyEarned.map((x) => x.title).join(', ')}. +${newlyEarned.length * XP.badge} XP`, icon: b.icon, color: pop.leaf, also },
+      );
+      return;
     }
     if (owedStickers.length) addStickers(owedStickers);
     if (level > fun.lastLevel) {

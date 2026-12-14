@@ -36,6 +36,8 @@ export type CelebrationInfo = {
   color: string;
   /** The streak: shown big on odometer wheels. */
   number?: number;
+  /** A second piece of news on the same card (a badge that also brought a new level). */
+  also?: string;
 };
 
 const CelebrationContext = createContext<(c: CelebrationInfo) => void>(() => {});
@@ -116,6 +118,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
           {info.title}
         </Text>
         <Text style={[t.type.body, styles.center, { color: t.colors.secondaryLabel }]}>{info.message}</Text>
+        {info.also ? <Text style={[t.type.body, styles.center, { color: t.colors.label, fontFamily: t.fonts.semibold }]}>{info.also}</Text> : null}
         <Button label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
       </Animated.View>
     </Animated.View>

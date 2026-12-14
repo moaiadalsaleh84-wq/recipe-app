@@ -18,7 +18,7 @@ import { todayIndex } from '../../lib/tonightPick';
 import { weekDaysFor } from '../../lib/week';
 import { PRESS } from '../../motion';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
-import { radii, roles, shade, typography, type as typeScale } from '../../theme';
+import { night, radii, roles, shade, typography, type as typeScale } from '../../theme';
 import { springTokens } from '../../theme/motion';
 import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import { Icon, type IconName } from '../Icon';
@@ -77,10 +77,9 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} hitSlop={8} style={styles.heart} testID="tile-heart">
-      <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.2) }]} />
+      {/* A solid white circle with a dark heart (like the recipe page's photo buttons): it shows on any photo. */}
       <Animated.View style={pop}>
-        <Icon name={on ? 'heartFill' : 'heart'} size={17} color={roles.onBrand} />
+        <Icon name={on ? 'heartFill' : 'heart'} size={17} color={night.text} />
       </Animated.View>
     </PressableScale>
   );
@@ -255,5 +254,5 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 26, borderRadius: radii.chip, overflow: 'hidden' },
   grid: { flexDirection: 'row', alignItems: 'flex-start' },
   heartSpot: { position: 'absolute', top: 8, right: 8 },
-  heart: { width: 34, height: 34, borderRadius: radii.chip, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  heart: { width: 34, height: 34, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', backgroundColor: night.onPhoto, boxShadow: `0 1px 4px ${shade(0.18)}` },
 });
