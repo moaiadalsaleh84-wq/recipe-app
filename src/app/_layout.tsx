@@ -1,7 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -35,22 +34,8 @@ function Hydrated({ children }: { children: ReactNode }) {
 
 export default function RootLayout() {
   const t = useTheme();
-  // Bricolage Grotesque, cut from the variable font at its display optical size (assets/fonts: the
-  // condensed 78% headline cut and the normal-width weights), IBM Plex Mono (labels, amounts) and
-  // Inter (body). If they fail to load, the system font takes over.
-  const [fontsLoaded, fontError] = useFonts({
-    'BricolageCondensed-ExtraBold': require('../../assets/fonts/BricolageCondensed-ExtraBold.ttf'),
-    'BricolageDisplay-Medium': require('../../assets/fonts/BricolageDisplay-Medium.ttf'),
-    'BricolageDisplay-SemiBold': require('../../assets/fonts/BricolageDisplay-SemiBold.ttf'),
-    'BricolageDisplay-Bold': require('../../assets/fonts/BricolageDisplay-Bold.ttf'),
-    'BricolageDisplay-ExtraBold': require('../../assets/fonts/BricolageDisplay-ExtraBold.ttf'),
-    IBMPlexMono_500Medium,
-    IBMPlexMono_600SemiBold,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-  });
+  // One family: Nunito 600–900 (see theme/typography.ts). If it fails to load, the system font takes over.
+  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   useEffect(loadAppearance, []);
   const ready = fontsLoaded || !!fontError;
   useEffect(() => {
