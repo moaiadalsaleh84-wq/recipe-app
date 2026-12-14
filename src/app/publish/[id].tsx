@@ -5,7 +5,7 @@
  */
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { PageHeader } from '../../components/PageHeader';
@@ -16,7 +16,7 @@ import { useToast } from '../../components/ui/Toast';
 import { Button, Chip, EmptyState } from '../../components/ui';
 import type { Recipe } from '../../data/mock';
 import { cardCrop, dragCrop, type CropFrac } from '../../lib/crop';
-import { CUISINES, DIETS, adminPublish, useAdminMode, type DiscoverSource } from '../../lib/discoverApi';
+import { CUISINES, DIETS, adminPublish, adminStatus, adminUnpublish, useAdminMode, type DiscoverSource } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
 import { MIN_INGREDIENTS, MIN_STEPS, isIncompleteRecipe } from '../../lib/importApi';
 import { photoAsBase64, photoUri } from '../../lib/photos';
@@ -60,6 +60,18 @@ export default function PublishScreen() {
   const [zoom, setZoom] = useState(1);
   const [crop, setCrop] = useState<CropFrac | null>(null);
   const [busy, setBusy] = useState(false);
+  // Already on Discover? Then it can be taken down from here too.
+  const [live, setLive] = useState<{ id: string; status: string } | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const sourceUrl = recipe?.sourceUrl;
+  useEffect(() => {
+    if (!admin || !sourceUrl) return;
+    let on = true;
+    void adminStatus(sourceUrl).then((res) => on && setLive(res.ok && res.item ? { id: res.item.id, status: res.item.status } : null));
+    return () => {
+      on = false;
+    };
+  }, [admin, sourceUrl]);
 
   const frameWidth = Math.min(width - 32, 520);
   // The drag moves the photo under the 4:3 frame (the card's view of it), step by step.
@@ -109,12 +121,28 @@ export default function PublishScreen() {
     router.back();
   };
 
+  const remove = async () => {
+    if (!live) return;
+    setRemoving(true);
+    const res = await adminUnpublish(live.id);
+    setRemoving(false);
+    if (!res.ok) return toast({ message: res.message, tone: 'warning' });
+    haptics.success();
+    toast({ message: 'Removed from Discover', icon: 'check', tone: 'success' });
+    router.back();
+  };
+
   const label = (text: string) => <Text style={[t.type.headline, { color: t.colors.label, marginTop: 20, marginBottom: 8 }]}>{text}</Text>;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
       <PageHeader title="Publish to Discover" mode="cancel" inSheet />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled>
+        {live?.status === 'published' && (
+          <Text style={[t.type.headline, { color: t.colors.label, marginBottom: 8 }]} testID="publish-live">
+            This recipe is on Discover now.
+          </Text>
+        )}
         <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>Only you see this. The steps are rewritten in the app’s own words when you publish, and “Recipe by {creator || '@creator'}” with a Watch button always shows.</Text>
 
         {label('Title')}
@@ -178,6 +206,9 @@ export default function PublishScreen() {
           </Text>
         )}
         <Button label="Publish to Discover" onPress={() => void publish()} loading={busy} disabled={incomplete} style={{ marginTop: incomplete ? 12 : 28 }} />
+        {live?.status === 'published' && (
+          <Button kind="secondary" label="Remove from Discover" textColor={t.c.danger} onPress={() => void remove()} loading={removing} haptic="warning" style={{ marginTop: 12 }} testID="publish-remove" />
+        )}
       </ScrollView>
     </View>
   );
