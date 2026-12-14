@@ -53,7 +53,7 @@ import { PhotoFrame } from '../../components/PhotoFrame';
 import { TopFade } from '../../components/TopFade';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
 import { servePoseFor } from '../../components/mascot/controller';
-import { CheckCircle as NightCheck, CountUp, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
+import { CheckCircle as NightCheck, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
 import { stickers } from '../../data/stickers';
@@ -455,8 +455,10 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                   <GestureDetector gesture={swipe}>
                     <Animated.View style={reduceMotion ? undefined : dragStyle}>
                       <View style={ns.bigNumber} accessibilityElementsHidden>
-                        {/* The big number rolls to the next one (odometer, UI thread). */}
-                        <CountUp to={page} from={forward ? page - 1 : page + 1} ms={420} format={(n) => String(n).padStart(2, '0')} style={[ns.number, { color: night.pink }]} />
+                        {/* Plain text: it arrives with the step's slide. (A digit roll on top of the slide split the digits mid-roll on iPhone.) */}
+                        <Text style={[ns.number, { color: night.pink, fontVariant: ['tabular-nums'] }]} numberOfLines={1} testID="step-number">
+                          {String(page).padStart(2, '0')}
+                        </Text>
                         <Text style={[ns.numberOf, { color: t.colors.secondaryLabel }]}>{`/ ${String(steps.length).padStart(2, '0')}`}</Text>
                         {/* Without a chef's tip on this step, the fox cooks along here (and nods when you finish a step). */}
                         {!chefTip && (
@@ -707,7 +709,8 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         <MonoLabel color={ringing ? night.pink : night.sky} numberOfLines={1}>
           {ringing ? `Time’s up · ${title}` : title}
         </MonoLabel>
-        <Text style={[ns.clock, { color: t.colors.label }]} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
+        {/* Always one line: an hour or more ("1:00:00") starts smaller and still shrinks if it must. */}
+        <Text style={[ns.clock, left >= 3600 && !done && ns.clockLong, { color: t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
           {done ? '0:00' : clock(left)}
         </Text>
         <View style={ns.drainTrack}>
@@ -1037,6 +1040,7 @@ const ns = StyleSheet.create({
   tipCard: { minHeight: 128, borderRadius: 16, borderCurve: 'continuous', padding: 18 },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 16, borderCurve: 'continuous', padding: 18, borderWidth: 2 },
   clock: { fontFamily: fonts.mono, fontSize: 44, lineHeight: 52, fontVariant: ['tabular-nums'], marginTop: 2 },
+  clockLong: { fontSize: 34, lineHeight: 52 },
   drainTrack: { height: 4, borderRadius: 2, backgroundColor: night.track, overflow: 'hidden', marginTop: 6 },
   drainFill: { height: 4, borderRadius: 2, transformOrigin: 'left' },
   timerExtras: { flexDirection: 'row', gap: 10, marginTop: 10 },
