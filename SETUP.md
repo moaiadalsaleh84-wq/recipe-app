@@ -72,6 +72,8 @@ supabase secrets set ANTHROPIC_API_KEY=sk-ant-PASTE-YOUR-KEY RATE_LIMIT_SALT=$(o
 | `RATE_LIMIT_SALT` | yes | random string used to hash device ids and IP addresses |
 | `IMPORT_DAILY_CAP` | no (default 500) | most AI imports per day for the whole app |
 | `IMPORT_MODEL` | no (default `claude-haiku-5-5`) | which Claude model reads recipes (`claude-sonnet-5-5` if Haiku's steps aren't good enough) |
+| `GEMINI_API_KEY` | no | Google Gemini reads a TikTok's video (speech + on-screen text) when its caption has no recipe. Without it, those TikToks ask for the recipe text. Key from aistudio.google.com → Get API key |
+| `VIDEO_MODEL` | no (default `gemini-3.5-flash-lite`) | which Gemini model reads videos |
 
 5. Deploy the function:
 

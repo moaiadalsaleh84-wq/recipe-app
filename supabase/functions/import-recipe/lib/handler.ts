@@ -4,6 +4,7 @@
  * Runtime-neutral: takes a standard Request and returns a Response, so the same code runs
  * on Supabase (Deno) and in the local Node dev server and tests.
  */
+import type { VideoReader } from './video.ts';
 import { AiError, fromAi, fromStructured, nutritionFromAi, type AiCaller, type NutritionCaller } from './extract.ts';
 import { LIMITS, sha256, type Limiter, type ResultCache } from './limits.ts';
 import { handleDiscover, type DiscoverStore, type StepWriter } from './discover.ts';
@@ -20,6 +21,8 @@ export type Deps = {
   nutritionAi?: NutritionCaller | null;
   limiter: Limiter;
   cache: ResultCache | null;
+  /** Reads a video's speech and on-screen text (Gemini) when a TikTok caption has no recipe. null: captions only. */
+  videoReader?: VideoReader | null;
   /** Imports already read for anyone (shared_recipes): reused instead of calling the AI again. */
   shared?: SharedStore | null;
   /** Discover: the owner's published recipes. */
@@ -147,7 +150,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   let material: SourceMaterial;
   let warnings: string[];
   try {
-    ({ material, warnings } = await gatherSource({ url, text }, deps.fetchImpl));
+    ({ material, warnings } = await gatherSource({ url, text }, deps.fetchImpl, deps.videoReader));
+    if (material.fromVideo) log({ event: 'read_video', kind: material.kind });
   } catch (e) {
     if (e instanceof SourceError) {
       log({ event: 'source_error', code: e.code, kind: e.kind });

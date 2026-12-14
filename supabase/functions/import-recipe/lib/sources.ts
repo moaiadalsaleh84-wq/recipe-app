@@ -5,12 +5,15 @@
  * - TikTok / YouTube: the public oEmbed endpoint (caption / title) plus public page metadata.
  * - Instagram: public page metadata only. Instagram often hides it behind a login.
  *
- * Videos themselves are never watched: if the caption or description doesn't contain the
- * recipe, there is nothing honest to import, and we say so.
+ * TikTok: when the caption has no recipe (empty, short, "full recipe on my website"), the video
+ * itself is read when a video reader is set up: what's said and the text on screen (video.ts).
+ * Otherwise, if the caption or description doesn't contain the recipe, there is nothing honest to
+ * import, and we say so.
  */
 import { FetchError, assertPublicUrl, mainText, metaContent, pageTitle, safeFetch } from './http.ts';
 import { recipeFromHtml, structuredAsText } from './jsonld.ts';
 import type { SourceCredit, SourceKind, SourceMaterial } from './types.ts';
+import { captionHasRecipe, fetchTikTokVideo, videoAsText, type VideoReader } from './video.ts';
 
 export const MAX_TEXT_CHARS = 24_000;
 export const MAX_PASTED_CHARS = 20_000;
@@ -74,7 +77,7 @@ export function siteCredit(html: string, host: string): SourceCredit {
   return { handle: null, profileUrl: null, siteName: name || host.replace(/^www\./, '') };
 }
 
-export async function gatherSource(input: { url?: string; text?: string }, fetchImpl?: Fetcher): Promise<{ material: SourceMaterial; warnings: string[] }> {
+export async function gatherSource(input: { url?: string; text?: string }, fetchImpl?: Fetcher, videoReader?: VideoReader | null): Promise<{ material: SourceMaterial; warnings: string[] }> {
   const warnings: string[] = [];
   const rawUrl = input.url?.trim() ? findUrl(input.url) : null;
 
@@ -95,7 +98,8 @@ export async function gatherSource(input: { url?: string; text?: string }, fetch
   const extra = input.text?.trim() ? `\n\nText the user pasted with the link:\n${input.text.trim().slice(0, MAX_PASTED_CHARS)}` : '';
 
   try {
-    if (kind === 'tiktok') return withExtra(await fromTikTok(url, fetchImpl), extra, warnings);
+    // Text pasted with the link may already be the recipe: then the video isn't needed.
+    if (kind === 'tiktok') return withExtra(await fromTikTok(url, fetchImpl, extra && captionHasRecipe(extra) ? null : videoReader), extra, warnings);
     if (kind === 'youtube') return withExtra(await fromYouTube(url, fetchImpl), extra, warnings);
     if (kind === 'instagram') return withExtra(await fromInstagram(url, fetchImpl), extra, warnings);
     return withExtra(await fromWebsite(url, fetchImpl, warnings), extra, warnings);
@@ -215,7 +219,7 @@ export function tikTokFallback(videoUrl: string, html: string | null): { credit?
   return { credit: handle ? { handle, profileUrl: `https://www.tiktok.com/${handle}`, siteName: null } : undefined, imageUrl };
 }
 
-async function fromTikTok(url: URL, fetchImpl: Fetcher | undefined): Promise<SourceMaterial> {
+async function fromTikTok(url: URL, fetchImpl: Fetcher | undefined, videoReader?: VideoReader | null): Promise<SourceMaterial> {
   // Open the page too: it resolves share links (tiktok.com/t/…, vm.tiktok.com/…) to the real
   // video address, and usually carries the full description, which oEmbed may shorten.
   let page: { url: string; body: string } | null = null;
@@ -233,23 +237,30 @@ async function fromTikTok(url: URL, fetchImpl: Fetcher | undefined): Promise<Sou
   const oembed = await getJson(`https://www.tiktok.com/oembed?url=${encodeURIComponent(videoUrl)}`, fetchImpl);
   const fromOembed = typeof oembed?.title === 'string' ? oembed.title.trim() : '';
   const fromPage = page ? (tikTokDescription(page.body) ?? metaContent(page.body, ['og:description', 'description']) ?? '') : '';
-  // Whichever source has more of the caption.
-  const caption = fromPage.length > fromOembed.length ? fromPage : fromOembed;
+  // The one that holds a recipe; otherwise whichever has more of the caption.
+  const caption = captionHasRecipe(fromOembed) && !captionHasRecipe(fromPage) ? fromOembed : captionHasRecipe(fromPage) && !captionHasRecipe(fromOembed) ? fromPage : fromPage.length > fromOembed.length ? fromPage : fromOembed;
   const author = typeof oembed?.author_name === 'string' ? oembed.author_name : null;
   // TikTok often refuses oEmbed to servers: fall back to the link and the page's own data.
   const fallback = tikTokFallback(videoUrl, page?.body ?? null);
   const credit = videoCredit(oembed) ?? fallback.credit;
   const imageUrl = (typeof oembed?.thumbnail_url === 'string' ? oembed.thumbnail_url : null) ?? (page ? metaContent(page.body, ['og:image']) : null) ?? fallback.imageUrl;
-  if (!oembed && !caption) throw new SourceError('TikTok didn’t share this video’s details. It may be private or deleted.', 'fetch_failed', { sourceUrl: videoUrl }, 'tiktok');
-  if (caption.length < 40) {
+  // No recipe in the caption: read the video itself (what's said, and the text on screen).
+  let fromVideo = '';
+  if (videoReader && !captionHasRecipe(caption) && /\/video\//.test(videoUrl)) {
+    const video = await fetchTikTokVideo(videoUrl, fetchImpl);
+    if (video) fromVideo = videoAsText(await videoReader(video).catch(() => ({ speech: '', onScreen: '' })));
+  }
+  if (!oembed && !caption && !fromVideo) throw new SourceError('TikTok didn’t share this video’s details. It may be private or deleted.', 'fetch_failed', { sourceUrl: videoUrl }, 'tiktok');
+  if (caption.length < 40 && fromVideo.length < 40) {
     throw new SourceError(
-      'We couldn’t read a recipe in this TikTok’s caption, and we can’t watch videos. If the recipe is in the caption, copy it in TikTok and paste it here.',
+      'We couldn’t find a recipe in this TikTok. If it’s written somewhere, copy it and paste it here.',
       'no_text',
       { title: caption || undefined, sourceUrl: videoUrl, imageUrl: imageUrl ?? undefined, credit },
       'tiktok',
     );
   }
-  return { kind: 'tiktok', url: videoUrl, host: 'tiktok.com', title: null, text: `TikTok caption${author ? ` by ${author}` : ''}:\n${caption}`, imageUrl, structured: null, credit };
+  const captionText = caption ? `TikTok caption${author ? ` by ${author}` : ''}:\n${caption}` : '';
+  return { kind: 'tiktok', url: videoUrl, host: 'tiktok.com', title: null, text: [captionText, fromVideo].filter(Boolean).join('\n\n'), imageUrl, structured: null, credit, ...(fromVideo ? { fromVideo: true } : {}) };
 }
 
 /* ---------------- YouTube ---------------- */

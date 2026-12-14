@@ -143,6 +143,8 @@ export type SourceMaterial = {
   credit?: SourceCredit | null;
   /** A schema.org Recipe found on the page, already normalized. */
   structured: StructuredRecipe | null;
+  /** Part of the text came from the video itself (its speech or on-screen text). */
+  fromVideo?: boolean;
 };
 
 export type StructuredRecipe = {
