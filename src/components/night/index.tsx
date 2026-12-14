@@ -367,13 +367,13 @@ export function Card({ children, style, bordered = false }: { children: ReactNod
 }
 
 /** Three stats side by side with dividers: colored mono label over a value. */
-export function StatsRow({ items, style }: { items: { label: string; value: string; color: string; /** Roll the number up (celebrations). */ count?: { to: number; from?: number; format: (n: number) => string; delay?: number } }[]; style?: StyleProp<ViewStyle> }) {
+export function StatsRow({ items, style }: { items: { label: string; value: string; /** Ignored: stat labels are always inkSoft (eyebrow). */ color?: string; /** Roll the number up (celebrations). */ count?: { to: number; from?: number; format: (n: number) => string; delay?: number } }[]; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.stats, style]}>
       {items.map((it, i) => (
         <View key={it.label} style={[styles.stat, i > 0 && styles.statDivider]} accessible accessibilityLabel={`${it.label}: ${it.value}`}>
           {/* One line always, so the three values stay level. */}
-          <MonoLabel color={it.color} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <MonoLabel color={night.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
             {it.label}
           </MonoLabel>
           {it.count ? (
