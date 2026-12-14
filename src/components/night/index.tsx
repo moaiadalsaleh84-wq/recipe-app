@@ -111,8 +111,8 @@ export type TailSide = 'down' | 'up' | 'right' | 'left';
 /**
  * A dark speech bubble with a 2px #2E2C29 border and a tail that points at the fox.
  * `tailAt` places the tail along its edge: a fraction (0–1) or points from the start.
- * It pops in from the tail's side (a small spring) and types its words out quickly (about 25 ms a
- * word). When its words change, the old ones fade out and the new ones type in as the bubble settles.
+ * It pops in from the tail's side (a small spring) with its words already inside. When its words
+ * change, the old ones fade out and the new ones fade in as the bubble settles.
  * Reduce Motion: it fades in with all its words.
  */
 export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, style, textStyle, aside }: { children: ReactNode; tail: TailSide; tailAt?: number; center?: boolean; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; /** A quieter aside after the main line ("(That old sauce…)"). */ aside?: string }) {
@@ -141,9 +141,13 @@ export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, sty
   return (
     <Animated.View entering={bubbleIn(reduce)} exiting={FadeOut.duration(140)} style={[styles.bubble, { transformOrigin: origin }, style, swap.bubbleStyle]}>
       <View style={[styles.tail, pos, sides[tail]]} />
+      {/* The words are inside the bubble from its first frame (they used to type in after an empty frame). */}
       {shownText !== null && !reduce ? (
         <Animated.View style={swap.textStyle}>
-          <Typed key={shownText + (shownAside ?? '')} text={shownText} aside={shownAside} center={center} style={ink} />
+          <Text style={ink}>
+            {shownText}
+            {shownAside ? <Text style={{ color: night.secondary }}>{` ${shownAside}`}</Text> : null}
+          </Text>
         </Animated.View>
       ) : (
         <Text style={ink}>
@@ -193,24 +197,6 @@ function bubbleIn(reduce: boolean) {
   }).duration(300);
 }
 
-/**
- * The line typed out word by word (each word fades in, ~25 ms apart, after the bubble lands).
- * The words keep their final places from the start, so the bubble never changes size while typing.
- */
-function Typed({ text, aside, center, style }: { text: string; aside?: string; center: boolean; style: StyleProp<TextStyle> }) {
-  const words = text.split(' ');
-  const extra = aside ? aside.split(' ') : [];
-  const all = [...words.map((w) => ({ w, quiet: false })), ...extra.map((w) => ({ w, quiet: true }))];
-  return (
-    <View style={[styles.typed, center && { justifyContent: 'center' }]} accessible accessibilityRole="text" accessibilityLabel={aside ? `${text} ${aside}` : text}>
-      {all.map((x, i) => (
-        <Animated.View key={i} entering={FadeIn.duration(140).delay(120 + i * 25)} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Text style={[style, x.quiet && { color: night.secondary }]}>{i < all.length - 1 ? `${x.w} ` : x.w}</Text>
-        </Animated.View>
-      ))}
-    </View>
-  );
-}
 const TAIL = 14;
 
 /* ------------------------------------------------------------------ */
@@ -477,7 +463,6 @@ export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { s
 const styles = StyleSheet.create({
   pills: { flexDirection: 'row', gap: 8 },
   roll: { flexDirection: 'row', alignItems: 'flex-end' },
-  typed: { flexDirection: 'row', flexWrap: 'wrap' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: night.card },
   pillNum: { fontFamily: fonts.title, fontSize: 17, lineHeight: 21 },
   bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },

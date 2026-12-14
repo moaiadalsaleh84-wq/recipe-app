@@ -101,6 +101,9 @@ function MascotArt({ pose, boxWidth, height }: { pose: MascotPose; boxWidth: num
 /** Spring for the pop-in: quick, with one small overshoot. */
 const POP = { duration: 560, dampingRatio: 0.55 } as const;
 
+/** Off: tap bubbles floated over the page and covered cards and other bubbles (Phase 0 fix). */
+const FLOATING_TAP_BUBBLES = false;
+
 export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, talk = true, says = 'tapped', sayVars, shadow = false, style, testID }: MascotProps) {
   const reduceMotion = useReducedMotion();
   const box = useRef<ComponentRef<typeof View>>(null);
@@ -224,8 +227,11 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
 
   // Taps: five quick ones make him dizzy.
   const taps = useRef<number[]>([]);
+  // Tapping him no longer opens a floating bubble: it sat on top of the page (over cards, text and
+  // the other bubble). He still reacts with a pose and a hop. `talk` stays for a bubble that's
+  // placed clear of everything.
   const say = (line: string) => {
-    if (!talk || !line) return;
+    if (!talk || !line || !FLOATING_TAP_BUBBLES) return;
     box.current?.measureInWindow((x, y, w, h) => sayFromFox({ x, y, w, h }, line));
   };
   const tap = () => {
