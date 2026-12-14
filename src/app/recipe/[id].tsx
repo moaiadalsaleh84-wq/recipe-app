@@ -283,7 +283,8 @@ function RecipeScreen() {
           <StatsRow
             style={{ marginTop: 20 }}
             items={[
-              { label: 'Time', value: recipe.estimated?.time ? `~${duration(recipe.minutes)}` : duration(recipe.minutes), color: night.sky },
+              // No "~" for an estimate: in this font it read as a minus ("-1 h 15 min"). The banner above says it's estimated.
+              { label: 'Time', value: duration(recipe.minutes), color: night.sky },
               { label: 'Calories', value: nb(recipe.calories, 'kcal'), color: night.pink },
               { label: 'Level', value: recipe.difficulty, color: night.lilac },
             ]}
