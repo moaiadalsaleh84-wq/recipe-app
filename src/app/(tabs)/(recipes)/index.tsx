@@ -16,7 +16,7 @@ import { FOX_SIZE, Mascot, MascotPerch } from '../../../components/mascot/Fox';
 import { MOOD_MOTION, MOOD_POSE, foxMood } from '../../../components/mascot/controller';
 import { useFoxContext, useFoxMemory } from '../../../lib/foxContext';
 import { foxLine } from '../../../components/mascot/lineBank';
-import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, StatPills, Tag, TextButton } from '../../../components/night';
+import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, Tag, TextButton } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -27,14 +27,13 @@ import { askReminderPermission } from '../../../lib/dinnerReminders';
 import { withProfiler } from '../../../lib/devProfiler';
 import { haptics } from '../../../lib/haptics';
 import { pantryMatch } from '../../../lib/moods';
-import { showPaywall, useProGate } from '../../../lib/pro';
 import { XP, isoWeek } from '../../../lib/progress';
 import { recapFor, recapWeek } from '../../../lib/recap';
 import { AT_RISK_HOUR, clockTime, lastNightsDinner, recipeChips, rescueDinners, rescueNote } from '../../../lib/tonight';
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore, useStoreSelector } from '../../../state/store';
-import { night, useTheme, typography, radii } from '../../../theme';
+import { night, useTheme, typography, radii, tabular } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 
@@ -174,21 +173,29 @@ function TonightView() {
   );
 }
 
-/** Home's top: your avatar (opens Profile), the streak and XP pills, Import (+), then the title. */
+/**
+ * Home's top: Your recipes (the Cookbook) on the left; the streak (only once it's 1 or more, never
+ * XP) and your avatar (opens Profile) on the right; then the title. Import is the tab bar's ＋.
+ */
 function HomeHeader({ title }: { title: string }) {
   const t = useTheme();
   const { profile } = useStore();
-  const { canImport } = useProGate();
+  const { streak } = useStats();
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
   return (
     <View style={{ marginBottom: 20 }}>
       <View style={styles.topRow}>
+        <RoundButton icon="bookClosed" label="Your recipes" size={37} onPress={() => router.push('/cookbook')} />
+        <View style={{ flex: 1 }} />
+        {streak >= 1 && (
+          <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={`${streak} day streak. Open your profile`} style={styles.streak} hitSlop={6} testID="home-streak">
+            <Icon name="flameFill" size={17} color={t.night.text} />
+            <Text style={[typography.headline, tabular, { color: t.night.text }]}>{streak}</Text>
+          </PressableScale>
+        )}
         <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
           <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
         </PressableScale>
-        <View style={{ flex: 1 }} />
-        <StatPills />
-        <RoundButton icon="plus" label="Import a recipe" size={37} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} />
       </View>
       <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 18, ...typography.largeTitle }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
         {title}
@@ -458,6 +465,7 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 37, paddingHorizontal: 10 },
   avatar: { width: 37, height: 37, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   avatarText: { ...typography.headline },
   meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 6 },

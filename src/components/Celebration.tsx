@@ -20,7 +20,7 @@ import { edge, night, useTheme, typography, radii } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
 import { MascotPerch, type MascotPose } from './mascot/Fox';
-import { useTabBarHeight } from './TabBar';
+import { useTabBarHeight } from '../navigation/tabs';
 import { Text } from './Text';
 import { Odometer } from './ui';
 import { Button } from './ui/Button';

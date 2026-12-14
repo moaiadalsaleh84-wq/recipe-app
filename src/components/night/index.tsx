@@ -1,16 +1,14 @@
 /**
  * Building blocks of the dark redesign, used on every screen so the same thing always looks the
- * same: the streak/XP pills, speech bubbles, mono labels, tag chips, check circles, progress bars,
+ * same: speech bubbles, mono labels, tag chips, check circles, progress bars,
  * the pink challenge card and round icon buttons.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
-import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
-import { useStats } from '../../state/stats';
 import { card as cardLook, night, type as typeScale, typography, radii } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
@@ -74,31 +72,6 @@ function RollDigit({ digit, from, h, ms, delay, style }: { digit: number; from: 
         ))}
       </Animated.View>
     </View>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Streak and XP pills                                                  */
-/* ------------------------------------------------------------------ */
-
-/**
- * The streak (flame) and XP (bolt) pills, neutral ink (orange is for primary buttons and the active tab). Tap: Profile.
- * Hidden until your first cooked dinner, so a new user never sees "0 · 0".
- */
-export function StatPills({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { streak, xp, mealsCooked } = useStats();
-  if (mealsCooked === 0) return null;
-  return (
-    <PressableScale onPress={() => router.push('/progress')} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={`${streak} day streak, ${xp} XP. Open your profile`} style={[styles.pills, style]} hitSlop={6}>
-      <View style={styles.pill}>
-        <Icon name="flameFill" size={17} color={night.text} />
-        <CountUp to={streak} ms={450} style={[styles.pillNum, { color: night.text }]} />
-      </View>
-      <View style={styles.pill}>
-        <Icon name="bolt" size={17} color={night.text} />
-        <CountUp to={xp} ms={450} style={[styles.pillNum, { color: night.text }]} />
-      </View>
-    </PressableScale>
   );
 }
 
@@ -410,10 +383,7 @@ export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { s
 }
 
 const styles = StyleSheet.create({
-  pills: { flexDirection: 'row', gap: 8 },
   roll: { flexDirection: 'row', alignItems: 'flex-end' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 14, borderRadius: radii.chip, backgroundColor: night.card },
-  pillNum: { ...typography.headline },
   bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },
   tail: { position: 'absolute', width: TAIL, height: TAIL, backgroundColor: night.card, borderColor: night.edge, transform: [{ rotate: '45deg' }] },
   tag: { height: 28, paddingHorizontal: 11, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },

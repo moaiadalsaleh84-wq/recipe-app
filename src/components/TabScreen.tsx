@@ -1,21 +1,23 @@
 /**
- * The frame of every main tab: the big condensed title on the left and the streak + XP pills on the
- * right (the redesign's top bar). As you scroll, the title shrinks and scrolls away, and a small bar
+ * The frame of every main tab: the big title (and, on Home, the avatar on the right; no streak or XP
+ * pills in any header). As you scroll, the title shrinks and scrolls away, and a small bar
  * (blurred background, the title centred) fades in under the clock so nothing is left half cut off
  * there. The bottom leaves room for the tab bar.
  *
- *   <TabScreen title="Groceries">…</TabScreen>       pills on the right by default
+ *   <TabScreen title="Groceries">…</TabScreen>
+ *   <TabScreen title="Cookbook" back>…</TabScreen>   a pushed page: a back button above the title
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { Mascot } from './mascot/Fox';
-import { StatPills } from './night';
+import { router } from 'expo-router';
+import { RoundButton } from './night';
 import { Text } from './Text';
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
-import { onTabReselect, useTabBarSpace } from './TabBar';
+import { onTabReselect, useTabBarSpace } from '../navigation/tabs';
 import { TopFade } from './TopFade';
 
 /** The pull-to-refresh fox's height. */
@@ -30,8 +32,10 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   title: string;
   /** A short friendly line above the title, e.g. "Good evening, Sam". */
   kicker?: string;
-  /** What sits right of the big title. Default: the streak and XP pills. Pass null for nothing. */
+  /** What sits right of the big title (nothing by default). */
   right?: ReactNode;
+  /** A page pushed over the tabs (e.g. the Cookbook): a back button above the title. */
+  back?: boolean;
   children: ReactNode;
   /** Widest the content gets on big screens. */
   maxWidth?: number;
@@ -45,7 +49,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   onRefresh?: () => Promise<void>;
 };
 
-export function TabScreen({ title, kicker, right = <StatPills />, children, maxWidth = 700, header, scrollToTopTab, overlay, onRefresh, contentContainerStyle, ...rest }: Props) {
+export function TabScreen({ title, kicker, right = null, back = false, children, maxWidth = 700, header, scrollToTopTab, overlay, onRefresh, contentContainerStyle, ...rest }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -113,6 +117,11 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
           contentContainerStyle,
         ]}
       >
+        {back && (
+          <View style={styles.back}>
+            <RoundButton icon="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          </View>
+        )}
         {header ? (
           <Animated.View style={[{ transformOrigin: 'left top' }, titleStyle]}>{header}</Animated.View>
         ) : (
@@ -158,6 +167,7 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
 }
 
 const styles = StyleSheet.create({
+  back: { flexDirection: 'row', marginBottom: 8 },
   pullFox: { position: 'absolute', alignSelf: 'center', transformOrigin: 'bottom' },
   titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },

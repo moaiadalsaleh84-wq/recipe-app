@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { MascotPerch } from '../components/mascot/Fox';
-import { Bar, MonoLabel, PinkCard, Segments, SpeechBubble, StatPills, Tag } from '../components/night';
+import { Bar, MonoLabel, PinkCard, Segments, SpeechBubble, Tag } from '../components/night';
 import { Text } from '../components/Text';
 import { useTheme } from '../theme';
 import { Button } from '../components/ui/Button';
@@ -16,7 +16,6 @@ export default function DevNight() {
     <ScrollView style={{ backgroundColor: t.colors.background }} contentContainerStyle={{ padding: 20, paddingTop: 60, gap: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={[t.type.largeTitle, { color: t.colors.label }]}>Groceries</Text>
-        <StatPills />
       </View>
       <Text style={[t.type.hero, { color: t.colors.label }]}>Dinner, sorted.</Text>
       <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>Save recipes from TikTok, plan your week and cook step by step.</Text>

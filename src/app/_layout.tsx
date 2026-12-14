@@ -100,13 +100,15 @@ export default function RootLayout() {
                 <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
                 <Stack.Screen name="recipe/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="recipe/new" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
-                {/* Import slides up full screen and can be swiped down to close (iOS). */}
-                <Stack.Screen name="import" options={{ animation: 'slide_from_bottom', gestureDirection: 'vertical', animationDuration: 380, contentStyle: { backgroundColor: t.colors.background } }} />
+                {/* Import: a native full-screen modal that slides up (from the tab bar's ＋); Close takes it down. */}
+                <Stack.Screen name="import" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: t.colors.background } }} />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="privacy" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
                 <Stack.Screen name="photo-credits" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
                 {/* Get ready + Cook mode: slides up full screen. No swipe-down here: one stray swipe mid-cook would close it (Close asks first). */}
-                <Stack.Screen name="cook/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', animationDuration: 380, gestureEnabled: false }} />
+                <Stack.Screen name="cook/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+                {/* Your recipes (no longer a tab: it opens from Home). */}
+                <Stack.Screen name="cookbook/index" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="cookbook/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="plan-picker" options={sheet} />
                 <Stack.Screen name="add-to-list" options={{ ...sheet, sheetGrabberVisible: false }} />

@@ -132,7 +132,7 @@ export default function ExploreScreen() {
   };
 
   return (
-    <TabScreen title="Explore" scrollToTopTab="explore" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+    <TabScreen title="Discover" scrollToTopTab="explore" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
       <View style={[styles.search, { backgroundColor: night.card, borderColor: focused || q ? night.pinkLine : 'transparent' }]}>
         <Icon name="search" size={20} color={t.colors.secondaryLabel} />
         <TextInput
@@ -145,7 +145,7 @@ export default function ExploreScreen() {
           onBlur={() => setFocused(false)}
           maxFontSizeMultiplier={1.3}
           style={[t.type.input, styles.searchInput, { color: t.colors.label }]}
-          accessibilityLabel="Search Explore"
+          accessibilityLabel="Search Discover"
           testID="explore-search"
         />
         {q ? (

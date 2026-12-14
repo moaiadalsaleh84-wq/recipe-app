@@ -8,20 +8,20 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
-import { TextButton } from '../../../components/night';
-import { useTabBarHeight } from '../../../components/TabBar';
-import { TabScreen } from '../../../components/TabScreen';
-import { Text } from '../../../components/Text';
-import type { Recipe } from '../../../data/mock';
-import { useBackgroundImport } from '../../../lib/importStatus';
-import { showPaywall, useProGate } from '../../../lib/pro';
-import { useStore } from '../../../state/store';
-import { useTheme } from '../../../theme';
-import { usePrefetchPhotos } from '../../../lib/prefetch';
-import { Button } from '../../../components/ui/Button';
-import { Chip } from '../../../components/ui/Chip';
-import { RecipeCard, RecipeCardSkeleton } from '../../../components/ui/RecipeCard';
+import { FOX_SIZE, Mascot } from '../../components/mascot/Fox';
+import { TextButton } from '../../components/night';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabScreen } from '../../components/TabScreen';
+import { Text } from '../../components/Text';
+import type { Recipe } from '../../data/mock';
+import { useBackgroundImport } from '../../lib/importStatus';
+import { showPaywall, useProGate } from '../../lib/pro';
+import { useStore } from '../../state/store';
+import { useTheme } from '../../theme';
+import { usePrefetchPhotos } from '../../lib/prefetch';
+import { Button } from '../../components/ui/Button';
+import { Chip } from '../../components/ui/Chip';
+import { RecipeCard, RecipeCardSkeleton } from '../../components/ui/RecipeCard';
 
 type Filter = 'all' | 'imported' | 'favorites' | 'cooked' | `book:${string}`;
 
@@ -30,7 +30,7 @@ export default function CookbookScreen() {
   const { width } = useWindowDimensions();
   const { customRecipes, favorites, cooked, cookbooks, getRecipe } = useStore();
   const { canImport, canAddRecipe } = useProGate();
-  const tabBar = useTabBarHeight();
+  const insets = useSafeAreaInsets();
   // An import still running after "Keep browsing": a shimmering tile until it's in.
   const importing = useBackgroundImport();
   const [filter, setFilter] = useState<Filter>('all');
@@ -84,7 +84,7 @@ export default function CookbookScreen() {
 
   if (mine.length === 0 && !importing) {
     return (
-      <TabScreen title="Cookbook" scrollToTopTab="cookbook">
+      <TabScreen title="Cookbook" back>
         <View style={styles.empty} testID="cookbook-empty">
           <Mascot pose="doze" size={FOX_SIZE.hero} shadow says="empty" />
           <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }]}>Nothing here yet.</Text>
@@ -92,7 +92,7 @@ export default function CookbookScreen() {
             I’ll nap until you save something tasty. Any TikTok, Instagram or YouTube recipe works.
           </Text>
           <Button label="Import a recipe" onPress={startImport} style={{ alignSelf: 'stretch', marginTop: 26 }} testID="cookbook-import" />
-          <TextButton label="Or browse Explore" onPress={() => router.navigate('/explore')} style={{ marginTop: 10 }} />
+          <TextButton label="Or browse Discover" onPress={() => router.navigate('/explore')} style={{ marginTop: 10 }} />
         </View>
       </TabScreen>
     );
@@ -101,10 +101,10 @@ export default function CookbookScreen() {
   return (
     <TabScreen
       title="Cookbook"
-      scrollToTopTab="cookbook"
+      back
       overlay={
-        // Import within thumb reach: bottom right, just above the tab bar (the only Import here).
-        <Button label="Import a recipe" icon="plus" size="small" onPress={startImport} accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
+        // Import within thumb reach: bottom right (the page covers the tab bar).
+        <Button label="Import a recipe" icon="plus" size="small" onPress={startImport} accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.fab, { bottom: insets.bottom + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
       }
     >
       {/* One Import (the button at the bottom right, in thumb reach); writing your own sits up here, where nothing covers it. */}
