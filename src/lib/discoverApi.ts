@@ -52,12 +52,13 @@ export const INGREDIENT_CHIPS = ['Chicken', 'Beef', 'Pork', 'Fish', 'Shrimp', 'T
 
 type Result<T> = ({ ok: true } & T) | { ok: false; code: string; message: string };
 
-async function call<T>(action: string, body: Record<string, unknown> = {}, admin = false): Promise<Result<T>> {
+/** `admin`: send the admin code (or this candidate code, while checking one). */
+async function call<T>(action: string, body: Record<string, unknown> = {}, admin: boolean | string = false): Promise<Result<T>> {
   if (!IMPORT_URL) return { ok: false, code: 'not_configured', message: 'Discover isn’t set up yet.' };
   try {
     const headers: Record<string, string> = { 'content-type': 'application/json', 'x-install-id': await getInstallId() };
     if (admin) {
-      const code = adminCode();
+      const code = typeof admin === 'string' ? admin : adminCode();
       if (!code) return { ok: false, code: 'not_admin', message: 'Admin mode is off.' };
       headers['x-admin-token'] = code;
     }
@@ -145,13 +146,12 @@ export function useAdminMode() {
 
 /** Checks the code with the server; only a code the server accepts is kept. */
 export async function turnOnAdmin(candidate: string): Promise<{ ok: boolean; message?: string }> {
-  const prev = code;
-  code = candidate.trim();
-  const res = await call<object>('admin.check', {}, true);
-  if (!res.ok) {
-    code = prev;
-    return { ok: false, message: res.message };
-  }
+  // Checked before it's kept: admin mode only turns on once the server says the code is right
+  // (no flash of the admin screen while it checks).
+  const candidateCode = candidate.trim();
+  const res = await call<object>('admin.check', {}, candidateCode);
+  if (!res.ok) return { ok: false, message: res.message };
+  code = candidateCode;
   await AsyncStorage.setItem(ADMIN_KEY, code).catch(() => {});
   emit();
   return { ok: true };
