@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
+import { PhotoFrame } from '../components/PhotoFrame';
 import { PopButton } from '../components/pop/PopButton';
 import { PressableScale } from '../components/PressableScale';
 import { Text } from '../components/Text';
@@ -150,16 +151,23 @@ export default function AddToList() {
           </View>
         </View>
         {!!subtitle && (
-          <Text style={[t.type.footnote, styles.subtitle, { color: t.colors.secondaryLabel }]} numberOfLines={1} testID="add-to-list-subtitle">
-            {subtitle}
-          </Text>
+          <View style={styles.subtitleRow}>
+            {/* One recipe: a small photo of it next to its name. */}
+            {!week && groups[0] && <PhotoFrame recipe={groups[0].recipe} radius={6} iconSize={12} square style={styles.thumb} testID="add-to-list-thumb" />}
+            <Text style={[t.type.footnote, styles.subtitle, { color: t.colors.secondaryLabel }]} numberOfLines={1} testID="add-to-list-subtitle">
+              {subtitle}
+            </Text>
+          </View>
         )}
       </View>
 
       {groups.length === 0 ? (
         <EmptyState icon="cart" fox="happy" title="Nothing new to add" message={week ? 'This week’s meals are already on your list.' : 'This recipe has no ingredients yet.'} action={{ label: 'Close', onPress: close }} />
       ) : (
-        <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
+        // The list in a flex: 1 box, the same as the Plan picker: on iOS a form sheet can lay a bare
+        // ScrollView out 0pt tall, which left the sheet with a header and a button but no rows.
+        <View style={styles.listBox} testID="add-to-list-rows">
+        <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           {/* The hint, above the list. */}
           <Text style={[t.type.subhead, styles.hint, { color: t.colors.secondaryLabel }]} testID="add-to-list-hint">
             Untick what you already have.
@@ -170,6 +178,7 @@ export default function AddToList() {
             </Section>
           ))}
         </ScrollView>
+        </View>
       )}
 
       {groups.length > 0 && (
@@ -196,7 +205,10 @@ const styles = StyleSheet.create({
   side: { width: 84, height: 44, justifyContent: 'center', paddingHorizontal: 8 },
   sideBtn: { height: 44, justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center' },
-  subtitle: { textAlign: 'center', paddingHorizontal: 24 },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24 },
+  thumb: { width: 22, height: 22 },
+  subtitle: { textAlign: 'center', flexShrink: 1 },
+  listBox: { flex: 1, overflow: 'hidden' },
   content: { padding: 16, gap: 8 },
   hint: { marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
