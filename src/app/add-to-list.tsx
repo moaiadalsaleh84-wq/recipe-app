@@ -16,7 +16,7 @@ import { Text } from '../components/Text';
 import { useToast } from '../components/Toast';
 import { CheckCircle, EmptyState, Section, Separator } from '../components/ui';
 import { meals, type Ingredient, type Recipe } from '../data/mock';
-import { slotKey, weekId } from '../lib/groceries';
+import { rowsFor, slotKey, weekId } from '../lib/groceries';
 import { haptics } from '../lib/haptics';
 import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
@@ -85,17 +85,17 @@ export default function AddToList() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/groceries'));
 
   const add = () => {
+    // What really lands on the list: the same ingredient twice is one row (the toast said 20, the list showed 18).
+    const chosen = groups.map((g) => ({ recipeId: g.recipe.id, ingredients: g.recipe.ingredients.filter((i) => ticked.has(keyOf(g.recipe.id, i.id))), scale: week ? 1 : g.servings / g.recipe.servings }));
+    const rows = rowsFor(chosen);
     if (week) {
       addWeekToGroceries((recipeId, ing) => ticked.has(keyOf(recipeId, ing.id)));
     } else {
-      for (const g of groups) {
-        const chosen = g.recipe.ingredients.filter((i) => ticked.has(keyOf(g.recipe.id, i.id)));
-        if (chosen.length) addIngredients(g.recipe.id, chosen, g.servings / g.recipe.servings);
-      }
+      for (const c of chosen) if (c.ingredients.length) addIngredients(c.recipeId, c.ingredients, c.scale);
     }
     haptics.success();
     close();
-    toast({ message: `Added ${count} ${count === 1 ? 'item' : 'items'} to your list`, icon: 'cart', action: { label: 'View', onPress: () => router.navigate('/groceries') } });
+    toast({ message: `Added ${rows} ${rows === 1 ? 'item' : 'items'} to your list`, icon: 'cart', action: { label: 'View', onPress: () => router.navigate('/groceries') } });
   };
 
   const row = (g: Group, i: Ingredient, index: number) => {

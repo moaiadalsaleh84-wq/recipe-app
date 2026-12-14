@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addWeekToList, baseIngredientName, groceryName, mergeIngredients, mergeSameIngredients, weekId, type ListIngredient, type ListItem } from '../src/lib/groceries.ts';
+import { addWeekToList, baseIngredientName, groceryName, mergeIngredients, mergeSameIngredients, rowsFor, weekId, type ListIngredient, type ListItem } from '../src/lib/groceries.ts';
 
 const recipes: Record<string, ListIngredient[]> = {
   curry: [
@@ -142,4 +142,16 @@ test('names without "for…": what stays and what goes', () => {
     { id: 'b', name: 'Salt for the sauce', quantity: null, unit: 'pinch' },
   ]);
   assert.equal(tiles.length, 2);
+});
+
+test('rowsFor counts list rows, not lines: the same ingredient twice is one row', () => {
+  const garlicTwice: ListIngredient[] = [
+    { id: 'g1', name: 'Garlic', quantity: 1, unit: 'clove', aisle: 'Produce' },
+    { id: 'beef', name: 'Ground beef', quantity: 250, unit: 'g', aisle: 'Meat' },
+    { id: 'g2', name: 'Garlic', quantity: 1, unit: 'clove', aisle: 'Produce' },
+  ];
+  assert.equal(rowsFor([{ recipeId: 'tacos', ingredients: garlicTwice }]), 2);
+  // Onion(s) in two recipes: one row; rice in g and cups: two rows (different units).
+  assert.equal(rowsFor([{ recipeId: 'curry', ingredients: recipes.curry }, { recipeId: 'stew', ingredients: recipes.stew }]), 3);
+  assert.equal(rowsFor([]), 0);
 });

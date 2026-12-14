@@ -106,6 +106,16 @@ export function mergeIngredients<T extends ListItem>(list: T[], recipeId: string
   return next;
 }
 
+/**
+ * How many list rows these ingredients become: the same ingredient twice ("Garlic" in two steps, or
+ * in two recipes) is one row. Used for "Added 18 items", so the toast matches what you see.
+ */
+export function rowsFor(groups: { recipeId: string; ingredients: ListIngredient[]; scale?: number }[]): number {
+  let list: ListItem[] = [];
+  for (const g of groups) list = mergeIngredients(list, g.recipeId, g.ingredients, g.scale ?? 1);
+  return list.length;
+}
+
 /** The Monday of the week `date` is in, as YYYY-MM-DD (local time). */
 export function weekId(date = new Date()) {
   const d = new Date(date);
