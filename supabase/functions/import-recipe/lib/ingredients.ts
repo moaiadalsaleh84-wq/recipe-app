@@ -64,6 +64,22 @@ const STOP = new Set(['and', 'the', 'for', 'with', 'fresh', 'large', 'small', 'm
 /** Simple English singular so "tomatoes" in the AI output matches "tomato" in the source. */
 const stem = (w: string) => w.replace(/(ies)$/, 'y').replace(/(oes|ches|shes|ses)$/, (x) => x.slice(0, -2)).replace(/s$/, '');
 
+/** Words that describe an ingredient but don't name it ("boneless chicken thighs" is chicken). */
+const DESCRIBE = new Set(['boneless', 'skinless', 'crushed', 'heavy', 'light', 'dried', 'frozen', 'canned', 'grated', 'shredded', 'melted', 'softened', 'cooked', 'raw', 'red', 'green', 'yellow', 'white', 'black', 'brown', 'sweet', 'hot', 'mild', 'thin', 'thick', 'baby', 'unsalted', 'salted', 'cold', 'warm', 'room', 'temperature', 'can', 'cans', 'jar', 'bunch', 'clove', 'cloves']);
+
+/**
+ * True when the recipe's own method uses the ingredient: one of its naming words ("chicken" of
+ * "boneless chicken thighs", "yogurt" of "Greek yogurt") is in the steps. A short caption often
+ * lists none of the ingredients, but the dish can't be made without the ones its steps use.
+ */
+export function usedInSteps(ing: { name: string }, stepsNorm: string): boolean {
+  const stepStems = new Set(stepsNorm.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem));
+  const words = normalize(ing.name)
+    .split(' ')
+    .filter((w) => w.length >= 3 && !STOP.has(w) && !DESCRIBE.has(w) && !/^\d/.test(w));
+  return words.some((w) => stepStems.has(stem(w)));
+}
+
 /**
  * True when the ingredient is backed by the source text: the line itself appears in it, or
  * every meaningful word of the name does.

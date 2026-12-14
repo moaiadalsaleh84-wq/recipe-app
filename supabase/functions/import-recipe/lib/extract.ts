@@ -3,10 +3,12 @@
  *
  * With an API key, Claude reads the text and fills a strict JSON schema. Without one (or if
  * the call fails), recipes that came with structured data still import, parsed by code.
- * Either way, every ingredient is checked against the source and dropped if it isn't there.
+ * Either way, every ingredient is checked: it stays if it's in the source, or if the recipe's own
+ * steps use it (then marked estimated: a short caption can leave out even the main ingredients).
+ * Anything else is dropped.
  */
 import Anthropic from '@anthropic-ai/sdk';
-import { isGrounded, normalize, parseLine } from './ingredients.ts';
+import { isGrounded, normalize, parseLine, usedInSteps } from './ingredients.ts';
 import { CATEGORIES, MEAL_TYPES, TAGS, type Category, type ImportedIngredient, type ImportedRecipe, type MealType, type SourceMaterial, type StructuredRecipe, type Tag } from './types.ts';
 import { titleCase } from './validate.ts';
 
@@ -311,11 +313,14 @@ const BASICS = /^(?:(?:olive|vegetable|neutral|sunflower|canola|rapeseed|cooking
 const MEAL: Record<MealType, Category> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks', dessert: 'Dessert' };
 
 /**
- * AI output → our recipe. Ingredients must be in the source (an added basic is allowed only when
- * marked as one); estimated amounts, steps, servings and times are flagged for the app.
+ * AI output → our recipe. Ingredients must be in the source, or used by the recipe's steps (kept,
+ * marked estimated), or a basic marked as added; estimated amounts, steps, servings and times are
+ * flagged for the app.
  */
 export function fromAi(ai: AiRecipe, material: SourceMaterial): { recipe: ImportedRecipe; dropped: string[]; notRecipe: boolean } {
   const sourceNorm = normalize(material.text);
+  // The method, to keep ingredients the caption left out but the steps plainly need.
+  const stepsNorm = normalize((ai.steps ?? []).map((st) => (st && typeof st.text === 'string' ? st.text : '')).join(' '));
   const dropped: string[] = [];
   const ingredients: ImportedIngredient[] = [];
   // Old index → new index (dropped ingredients leave gaps).
@@ -332,9 +337,12 @@ export function fromAi(ai: AiRecipe, material: SourceMaterial): { recipe: Import
       ...(i.estimated || i.added_basic ? { estimated: true } : {}),
     };
     const basic = i.added_basic && BASICS.test(ing.name);
-    if (isGrounded(ing, sourceNorm) || basic) {
+    const grounded = isGrounded(ing, sourceNorm);
+    // Not in the source, but the steps use it (the chicken in "toss the chicken…"): kept, estimated.
+    const needed = !grounded && !basic && usedInSteps(ing, stepsNorm);
+    if (grounded || basic || needed) {
       indexMap.set(k, ingredients.length);
-      ingredients.push(basic ? { ...ing, estimated: true } : ing);
+      ingredients.push(basic || needed ? { ...ing, estimated: true } : ing);
     } else dropped.push(ing.name);
   });
   const steps = (ai.steps ?? []).filter((st) => st && typeof st.text === 'string' && cleanStep(st.text).length > 1);

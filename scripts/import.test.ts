@@ -149,6 +149,27 @@ test('grounding keeps source ingredients and drops invented ones', () => {
   assert.equal(out.recipe.nutrition?.basis, 'ai');
 });
 
+test('an empty caption never loses the main ingredients the steps use (Crispy Butter Chicken Tacos)', () => {
+  const material: SourceMaterial = { kind: 'tiktok', url: 'https://www.tiktok.com/@a/video/1', host: 'tiktok.com', title: null, text: 'Crispy butter chicken tacos 🌮🔥 #fyp #tacos', imageUrl: null, structured: null };
+  const ing = (name: string) => v2Ing({ original: name.toLowerCase(), quantity: 1, name, estimated: true });
+  const out = fromAi(
+    {
+      is_recipe: true, title: 'Crispy Butter Chicken Tacos', servings: 4, tags: [],
+      ingredients: [ing('Boneless chicken thighs'), ing('Greek yogurt'), ing('Fresh ginger'), ing('Garam masala'), ing('Crushed tomatoes'), ing('Heavy cream'), ing('Small corn tortillas'), ing('Lime'), ing('Saffron threads')],
+      steps: [
+        v2Step('Toss the chicken with the yogurt, ginger and garam masala. Marinate for 30 minutes.'),
+        v2Step('Simmer the tomatoes and cream, then add the chicken.'),
+        v2Step('Fill the warm tortillas and squeeze over the lime.'),
+      ],
+    } as never,
+    material,
+  );
+  // Every ingredient the steps use stays (marked estimated); one the steps never mention is still dropped.
+  assert.deepEqual(out.recipe.ingredients.map((i) => i.name), ['Boneless chicken thighs', 'Greek yogurt', 'Fresh ginger', 'Garam masala', 'Crushed tomatoes', 'Heavy cream', 'Small corn tortillas', 'Lime']);
+  assert.ok(out.recipe.ingredients.every((i) => i.estimated));
+  assert.deepEqual(out.dropped, ['Saffron threads']);
+});
+
 /* ---------------- handler ---------------- */
 
 /** Old-style test ingredient ({ amount }) or v2 ({ quantity }) → the v2 AI shape. */
