@@ -1,19 +1,16 @@
 import { useEffect, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '../Text';
 import { roles, type as typeScale } from '../../theme';
 import { durations, springTokens } from '../../theme/motion';
 import { PressableScale } from './PressableScale';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-/** Length of the tick path (two strokes, about 14.9), rounded up so it's fully hidden at 0. */
-const TICK_LENGTH = 16;
 
 /**
  * The one check circle (ingredients, groceries, lists). Checking it: the circle fills with
- * `success`, the tick draws itself in (220 ms) and the circle pops 1 → 1.15 → 1. Unchecking fades
+ * `success`, the tick draws in left to right (220 ms) and the circle pops 1 → 1.15 → 1. Unchecking fades
  * it back. Reduce Motion: a plain fade, no pop, no drawing.
  * The haptic belongs to whatever toggles it (a selection haptic, see CheckRow).
  */
@@ -39,18 +36,24 @@ export function Checkbox({ checked, size = 28, color = roles.success, checkColor
   }, [checked, reduce, fill, drawn, scale]);
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
-  const tick = useAnimatedProps(() => ({ strokeDashoffset: TICK_LENGTH * (1 - drawn.get()) }));
+  // The tick "draws in" left to right: a window over a still SVG slides open (plain view transforms;
+  // no animated SVG props, which crashed the recipe page in Expo Go on iPhone).
+  const tickSize = size * 0.62;
+  const reveal = useAnimatedStyle(() => ({ transform: [{ translateX: -tickSize * (1 - drawn.get()) }] }));
+  const hold = useAnimatedStyle(() => ({ transform: [{ translateX: tickSize * (1 - drawn.get()) }] }));
   const r = size / 2;
   return (
     <Animated.View style={[styles.box, { width: size, height: size, borderRadius: r }, ring]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <View style={[StyleSheet.absoluteFill, styles.ring, { borderRadius: r }]} />
       <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: r, backgroundColor: color }, fillStyle]} />
       {/* Its own view, so the tick sits above the absolutely placed fill on every platform. */}
-      <View style={styles.tick}>
-        <Svg width={size * 0.62} height={size * 0.62} viewBox="0 0 18 18">
-          <AnimatedPath d="M3.5 9.5 L7 13 L14.5 4.5" fill="none" stroke={checkColor} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={TICK_LENGTH} animatedProps={tick} />
-        </Svg>
-      </View>
+      <Animated.View style={[styles.tick, { width: tickSize, height: tickSize }, reveal]}>
+        <Animated.View style={hold}>
+          <Svg width={tickSize} height={tickSize} viewBox="0 0 18 18">
+            <Path d="M3.5 9.5 L7 13 L14.5 4.5" fill="none" stroke={checkColor} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        </Animated.View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -116,7 +119,7 @@ export function CheckRow({ checked, title, detail, right, leading, style, checkR
 const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: 2, borderColor: roles.inkFaint },
-  tick: { zIndex: 1 },
+  tick: { zIndex: 1, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
 });
