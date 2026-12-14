@@ -3,8 +3,11 @@
  * Quick, High protein, Comfort, Vegetarian); "Trending this week" (recipes the owner published,
  * most saved this week first) and all of Pantry Pop's own recipes, as two staggered columns.
  * No results: the thinking fox and a few things to try instead.
- * Published recipes need the server; the app's own recipes always show (offline too).
+ * Published recipes need the server; the app's own recipes always show (offline too). If the
+ * server can't be reached, Trending is simply left out; only with no internet at all does a small
+ * "Try again" line show, at the bottom, never as the first thing on the page.
  */
+import NetInfo from '@react-native-community/netinfo';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
@@ -71,7 +74,7 @@ export default function ExploreScreen() {
   const [focused, setFocused] = useState(false);
   const [chip, setChip] = useState<ChipId>('for-you');
   const [published, setPublished] = useState<DiscoverCardData[] | null>(null);
-  // No internet: the app's own recipes still show; a small card says why Trending is missing.
+  // Truly no internet (NetInfo says so, not just a failed request): a small retry line at the bottom.
   const [offline, setOffline] = useState(false);
   const [retry, setRetry] = useState(0);
   const [seeAll, setSeeAll] = useState(false);
@@ -82,16 +85,31 @@ export default function ExploreScreen() {
     const n = ++seq.current;
     const id = setTimeout(
       () => {
-        discoverList({ q: q.trim() || undefined }).then((res) => {
+        discoverList({ q: q.trim() || undefined }).then(async (res) => {
           if (n !== seq.current) return;
           setPublished(res.ok ? res.items : []);
-          setOffline(!res.ok && res.code === 'offline');
+          if (res.ok) return setOffline(false);
+          if (__DEV__ && res.code !== 'not_configured') console.warn(`[explore] Trending failed: ${res.code}`);
+          // A failed request isn't proof of no internet (the server can be down): ask the phone.
+          const net = await NetInfo.fetch().catch(() => null);
+          if (n === seq.current) setOffline(net?.isConnected === false);
         });
       },
       q ? 300 : 0,
     );
     return () => clearTimeout(id);
   }, [q, retry]);
+
+  // Back online: fetch Trending again on its own.
+  useEffect(() => {
+    if (!offline) return;
+    return NetInfo.addEventListener((s) => {
+      if (s.isConnected) {
+        setOffline(false);
+        setRetry((n) => n + 1);
+      }
+    });
+  }, [offline]);
 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // The app's own recipes ("For you" in your order: diet, goal, what you rated, what's at home).
@@ -177,26 +195,6 @@ export default function ExploreScreen() {
             ))}
           </ScrollView>
 
-          {offline && (
-            <View style={[styles.offline, { backgroundColor: night.card }]} testID="explore-offline">
-              <Mascot pose="tired" size={72} mood="still" popIn={false} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[t.type.cardTitle, { color: t.colors.label }]}>You’re offline</Text>
-                <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]}>Trending needs internet. These recipes are on your phone.</Text>
-                <TextButton
-                  label="Try again"
-                  small
-                  color={night.pink}
-                  onPress={() => {
-                    setPublished(null);
-                    setRetry((n) => n + 1);
-                  }}
-                  style={{ alignSelf: 'flex-start', marginTop: 4 }}
-                />
-              </View>
-            </View>
-          )}
-
           {/* Loading what creators published: four shimmering tiles where they'll appear. */}
           {published === null && !q && (
             <View style={{ marginTop: 22 }} testID="explore-skeleton">
@@ -230,6 +228,22 @@ export default function ExploreScreen() {
               <Masonry items={own} width={contentWidth} render={(r, w, aspect) => <RecipeTile key={r.id} recipe={r} width={w} aspect={aspect} kicker={r.cuisine ?? r.category} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
             </View>
           )}
+
+          {/* No internet: one quiet line under the recipes, with a retry. */}
+          {offline && (
+            <View style={styles.offline} testID="explore-offline">
+              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, flexShrink: 1 }]}>No internet, so Trending is hidden.</Text>
+              <TextButton
+                label="Try again"
+                small
+                color={night.pink}
+                onPress={() => {
+                  setPublished(null);
+                  setRetry((n) => n + 1);
+                }}
+              />
+            </View>
+          )}
         </>
       )}
     </TabScreen>
@@ -242,7 +256,7 @@ const styles = StyleSheet.create({
   chipScroll: { marginTop: 16, marginHorizontal: -20 },
   chips: { gap: 10, paddingHorizontal: 20 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  offline: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderCurve: 'continuous', marginTop: 20 },
+  offline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8, marginTop: 24 },
   none: { alignItems: 'center', paddingTop: 28, paddingHorizontal: 4 },
   tryChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 20 },
 });
