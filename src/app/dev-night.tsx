@@ -20,7 +20,7 @@ export default function DevNight() {
       </View>
       <Text style={[t.type.hero, { color: t.colors.label }]}>Dinner, sorted.</Text>
       <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>Save recipes from TikTok, plan your week and cook step by step.</Text>
-      <MonoLabel color={t.night.pink}>Tonight’s pick</MonoLabel>
+      <MonoLabel>Tonight’s pick</MonoLabel>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Tag label="Italian" accent="saffron" />
         <Tag label="Vegetarian" accent="green" />

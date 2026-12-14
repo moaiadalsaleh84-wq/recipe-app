@@ -745,7 +745,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
       <Animated.ScrollView onScroll={onFinishScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 40 }} bounces={false}>
         {photo ? <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={{ width, height: Math.round(width * 0.69) }} /> : <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={{ width, height: Math.round(width * 0.69) }} />}
         <View style={{ paddingHorizontal: 20, paddingTop: 22 }}>
-          <MonoLabel color={night.pink} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
+          <MonoLabel numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
           <Animated.View entering={celebrateIn(60, reduceMotion)}>
             <Text style={[t.type.hero, { color: t.colors.label, marginTop: 8, ...typography.largeTitle, paddingRight: 120 }]} accessibilityRole="header" testID="finish-title">
               {'Dinner’s served.'}
@@ -757,7 +757,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
             <PinkCard>
               <MonoLabel color={t.c.inkSoft}>{`Week ${stats.week} · Challenge`}</MonoLabel>
               <Text style={[t.type.title2, { color: night.onPink }]} testID="finish-challenge">{noWidow(`${done} of ${goal} dinners. ${TO_GO[Math.max(0, goal - done)] ?? ''}`)}</Text>
-              <Segments total={goal} done={done} color={t.c.brand} track={night.pinkTrack} height={10} style={{ marginTop: 8 }} />
+              <Segments total={goal} done={done} color={t.c.ink} track={night.pinkTrack} height={10} style={{ marginTop: 8 }} />
             </PinkCard>
           </View>
           <StatsRow

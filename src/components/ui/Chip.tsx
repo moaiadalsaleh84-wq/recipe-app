@@ -10,7 +10,7 @@ import { PressableScale } from './PressableScale';
 
 type Props = {
   label: string;
-  /** Selected: brandSoft with brand text, and a quick pop. */
+  /** Selected: ink with white text, and a quick pop. */
   selected?: boolean;
   /** Tappable when given (a selection haptic); a plain label otherwise. */
   onPress?: () => void;
@@ -32,8 +32,8 @@ type Props = {
 };
 
 /**
- * The one chip: 36 tall, fully round, surfaceAlt with inkSoft text. Selected: brandSoft with
- * brand text and a quick scale pop. Tappable chips spring to 96% under the finger with a
+ * The one chip: 36 tall, fully round, surfaceAlt with inkSoft text. Selected: ink with white
+ * text and a quick scale pop. Tappable chips spring to 96% under the finger with a
  * selection haptic (44pt to tap).
  */
 export function Chip({ label, selected = false, onPress, icon, leading, trailing, toggle = true, color, small, accessibilityLabel, style, testID }: Props) {
@@ -46,8 +46,9 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
   }, [selected, reduce, scale]);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
-  const face = selected ? roles.brandSoft : (color ?? roles.surfaceAlt);
-  const ink = selected ? roles.brand : color ? onFace(color) : roles.inkSoft;
+  // Selected: ink with white text (neutral; orange is for primary buttons and the active tab).
+  const face = selected ? roles.ink : (color ?? roles.surfaceAlt);
+  const ink = selected ? roles.onBrand : color ? onFace(color) : roles.inkSoft;
   const content = (
     <Animated.View style={[styles.face, small && styles.small, { backgroundColor: face }, popStyle]}>
       {leading ?? (icon ? <Icon name={icon} size={small ? 13 : 15} color={ink} weight="bold" /> : null)}

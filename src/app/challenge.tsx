@@ -67,7 +67,7 @@ export default function ChallengeScreen() {
         <Glow size={fox * 1.8} color={night.pink} opacity={0.12} />
         <Mascot pose="champion" size={fox} mood="lively" entrance="drop" delay={120} shadow testID="challenge-fox" />
       </View>
-      <MonoLabel color={night.pink} style={{ textAlign: 'center', marginTop: 18 }}>{`Week ${stats.week} · Challenge complete`}</MonoLabel>
+      <MonoLabel style={{ textAlign: 'center', marginTop: 18 }}>{`Week ${stats.week} · Challenge complete`}</MonoLabel>
       <Text style={[t.type.hero, styles.center, { color: t.colors.label, marginTop: 10, ...typography.largeTitle }]} accessibilityRole="header">
         {`${stats.challenge.goal} of ${stats.challenge.goal} dinners.\nKitchen legend.`}
       </Text>

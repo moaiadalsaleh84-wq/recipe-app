@@ -30,8 +30,9 @@ export { isDark as isDarkScheme } from './colors';
 /* ------------------------------------------------------------------ */
 
 /**
- * The older accent names. One brand color now: pink, lilac and the cream main button are all the
- * brand orange; sky (timers) is neutral; green is success; saffron and amber are the streak color.
+ * The older accent names. Orange is only for primary buttons and the active tab (those use
+ * roles.brand directly), so the old accents pink, lilac and cream are ink now and their tints the
+ * neutral surfaceAlt; sky (timers) is neutral; green is success; saffron and amber are the streak color.
  */
 export const night = {
   bg: c.bg,
@@ -46,9 +47,9 @@ export const night = {
   edge: c.line,
   /** Progress tracks and empty segments. */
   track: c.line,
-  /** Was the cream main button: the brand color now. */
-  cream: c.brand,
-  creamEdge: c.brandLip,
+  /** Was the cream main button; selected things (a day, a segment): ink now. */
+  cream: c.ink,
+  creamEdge: c.ink,
   /** Text and icons on brand, success and streak fills. */
   onBright: c.onBrand,
   /** Text on the (now white) challenge card. */
@@ -58,23 +59,23 @@ export const night = {
   /** XP badge on a brand button. */
   xpBadge: alpha(c.onBrand, 0.22),
   xpBadgeText: c.onBrand,
-  pink: c.brand,
+  pink: c.ink,
   saffron: c.streak,
   green: c.success,
   sky: c.inkSoft,
-  lilac: c.brand,
+  lilac: c.ink,
   amber: c.streak,
-  pinkTint: c.brandSoft,
+  pinkTint: c.surfaceAlt,
   saffronTint: mix(c.streak, 0.16, c.bg),
   greenTint: mix(c.success, 0.14, c.bg),
   skyTint: c.surfaceAlt,
-  lilacTint: c.brandSoft,
+  lilacTint: c.surfaceAlt,
   amberTint: c.surfaceAlt,
-  pinkLine: mix(c.brand, 0.35, c.bg),
+  pinkLine: c.inkFaint,
   saffronLine: mix(c.streak, 0.4, c.bg),
   greenLine: mix(c.success, 0.3, c.bg),
   skyLine: c.line,
-  lilacLine: mix(c.brand, 0.35, c.bg),
+  lilacLine: c.inkFaint,
   /** Round buttons floating on photos. */
   onPhoto: shade(0.45),
 } as const;
@@ -151,12 +152,12 @@ export const brand = {
 } as const;
 
 const colors = {
-  /* Links and accent text */
-  tint: c.brand,
+  /* Links and accent text: ink (orange is for primary buttons and the active tab only) */
+  tint: c.ink,
   /** The main action. */
   tintFill: c.brand,
   tintDeep: c.brandLip,
-  tintSoft: c.brandSoft,
+  tintSoft: c.surfaceAlt,
   onTint: c.onBrand,
   /* Cooked, at home, done */
   success: c.success,
@@ -175,14 +176,14 @@ const colors = {
   infoSoft: c.surfaceAlt,
   infoText: c.inkSoft,
   /* XP, level */
-  xp: c.brand,
+  xp: c.ink,
   warning: c.streak,
-  accent: c.brand,
-  highlight: c.brand,
+  accent: c.ink,
+  highlight: c.ink,
   /** Delete and other "careful" text. */
   destructive: c.danger,
   // Nutrition
-  protein: c.brand,
+  protein: c.ink,
   carbs: c.streak,
   fat: c.success,
 
@@ -220,7 +221,7 @@ export const cook = {
   secondaryLabel: c.inkSoft,
   track: c.line,
   done: c.success,
-  accent: c.brand,
+  accent: c.ink,
   onAccent: c.onBrand,
 } as const;
 

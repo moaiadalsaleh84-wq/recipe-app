@@ -226,7 +226,7 @@ function DoneView() {
 
       {next && (
         <View style={{ marginTop: 22 }}>
-          <MonoLabel color={t.night.pink}>{`Tomorrow · ${day}${next.fromPlan ? ' · planned' : ''}`}</MonoLabel>
+          <MonoLabel>{`Tomorrow · ${day}${next.fromPlan ? ' · planned' : ''}`}</MonoLabel>
           <PressableScale onPress={() => openRecipe(next.recipe.id)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={[styles.tomorrowRow]} testID="home-tomorrow">
             <PhotoFrame recipe={next.recipe} radius={14} square style={styles.tomorrowThumb} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -309,7 +309,7 @@ function PickCard({ recipe, label, have, needed }: { recipe: Recipe; label: stri
         }}
         style={{ position: 'absolute', top: 10, right: 10 }}
       />
-      <MonoLabel color={t.night.pink} style={{ marginTop: 16 }}>
+      <MonoLabel style={{ marginTop: 16 }}>
         {label}
       </MonoLabel>
       <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button">
@@ -349,7 +349,7 @@ export function ChallengeCard({ done, goal, week, complete }: { done: number; go
       <MonoLabel color={t.c.inkSoft}>{`Week ${week} · Challenge`}</MonoLabel>
       <Text style={[t.type.title2, { color: t.night.onPink }]}>{complete ? 'Challenge done! Claim it' : `Cook ${goal} dinners`}</Text>
       <View style={styles.challengeRow}>
-        <Bar value={done / goal} color={t.c.brand} track={t.night.pinkTrack} height={10} delay={300} style={{ flex: 1 }} />
+        <Bar value={done / goal} color={t.c.ink} track={t.night.pinkTrack} height={10} delay={300} style={{ flex: 1 }} />
         <Text style={[styles.challengeCount, { color: t.night.onPink }]}>
           {done}/{goal}
         </Text>

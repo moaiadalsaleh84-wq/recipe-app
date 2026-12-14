@@ -82,7 +82,7 @@ function RollDigit({ digit, from, h, ms, delay, style }: { digit: number; from: 
 /* ------------------------------------------------------------------ */
 
 /**
- * The streak (saffron flame) and XP (lilac bolt) pills from the top of every main tab. Tap: Profile.
+ * The streak (flame) and XP (bolt) pills, neutral ink (orange is for primary buttons and the active tab). Tap: Profile.
  * Hidden until your first cooked dinner, so a new user never sees "0 · 0".
  */
 export function StatPills({ style }: { style?: StyleProp<ViewStyle> }) {
@@ -91,12 +91,12 @@ export function StatPills({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <PressableScale onPress={() => router.push('/progress')} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={`${streak} day streak, ${xp} XP. Open your profile`} style={[styles.pills, style]} hitSlop={6}>
       <View style={styles.pill}>
-        <Icon name="flameFill" size={17} color={night.saffron} />
-        <CountUp to={streak} ms={450} style={[styles.pillNum, { color: night.saffron }]} />
+        <Icon name="flameFill" size={17} color={night.text} />
+        <CountUp to={streak} ms={450} style={[styles.pillNum, { color: night.text }]} />
       </View>
       <View style={styles.pill}>
-        <Icon name="bolt" size={17} color={night.lilac} />
-        <CountUp to={xp} ms={450} style={[styles.pillNum, { color: night.lilac }]} />
+        <Icon name="bolt" size={17} color={night.text} />
+        <CountUp to={xp} ms={450} style={[styles.pillNum, { color: night.text }]} />
       </View>
     </PressableScale>
   );

@@ -423,7 +423,7 @@ export default function ImportScreen() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 {handle || preview?.credit?.siteName ? (
                   <View testID="loading-credit">
-                    <MonoLabel color={night.pink}>{`${handle ?? preview?.credit?.siteName} · Credited & linked`}</MonoLabel>
+                    <MonoLabel>{`${handle ?? preview?.credit?.siteName} · Credited & linked`}</MonoLabel>
                   </View>
                 ) : null}
                 <Text style={[t.type.hero, { color: t.colors.label, ...typography.largeTitle, marginTop: 6 }]} numberOfLines={4}>

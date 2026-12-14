@@ -114,7 +114,7 @@ export default function ReminderScreen() {
         <Animated.View key={tone} entering={FadeIn.duration(180)} style={{ gap: 10 }}>
           {previews.map((p, i) => (
             <View key={i} style={[styles.notif, { backgroundColor: night.card }]} accessible accessibilityLabel={`Example at ${p.at}: ${p.text}`}>
-              <View style={[styles.appIcon, { backgroundColor: night.pink }]}>
+              <View style={[styles.appIcon, { backgroundColor: t.c.brand }]}>
                 <Text style={styles.appIconText}>pp</Text>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>

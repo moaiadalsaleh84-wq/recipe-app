@@ -80,7 +80,7 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
       <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.2) }]} />
       <Animated.View style={pop}>
-        <Icon name={on ? 'heartFill' : 'heart'} size={17} color={on ? roles.brand : roles.onBrand} />
+        <Icon name={on ? 'heartFill' : 'heart'} size={17} color={roles.onBrand} />
       </Animated.View>
     </PressableScale>
   );
@@ -225,7 +225,7 @@ export function RecipeCardSkeleton({ width, aspect = GRID_ASPECT, label }: { wid
     <View style={{ width }} accessible accessibilityLabel={label ? label.toLowerCase() : 'Loading'} testID="skeleton-tile">
       <Skeleton style={{ width, aspectRatio: aspect, borderRadius: radii.card }} />
       <View style={styles.text}>
-        {label ? <MonoLabel color={roles.brand}>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: radii.chip }} />}
+        {label ? <MonoLabel>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: radii.chip }} />}
         <Skeleton style={{ width: width * 0.85, height: 16, borderRadius: radii.small, marginTop: 8 }} />
         <Skeleton style={{ width: width * 0.55, height: 12, borderRadius: radii.chip, marginTop: 8 }} />
       </View>

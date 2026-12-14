@@ -12,8 +12,8 @@ import { Icon, type IconName } from '../Icon';
  * primary   brand face, white label, brandLip edge (THE main action, one per screen)
  * secondary surface face, ink label, line border, darker edge
  * success   success face, white label, successLip edge
- * ghost     text only
- * selected  brandSoft face, brand border and label ("Loved it")
+ * ghost     text only (ink)
+ * selected  surfaceAlt face, ink border and label ("Loved it")
  * Older names still work: filled = primary, tinted = secondary, plain = ghost, reward.
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'success' | 'ghost' | 'selected' | 'filled' | 'tinted' | 'plain' | 'reward';
@@ -87,10 +87,10 @@ function lookFor(variant: ButtonVariant | 'custom', color?: string): Look {
     case 'reward':
       return { face: roles.streak, lip: edge(roles.streak), border: roles.streak, text: roles.onBrand };
     case 'selected':
-      return { face: roles.brandSoft, lip: night.pinkLine, border: roles.brand, text: roles.brand };
+      return { face: roles.surfaceAlt, lip: roles.line, border: roles.ink, text: roles.ink };
     case 'ghost':
     case 'plain':
-      return { face: 'transparent', lip: 'transparent', border: 'transparent', text: roles.brand };
+      return { face: 'transparent', lip: 'transparent', border: 'transparent', text: roles.ink };
     default:
       return { face: color!, lip: edge(color!), border: color!, text: onFace(color!) };
   }
@@ -205,8 +205,8 @@ export function Button({
                   </Text>
                 ) : null}
                 {badge ? (
-                  <View style={[styles.badge, { backgroundColor: badgeOnLight ? roles.brandSoft : night.xpBadge }]}>
-                    <Text style={[typography.footnote, typeScale.mono, { color: badgeOnLight ? roles.brand : night.xpBadgeText }]} numberOfLines={1}>
+                  <View style={[styles.badge, { backgroundColor: badgeOnLight ? roles.surfaceAlt : night.xpBadge }]}>
+                    <Text style={[typography.footnote, typeScale.mono, { color: badgeOnLight ? roles.ink : night.xpBadgeText }]} numberOfLines={1}>
                       {badge}
                     </Text>
                   </View>

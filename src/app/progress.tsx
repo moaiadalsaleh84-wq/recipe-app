@@ -134,7 +134,7 @@ export default function ProfileScreen() {
               {firstName || 'You'}
             </Text>
             {/* Two short lines, never a bad wrap: the title, then level and XP. */}
-            <MonoLabel color={night.lilac} style={{ marginTop: 4 }} numberOfLines={1}>
+            <MonoLabel style={{ marginTop: 4 }} numberOfLines={1}>
               {lvl.title}
             </MonoLabel>
             <MonoLabel style={{ marginTop: 2 }} numberOfLines={1}>{`Level ${lvl.level} · ${xp} XP`}</MonoLabel>
@@ -147,7 +147,7 @@ export default function ProfileScreen() {
           <Bar value={lvl.progress} color={night.lilac} height={10} />
           <View style={styles.between}>
             <MonoLabel>{lvl.next ? `${lvl.toNext} XP to ${lvl.next.title}` : 'Top level'}</MonoLabel>
-            {lvl.next && <MonoLabel color={night.lilac}>{`Next: ${levelSticker(lvl.level + 1)?.name ?? lvl.next.title}`}</MonoLabel>}
+            {lvl.next && <MonoLabel>{`Next: ${levelSticker(lvl.level + 1)?.name ?? lvl.next.title}`}</MonoLabel>}
           </View>
         </View>
 

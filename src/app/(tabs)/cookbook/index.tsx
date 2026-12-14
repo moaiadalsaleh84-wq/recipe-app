@@ -17,7 +17,7 @@ import type { Recipe } from '../../../data/mock';
 import { useBackgroundImport } from '../../../lib/importStatus';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { useStore } from '../../../state/store';
-import { night, useTheme } from '../../../theme';
+import { useTheme } from '../../../theme';
 import { usePrefetchPhotos } from '../../../lib/prefetch';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
@@ -104,7 +104,7 @@ export default function CookbookScreen() {
       scrollToTopTab="cookbook"
       overlay={
         // Import within thumb reach: bottom right, just above the tab bar (the only Import here).
-        <Button label="Import a recipe" icon="plus" size="small" color={night.pink} onPress={startImport} accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
+        <Button label="Import a recipe" icon="plus" size="small" onPress={startImport} accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
       }
     >
       {/* One Import (the button at the bottom right, in thumb reach); writing your own sits up here, where nothing covers it. */}
