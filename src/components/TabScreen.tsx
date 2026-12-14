@@ -1,11 +1,13 @@
 /**
  * The frame of every main tab: the big condensed title on the left and the streak + XP pills on the
- * right (the redesign's top bar). As you scroll, the title shrinks and scrolls away under a soft fade
- * behind the clock (no extra header bar), and the bottom leaves room for the tab bar.
+ * right (the redesign's top bar). As you scroll, the title shrinks and scrolls away, and a small bar
+ * (blurred background, the title centred) fades in under the clock so nothing is left half cut off
+ * there. The bottom leaves room for the tab bar.
  *
  *   <TabScreen title="Groceries">…</TabScreen>       pills on the right by default
  */
 import { useEffect, useState, type ReactNode } from 'react';
+import { BlurView } from 'expo-blur';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { Mascot } from './mascot/Fox';
 import { StatPills } from './night';
@@ -69,6 +71,10 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
       transform: [{ scale: interpolate(v, [0, fadeAt], [1, 0.92], Extrapolation.CLAMP) }, { translateY: interpolate(v, [0, fadeAt], [0, 10], Extrapolation.CLAMP) }],
     };
   });
+  // The small bar, like iOS: its blurred background as soon as anything scrolls under it, its title
+  // once the big title has gone.
+  const barStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 24], [0, 1], Extrapolation.CLAMP) }));
+  const barTitleStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [fadeAt - 24, fadeAt], [0, 1], Extrapolation.CLAMP) }));
   // Pull to refresh: the fox peeks down from under the clock as the gap opens, standing on the page's
   // top edge, and waves (a little wiggle that follows your pull). Refreshing: he cheers.
   const [refreshing, setRefreshing] = useState(false);
@@ -137,6 +143,16 @@ export function TabScreen({ title, kicker, right = <StatPills />, children, maxW
       <View pointerEvents="none" style={[styles.status, { height: insets.top + 18 }]} testID="screen-status">
         <TopFade color={t.colors.background} />
       </View>
+      {/* Scrolled: the small bar, so the big header never shows half cut off under the clock. */}
+      <Animated.View pointerEvents="none" style={[styles.bar, { top: 0, height: insets.top + BAR, paddingTop: insets.top, borderBottomColor: t.colors.separator }, barStyle]} testID="screen-bar">
+        <BlurView intensity={40} tint={t.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.background, opacity: 0.72 }]} />
+        <Animated.View style={barTitleStyle}>
+          <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
+            {title}
+          </Text>
+        </Animated.View>
+      </Animated.View>
     </View>
   );
 }
@@ -146,6 +162,5 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
-  bar: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 64, borderBottomWidth: 1 },
-  barTitle: { fontSize: 18, lineHeight: 22 },
+  bar: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 64, borderBottomWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });
