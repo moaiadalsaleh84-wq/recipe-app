@@ -286,6 +286,7 @@ export default function ImportScreen() {
       haptics.warning();
       toast({ message: 'That import didn’t work. Try the link again from Cookbook.', tone: 'warning' });
     } else {
+      if (__DEV__) console.warn(`[import] failed: ${res.code}: ${res.message}`);
       haptics.warning();
       setPhase({ name: 'failed', failure: res });
     }
@@ -302,7 +303,9 @@ export default function ImportScreen() {
 
   const takeOffer = async () => {
     try {
-      const text = offer?.text ?? (await Clipboard.getUrlAsync()) ?? (await Clipboard.getStringAsync());
+      // One read, only now that you tapped Import (each read is one iOS "Allow Paste" question; it
+      // used to read twice: as a link, then as text). A copied link is in the text as well.
+      const text = offer?.text ?? (await Clipboard.getStringAsync());
       if (text?.trim()) void run(text.trim());
       else setOffer(null);
     } catch {
@@ -526,10 +529,26 @@ function failureTitle(f: ImportFailure) {
   }
 }
 
-/** The fox's explanation; the server's own words when there's nothing better to say. */
+/**
+ * The fox's explanation, always in plain words. The server's own text is only used where it was
+ * written for people (a bad link, how long to wait); anything technical ("The AI key on the server
+ * is invalid") never reaches the screen. In development it goes to the console instead (see run).
+ */
 function failureMessage(f: ImportFailure, kind: string) {
   const thing = kind === 'web' ? 'page' : 'video';
   switch (f.code) {
+    case 'invalid_input':
+    case 'rate_limited':
+      return f.message;
+    case 'daily_cap':
+      return 'So many recipes today! Try again tomorrow, or paste the recipe text.';
+    case 'offline':
+      return 'No internet right now. Check your connection and try again. Your saved recipes still work.';
+    case 'timeout':
+    case 'server_error':
+    case 'ai_unavailable':
+    case 'not_configured':
+      return 'I couldn’t read that recipe just now. Try again in a minute, or paste the recipe text.';
     case 'no_text':
       return `This ${thing} doesn’t list its ingredients anywhere I can read. Paste the recipe text and I’ll handle the rest.`;
     case 'not_a_recipe':
@@ -538,7 +557,7 @@ function failureMessage(f: ImportFailure, kind: string) {
     case 'fetch_failed':
       return `That ${thing} wouldn’t let me in. Paste the recipe text and I’ll handle the rest.`;
     default:
-      return f.message;
+      return 'Something went wrong. Try again, or paste the recipe text.';
   }
 }
 
