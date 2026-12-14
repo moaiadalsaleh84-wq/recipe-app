@@ -6,17 +6,14 @@
  *   toast({ message: 'Saved' })
  *   toast({ message: 'Removed', action: { label: 'Undo', onPress: undo } })
  *
- * Dark card, cream text, 4 s, at the bottom: 12pt above the tab bar on the tabs, above the bottom
- * button bar elsewhere.
+ * Dark card, cream text, at the top just under the status bar (never over the tab bar or a screen's
+ * main button), gone after 2 s; swipe it up to dismiss sooner.
  */
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
-import { useSegments } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../lib/haptics';
 import { fonts, night } from '../theme';
 import { Icon, type IconName } from './Icon';
-import { useTabBarHeight } from './TabBar';
 
 type ToastOptions = {
   message: string;
@@ -54,17 +51,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function AppToaster() {
-  const insets = useSafeAreaInsets();
-  const segments = useSegments();
-  const tabBar = useTabBarHeight();
-  const offset = segments[0] === '(tabs)' ? tabBar + 12 : insets.bottom + 88;
+  // sonner adds the status bar's height itself; 8pt more below it.
   return (
     <Toaster
-      position="bottom-center"
-      offset={offset}
-      duration={4000}
+      position="top-center"
+      offset={8}
+      duration={2000}
       theme="dark"
-      swipeToDismissDirection="left"
+      swipeToDismissDirection="up"
       visibleToasts={3}
       toastOptions={{
         style: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous' },
