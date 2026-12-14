@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { scheduleOnRN } from 'react-native-worklets';
 import { startTransition, useEffect, useState } from 'react';
-import { Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
 import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Popover } from '../../components/Menu';
@@ -48,6 +48,8 @@ type Tab = 'ingredients' | 'steps' | 'nutrition';
 // The top bar's see-through starting colors, made here once: the bar's animation runs on the UI
 // thread on iPhone, where calling alpha() (a plain JS function) crashes the app the moment the
 // page opens.
+/** Width "Start cooking" needs to show its full-size label and the XP badge with room to spare. */
+const COOK_BADGE_ROOM = 260;
 const BAR_CLEAR = alpha(roles.bg, 0);
 const LINE_CLEAR = alpha(roles.line, 0);
 
@@ -57,7 +59,7 @@ function RecipeScreen() {
   const { width } = useWindowDimensions();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getRecipe, isFavorite, toggleFavorite, units, notes, setNote, cookbooks, favorites, setRecipeImage, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
+  const { getRecipe, isFavorite, toggleFavorite, units, notes, cookbooks, favorites, setRecipeImage, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
   const recipe = getRecipe(id);
   const openLink = useOpenLink();
   const { save: saveDiscover } = useDiscoverSave();
@@ -82,7 +84,6 @@ function RecipeScreen() {
     const raf = requestAnimationFrame(() => startTransition(() => setRest(true)));
     return () => cancelAnimationFrame(raf);
   }, []);
-  const [noteDraft, setNoteDraft] = useState(recipe ? notes[recipe.id] ?? '' : '');
 
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -222,7 +223,8 @@ function RecipeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      <StatusBar style="light" animated />
+      {/* Light only while the photo is behind the clock; dark once the cream bar fills in (or with no photo). */}
+      <StatusBar style={barSolid || !recipe.image ? 'dark' : 'light'} animated />
       {/* Back, share and heart float over the photo on see-through dark circles. */}
       <Animated.View style={[styles.controls, { paddingTop: insets.top + 8 }, barStyle]} testID="detail-controls">
         <RoundButton icon="back" label="Back" onPhoto={!barSolid} onPress={goBack} />
@@ -389,22 +391,20 @@ function RecipeScreen() {
               <Text style={[t.type.title2, styles.h2, { color: t.colors.label }]} accessibilityRole="header">
                 My notes
               </Text>
-              <TextInput
-                maxFontSizeMultiplier={1.3}
-                value={noteDraft}
-                onChangeText={setNoteDraft}
-                onBlur={() => {
-                  if ((notes[recipe.id] ?? '') !== noteDraft) {
-                    setNote(recipe.id, noteDraft);
-                    toast({ message: 'Noted!', icon: 'notes' });
-                  }
-                }}
-                placeholder="Swaps, tweaks, who loved it…"
-                placeholderTextColor={t.colors.tertiaryLabel}
-                multiline
-                accessibilityLabel="My notes for this recipe"
-                style={[t.type.body, styles.notes, { color: t.colors.label, backgroundColor: t.night.card }]}
-              />
+              {/* A row that opens a small sheet to write in (a field here opened the keyboard by accident). */}
+              <PressableScale
+                onPress={() => router.push({ pathname: '/recipe-notes', params: { id: recipe.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={notes[recipe.id] ? `My notes: ${notes[recipe.id]}. Edit` : 'Add a note'}
+                style={[styles.notesRow, { backgroundColor: t.night.card }]}
+                testID="notes-row"
+              >
+                <Icon name="notes" size={20} color={t.colors.secondaryLabel} />
+                <Text style={[t.type.body, { flex: 1, color: notes[recipe.id] ? t.colors.label : t.colors.tertiaryLabel }]} numberOfLines={2}>
+                  {notes[recipe.id] || 'Swaps, tweaks, who loved it…'}
+                </Text>
+                <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
+              </PressableScale>
               {/* Never a dead end: three more to try. */}
               {alsoLike.length > 0 && (
                 <>
@@ -428,7 +428,7 @@ function RecipeScreen() {
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
         <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fade} />
-        {/* Secondary: the smaller button text, so "Start cooking" (the main action) keeps its full size. */}
+        {/* Secondary: a smaller button, same label size as "Start cooking". */}
         <Button
           kind="secondary"
           size="small"
@@ -439,9 +439,10 @@ function RecipeScreen() {
           faceStyle={{ paddingHorizontal: 12, gap: 6, minHeight: 56 }}
           testID="add-missing"
         />
-        {/* The XP badge only when the button has room for it next to the full label (it depends on the "Add" button too). */}
+        {/* The XP badge only with plenty of room next to the full label (it depends on the "Add" button too):
+            squeezed in, it shrank "Start cooking" smaller than "Add to list" on the iPhone. Both labels stay the same size. */}
         <View style={{ flex: 1 }} onLayout={(e) => setCookW(e.nativeEvent.layout.width)}>
-          <Button label="Start cooking" badge={cookW >= 226 ? `+${XP.cooked} XP` : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} faceStyle={{ paddingHorizontal: 14 }} testID="cook-now" />
+          <Button label="Start cooking" badge={cookW >= COOK_BADGE_ROOM ? `+${XP.cooked} XP` : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} faceStyle={{ paddingHorizontal: 14 }} testID="cook-now" />
         </View>
       </View>
     </View>
@@ -634,7 +635,7 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: radii.chip },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   h2: { marginTop: 32, marginBottom: 12 },
-  notes: { minHeight: 96, borderRadius: radii.input, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', borderWidth: 2, borderColor: night.edge, outlineStyle: 'none' } as never,
+  notesRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 14, borderCurve: 'continuous', borderWidth: 2, borderColor: night.edge },
   controls: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1 },
   controlsRight: { flexDirection: 'row', gap: 10 },
   menu: { position: 'absolute', right: 16, width: 260, maxWidth: '90%' },

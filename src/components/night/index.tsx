@@ -9,7 +9,7 @@ import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
-import { card as cardLook, night, type as typeScale, typography, radii } from '../../theme';
+import { card as cardLook, night, shade, type as typeScale, typography, radii } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 
@@ -327,7 +327,7 @@ export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, 
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={Math.max(6, Math.ceil((44 - size) / 2))}
-      style={[styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: onPhoto ? night.onPhoto : night.card }, style]}
+      style={[styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: onPhoto ? night.onPhoto : night.card }, onPhoto && styles.roundOnPhoto, style]}
     >
       <Icon name={icon} size={size * 0.45} color={color} />
     </PressableScale>
@@ -398,5 +398,7 @@ const styles = StyleSheet.create({
   statDivider: { borderLeftWidth: 1, borderLeftColor: night.divider, paddingLeft: 14 },
   statValue: { ...typography.title2, color: night.text },
   round: { alignItems: 'center', justifyContent: 'center' },
+  /** A soft shadow lifts the white circle off light photos too. */
+  roundOnPhoto: { boxShadow: `0 1px 4px ${shade(0.18)}` },
   textButton: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 },
 });

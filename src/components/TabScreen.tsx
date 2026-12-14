@@ -48,9 +48,11 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   overlay?: ReactNode;
   /** Pull to refresh: the fox peeks down from the top while you pull, and stays while it works. */
   onRefresh?: () => Promise<void>;
+  /** Sits under the title and, once scrolled up to the small bar, stays pinned under it (e.g. Plan's week). */
+  sticky?: ReactNode;
 };
 
-export function TabScreen({ title, kicker, right = null, back = false, children, maxWidth = 700, header, scrollToTopTab, overlay, onRefresh, contentContainerStyle, ...rest }: Props) {
+export function TabScreen({ title, kicker, right = null, back = false, children, maxWidth = 700, header, scrollToTopTab, overlay, onRefresh, sticky, contentContainerStyle, ...rest }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -81,6 +83,10 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
   // once the big title has gone.
   const barStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 24], [0, 1], Extrapolation.CLAMP) }));
   const barTitleStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [fadeAt - 24, fadeAt], [0, 1], Extrapolation.CLAMP) }));
+  // The sticky part: scrolls with the page until it reaches the small bar, then stays right under it
+  // (it never slides under the bar's title).
+  const stickyTop = useSharedValue(0);
+  const stickyStyle = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, y.get() - (stickyTop.get() - insets.top - BAR)) }] }));
   // Pull to refresh: the fox peeks down from under the clock as the gap opens, standing on the page's
   // top edge, and waves (a little wiggle that follows your pull). Refreshing: he cheers.
   const [refreshing, setRefreshing] = useState(false);
@@ -141,6 +147,11 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
           {right ? <View style={styles.actions}>{right}</View> : null}
         </View>
         )}
+        {sticky ? (
+          <Animated.View onLayout={(e) => stickyTop.set(e.nativeEvent.layout.y)} style={[styles.sticky, { backgroundColor: t.colors.background, marginHorizontal: -t.layout.screen, paddingHorizontal: t.layout.screen }, stickyStyle]}>
+            <Animated.View entering={enter(0, reduceMotion)}>{sticky}</Animated.View>
+          </Animated.View>
+        ) : null}
         {/* The first time the screen opens, its sections fade in and rise 8pt one after another
             (40 ms apart, the first 6). Tabs stay mounted, so coming back doesn't replay it. */}
         {Children.toArray(children).map((child, i) =>
@@ -184,5 +195,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
+  // Above the sections that scroll up under it.
+  sticky: { zIndex: 1 },
   bar: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 64, borderBottomWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });

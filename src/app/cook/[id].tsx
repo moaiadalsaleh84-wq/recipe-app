@@ -3,15 +3,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
 import Animated, {
   FadeIn,
   FadeOut,
   FadeInLeft,
   FadeInRight,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
@@ -254,12 +255,6 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // Timers from other recipes don't show here.
   const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !(tm.step === page && stepTimers.some((s) => s.label === tm.label))) : [];
 
-  // Every step starts at the top (the scroll position used to carry over to the next step).
-  const scroller = useRef<ScrollViewInstance>(null);
-  useLayoutEffect(() => {
-    scroller.current?.scrollTo({ y: 0, animated: false });
-  }, [page]);
-
   useEffect(() => {
     swipeTo.current = (dir) => {
       if (onStep) go(page + dir);
@@ -297,7 +292,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
 
   return (
     <View style={{ flex: 1, backgroundColor: night.bg }}>
-      <StatusBar style="light" />
+      {/* Cook mode is a light screen: a dark clock. The Finish page sets its own (light over its photo). */}
+      {page !== last && <StatusBar style="dark" animated />}
 
       {page === last ? (
         <Finish
@@ -366,7 +362,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
           )}
 
           <View style={{ flex: 1 }}>
-            <ScrollView ref={scroller} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
+            {/* A fresh scroll view per step (key), so every step opens at the top with its number showing.
+                (Scrolling the old one back to 0 didn't always stick on the iPhone: step 3 opened scrolled down.) */}
+            <ScrollView key={page} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
               {page === 0 && (
                 <Animated.View key="gather" entering={stepIn(forward, reduceMotion)}>
                   {/* The title on its own line; the bubble and the fox under it, side by side (nothing overlaps). */}
@@ -626,6 +624,7 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
   const done = ringing || tm?.status === 'done';
   const ready = !tm || isReady(tm);
   const running = tm?.status === 'running';
+  const started = !!tm && !ready;
   const left = tm ? secondsLeft(tm, now) : seconds;
   const full = tm?.total ?? seconds;
   const reduceMotion = useReducedMotion();
@@ -651,13 +650,15 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         <View style={ns.drainTrack}>
           <Animated.View style={[ns.drainFill, { backgroundColor: ringing ? night.pink : night.sky }, drainStyle]} />
         </View>
-        {tm && !ready && !running && (
-          <Animated.View entering={FadeIn.duration(motionDuration.tab).delay(60)} exiting={FadeOut.duration(120)} style={ns.timerExtras}>
-            {/* Real (small) buttons, so they never look disabled. */}
-            {!done && <Button kind="secondary" size="small" icon="restart" iconColor={night.sky} label="Reset" onPress={onReset} faceStyle={ns.timerChip} testID="timer-reset" />}
+        {/* Always there, so the card never changes height: faded and off until the timer has started. */}
+        <View style={ns.timerExtras}>
+          <TimerExtra on={started && !done}>
+            <Button kind="secondary" size="small" icon="restart" iconColor={night.sky} label="Reset" onPress={onReset} faceStyle={ns.timerChip} testID="timer-reset" />
+          </TimerExtra>
+          <TimerExtra on={started}>
             <Button kind="secondary" size="small" icon="plus" iconColor={night.sky} label="1 min" accessibilityLabel="Add 1 minute" onPress={onAddMinute} faceStyle={ns.timerChip} testID="timer-add" />
-          </Animated.View>
-        )}
+          </TimerExtra>
+        </View>
       </View>
       <PressableScale
         onPress={main}
@@ -669,6 +670,15 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         <Icon name={icon} size={22} color={night.onBright} />
       </PressableScale>
     </Animated.View>
+  );
+}
+
+/** Reset or +1 min: faded and not tappable until it can do something (it keeps its place either way). */
+function TimerExtra({ on, children }: { on: boolean; children: ReactNode }) {
+  return (
+    <View style={{ opacity: on ? 1 : 0.4 }} pointerEvents={on ? 'auto' : 'none'} accessibilityElementsHidden={!on} importantForAccessibility={on ? 'auto' : 'no-hide-descendants'}>
+      {children}
+    </View>
   );
 }
 
@@ -695,6 +705,16 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const onFinishScroll = useAnimatedScrollHandler((e) => {
     finishY.set(e.contentOffset.y);
   });
+  // The clock: light while the photo is behind it, dark once the page scrolls up under it.
+  const photoH = Math.round(width * 0.69);
+  const [overPhoto, setOverPhoto] = useState(true);
+  useAnimatedReaction(
+    () => finishY.get() < photoH - insets.top,
+    (on, was) => {
+      if (on !== was) scheduleOnRN(setOverPhoto, on);
+    },
+    [photoH, insets.top],
+  );
   const [rating, setRating] = useState<Rating | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const celebrated = useRef(false);
@@ -741,6 +761,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
 
   return (
     <View style={{ flex: 1, backgroundColor: night.bg }}>
+      <StatusBar style={overPhoto ? 'light' : 'dark'} animated />
       <ConfettiBurst count={36} />
       <Animated.ScrollView onScroll={onFinishScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 40 }} bounces={false}>
         {photo ? <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={{ width, height: Math.round(width * 0.69) }} /> : <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={{ width, height: Math.round(width * 0.69) }} />}

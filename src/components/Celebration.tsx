@@ -1,6 +1,6 @@
 /**
  * Full-screen celebrations for the big moments: the streak grows, you level up, you earn a badge.
- * A dark, blurred backdrop fades in; the card grows from 90% with a happy bounce; the fox drops onto
+ * A light, blurred backdrop fades in (no grey dim); the card grows from 90% with a happy bounce; the fox drops onto
  * the card's top edge with an overshoot; one confetti burst (kept above the tab bar); the number
  * rolls up; the celebration chime (Settings → Sounds) and a success haptic, once.
  * Reduce Motion: plain fades, no confetti, no bounce.
@@ -16,7 +16,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useShare
 import { EASE_OUT, springs } from '../motion';
 import { haptics } from '../lib/haptics';
 import { playSound } from '../lib/sounds';
-import { edge, night, useTheme, typography, radii } from '../theme';
+import { alpha, edge, night, roles, useTheme, typography, radii } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
 import { MascotPerch, type MascotPose } from './mascot/Fox';
@@ -43,6 +43,10 @@ const CelebrationContext = createContext<(c: CelebrationInfo) => void>(() => {})
 /** `const celebrate = useCelebrate(); celebrate({ kind: 'badge', … })` */
 export const useCelebrate = () => useContext(CelebrationContext);
 
+const CelebratingContext = createContext(false);
+/** True while a celebration is waiting or showing (a screen can skip its own, so there's only one). */
+export const useCelebrating = () => useContext(CelebratingContext);
+
 /** Screens where a celebration may appear right away (everything else: it waits). */
 const SHOW_ON = new Set(['(tabs)', 'progress', 'recipe', 'cookbook']);
 
@@ -62,8 +66,10 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
   const current = canShow ? queue[0] : undefined;
   return (
     <CelebrationContext.Provider value={celebrate}>
-      {children}
-      {current && <CelebrationView key={current.id} info={current} overTabs={(segments[0] ?? '(tabs)') === '(tabs)'} onDone={() => done(current.id)} />}
+      <CelebratingContext.Provider value={queue.length > 0}>
+        {children}
+        {current && <CelebrationView key={current.id} info={current} overTabs={(segments[0] ?? '(tabs)') === '(tabs)'} onDone={() => done(current.id)} />}
+      </CelebratingContext.Provider>
     </CelebrationContext.Provider>
   );
 }
@@ -91,9 +97,9 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
 
   return (
     <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
-      {/* A dark, neutral blur over the page (static blur; only its opacity animates). */}
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim }]} />
+      {/* A light, soft blur over the page, never a grey dim, so the confetti stays bright (static blur; only its opacity animates). */}
+      <BlurView intensity={30} tint="light" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: alpha(roles.bg, 0.8) }]} />
       {/* Confetti falls over the page but stops above the tab bar. */}
       {!reduceMotion && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: overTabs ? tabBar : 0, overflow: 'hidden' }]}>

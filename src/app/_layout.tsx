@@ -119,6 +119,8 @@ export default function RootLayout() {
                 <Stack.Screen name="goals" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
                 <Stack.Screen name="delete-recipe" options={{ ...sheet, sheetAllowedDetents: [0.35] }} />
                 <Stack.Screen name="cook-ingredients" options={sheet} />
+                {/* My notes on a recipe: a small sheet to write in. */}
+                <Stack.Screen name="recipe-notes" options={{ ...sheet, sheetAllowedDetents: [0.5, 1] }} />
                 <Stack.Screen name="progress" options={{ animation: 'slide_from_right' }} />
                 {/* Celebrations after cooking, and the weekly recap: full screen, they fade in. */}
                 <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />

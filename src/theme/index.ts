@@ -76,8 +76,8 @@ export const night = {
   greenLine: mix(c.success, 0.3, c.bg),
   skyLine: c.line,
   lilacLine: c.inkFaint,
-  /** Round buttons floating on photos. */
-  onPhoto: shade(0.45),
+  /** Round buttons floating on photos: a solid white circle, so the dark icon shows on any photo. */
+  onPhoto: c.surface,
 } as const;
 
 /** Older names from the first "Pop" look. */

@@ -6,7 +6,7 @@
  *   toast({ message: 'Saved' })
  *   toast({ message: 'Removed', action: { label: 'Undo', onPress: undo } })
  *
- * A card (surface, line border, soft shadow) with an icon and one line, at the top just under the
+ * A card (surface, line border, soft shadow) with an icon, one line and its button on the same row, at the top just under the
  * status bar (never over the tab bar or a screen's main button), gone after 2 s; swipe it up to
  * dismiss sooner. Light or dark follows the app. One at a time: a new toast replaces the one
  * showing (and starts its 2 s again), so tapping fast never piles them up.
@@ -68,8 +68,11 @@ function AppToaster() {
       visibleToasts={1}
       toastOptions={{
         style: { ...card, borderRadius: radii.card, borderCurve: 'continuous' },
-        titleStyle: { ...typography.body, color: roles.ink },
-        actionButtonStyle: { backgroundColor: night.pinkTint, borderRadius: radii.button, paddingHorizontal: 12 },
+        // Icon, text and the action button on one row (sonner puts the button under the text).
+        textContainerStyle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+        titleStyle: { ...typography.body, color: roles.ink, flex: 1 },
+        buttonsStyle: { marginTop: 0 },
+        actionButtonStyle: { backgroundColor: night.pinkTint, borderRadius: radii.button, paddingHorizontal: 12, alignSelf: 'center' },
         actionButtonTextStyle: { ...typography.headline, color: night.pink },
       }}
     />

@@ -72,9 +72,9 @@ export default function PlanScreen() {
   const weekEmpty = days.filter((d) => d.index >= today).every((d) => !meals.some((m) => plan[d.index]?.[m]));
   const servings = (r: Recipe) => profile.household ?? r.servings;
 
-  return (
-    <TabScreen title="This week" scrollToTopTab="plan">
-      {/* The week strip: tap a day to plan its dinner (or open it). */}
+  // The week strip (tap a day to plan its dinner, or open it). Pinned under the small title bar as you scroll.
+  const weekStrip = (
+    <View>
       <View style={styles.strip} accessibilityRole="tablist">
         {days.map((d) => {
           const past = d.index < today;
@@ -104,6 +104,11 @@ export default function PlanScreen() {
         })}
       </View>
       <Divider style={{ marginTop: 12 }} />
+    </View>
+  );
+
+  return (
+    <TabScreen title="This week" scrollToTopTab="plan" sticky={weekStrip}>
       <View style={styles.legend}>
         {/* The legend words never break ("Planne / d"); the count gives way first. */}
         <View style={[styles.legendDot, { backgroundColor: night.green }]} />

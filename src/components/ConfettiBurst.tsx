@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { pop, radii } from '../theme';
+import { radii, roles } from '../theme';
 
-const COLORS = [pop.tomato, pop.sky, pop.berry, pop.leaf, pop.lilac, pop.sunshine];
+/** Confetti only: a soft pink next to the brand colors (it never appears anywhere else in the app). */
+const SOFT_PINK = '#FF9EBB';
+/** Bright, happy colors only (never ink or grey, which looked like dirt): orange, amber, green, soft pink. */
+const COLORS = [roles.brand, roles.streak, roles.success, SOFT_PINK];
 
 /** Cheap hash-based pseudo-random in [0, 1). */
 function rand(n: number) {

@@ -11,6 +11,7 @@ import { Share, StyleSheet, TextInput, View, type ViewInstance } from 'react-nat
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
+import { useCelebrating } from '../../../components/Celebration';
 import { Icon, type IconName } from '../../../components/Icon';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact } from '../../../components/mascot/Fox';
 import { foxLine } from '../../../components/mascot/lineBank';
@@ -58,6 +59,10 @@ export default function GroceriesScreen() {
   // The last item ticked: a small confetti burst from that row's check.
   const [party, setParty] = useState<{ n: number; x: number; y: number } | null>(null);
   const [showBought, setShowBought] = useState(false);
+  // One celebration, not two: when finishing the list brings a full-screen one (a new badge), that's
+  // the celebration, and the list then shows as finished (no "We survived the store." card after it).
+  const celebrating = useCelebrating();
+  const [quietDone, setQuietDone] = useState(false);
 
   const total = groceries.length;
   const done = groceries.filter((g) => g.checked).length;
@@ -67,6 +72,8 @@ export default function GroceriesScreen() {
   // The dinners this list covers (each recipe once).
   const dinners = useMemo(() => new Set(groceries.flatMap((g) => g.recipeIds).filter((id) => getRecipe(id))).size, [groceries, getRecipe]);
   const word = dishWord(tonight?.recipe.title);
+  if (!allDone && quietDone) setQuietDone(false);
+  if (allDone && celebrating && !quietDone) setQuietDone(true);
 
   const shareList = useCallback(async () => {
     const lines = aisleOrder.flatMap((aisle) => {
@@ -163,7 +170,13 @@ export default function GroceriesScreen() {
           </View>
         )}
 
-        {allDone ? (
+        {allDone && quietDone ? (
+          <Animated.View entering={enter(0, reduceMotion)} testID="list-finished">
+            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 18 }} testID="start-tonight" />}
+            {gotItSection}
+            <TextButton label="Clear the list" color={t.colors.destructive} onPress={clearDone} style={{ marginTop: 18 }} />
+          </Animated.View>
+        ) : allDone ? (
           <Animated.View entering={enter(0, reduceMotion)} testID="list-done">
             {/* The tired fox sits on the card's top edge, next to his bag. */}
             <View style={{ marginTop: 148 }}>

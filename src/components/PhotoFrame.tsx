@@ -21,9 +21,9 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Recipe, RecipeImage } from '../data/mock';
 import { recipePhotos } from '../data/recipePhotos';
 import { photoUri } from '../lib/photos';
-import { pop } from '../theme';
+import { alpha, nunito, pop, roles } from '../theme';
 import { isLowResolution } from '../lib/crop';
-import { Fox } from './mascot/Fox';
+import { Text } from './Text';
 import { Skeleton } from './ui';
 
 /** Photos have no outline now (the flat design): 0. Kept as a name so callers still line up. */
@@ -89,6 +89,8 @@ export function RecipePhoto({
     if (crop) {
       return (
         <View style={[StyleSheet.absoluteFill, round, { overflow: 'hidden' }]}>
+          {/* While it loads: a shimmer, never the frame's white. */}
+          {loaded !== image && <Skeleton style={[StyleSheet.absoluteFill, round]} />}
           <Image
             source={source}
             style={{ position: 'absolute', width: `${100 / crop.w}%`, height: `${100 / crop.h}%`, left: `${(-crop.x / crop.w) * 100}%`, top: `${(-crop.y / crop.h) * 100}%` }}
@@ -96,6 +98,10 @@ export function RecipePhoto({
             transition={imageFade}
             cachePolicy="memory-disk"
             recyclingKey={recipe.id}
+            onLoad={(e) => {
+              setLoaded(image);
+              if (typeof image === 'object' && isLowResolution(e.source.width, e.source.height)) setTooSmall(image);
+            }}
             onError={() => setFailed(image)}
             accessibilityIgnoresInvertColors
           />
@@ -127,10 +133,16 @@ export function RecipePhoto({
       </>
     );
   }
-  // No photo yet: a soft tinted card (one of the palette's tints, the same for the same recipe every time).
+  // No photo (or it wouldn't load): a soft tinted card with the dish's first letter (the same tint for
+  // the same recipe every time). Never a white box.
+  const letter = recipe.title?.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase() ?? '';
   return (
     <View style={[StyleSheet.absoluteFill, styles.noPhoto, { backgroundColor: placeholderTint(recipe.id), ...round }]} testID="photo-placeholder">
-      <Fox pose="chef" size={Math.round(iconSize * 1.9)} still />
+      {letter ? (
+        <Text style={[styles.letter, { fontSize: Math.round(iconSize * 1.5), lineHeight: Math.round(iconSize * 1.8) }]} accessible={false} maxFontSizeMultiplier={1}>
+          {letter}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -195,6 +207,7 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
 
 const styles = StyleSheet.create({
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
+  letter: { fontFamily: nunito.black, color: alpha(roles.ink, 0.28) },
   // No outline; a soft surface behind the photo while it loads.
   frame: { overflow: 'hidden', borderColor: 'transparent', backgroundColor: pop.surface, borderCurve: 'continuous' },
 });
