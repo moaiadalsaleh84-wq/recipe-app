@@ -4,8 +4,8 @@ import { Text } from '../Text';
 import { PRESS, usePress } from '../../motion';
 import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { edge, fonts, night, pop } from '../../theme';
-import { isLight } from './PopButton';
+import { edge, pop, typography, radii } from '../../theme';
+import { onFace } from './PopButton';
 import { Icon, type IconName } from '../Icon';
 
 type Props = {
@@ -42,8 +42,8 @@ export function PopIconButton({ icon, onPress, accessibilityLabel, accessibility
   const press = usePress({ scale: PRESS.small, drop: depth });
   const d = size;
   const light = color.toUpperCase() === pop.white;
-  // Dark icons on bright faces (a sunshine "Cook again"), cream on dark ones.
-  const iconColor = iconColorProp ?? (isLight(color) ? night.onBright : pop.ink);
+  // Ink icons on light faces, white on bright ones.
+  const iconColor = iconColorProp ?? onFace(color);
   const face = disabled ? pop.surface : color;
   const slop = Math.max(0, Math.ceil((44 - d) / 2));
   return (
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     right: -6,
     minWidth: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: radii.thumbnail,
     paddingHorizontal: 5,
     backgroundColor: pop.tomato,
     borderWidth: 2,
@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontFamily: fonts.black, fontSize: 12, lineHeight: 15, color: pop.ink },
+  badgeText: { ...typography.footnote, color: pop.ink },
 });

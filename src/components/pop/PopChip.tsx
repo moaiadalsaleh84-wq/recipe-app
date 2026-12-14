@@ -4,8 +4,8 @@ import { Text } from '../Text';
 import { PRESS, usePress } from '../../motion';
 import Animated from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
-import { edge, fonts, night, pop, radius } from '../../theme';
-import { isLight } from './PopButton';
+import { pop, radius, roles, typography, radii } from '../../theme';
+import { onFace } from './PopButton';
 import { Icon, type IconName } from '../Icon';
 
 type Props = {
@@ -30,13 +30,13 @@ type Props = {
 
 /**
  * A chip: 36 tall, radius 18, a 2px light border, flat. Pressed: shrinks to 96% and springs back (motion.ts), selection haptic.
- * Selected: a sunshine fill with its darker sunshine edge and a check (no bounce).
+ * Selected: a brandSoft fill, brand border and text, and a check (no bounce).
  */
 export function PopChip({ label, color = pop.white, icon, leading, trailing, selected = false, onPress, toggle = false, accessibilityLabel, style, small }: Props) {
   const press = usePress({ scale: PRESS.small });
 
-  // Dark text on bright chips (green "Save 50%", the sunshine selected one), cream on dark ones.
-  const ink = isLight(selected ? pop.sunshine : color) ? night.onBright : night.text;
+  // Brand text on the selected chip; ink on light chips, white on bright ones (green "Save 50%").
+  const ink = selected ? roles.brand : onFace(color);
   const content = (
     <>
       {selected ? <Icon name="check" size={13} color={ink} weight="bold" /> : leading ? leading : icon ? <Icon name={icon} size={small ? 13 : 15} color={ink} weight="bold" /> : null}
@@ -46,7 +46,7 @@ export function PopChip({ label, color = pop.white, icon, leading, trailing, sel
       {trailing && <Icon name={trailing} size={12} color={ink} weight="bold" />}
     </>
   );
-  const faceStyle = [styles.face, small && styles.faceSmall, { backgroundColor: selected ? pop.sunshine : color }, selected && styles.selected];
+  const faceStyle = [styles.face, small && styles.faceSmall, { backgroundColor: selected ? roles.brandSoft : color }, selected && styles.selected];
 
   if (!onPress) {
     return (
@@ -87,9 +87,9 @@ const styles = StyleSheet.create({
     borderColor: pop.line,
     borderCurve: 'continuous',
   },
-  selected: { borderColor: pop.sunshine, borderBottomColor: edge(pop.sunshine), borderBottomWidth: 3 },
-  faceSmall: { minHeight: 30, paddingHorizontal: 10, gap: 5, borderRadius: 15 },
+  selected: { borderColor: roles.brand },
+  faceSmall: { minHeight: 30, paddingHorizontal: 10, gap: 5, borderRadius: radii.card },
   tag: { alignSelf: 'flex-start' },
-  label: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: pop.ink },
-  labelSmall: { fontSize: 13, lineHeight: 17 },
+  label: { ...typography.callout, color: pop.ink },
+  labelSmall: { ...typography.footnote },
 });

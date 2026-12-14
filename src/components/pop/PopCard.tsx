@@ -30,7 +30,7 @@ type Props = {
 };
 
 /**
- * A card: white or tinted, flat, a 2px light border (#E7E5EE), radius 16, no shadow. With
+ * A card: white or tinted, a 1px line border, radius 20, a very soft shadow in light mode. With
  * `onPress` the whole card is a button: it shrinks to 97% while pressed and springs back (motion.ts),
  * with a light haptic. `pressed` (a selected tile) gets the ink border: ink marks selection.
  */

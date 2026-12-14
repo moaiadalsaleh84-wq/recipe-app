@@ -15,7 +15,7 @@ import type { DiscoverCardData } from '../../lib/discoverApi';
 import { PRESS, springs } from '../../motion';
 import { PressableScale } from '../PressableScale';
 import { noWidow } from '../../lib/text';
-import { night, useTheme } from '../../theme';
+import { night, shade, useTheme, typography, radii } from '../../theme';
 import { Icon } from '../Icon';
 import { PhotoFrame } from '../PhotoFrame';
 import { Text } from '../Text';
@@ -42,7 +42,7 @@ function TileText({ kicker, title, meta, heart }: { kicker?: string; title: stri
       </Text>
       <View style={styles.meta}>
         {heart && <Icon name="heart" size={14} color={t.colors.secondaryLabel} />}
-        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, fontSize: 15 }]} numberOfLines={1}>
+        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, ...typography.callout }]} numberOfLines={1}>
           {meta}
         </Text>
       </View>
@@ -162,11 +162,11 @@ export function DiscoverTile({ card, width, aspect = TALL }: { card: DiscoverCar
 export function SkeletonTile({ width, aspect = TALL, label }: { width: number; aspect?: number; label?: string }) {
   return (
     <View style={{ width }} accessible accessibilityLabel={label ? label.toLowerCase() : 'Loading'} testID="skeleton-tile">
-      <Skeleton style={{ width, aspectRatio: aspect, borderRadius: 16 }} />
+      <Skeleton style={{ width, aspectRatio: aspect, borderRadius: radii.card }} />
       <View style={styles.text}>
-        {label ? <MonoLabel color={night.pink}>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: 5 }} />}
-        <Skeleton style={{ width: width * 0.85, height: 16, borderRadius: 6, marginTop: 8 }} />
-        <Skeleton style={{ width: width * 0.55, height: 12, borderRadius: 6, marginTop: 8 }} />
+        {label ? <MonoLabel color={night.pink}>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: radii.chip }} />}
+        <Skeleton style={{ width: width * 0.85, height: 16, borderRadius: radii.small, marginTop: 8 }} />
+        <Skeleton style={{ width: width * 0.55, height: 12, borderRadius: radii.chip, marginTop: 8 }} />
       </View>
     </View>
   );
@@ -199,10 +199,10 @@ export function Masonry<T>({ items, width, gap = 12, render }: { items: T[]; wid
 const styles = StyleSheet.create({
   text: { paddingTop: 10 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  badge: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(14,13,12,0.7)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  badge: { position: 'absolute', top: 10, left: 10, backgroundColor: shade(0.7), borderRadius: radii.thumbnail, paddingHorizontal: 10, paddingVertical: 5 },
   masonry: { flexDirection: 'row', alignItems: 'flex-start' },
   heartSpot: { position: 'absolute', top: 8, right: 8 },
-  heart: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(14,13,12,0.6)', alignItems: 'center', justifyContent: 'center' },
+  heart: { width: 32, height: 32, borderRadius: radii.chip, backgroundColor: shade(0.6), alignItems: 'center', justifyContent: 'center' },
 });
 
 

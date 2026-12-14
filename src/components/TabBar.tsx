@@ -5,17 +5,18 @@ import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useShar
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '../lib/haptics';
 import { PRESS, popTo, springs, usePress } from '../motion';
-import { fonts, night } from '../theme';
+import { fonts, night, roles, type as typeScale, radii } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 /** One entry per tab folder in src/app/(tabs), in order. Each tab has its own color. */
 const tabs: Record<string, { label: string; icon: IconName; color: string; tint: string; line: string }> = {
-  '(recipes)': { label: 'Home', icon: 'house', color: night.pink, tint: night.pinkTint, line: night.pinkLine },
-  explore: { label: 'Explore', icon: 'compass', color: night.sky, tint: night.skyTint, line: night.skyLine },
-  cookbook: { label: 'Cookbook', icon: 'bookClosed', color: night.saffron, tint: night.saffronTint, line: night.saffronLine },
-  plan: { label: 'Plan', icon: 'calendar', color: night.green, tint: night.greenTint, line: night.greenLine },
-  groceries: { label: 'Groceries', icon: 'bag', color: night.lilac, tint: night.lilacTint, line: night.lilacLine },
+  // One color for every tab: the selected one is brand orange, the others inkSoft.
+  '(recipes)': { label: 'Home', icon: 'house', color: roles.brand, tint: roles.brandSoft, line: night.pinkLine },
+  explore: { label: 'Explore', icon: 'compass', color: roles.brand, tint: roles.brandSoft, line: night.pinkLine },
+  cookbook: { label: 'Cookbook', icon: 'bookClosed', color: roles.brand, tint: roles.brandSoft, line: night.pinkLine },
+  plan: { label: 'Plan', icon: 'calendar', color: roles.brand, tint: roles.brandSoft, line: night.pinkLine },
+  groceries: { label: 'Groceries', icon: 'bag', color: roles.brand, tint: roles.brandSoft, line: night.pinkLine },
 };
 
 /** Height of the bar itself, above the home indicator. */
@@ -135,7 +136,7 @@ function TabButton({ label, icon, color, selected, onPress }: { label: string; i
       style={[styles.tab, press.style]}
     >
       <Animated.View style={[styles.square, styles.iconSpot, iconPop]}>
-        <Icon name={icon} size={26} color={color} />
+        <Icon name={icon} size={26} color={selected ? color : roles.inkSoft} />
       </Animated.View>
       <Text style={[styles.label, selected ? styles.labelOn : styles.labelOff]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
         {label}
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: night.bg,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: 'rgba(243,239,232,0.09)',
+    borderTopColor: roles.line,
     paddingTop: 8,
     paddingHorizontal: BAR_PAD,
   },
@@ -166,9 +167,9 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', gap: 4, height: TAB_BAR_HEIGHT - 8, minWidth: 0 },
   square: { width: SQUARE_W, height: 36, alignItems: 'center', justifyContent: 'center' },
   // The one sliding square, behind the icons (same top as the icon spot).
-  squareFill: { position: 'absolute', top: 8, left: 0, borderRadius: 11, borderWidth: 1.5, borderCurve: 'continuous' },
+  squareFill: { position: 'absolute', top: 8, left: 0, borderRadius: radii.thumbnail, borderWidth: 1.5, borderCurve: 'continuous' },
   iconSpot: { zIndex: 1 },
-  label: { fontSize: 12, lineHeight: 15 },
-  labelOn: { fontFamily: fonts.interSemi, color: night.text },
-  labelOff: { fontFamily: fonts.inter, color: night.secondary },
+  label: { ...typeScale.tab },
+  labelOn: { fontFamily: fonts.extrabold, color: roles.brand },
+  labelOff: { color: roles.inkSoft },
 });

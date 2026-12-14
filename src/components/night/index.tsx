@@ -11,7 +11,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
 import { PressableScale } from '../PressableScale';
 import { useStats } from '../../state/stats';
-import { fonts, night, type as typeScale } from '../../theme';
+import { card as cardLook, night, type as typeScale, typography, radii } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 
@@ -109,7 +109,7 @@ export function StatPills({ style }: { style?: StyleProp<ViewStyle> }) {
 export type TailSide = 'down' | 'up' | 'right' | 'left';
 
 /**
- * A dark speech bubble with a 2px #2E2C29 border and a tail that points at the fox.
+ * A speech bubble (surface, line border) with a tail that points at the fox.
  * `tailAt` places the tail along its edge: a fraction (0–1) or points from the start.
  * It pops in from the tail's side (a small spring) with its words already inside. When its words
  * change, the old ones fade out and the new ones fade in as the bubble settles.
@@ -236,9 +236,9 @@ export function FilterChip({ label, selected, onPress, cream = false }: { label:
       aria-selected={selected}
       // 36pt tall chips, 44pt to tap.
       hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
-      style={[styles.filter, selected ? { backgroundColor: cream ? night.cream : night.pink, borderColor: cream ? night.cream : night.pink } : null]}
+      style={[styles.filter, selected ? { backgroundColor: night.pinkTint, borderColor: night.pink } : null]}
     >
-      <Text style={[styles.filterText, { color: selected ? night.onBright : night.text }]} numberOfLines={1}>
+      <Text style={[styles.filterText, { color: selected ? night.pink : night.text }]} numberOfLines={1}>
         {label}
       </Text>
     </PressableScale>
@@ -347,13 +347,10 @@ function Segment({ on, index, color, track, height }: { on: boolean; index: numb
 /* Cards                                                                */
 /* ------------------------------------------------------------------ */
 
-/** The pink weekly-challenge card: pink face on a #C9577D 4pt edge, dark text. */
+/** The weekly-challenge card: a white card (line border, soft shadow) with dark text and an orange progress bar. */
 export function PinkCard({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const card = (
-    <View style={[styles.pinkWrap, style]}>
-      <View style={styles.pinkEdge} />
-      <View style={styles.pinkFace}>{children}</View>
-    </View>
+    <View style={[styles.pinkFace, style]}>{children}</View>
   );
   return onPress ? (
     <PressableScale onPress={onPress} accessibilityRole="button">
@@ -364,7 +361,7 @@ export function PinkCard({ children, style, onPress }: { children: ReactNode; st
   );
 }
 
-/** A flat dark card (#1A1917), radius 16. `bordered` adds the 2px #2E2C29 border. */
+/** A card (surface), radius 20. `bordered` adds the line border. */
 export function Card({ children, style, bordered = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; bordered?: boolean }) {
   return <View style={[styles.card, bordered && styles.cardBorder, style]}>{children}</View>;
 }
@@ -396,7 +393,7 @@ export function StatsRow({ items, style }: { items: { label: string; value: stri
 /* Round buttons                                                        */
 /* ------------------------------------------------------------------ */
 
-/** A 40pt round icon button: dark (#1A1917), or see-through dark on photos. */
+/** A 40pt round icon button: surface, or a see-through shade on photos. */
 export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, color = night.text, style }: { icon: IconName; onPress: () => void; label: string; onPhoto?: boolean; size?: number; color?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <PressableScale
@@ -424,8 +421,8 @@ export function TextButton({ label, onPress, color = night.text, small = false, 
     </PressableScale>
   );
 }
-const link: TextStyle = { fontFamily: fonts.interSemi, fontSize: 16, lineHeight: 22, textDecorationLine: 'underline' };
-const linkSmall: TextStyle = { ...link, fontSize: 14, lineHeight: 19 };
+const link: TextStyle = { ...typography.headline, textDecorationLine: 'underline' };
+const linkSmall: TextStyle = { ...link, ...typography.footnote };
 
 /** A thin divider line. */
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
@@ -463,26 +460,24 @@ export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { s
 const styles = StyleSheet.create({
   pills: { flexDirection: 'row', gap: 8 },
   roll: { flexDirection: 'row', alignItems: 'flex-end' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: night.card },
-  pillNum: { fontFamily: fonts.title, fontSize: 17, lineHeight: 21 },
-  bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 14, borderRadius: radii.chip, backgroundColor: night.card },
+  pillNum: { ...typography.headline },
+  bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },
   tail: { position: 'absolute', width: TAIL, height: TAIL, backgroundColor: night.card, borderColor: night.edge, transform: [{ rotate: '45deg' }] },
-  tag: { height: 28, paddingHorizontal: 11, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  tagSmall: { height: 24, paddingHorizontal: 9, borderRadius: 12 },
-  tagText: { fontFamily: fonts.interMedium, fontSize: 13, lineHeight: 17 },
-  tagTextSmall: { fontFamily: fonts.interMedium, fontSize: 12, lineHeight: 15 },
-  filter: { height: 36, paddingHorizontal: 15, borderRadius: 18, borderWidth: 1.5, borderColor: night.edge, alignItems: 'center', justifyContent: 'center' },
-  filterText: { fontFamily: fonts.titleSemi, fontSize: 16.5, lineHeight: 20 },
+  tag: { height: 28, paddingHorizontal: 11, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  tagSmall: { height: 24, paddingHorizontal: 9, borderRadius: radii.chip },
+  tagText: { ...typography.footnote },
+  tagTextSmall: { ...typography.footnote },
+  filter: { height: 36, paddingHorizontal: 15, borderRadius: radii.chip, borderWidth: 1.5, borderColor: night.edge, alignItems: 'center', justifyContent: 'center' },
+  filterText: { ...typography.headline },
   check: { borderWidth: 1.5, borderColor: night.tertiary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  pinkWrap: { paddingBottom: 4 },
-  pinkEdge: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 4, borderRadius: 16, borderCurve: 'continuous', backgroundColor: night.pinkEdge },
-  pinkFace: { backgroundColor: night.pink, borderRadius: 16, borderCurve: 'continuous', padding: 16, paddingHorizontal: 16, gap: 6 },
-  card: { backgroundColor: night.card, borderRadius: 16, borderCurve: 'continuous', padding: 16 },
+  pinkFace: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 6 },
+  card: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
   cardBorder: { borderWidth: 2, borderColor: night.edge },
   stats: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: night.divider },
   stat: { flex: 1, paddingVertical: 14, gap: 6, paddingRight: 8 },
   statDivider: { borderLeftWidth: 1, borderLeftColor: night.divider, paddingLeft: 14 },
-  statValue: { fontFamily: fonts.titleMedium, fontSize: 21, lineHeight: 26, color: night.text },
+  statValue: { ...typography.title2, color: night.text },
   round: { alignItems: 'center', justifyContent: 'center' },
   textButton: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 },
 });

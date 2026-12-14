@@ -35,7 +35,7 @@ import { AT_RISK_HOUR, clockTime, lastNightsDinner, recipeChips, rescueDinners, 
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore, useStoreSelector } from '../../../state/store';
-import { night, useTheme } from '../../../theme';
+import { night, useTheme, typography, radii } from '../../../theme';
 import { PressableScale } from '../../../components/PressableScale';
 
 const openRecipe = (id: string) => router.push({ pathname: '/recipe/[id]', params: { id } });
@@ -190,7 +190,7 @@ function HomeHeader({ title }: { title: string }) {
         <StatPills />
         <RoundButton icon="plus" label="Import a recipe" size={37} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} />
       </View>
-      <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 18, fontSize: 38, lineHeight: 41 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+      <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 18, ...typography.largeTitle }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
         {title}
       </Text>
     </View>
@@ -346,10 +346,10 @@ export function ChallengeCard({ done, goal, week, complete }: { done: number; go
   const t = useTheme();
   return (
     <PinkCard onPress={complete ? () => router.push('/challenge') : undefined}>
-      <MonoLabel color={t.night.onPink}>{`Week ${week} · Challenge`}</MonoLabel>
+      <MonoLabel color={t.c.inkSoft}>{`Week ${week} · Challenge`}</MonoLabel>
       <Text style={[t.type.title2, { color: t.night.onPink }]}>{complete ? 'Challenge done! Claim it' : `Cook ${goal} dinners`}</Text>
       <View style={styles.challengeRow}>
-        <Bar value={done / goal} color={t.night.onPink} track={t.night.pinkTrack} height={10} delay={300} style={{ flex: 1 }} />
+        <Bar value={done / goal} color={t.c.brand} track={t.night.pinkTrack} height={10} delay={300} style={{ flex: 1 }} />
         <Text style={[styles.challengeCount, { color: t.night.onPink }]}>
           {done}/{goal}
         </Text>
@@ -458,20 +458,20 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avatar: { width: 37, height: 37, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'BricolageDisplay-Bold', fontSize: 18, lineHeight: 22 },
+  avatar: { width: 37, height: 37, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { ...typography.headline },
   meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, marginLeft: 4 },
+  dot: { width: 7, height: 7, borderRadius: radii.chip, marginLeft: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 18 },
   homeBubble: { marginRight: 114, marginBottom: 14 },
   greet: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  askCard: { marginTop: 26, borderRadius: 16, borderCurve: 'continuous', padding: 16, gap: 14 },
+  askCard: { marginTop: 26, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 14 },
   askRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   askButtons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   challengeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
-  challengeCount: { fontFamily: 'BricolageDisplay-Bold', fontSize: 17, lineHeight: 21 },
-  riskCard: { borderRadius: 16, borderWidth: 2, borderCurve: 'continuous', padding: 18, paddingBottom: 20, minHeight: 148 },
+  challengeCount: { ...typography.headline },
+  riskCard: { borderRadius: radii.card, borderWidth: 2, borderCurve: 'continuous', padding: 18, paddingBottom: 20, minHeight: 148 },
   riskFox: { position: 'absolute', right: 0, bottom: -5 },
   rescueRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   thumb: { width: 52, height: 52 },
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
   oneLine: { textWrap: 'nowrap' } as object,
   doneTop: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -6 },
   safeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, padding: 12, borderRadius: 16, borderCurve: 'continuous', backgroundColor: night.card },
+  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, padding: 12, borderRadius: radii.card, borderCurve: 'continuous', backgroundColor: night.card },
   tomorrowThumb: { width: 64, height: 64 },
   centerBody: { textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },
 });

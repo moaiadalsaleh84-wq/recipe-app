@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 import { Text } from '../Text';
 import { PRESS, usePress } from '../../motion';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { depth as DEPTH, edge, layout, night, radius, type as typeScale } from '../../theme';
+import { depth as DEPTH, edge, layout, night, radius, roles, type as typeScale, typography, radii } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 
 export type PopButtonKind = 'primary' | 'secondary' | 'selected';
@@ -19,8 +19,8 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   /** Color of the leading icon (default: the label color). */
   iconColor?: string;
   /**
-   * primary   cream face, dark label, #A9A296 edge (THE main action, one per screen)
-   * secondary page-colored face, 2px #2E2C29 border and edge
+   * primary   brand face, white label, brandLip edge (THE main action, one per screen)
+   * secondary surface face, line border, darker edge
    * selected  pink border and label on a pink tint, pink edge ("Loved it", "Cheeky")
    * Default: primary, or the look that fits `color` when one is given.
    */
@@ -46,6 +46,10 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   /** Haptic on the tap. Default: a light impact (it yields to a stronger one the action plays). */
   haptic?: HapticKind | null;
 };
+
+/** Faces that take ink-colored text: the page, cards and the soft tints. Bright fills take white. */
+const NEUTRAL_FACES = new Set<string>([roles.bg, roles.surface, roles.surfaceAlt, roles.brandSoft, roles.line, night.greenTint, night.saffronTint]);
+export const onFace = (face: string) => (NEUTRAL_FACES.has(face.toUpperCase()) ? roles.ink : roles.onBrand);
 
 /** Is this face light enough to need dark text? */
 export function isLight(hex: string) {
@@ -101,19 +105,19 @@ export function PopButton({
     edgeColor = night.creamEdge;
     border = night.cream;
   } else if (kind === 'secondary') {
-    face = night.bg;
-    edgeColor = night.edge;
-    border = night.edge;
+    face = roles.surface;
+    edgeColor = edge(roles.surface);
+    border = roles.line;
   } else if (kind === 'selected') {
-    face = night.pinkTint;
-    edgeColor = night.pinkEdge;
-    border = night.pink;
+    face = roles.brandSoft;
+    edgeColor = night.pinkLine;
+    border = roles.brand;
   } else {
     face = color!;
     edgeColor = edge(color!);
     border = color!;
   }
-  const textColor = textColorProp ?? (kind === 'selected' ? night.pink : isLight(face) ? night.onBright : night.text);
+  const textColor = textColorProp ?? (kind === 'selected' ? roles.brand : onFace(face));
   // Disabled: same shape, quieter colors, never see-through.
   if (disabled) {
     face = night.card;
@@ -170,8 +174,8 @@ export function PopButton({
                 </Text>
               ) : null}
               {badge ? (
-                <View style={[styles.badge, { backgroundColor: isLight(face) ? night.xpBadge : night.lilacTint }]}>
-                  <Text style={[typeScale.mono, { fontSize: 13, lineHeight: 17, color: isLight(face) ? night.xpBadgeText : night.lilac }]} numberOfLines={1}>
+                <View style={[styles.badge, { backgroundColor: onFace(face) === roles.ink ? roles.brandSoft : night.xpBadge }]}>
+                  <Text style={[typeScale.mono, { ...typography.footnote, color: onFace(face) === roles.ink ? roles.brand : night.xpBadgeText }]} numberOfLines={1}>
                     {badge}
                   </Text>
                 </View>
@@ -200,5 +204,5 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexShrink: 1 },
-  badge: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 },
+  badge: { borderRadius: radii.small, paddingHorizontal: 7, paddingVertical: 4 },
 });
