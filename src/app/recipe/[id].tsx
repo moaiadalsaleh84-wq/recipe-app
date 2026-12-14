@@ -45,6 +45,12 @@ import { Checkbox } from '../../components/ui/Checkbox';
 
 type Tab = 'ingredients' | 'steps' | 'nutrition';
 
+// The top bar's see-through starting colors, made here once: the bar's animation runs on the UI
+// thread on iPhone, where calling alpha() (a plain JS function) crashes the app the moment the
+// page opens.
+const BAR_CLEAR = alpha(roles.bg, 0);
+const LINE_CLEAR = alpha(roles.line, 0);
+
 function RecipeScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -88,7 +94,7 @@ function RecipeScreen() {
   const barThreshold = Math.max(80, heroHeight - insets.top - 56);
   const barStyle = useAnimatedStyle(() => {
     const p = interpolate(scrollY.get(), [barThreshold - 40, barThreshold], [0, 1], Extrapolation.CLAMP);
-    return { backgroundColor: interpolateColor(p, [0, 1], [alpha(roles.bg, 0), night.bg]), borderBottomColor: interpolateColor(p, [0, 1], [alpha(roles.line, 0), roles.line]) };
+    return { backgroundColor: interpolateColor(p, [0, 1], [BAR_CLEAR, night.bg]), borderBottomColor: interpolateColor(p, [0, 1], [LINE_CLEAR, roles.line]) };
   });
   const [barSolid, setBarSolid] = useState(false);
   useAnimatedReaction(
