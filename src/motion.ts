@@ -150,23 +150,24 @@ export function uiEase<T extends { easing: (e: typeof EASE_OUT) => T }>(builder:
   return Platform.OS === 'web' ? builder : builder.easing(EASE_OUT);
 }
 
-/** Stagger between items appearing one after another (35 ms, at most 8 items). */
-export const STAGGER = 35;
-export const MAX_STAGGERED = 8;
-const STAGGER_DELAYS = [0, 35, 70, 100, 130, 160, 185, 210] as const;
+/** Stagger between items appearing one after another (40 ms, at most 6 items). */
+export const STAGGER = 40;
+export const MAX_STAGGERED = 6;
+const STAGGER_DELAYS = [0, 40, 80, 120, 160, 200] as const;
 
 /**
- * The standard "arrive" animation for screens, sections, cards and rows: fade in while rising 12pt,
- * 220 ms, staggered by index (max 8). Only on first open (it's an entering animation).
+ * The standard "arrive" animation for screens, sections, cards and rows: fade in while rising 8pt,
+ * 260 ms, staggered 40 ms by index (max 6). Only on first open (it's an entering animation, and tab
+ * screens stay mounted, so coming back to a tab doesn't replay it).
  * With Reduce Motion: a plain short fade.
  */
 export function enter(index = 0, reduceMotion = false) {
   const delay = STAGGER_DELAYS[Math.min(index, MAX_STAGGERED - 1)];
   if (reduceMotion) return FadeIn.duration(duration.fast).delay(delay);
-  const base = uiEase(FadeInDown.duration(220).delay(delay));
-  // Phones: start 12pt lower (FadeInDown's default is 25). On web, custom start values make Reanimated
+  const base = uiEase(FadeInDown.duration(260).delay(delay));
+  // Phones: start 8pt lower (FadeInDown's default is 25). On web, custom start values make Reanimated
   // position the element absolutely (sections then overlap), so web keeps the default.
-  return Platform.OS === 'web' ? base : base.withInitialValues({ opacity: 0, transform: [{ translateY: 12 }] });
+  return Platform.OS === 'web' ? base : base.withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] });
 }
 
 /** A list item leaving: fades out quickly while the rest close the gap (see `listLayout`). */

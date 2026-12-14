@@ -7,14 +7,15 @@
  *   <TabScreen title="Groceries">…</TabScreen>
  *   <TabScreen title="Cookbook" back>…</TabScreen>   a pushed page: a back button above the title
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { Children, useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { Mascot } from './mascot/Fox';
 import { router } from 'expo-router';
 import { RoundButton } from './night';
 import { Text } from './Text';
-import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import { enter, MAX_STAGGERED } from '../motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { onTabReselect, useTabBarSpace } from '../navigation/tabs';
@@ -54,6 +55,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const y = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   useEffect(() => {
     if (!scrollToTopTab) return;
@@ -139,7 +141,17 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
           {right ? <View style={styles.actions}>{right}</View> : null}
         </View>
         )}
-        {children}
+        {/* The first time the screen opens, its sections fade in and rise 8pt one after another
+            (40 ms apart, the first 6). Tabs stay mounted, so coming back doesn't replay it. */}
+        {Children.toArray(children).map((child, i) =>
+          i < MAX_STAGGERED ? (
+            <Animated.View key={i} entering={enter(i, reduceMotion)}>
+              {child}
+            </Animated.View>
+          ) : (
+            child
+          ),
+        )}
       </Animated.ScrollView>
 
       {refresh && (
