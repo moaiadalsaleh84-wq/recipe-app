@@ -8,7 +8,8 @@
  *
  * A card (surface, line border, soft shadow) with an icon and one line, at the top just under the
  * status bar (never over the tab bar or a screen's main button), gone after 2 s; swipe it up to
- * dismiss sooner. Light or dark follows the app.
+ * dismiss sooner. Light or dark follows the app. One at a time: a new toast replaces the one
+ * showing (and starts its 2 s again), so tapping fast never piles them up.
  */
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { Toaster, toast as sonner } from 'sonner-native';
@@ -21,9 +22,12 @@ type ToastOptions = {
   icon?: IconName;
   tone?: 'success' | 'info' | 'warning';
   action?: { label: string; onPress: () => void };
-  /** Kept for older call sites: sonner stacks toasts on its own. */
+  /** Kept for older call sites: only one toast shows at a time (a new one replaces it). */
   queue?: boolean;
 };
+
+/** Every toast shares this id, so a new one updates the one on screen instead of stacking. */
+const ONE_TOAST = 'app-toast';
 
 const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
 
@@ -39,6 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (tone === 'warning') haptics.warning();
     else if (tone === 'success') haptics.success();
     sonner(t.message, {
+      id: ONE_TOAST,
       icon: <Icon name={t.icon ?? TONE_ICON[tone]} size={20} color={TONE_COLOR[tone]} />,
       action: t.action ? { label: t.action.label, onClick: () => t.action?.onPress() } : undefined,
     });
@@ -60,7 +65,7 @@ function AppToaster() {
       duration={2000}
       theme={isDarkScheme ? 'dark' : 'light'}
       swipeToDismissDirection="up"
-      visibleToasts={3}
+      visibleToasts={1}
       toastOptions={{
         style: { ...card, borderRadius: radii.card, borderCurve: 'continuous' },
         titleStyle: { ...typography.body, color: roles.ink },
