@@ -9,7 +9,6 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
 import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Bar, Card, Divider, MonoLabel, RoundButton } from '../components/night';
@@ -18,7 +17,7 @@ import { PopCard, PopIconButton } from '../components/pop';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
-import { AnimatedNumber, Button, IconButton, ProgressBar, Section, SectionHeader, Separator, Stepper } from '../components/ui';
+import { AnimatedNumber, Button, IconButton, ProgressBar, Section, SectionHeader, Separator } from '../components/ui';
 import { goalsOn } from '../data/mock';
 import { timeLabel } from '../data/onboarding';
 import { allStickers as stickers, levelSticker } from '../data/stickers';
@@ -49,7 +48,6 @@ export default function ProfileScreen() {
   const [showAll, setShowAll] = useState(false);
   const [allStickers, setAllStickers] = useState(false);
   const [allHistory, setAllHistory] = useState(false);
-  const [goalsSheet, setGoalsSheet] = useState(false);
   const [calW, setCalW] = useState(0);
 
   const now = new Date();
@@ -443,30 +441,12 @@ export default function ProfileScreen() {
           </PopCard>
         ) : (
           <Section>
-            <GoalRow label="Protein" unit="g" eaten={eaten.protein} goal={goals.protein} color={t.colors.protein} goalName="protein goal" onEdit={() => setGoalsSheet(true)} />
+            <GoalRow label="Protein" unit="g" eaten={eaten.protein} goal={goals.protein} color={t.colors.protein} goalName="protein goal" onEdit={() => router.push('/goals')} />
             <Separator />
-            <GoalRow label="Calories" unit="kcal" eaten={eaten.calories} goal={goals.calories} color={t.colors.carbs} goalName="calorie goal" onEdit={() => setGoalsSheet(true)} />
+            <GoalRow label="Calories" unit="kcal" eaten={eaten.calories} goal={goals.calories} color={t.colors.carbs} goalName="calorie goal" onEdit={() => router.push('/goals')} />
           </Section>
         )}
 
-        {/* Changing the goals: a sheet with a stepper for each (tap ± or hold; tap the number to type). */}
-        <BottomSheet visible={goalsSheet} onClose={() => setGoalsSheet(false)} accessibilityLabel="Daily goals">
-          {(close) => (
-            <View style={styles.sheet}>
-              <Text style={[t.type.title2, { color: t.colors.label }]}>Daily goals</Text>
-              <View style={styles.sheetRow}>
-                <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>Protein (g)</Text>
-                <Stepper value={goals.protein} onChange={(v) => setGoals({ ...goals, protein: v, on: true })} min={40} max={300} step={5} label="protein goal" editable />
-              </View>
-              <View style={styles.sheetRow}>
-                <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>Calories (kcal)</Text>
-                <Stepper value={goals.calories} onChange={(v) => setGoals({ ...goals, calories: v, on: true })} min={1000} max={5000} step={50} label="calorie goal" editable />
-              </View>
-              <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>Meals you finish in Cook Mode count toward today, one serving each. Recipe nutrition is estimated.</Text>
-              <Button label="Done" onPress={close} testID="goals-done" />
-            </View>
-          )}
-        </BottomSheet>
       </ScrollView>
       {/* Nothing scrolls up under the clock. */}
       <TopFade />
@@ -531,8 +511,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58 },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).
   goalLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: -6 },
-  sheet: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
-  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   kitchen: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 16, paddingHorizontal: 12 },
   // Three equal columns, each centered: a 40pt-high top (big number or the favorite's photo) and a one-line label.
   kitchenCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },

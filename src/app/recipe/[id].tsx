@@ -27,7 +27,6 @@ import { Bar, Divider, MonoLabel, RoundButton, StatsRow, Tag } from '../../compo
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
-import { BottomSheet } from '../../components/BottomSheet';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { isStaple, pantryHas } from '../../lib/pantry';
@@ -52,7 +51,7 @@ function RecipeScreen() {
   const { width } = useWindowDimensions();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getRecipe, isFavorite, toggleFavorite, units, notes, setNote, cookbooks, favorites, deleteRecipe, setRecipeImage, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
+  const { getRecipe, isFavorite, toggleFavorite, units, notes, setNote, cookbooks, favorites, setRecipeImage, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
   const recipe = getRecipe(id);
   const openLink = useOpenLink();
   const { save: saveDiscover } = useDiscoverSave();
@@ -71,7 +70,6 @@ function RecipeScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [cookW, setCookW] = useState(0);
   const admin = useAdminMode();
-  const [confirmDelete, setConfirmDelete] = useState(false);
   // The top (photo, title, stats) renders at once; the rest a frame later, interruptibly.
   const [rest, setRest] = useState(false);
   useEffect(() => {
@@ -160,11 +158,6 @@ function RecipeScreen() {
       toast({ message: 'Sharing isn’t available on this device', tone: 'warning' });
     }
   };
-  const onDelete = () => {
-    deleteRecipe(recipe.id);
-    router.dismissTo('/');
-    toast({ message: `Deleted ${recipe.title}`, icon: 'trash', tone: 'info' });
-  };
   // Your own (written) recipe: add or change its photo.
   const pickOwnPhoto = async () => {
     try {
@@ -218,7 +211,7 @@ function RecipeScreen() {
     ...(recipe.custom && !imported && recipe.image ? [{ label: 'Change photo', icon: 'camera' as const, onPress: () => void pickOwnPhoto() }] : []),
     ...(imported && !recipe.discover ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
     ...(discoverId ? [{ label: 'Report', icon: 'flag' as const, onPress: () => router.push({ pathname: '/report/[id]', params: { id: discoverId } }) }] : []),
-    ...(recipe.custom ? [{ label: 'Delete recipe', icon: 'trash' as const, destructive: true, onPress: () => setConfirmDelete(true) }] : []),
+    ...(recipe.custom ? [{ label: 'Delete recipe', icon: 'trash' as const, destructive: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id } }) }] : []),
   ];
 
   return (
@@ -425,16 +418,6 @@ function RecipeScreen() {
       </Animated.ScrollView>
 
       <MoreMenu visible={menuOpen} onClose={() => setMenuOpen(false)} top={insets.top + 60} rows={menuRows} />
-      <BottomSheet visible={confirmDelete} onClose={() => setConfirmDelete(false)} accessibilityLabel="Delete this recipe?">
-        {(close) => (
-          <View style={styles.sheet}>
-            <Text style={[t.type.title2, { color: t.colors.label }]}>{`Delete ${recipe.title}?`}</Text>
-            <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>It leaves your Cookbook and your plan. This can’t be undone.</Text>
-            <Button label="Delete recipe" color={t.colors.destructive} onPress={onDelete} testID="confirm-delete" />
-            <Button label="Keep it" kind="secondary" onPress={close} />
-          </View>
-        )}
-      </BottomSheet>
 
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
@@ -626,7 +609,6 @@ function shareText(r: Recipe, servings: number, units: Units) {
 
 const styles = StyleSheet.create({
   fewNote: { borderRadius: radii.thumbnail, borderCurve: 'continuous', padding: 14, marginBottom: 12 },
-  sheet: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
   heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
   body: { paddingHorizontal: 20, paddingTop: 16 },

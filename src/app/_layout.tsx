@@ -5,7 +5,6 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { EntitlementSync } from '../components/EntitlementSync';
 import { CelebrationProvider } from '../components/Celebration';
 import { ProgressWatcher } from '../components/ProgressWatcher';
@@ -84,7 +83,6 @@ export default function RootLayout() {
         <LookProvider>
         <StoreProvider>
           <ToastProvider>
-          <BottomSheetModalProvider>
             <StatusBar style={t.isDark ? 'light' : 'dark'} />
             <Hydrated>
               <TimersProvider>
@@ -116,6 +114,9 @@ export default function RootLayout() {
                 <Stack.Screen name="save-to-cookbook" options={sheet} />
                 <Stack.Screen name="buddy-pick" options={{ ...sheet, sheetAllowedDetents: [0.85] }} />
                 <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
+                <Stack.Screen name="goals" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
+                <Stack.Screen name="delete-recipe" options={{ ...sheet, sheetAllowedDetents: [0.35] }} />
+                <Stack.Screen name="cook-ingredients" options={sheet} />
                 <Stack.Screen name="progress" options={{ animation: 'slide_from_right' }} />
                 {/* Celebrations after cooking, and the weekly recap: full screen, they fade in. */}
                 <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
@@ -131,7 +132,6 @@ export default function RootLayout() {
               </CelebrationProvider>
               </TimersProvider>
             </Hydrated>
-          </BottomSheetModalProvider>
           </ToastProvider>
         </StoreProvider>
         </LookProvider>

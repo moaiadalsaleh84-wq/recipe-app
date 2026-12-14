@@ -25,7 +25,6 @@ import Animated, {
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../../components/BottomBar';
-import { BottomSheet } from '../../components/BottomSheet';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
 import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, listLayout, springs, uiEase } from '../../motion';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -58,6 +57,7 @@ import { stickers } from '../../data/stickers';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { Button } from '../../components/ui/Button';
 import { Checkbox, CheckRow } from '../../components/ui/Checkbox';
+import { clearGathered, setGathered, toggleGathered as toggleGatheredIn, useGathered } from '../../state/cookSession';
 
 /** What finishing recorded: the history entry's date, and the XP, streak and challenge just before it. */
 type FinishEntry = { date: string; xpBefore: number; streakBefore: number; challengeBefore: number; bonus: Bonus };
@@ -92,8 +92,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // Opened from another recipe's timer pill: straight to that timer's step.
   const [page, setPage] = useState(() => Math.min(Math.max(0, startStep), recipe.steps.length)); // 0 = get ready, 1..n = steps, n+1 = finish
   // Kept for the whole cook: going back never resets what you've set out.
-  const [gathered, setGathered] = useState<Record<string, boolean>>({});
-  const [listOpen, setListOpen] = useState(false);
+  // Shared with the "All ingredients" sheet (state/cookSession); cleared when Cook mode closes.
+  const gathered = useGathered(recipe.id);
+  useEffect(() => () => clearGathered(recipe.id), [recipe.id]);
   // Which way the last move went, so the next step slides in from the right side.
   const [forward, setForward] = useState(true);
   // The cooking-history entry made when you finish, and your XP and level just before it.
@@ -207,11 +208,6 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/recipe/[id]', params: { id: recipe.id } }));
   const goHome = () => (router.canDismiss() ? router.dismissTo('/') : router.replace('/'));
 
-  /** "300 g chicken breast", scaled and in your units. */
-  const amountOf = (ing: Ingredient) => {
-    const shown = amountFor(ing, servings, recipe.servings, units);
-    return `${shown.text} ${ingredientLabel(ing.name, shown)}`.trim();
-  };
   /** The tile's two lines: "Cooked rice" (sentence case, like the recipe) and "400 g". */
   const partsOf = (ing: Ingredient, total = false) => {
     const shown = amountFor(ing, servings, recipe.servings, units);
@@ -221,29 +217,15 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // The same ingredient listed twice (salt for the chicken, salt for the flour) is one thing to set
   // out: one tile with the total. The steps keep both lines.
   const gatherTiles = useMemo(() => mergeSameIngredients(recipe.ingredients), [recipe.ingredients]);
-  // A line in the ingredients sheet ticks the tile it was merged into.
-  const tileOf = useMemo(() => Object.fromEntries(gatherTiles.flatMap((g) => g.lines.map((l) => [l, g.key]))), [gatherTiles]);
-  const toggleGathered = (key: string) => {
-    const next = { ...gathered, [key]: !gathered[key] };
-    setGathered(next);
-    if (gathered[key]) return haptics.select();
-    // Set out: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
-    if (gatherTiles.every((g) => next[g.key])) {
-      haptics.success();
-      playSound('celebrate');
-    } else {
-      haptics.select();
-      foxReact('hop');
-      playSound('tick');
-    }
-  };
+  // Set out: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
+  const toggleGathered = (key: string) => toggleGatheredIn(recipe.id, key, gatherTiles.map((g) => g.key));
   const setOut = gatherTiles.filter((g) => gathered[g.key]).length;
   const allOut = setOut === gatherTiles.length;
   // Ingredient pills ticked off as they go in the pan (any step).
   const [used, setUsed] = useState<Record<string, boolean>>({});
   // "I've got everything": ticks every tile at once (or unticks them all again).
   const gatherAll = () => {
-    setGathered(Object.fromEntries(gatherTiles.map((g) => [g.key, !allOut])));
+    setGathered(recipe.id, Object.fromEntries(gatherTiles.map((g) => [g.key, !allOut])));
     if (allOut) haptics.tap();
     else {
       haptics.success();
@@ -345,7 +327,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
               )}
             </View>
             <View style={[ns.headerSide, { alignItems: 'flex-end' }]}>
-              {page > 0 && <RoundButton icon="list" label="Show all ingredients" onPress={() => setListOpen(true)} size={40} />}
+              {page > 0 && <RoundButton icon="list" label="Show all ingredients" onPress={() => router.push({ pathname: '/cook-ingredients', params: { id: recipe.id, servings: String(servings) } })} size={40} />}
             </View>
           </View>
 
@@ -514,28 +496,6 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
         </>
       )}
 
-      {/* Every ingredient, any time, without leaving the step. */}
-      <BottomSheet visible={listOpen} onClose={() => setListOpen(false)} accessibilityLabel="Ingredients">
-        {() => (
-          <>
-            <Text style={[t.type.title2, { color: t.colors.label, marginTop: 4 }]} accessibilityRole="header">
-              Ingredients
-            </Text>
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginBottom: 8 }]}>
-              For {servings} {servings === 1 ? 'person' : 'people'}
-            </Text>
-            {recipe.ingredients.map((ing, i) => {
-              const key = tileOf[`${ing.id}-${i}`] ?? `${ing.id}-${i}`;
-              return (
-                <View key={`${ing.id}-${i}`}>
-                  {i > 0 && <Divider />}
-                  <CheckRow checked={!!gathered[key]} title={amountOf(ing)} onPress={() => toggleGathered(key)} haptic={null} />
-                </View>
-              );
-            })}
-          </>
-        )}
-      </BottomSheet>
     </View>
   );
 }
@@ -1021,5 +981,4 @@ const ns = StyleSheet.create({
   timerExtras: { flexDirection: 'row', gap: 10, marginTop: 10 },
   timerChip: { minHeight: 36, paddingHorizontal: 12, gap: 6 },
   timerButton: { width: 52, height: 52, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8 },
 });
