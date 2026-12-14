@@ -12,7 +12,7 @@ import { ProgressWatcher } from '../components/ProgressWatcher';
 import { ReminderSync } from '../components/ReminderSync';
 import { SoundSync } from '../components/SoundSync';
 import { NotificationTaps } from '../components/NotificationTaps';
-import { ToastProvider } from '../components/Toast';
+import { ToastProvider } from '../components/ui/Toast';
 import { ImportUpkeep } from '../components/ImportUpkeep';
 import { StoreProvider, useStore } from '../state/store';
 import { TimersProvider } from '../state/timers';

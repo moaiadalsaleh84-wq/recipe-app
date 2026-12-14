@@ -8,11 +8,10 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { PageHeader } from '../components/PageHeader';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { PopButton } from '../components/pop/PopButton';
 import { PopCard } from '../components/pop/PopCard';
 import { Text } from '../components/Text';
-import { useToast } from '../components/Toast';
-import { Button } from '../components/ui';
+import { useToast } from '../components/ui/Toast';
+import { Button, Skeleton } from '../components/ui';
 import type { Recipe } from '../data/mock';
 import { REPORT_LABELS, adminReports, adminResolve, turnOffAdmin, turnOnAdmin, useAdminMode, type AdminReport } from '../lib/discoverApi';
 import { haptics } from '../lib/haptics';
@@ -72,7 +71,7 @@ export default function AdminScreen() {
               accessibilityLabel="Admin code"
               testID="admin-code"
             />
-            <Button label={busy ? 'Checking…' : 'Turn on admin mode'} onPress={() => void turnOn()} disabled={!code.trim() || busy} />
+            <Button label="Turn on admin mode" onPress={() => void turnOn()} loading={busy} disabled={!code.trim()} />
           </>
         ) : (
           <>
@@ -81,7 +80,10 @@ export default function AdminScreen() {
               Reports
             </Text>
             {reports === null ? (
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>Loading…</Text>
+              <View accessible accessibilityLabel="Loading reports" style={{ gap: 10 }}>
+                <Skeleton style={{ height: 72, borderRadius: radii.card }} />
+                <Skeleton style={{ height: 72, borderRadius: radii.card }} />
+              </View>
             ) : reports.length === 0 ? (
               <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} testID="no-reports">
                 No reports. Nothing is hidden.
@@ -103,8 +105,8 @@ export default function AdminScreen() {
                   </Text>
                   <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{r.status === 'reported' ? 'Hidden from Discover until you decide.' : `Now: ${r.status}`}</Text>
                   <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <PopButton label="Restore" size="small" color={pop.leaf} onPress={() => void resolve(r, 'restore')} style={{ flex: 1 }} />
-                    <PopButton label="Remove" size="small" color={pop.white} onPress={() => void resolve(r, 'remove')} style={{ flex: 1 }} />
+                    <Button label="Restore" size="small" color={pop.leaf} onPress={() => void resolve(r, 'restore')} style={{ flex: 1 }} />
+                    <Button label="Remove" size="small" color={pop.white} onPress={() => void resolve(r, 'remove')} style={{ flex: 1 }} />
                   </View>
                 </PopCard>
               ))

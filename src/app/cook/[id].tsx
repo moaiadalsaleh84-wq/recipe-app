@@ -3,10 +3,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type StyleProp, type TextStyle } from 'react-native';
-import { MAX_FONT_SCALE, Text } from '../../components/Text';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { Text } from '../../components/Text';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -17,7 +17,6 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   Easing,
-  interpolateColor,
   withDelay,
   withSequence,
   withSpring,
@@ -32,8 +31,7 @@ import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, listLayo
 import { scheduleOnRN } from 'react-native-worklets';
 import { mainIngredient, rollBonus, type Bonus } from '../../lib/bonus';
 import { Icon } from '../../components/Icon';
-import { useToast } from '../../components/Toast';
-import { PopButton } from '../../components/pop';
+import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
 import type { Ingredient, Rating, Recipe } from '../../data/mock';
 import { clock, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimers';
@@ -53,11 +51,13 @@ import { PhotoFrame } from '../../components/PhotoFrame';
 import { TopFade } from '../../components/TopFade';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
 import { servePoseFor } from '../../components/mascot/controller';
-import { CheckCircle as NightCheck, Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
+import { Divider, MonoLabel, PinkCard, RoundButton, Segments, SpeechBubble, StatsRow, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
 import { stickers } from '../../data/stickers';
-import { PressableScale } from '../../components/PressableScale';
+import { PressableScale } from '../../components/ui/PressableScale';
+import { Button } from '../../components/ui/Button';
+import { Checkbox, CheckRow } from '../../components/ui/Checkbox';
 
 /** What finishing recorded: the history entry's date, and the XP, streak and challenge just before it. */
 type FinishEntry = { date: string; xpBefore: number; streakBefore: number; challengeBefore: number; bonus: Bonus };
@@ -226,13 +226,13 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const toggleGathered = (key: string) => {
     const next = { ...gathered, [key]: !gathered[key] };
     setGathered(next);
-    if (gathered[key]) return haptics.tap();
+    if (gathered[key]) return haptics.select();
     // Set out: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
     if (gatherTiles.every((g) => next[g.key])) {
       haptics.success();
       playSound('celebrate');
     } else {
-      haptics.medium();
+      haptics.select();
       foxReact('hop');
       playSound('tick');
     }
@@ -402,7 +402,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                       <View>
                         <Divider />
                         <View style={ns.readyRow}>
-                          <NightCheck checked={!!preheatTimer} />
+                          <Checkbox checked={!!preheatTimer} />
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={[t.type.item, { color: t.colors.label }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
                             <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`Takes about ${Math.round(preheat.seconds / 60)} min, so do it now`}</Text>
@@ -432,15 +432,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                       return (
                         <View key={key}>
                           <Divider />
-                          <PressableScale onPress={() => toggleGathered(key)} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={qty ? `${qty} ${name}` : name} style={ns.readyRow}>
-                            <NightCheck checked={on} />
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                              <FadeInk on={on} from={t.colors.label} to={t.colors.secondaryLabel} style={t.type.item}>
-                                {name}
-                              </FadeInk>
-                              {note ? <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{note}</Text> : null}
-                            </View>
-                          </PressableScale>
+                          <CheckRow checked={on} title={name} detail={note || undefined} onPress={() => toggleGathered(key)} haptic={null} accessibilityLabel={qty ? `${qty} ${name}` : name} />
                         </View>
                       );
                     })}
@@ -511,11 +503,11 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
           {/* Footer: back + the one big button. */}
           <BottomBar color={night.bg}>
             {page === 0 ? (
-              <PopButton label="Start step 1" onPress={() => go(1)} accessibilityLabel="Start the first step" style={{ flex: 1 }} testID="start-step-1" />
+              <Button label="Start step 1" onPress={() => go(1)} accessibilityLabel="Start the first step" style={{ flex: 1 }} testID="start-step-1" />
             ) : (
               <>
-                <PopButton kind="secondary" icon="back" accessibilityLabel="Previous step" onPress={() => go(page - 1)} haptic={null} style={{ width: 56 }} faceStyle={{ paddingHorizontal: 0 }} />
-                <PopButton label={page === steps.length ? 'Finish' : 'Next step'} onPress={() => go(page + 1)} accessibilityLabel={page === steps.length ? 'Finish cooking' : 'Next step'} haptic={null} style={{ flex: 1 }} testID="next-step" />
+                <Button kind="secondary" icon="back" accessibilityLabel="Previous step" onPress={() => go(page - 1)} haptic={null} style={{ width: 56 }} faceStyle={{ paddingHorizontal: 0 }} />
+                <Button label={page === steps.length ? 'Finish' : 'Next step'} onPress={() => go(page + 1)} accessibilityLabel={page === steps.length ? 'Finish cooking' : 'Next step'} haptic={null} style={{ flex: 1 }} testID="next-step" />
               </>
             )}
           </BottomBar>
@@ -537,10 +529,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
               return (
                 <View key={`${ing.id}-${i}`}>
                   {i > 0 && <Divider />}
-                  <PressableScale onPress={() => toggleGathered(key)} haptic={null} accessibilityRole="checkbox" aria-checked={!!gathered[key]} accessibilityLabel={amountOf(ing)} style={ns.sheetRow}>
-                    <NightCheck checked={!!gathered[key]} />
-                    <Text style={[t.type.item, { color: gathered[key] ? t.colors.secondaryLabel : t.colors.label, flex: 1 }]}>{amountOf(ing)}</Text>
-                  </PressableScale>
+                  <CheckRow checked={!!gathered[key]} title={amountOf(ing)} onPress={() => toggleGathered(key)} haptic={null} />
                 </View>
               );
             })}
@@ -627,20 +616,6 @@ function stepIn(forward: boolean, reduceMotion: boolean) {
   return Platform.OS === 'web' ? base : base.withInitialValues({ opacity: 0, transform: [{ translateX: forward ? 40 : -40 }] });
 }
 
-/** A thin step segment that fills pink from the left with a spring. Reduce Motion: a fade. */
-/** Text whose color cross-fades (150 ms) between `from` and `to`, e.g. a ticked row dimming. */
-function FadeInk({ on, from, to, style, children }: { on: boolean; from: string; to: string; style: StyleProp<TextStyle>; children: ReactNode }) {
-  const v = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    v.set(withTiming(on ? 1 : 0, { duration: motionDuration.fast, easing: EASE_OUT }));
-  }, [on, v]);
-  const ink = useAnimatedStyle(() => ({ color: interpolateColor(v.get(), [0, 1], [from, to]) }));
-  return (
-    <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[style, ink]}>
-      {children}
-    </Animated.Text>
-  );
-}
 
 function StepSegment({ on }: { on: boolean }) {
   const reduceMotion = useReducedMotion();
@@ -719,8 +694,8 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         {tm && !ready && !running && (
           <Animated.View entering={FadeIn.duration(motionDuration.tab).delay(60)} exiting={FadeOut.duration(120)} style={ns.timerExtras}>
             {/* Real (small) buttons, so they never look disabled. */}
-            {!done && <PopButton kind="secondary" size="small" icon="restart" iconColor={night.sky} label="Reset" onPress={onReset} faceStyle={ns.timerChip} testID="timer-reset" />}
-            <PopButton kind="secondary" size="small" icon="plus" iconColor={night.sky} label="1 min" accessibilityLabel="Add 1 minute" onPress={onAddMinute} faceStyle={ns.timerChip} testID="timer-add" />
+            {!done && <Button kind="secondary" size="small" icon="restart" iconColor={night.sky} label="Reset" onPress={onReset} faceStyle={ns.timerChip} testID="timer-reset" />}
+            <Button kind="secondary" size="small" icon="plus" iconColor={night.sky} label="1 min" accessibilityLabel="Add 1 minute" onPress={onAddMinute} faceStyle={ns.timerChip} testID="timer-add" />
           </Animated.View>
         )}
       </View>
@@ -846,7 +821,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 22, ...typography.body }]}>How was it?</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }} accessibilityRole="radiogroup" accessibilityLabel="How it was">
             {RATINGS.map((r) => (
-              <PopButton
+              <Button
                 key={r.value}
                 label={r.label}
                 kind={rating === r.value ? 'selected' : 'secondary'}
@@ -865,14 +840,14 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
                 <Text style={[t.type.button, { ...typography.headline, color: rating === r.value ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {r.label}
                 </Text>
-              </PopButton>
+              </Button>
             ))}
           </View>
         </View>
       </Animated.ScrollView>
       <View style={[styles2.finishBar, { paddingBottom: insets.bottom + 12 }]}>
-        <PopButton kind="secondary" icon="camera" label={photo ? 'Change photo' : 'Add photo'} onPress={snap} faceStyle={{ paddingHorizontal: 18 }} accessibilityLabel={photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} />
-        <PopButton label="Done" onPress={next} style={{ flex: 1 }} testID="finish-done" />
+        <Button kind="secondary" icon="camera" label={photo ? 'Change photo' : 'Add photo'} onPress={snap} faceStyle={{ paddingHorizontal: 18 }} accessibilityLabel={photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} />
+        <Button label="Done" onPress={next} style={{ flex: 1 }} testID="finish-done" />
       </View>
       {/* Nothing scrolls up under the clock (the photo starts there, so it appears as you scroll). */}
       <TopFade scrollY={finishY} />

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EASE_OUT, springs } from '../motion';
 import { useTheme, radii } from '../theme';
 import { Icon, type IconName } from './Icon';
-import { PressableScale } from './PressableScale';
+import { PressableScale } from './ui/PressableScale';
 import { Lift } from './pop/Lift';
 
 export type MenuRow = {

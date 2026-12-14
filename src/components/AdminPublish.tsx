@@ -11,9 +11,9 @@ import { adminStatus, adminUnpublish, useAdminMode, type DiscoverCardData } from
 import { pop, useTheme, radii } from '../theme';
 import { savesLabel } from './DiscoverCard';
 import { Icon } from './Icon';
-import { PopButton } from './pop/PopButton';
 import { Text } from './Text';
-import { useToast } from './Toast';
+import { useToast } from './ui/Toast';
+import { Button } from './ui/Button';
 
 export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
   const t = useTheme();
@@ -71,8 +71,8 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
       </View>
       {published && (
         <View style={styles.buttons}>
-          <PopButton label="Edit" accessibilityLabel="Edit and publish again" size="small" color={pop.white} onPress={openPublish} style={{ flex: 1 }} />
-          <PopButton label="Unpublish" size="small" color={pop.white} onPress={() => void unpublish()} testID="admin-unpublish" />
+          <Button label="Edit" accessibilityLabel="Edit and publish again" size="small" color={pop.white} onPress={openPublish} style={{ flex: 1 }} />
+          <Button label="Unpublish" size="small" color={pop.white} onPress={() => void unpublish()} testID="admin-unpublish" />
         </View>
       )}
     </View>

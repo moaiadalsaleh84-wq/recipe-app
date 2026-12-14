@@ -9,7 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { isImported } from './ImportCredit';
 import { Icon, type IconName } from './Icon';
-import { PressableScale } from './PressableScale';
+import { PressableScale } from './ui/PressableScale';
 import { Text } from './Text';
 import { ProgressBar } from './ui';
 import { useStore } from '../state/store';

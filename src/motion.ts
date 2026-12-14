@@ -6,13 +6,14 @@
  * - Everything runs on the UI thread with Reanimated (shared values, layout animations). No core
  *   Animated API, no setState per frame. Animate transform and opacity; progress fills are the one
  *   exception (an absolutely placed, childless bar).
- * - Presses: in 90 ms with a strong ease-out, back with a soft spring.
+ * - Presses: a firm spring down (damping 18, stiffness 500) and the same spring back up.
  * - Bounce lives only in rare, happy moments: celebrations, the fox, a check popping, the tab icon.
  *   Everyday UI settles without overshoot.
  * - Reduce Motion: movement becomes a short fade; no bounce, no confetti. Every helper here checks it.
  * - Worklets only do math on plain numbers: no JS helper calls inside useAnimatedStyle.
  */
 import { Platform } from 'react-native';
+import { springTokens } from './theme/motion';
 import {
   Easing,
   FadeIn,
@@ -53,7 +54,7 @@ export const duration = {
   /** Counting numbers, bigger moments. */
   slow: 400,
   /** Images and skeletons fade in (never pop). */
-  imageFade: 180,
+  imageFade: 200,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -106,8 +107,8 @@ type PressOptions = {
 };
 
 /**
- * Press feedback for anything tappable, on the UI thread: shrinks to `scale` in 90 ms when the
- * finger lands, springs back softly when it lifts. 3D buttons also get `faceStyle`, which drops the
+ * Press feedback for anything tappable, on the UI thread: springs to `scale` when the finger lands
+ * and back when it lifts (theme/motion springTokens.press). 3D buttons also get `faceStyle`, which drops the
  * face onto its edge. Reduce Motion: no movement, the element only dims.
  */
 export function usePress({ scale = PRESS.base, drop = 0, dim = 0 }: PressOptions = {}) {
@@ -124,8 +125,9 @@ export function usePress({ scale = PRESS.base, drop = 0, dim = 0 }: PressOptions
     style,
     faceStyle,
     pressed: p,
-    onPressIn: () => p.set(reduce ? 1 : withTiming(1, pressIn)),
-    onPressOut: () => p.set(reduce ? withTiming(0, { duration: duration.fast }) : withSpring(0, springs.release)),
+    // The brief's press spring (damping 18, stiffness 500), down and back up.
+    onPressIn: () => p.set(reduce ? withTiming(1, pressIn) : withSpring(1, springTokens.press)),
+    onPressOut: () => p.set(reduce ? withTiming(0, { duration: duration.fast }) : withSpring(0, springTokens.press)),
   };
 }
 
@@ -177,7 +179,12 @@ export function listLayout(reduceMotion = false) {
   return reduceMotion ? undefined : LinearTransition.springify().duration(springs.snappy.duration).dampingRatio(springs.snappy.dampingRatio);
 }
 
-/** Images and skeletons: a 180 ms fade, never a pop. */
+/** A list row arriving in a new section (groceries' "Got it"): a short fade while the others make room. */
+export function rowIn(reduceMotion = false) {
+  return FadeIn.duration(reduceMotion ? duration.fast : 260);
+}
+
+/** Images and skeletons: a 200 ms fade, never a pop. */
 export const imageFade = duration.imageFade;
 
 /**

@@ -9,9 +9,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
-import { FilterChip, TextButton } from '../../../components/night';
-import { RecipeTile, SkeletonTile } from '../../../components/night/Tiles';
-import { PopButton } from '../../../components/pop';
+import { TextButton } from '../../../components/night';
 import { useTabBarHeight } from '../../../components/TabBar';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -21,6 +19,9 @@ import { showPaywall, useProGate } from '../../../lib/pro';
 import { useStore } from '../../../state/store';
 import { night, useTheme } from '../../../theme';
 import { usePrefetchPhotos } from '../../../lib/prefetch';
+import { Button } from '../../../components/ui/Button';
+import { Chip } from '../../../components/ui/Chip';
+import { RecipeCard, RecipeCardSkeleton } from '../../../components/ui/RecipeCard';
 
 type Filter = 'all' | 'imported' | 'favorites' | 'cooked' | `book:${string}`;
 
@@ -90,7 +91,7 @@ export default function CookbookScreen() {
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
             I’ll nap until you save something tasty. Any TikTok, Instagram or YouTube recipe works.
           </Text>
-          <PopButton label="Import a recipe" onPress={startImport} style={{ alignSelf: 'stretch', marginTop: 26 }} testID="cookbook-import" />
+          <Button label="Import a recipe" onPress={startImport} style={{ alignSelf: 'stretch', marginTop: 26 }} testID="cookbook-import" />
           <TextButton label="Or browse Explore" onPress={() => router.navigate('/explore')} style={{ marginTop: 10 }} />
         </View>
       </TabScreen>
@@ -103,7 +104,7 @@ export default function CookbookScreen() {
       scrollToTopTab="cookbook"
       overlay={
         // Import within thumb reach: bottom right, just above the tab bar (the only Import here).
-        <PopButton label="Import a recipe" icon="plus" size="small" color={night.pink} onPress={startImport} accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
+        <Button label="Import a recipe" icon="plus" size="small" color={night.pink} onPress={startImport} accessibilityLabel="Import a recipe from TikTok, Instagram or YouTube" style={[styles.fab, { bottom: tabBar + 14 }]} faceStyle={{ paddingHorizontal: 18 }} testID="cookbook-fab" />
       }
     >
       {/* One Import (the button at the bottom right, in thumb reach); writing your own sits up here, where nothing covers it. */}
@@ -117,7 +118,7 @@ export default function CookbookScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
         {/* Empty ones are left out (no "Imported 0"), except All and the one you're on. */}
         {chips.filter((c) => c.n > 0 || c.id === 'all' || c.id === filter).map((c) => (
-          <FilterChip key={c.id} label={`${c.label} ${c.n}`} selected={filter === c.id} cream onPress={() => setFilter(c.id)} />
+          <Chip key={c.id} label={`${c.label} ${c.n}`} selected={filter === c.id} onPress={() => setFilter(c.id)} />
         ))}
       </ScrollView>
 
@@ -127,9 +128,9 @@ export default function CookbookScreen() {
         </Text>
       ) : (
         <View style={styles.grid} testID="cookbook-grid">
-          {importing && (filter === 'all' || filter === 'imported') && <SkeletonTile width={col} aspect={0.89} label="Importing…" />}
+          {importing && (filter === 'all' || filter === 'imported') && <RecipeCardSkeleton width={col} aspect={0.89} label="Importing…" />}
           {shown.map((r) => (
-            <RecipeTile key={r.id} recipe={r} width={col} aspect={0.89} meta={meta(r)} />
+            <RecipeCard key={r.id} recipe={r} width={col} aspect={0.89} meta={meta(r)} />
           ))}
         </View>
       )}

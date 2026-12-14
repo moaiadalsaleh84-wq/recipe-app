@@ -14,8 +14,7 @@ import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 're
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../../../components/Icon';
 import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
-import { FilterChip, MonoLabel, Tag, TextButton } from '../../../components/night';
-import { DiscoverTile, Masonry, RecipeTile, SkeletonTile } from '../../../components/night/Tiles';
+import { MonoLabel, Tag, TextButton } from '../../../components/night';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import type { Recipe } from '../../../data/mock';
@@ -26,8 +25,10 @@ import { showPaywall, useProGate } from '../../../lib/pro';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { useStore } from '../../../state/store';
 import { night, useTheme, radii } from '../../../theme';
-import { PressableScale } from '../../../components/PressableScale';
+import { PressableScale } from '../../../components/ui/PressableScale';
 import { usePrefetchPhotos } from '../../../lib/prefetch';
+import { Chip } from '../../../components/ui/Chip';
+import { RecipeCard, DiscoverCard, RecipeCardSkeleton, CardGrid } from '../../../components/ui/RecipeCard';
 
 type ChipId = 'for-you' | 'quick' | 'protein' | 'comfort' | 'veg';
 const CHIPS: { id: ChipId; label: string }[] = [
@@ -183,7 +184,7 @@ export default function ExploreScreen() {
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
             {CHIPS.map((c) => (
-              <FilterChip
+              <Chip
                 key={c.id}
                 label={c.label}
                 selected={chip === c.id}
@@ -201,7 +202,7 @@ export default function ExploreScreen() {
               <View style={styles.sectionHead}>
                 <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>Trending this week</Text>
               </View>
-              <Masonry items={[0, 1, 2, 3]} width={contentWidth} render={(i, w, aspect) => <SkeletonTile key={i} width={w} aspect={aspect} />} />
+              <CardGrid items={[0, 1, 2, 3]} width={contentWidth} render={(i, w, aspect) => <RecipeCardSkeleton key={i} width={w} aspect={aspect} />} />
             </View>
           )}
 
@@ -215,7 +216,7 @@ export default function ExploreScreen() {
                   </PressableScale>
                 )}
               </View>
-              <Masonry items={shownTrending} width={contentWidth} render={(c, w, aspect) => <DiscoverTile key={c.id} card={c} width={w} aspect={aspect} />} />
+              <CardGrid items={shownTrending} width={contentWidth} render={(c, w, aspect) => <DiscoverCard key={c.id} card={c} width={w} aspect={aspect} />} />
             </View>
           )}
 
@@ -225,7 +226,7 @@ export default function ExploreScreen() {
                 <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
                 <MonoLabel>{`${own.length}`}</MonoLabel>
               </View>
-              <Masonry items={own} width={contentWidth} render={(r, w, aspect) => <RecipeTile key={r.id} recipe={r} width={w} aspect={aspect} kicker={r.cuisine ?? r.category} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
+              <CardGrid items={own} width={contentWidth} render={(r, w, aspect) => <RecipeCard key={r.id} recipe={r} width={w} aspect={aspect} kicker={r.cuisine ?? r.category} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
             </View>
           )}
 

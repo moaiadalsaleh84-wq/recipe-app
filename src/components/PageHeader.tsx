@@ -4,7 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
-import { PressableScale } from './PressableScale';
+import { PressableScale } from './ui/PressableScale';
 import { IconButton } from './ui';
 
 /**

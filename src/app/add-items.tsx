@@ -6,15 +6,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PopButton } from '../components/pop/PopButton';
-import { PressableScale } from '../components/PressableScale';
+import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { splitItems } from '../lib/groceries';
 import { haptics } from '../lib/haptics';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { useTheme, radii } from '../theme';
+import { Button } from '../components/ui/Button';
 
 export default function AddItems() {
   const t = useTheme();
@@ -62,7 +62,7 @@ export default function AddItems() {
           style={[t.type.body, styles.box, { color: t.colors.label, backgroundColor: t.colors.fill, borderColor: focused ? t.pop.sky : t.colors.border }]}
           testID="add-items-input"
         />
-        <PopButton label={items.length > 1 ? `Add ${items.length} items` : 'Done'} icon={items.length ? 'cartAdd' : undefined} onPress={done} disabled={!items.length} testID="add-items-done" />
+        <Button label={items.length > 1 ? `Add ${items.length} items` : 'Done'} icon={items.length ? 'cartAdd' : undefined} onPress={done} disabled={!items.length} testID="add-items-done" />
       </View>
     </KeyboardAvoidingView>
   );

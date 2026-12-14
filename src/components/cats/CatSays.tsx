@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
 import { useTheme } from '../../theme';
-import { PressableScale } from '../PressableScale';
+import { PressableScale } from '../ui/PressableScale';
 import { CatBuddy } from './CatBuddy';
 import type { Line } from './dialogue';
 import type { BuddyId } from './types';

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
-import { Button, CheckCircle, Chip, Segmented, Stepper } from '../components/ui';
+import { Button, Chip, Segmented, Stepper } from '../components/ui';
 import { useTheme } from '../theme';
+import { Checkbox } from '../components/ui/Checkbox';
 
 /**
  * Dev tool, not part of the app: one page that shows the design system (colors, type, buttons).
@@ -51,8 +52,8 @@ export default function DevSystem() {
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Chip label="Vegetarian" selected={chip} onPress={() => setChip(!chip)} />
         <Chip label="Under 30 min" selected={false} onPress={() => {}} icon="clock" />
-        <CheckCircle checked color={c.success} />
-        <CheckCircle checked={false} color={c.success} />
+        <Checkbox checked color={c.success} />
+        <Checkbox checked={false} color={c.success} />
       </View>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Segmented label="Demo" value={seg} onChange={setSeg} options={[{ label: 'Metric', value: 'a' }, { label: 'US', value: 'b' }]} />

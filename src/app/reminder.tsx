@@ -10,9 +10,8 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Divider, MonoLabel, RoundButton, TextButton } from '../components/night';
-import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { timeLabel, type ReminderTone } from '../data/onboarding';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { haptics } from '../lib/haptics';
@@ -25,6 +24,7 @@ import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { night, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
+import { Button } from '../components/ui/Button';
 
 /** "17:00" moved by `min` minutes, kept within the day. */
 function shift(time: string, min: number) {
@@ -92,21 +92,21 @@ export default function ReminderScreen() {
               <Text style={[t.type.cardTitle, { color: t.colors.label, flex: 1 }]}>Notifications are off</Text>
             </View>
             <Text style={[t.type.subhead, { color: t.colors.label, marginTop: 4 }]}>Your streak reminders and dinner nudges need them to reach you. Turn them on for Pantry Pop in Settings.</Text>
-            <PopButton label="Open Settings" kind="secondary" size="small" onPress={() => void Linking.openSettings()} style={{ marginTop: 12, alignSelf: 'flex-start' }} faceStyle={{ paddingHorizontal: 16 }} testID="open-settings" />
+            <Button label="Open Settings" kind="secondary" size="small" onPress={() => void Linking.openSettings()} style={{ marginTop: 12, alignSelf: 'flex-start' }} faceStyle={{ paddingHorizontal: 16 }} testID="open-settings" />
           </View>
         )}
         <View style={styles.options} accessibilityRole="radiogroup">
           {TONES.map((o) => {
             const on = o.id === tone;
             return (
-              <PopButton key={o.id} kind={on ? 'selected' : 'secondary'} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.label}, ${o.detail}`} onPress={() => setTone(o.id)} haptic="select" style={{ flex: 1 }} faceStyle={styles.optionFace} testID={`tone-${o.id}`}>
+              <Button key={o.id} kind={on ? 'selected' : 'secondary'} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.label}, ${o.detail}`} onPress={() => setTone(o.id)} haptic="select" style={{ flex: 1 }} faceStyle={styles.optionFace} testID={`tone-${o.id}`}>
                 <Text style={[styles.optionLabel, { color: on ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                   {o.label}
                 </Text>
                 <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
                   {o.detail}
                 </Text>
-              </PopButton>
+              </Button>
             );
           })}
         </View>
@@ -140,7 +140,7 @@ export default function ReminderScreen() {
       {/* Nothing scrolls up under the clock. */}
       <TopFade />
       <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
-        <PopButton label="Save" onPress={() => void save()} testID="reminder-save" />
+        <Button label="Save" onPress={() => void save()} testID="reminder-save" />
         {/* The only place reminders are set, so also the place to switch them off. */}
         {saved.enabled && <TextButton label="Turn off reminders" small onPress={turnOff} style={{ alignSelf: 'center', marginTop: 10 }} testID="reminder-off" />}
       </View>

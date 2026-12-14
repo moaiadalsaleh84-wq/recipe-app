@@ -16,9 +16,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Divider, MonoLabel, RoundButton, SpeechBubble, TextButton as NightTextButton } from '../components/night';
-import { PopButton } from '../components/pop';
 import { Icon } from '../components/Icon';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { haptics } from '../lib/haptics';
 import {
   draftFromFailure,
@@ -43,7 +42,8 @@ import { showPaywall, useProGate } from '../lib/pro';
 import { FREE_LIMITS, useStore } from '../state/store';
 import { night, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { PressableScale } from '../components/PressableScale';
+import { PressableScale } from '../components/ui/PressableScale';
+import { Button } from '../components/ui/Button';
 
 type Phase = { name: 'input' } | { name: 'loading' } | { name: 'failed'; failure: ImportFailure };
 
@@ -367,7 +367,7 @@ export default function ImportScreen() {
               <View style={[styles.offer, { backgroundColor: night.pinkTint }]} testID="clipboard-offer">
                 <Icon name="paste" size={20} color={night.pink} />
                 <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>{offer.label}</Text>
-                <PopButton label="Import" size="small" onPress={takeOffer} accessibilityLabel={offer.label} />
+                <Button label="Import" size="small" onPress={takeOffer} accessibilityLabel={offer.label} />
               </View>
             )}
             <View style={[styles.inputWrap, { backgroundColor: night.card }]}>
@@ -405,7 +405,7 @@ export default function ImportScreen() {
                 </Text>
               </Animated.View>
             )}
-            <PopButton label="Import recipe" onPress={() => run()} disabled={!input.trim()} style={{ marginTop: 18 }} testID="import-run" />
+            <Button label="Import recipe" onPress={() => run()} disabled={!input.trim()} style={{ marginTop: 18 }} testID="import-run" />
             {importsLeft !== null && importsUsed > 0 && (
               <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 10 }]} testID="imports-left">
                 {importsLeft > 0 ? `${importsLeft} of ${FREE_LIMITS.imports} free imports left` : `You’ve used your ${FREE_LIMITS.imports} free imports. Pro imports without limits.`}
@@ -446,7 +446,7 @@ export default function ImportScreen() {
                 {handle ? `Squinting at ${handle}’s chaotic captions… almost got it! Go browse, I’ll come running the second it’s in your Cookbook.` : 'Reading every line… almost got it! Go browse, I’ll come running the second it’s in your Cookbook.'}
               </SpeechBubble>
             </View>
-            <PopButton kind="secondary" label="Keep browsing" onPress={keepBrowsing} style={{ marginTop: 22 }} testID="keep-browsing" />
+            <Button kind="secondary" label="Keep browsing" onPress={keepBrowsing} style={{ marginTop: 22 }} testID="keep-browsing" />
           </Animated.View>
         )}
 
@@ -461,9 +461,9 @@ export default function ImportScreen() {
             </Text>
             <View style={{ gap: 12, marginTop: 28 }}>
               {network ? (
-                <PopButton label="Try again" onPress={() => run()} testID="import-retry" />
+                <Button label="Try again" onPress={() => run()} testID="import-retry" />
               ) : failure.code !== 'rate_limited' && failure.code !== 'daily_cap' ? (
-                <PopButton
+                <Button
                   label="Paste recipe text"
                   onPress={() => {
                     setTextMode(true);
@@ -473,7 +473,7 @@ export default function ImportScreen() {
                   testID="import-paste-text"
                 />
               ) : null}
-              <PopButton
+              <Button
                 kind="secondary"
                 label="Try another link"
                 onPress={() => {

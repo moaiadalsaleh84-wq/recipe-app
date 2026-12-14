@@ -18,7 +18,6 @@ import { MILESTONE_LINES, foxLine } from '../components/mascot/lineBank';
 import { streakSticker } from '../data/stickers';
 import { useFoxMemory } from '../lib/foxContext';
 import { useStore } from '../state/store';
-import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
 import { haptics } from '../lib/haptics';
 import { celebrateIn } from '../motion';
@@ -27,7 +26,8 @@ import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useTomorrowDinner } from '../lib/tonightPick';
 import { fonts, night, useTheme, typography, radii } from '../theme';
-import { PressableScale } from '../components/PressableScale';
+import { PressableScale } from '../components/ui/PressableScale';
+import { Button } from '../components/ui/Button';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -105,8 +105,8 @@ export default function StreakScreen() {
       <TomorrowLine />
       </ScrollView>
       <View style={[styles.buttons, { paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-        <PopButton kind="secondary" icon="share" iconColor={night.sky} accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
-        <PopButton label="I’M COMMITTED" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
+        <Button kind="secondary" icon="share" iconColor={night.sky} accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
+        <Button label="I’M COMMITTED" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
       </View>
       <TopFade />
       {/* Confetti over everything, once. */}

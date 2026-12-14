@@ -20,10 +20,10 @@ import { edge, night, useTheme, typography, radii } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
 import { MascotPerch, type MascotPose } from './mascot/Fox';
-import { PopButton } from './pop/PopButton';
 import { useTabBarHeight } from './TabBar';
 import { Text } from './Text';
 import { Odometer } from './ui';
+import { Button } from './ui/Button';
 
 export type CelebrationInfo = {
   kind: 'streak' | 'level' | 'badge';
@@ -110,7 +110,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
           {info.title}
         </Text>
         <Text style={[t.type.body, styles.center, { color: t.colors.secondaryLabel }]}>{info.message}</Text>
-        <PopButton label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
+        <Button label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
       </Animated.View>
     </Animated.View>
   );

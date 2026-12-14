@@ -6,13 +6,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { PageHeader } from '../../components/PageHeader';
-import { PressableScale } from '../../components/PressableScale';
+import { PressableScale } from '../../components/ui/PressableScale';
 import { Text } from '../../components/Text';
-import { useToast } from '../../components/Toast';
-import { Button, CheckCircle, Section, Separator } from '../../components/ui';
+import { useToast } from '../../components/ui/Toast';
+import { Button, Section, Separator } from '../../components/ui';
 import { REPORT_LABELS, discoverReport, type ReportReason } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
 import { useTheme } from '../../theme';
+import { Checkbox } from '../../components/ui/Checkbox';
 
 const REASONS: ReportReason[] = ['wrong_recipe', 'not_food', 'creator'];
 
@@ -45,13 +46,13 @@ export default function ReportScreen() {
             <View key={r}>
               {i > 0 && <Separator inset={56} />}
               <PressableScale onPress={() => setReason(r)} haptic="select" scaleTo={0.99} accessibilityRole="radio" aria-checked={reason === r} accessibilityLabel={REPORT_LABELS[r]} style={styles.row} testID={`report-${r}`}>
-                <CheckCircle checked={reason === r} color={t.colors.success} />
+                <Checkbox checked={reason === r} color={t.colors.success} />
                 <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>{REPORT_LABELS[r]}</Text>
               </PressableScale>
             </View>
           ))}
         </Section>
-        <Button label={busy ? 'Sending…' : 'Send report'} onPress={() => void send()} disabled={!reason || busy} style={{ marginTop: 20 }} />
+        <Button label="Send report" onPress={() => void send()} loading={busy} disabled={!reason} style={{ marginTop: 20 }} />
       </ScrollView>
     </View>
   );

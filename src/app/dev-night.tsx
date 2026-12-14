@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { MascotPerch } from '../components/mascot/Fox';
-import { Bar, CheckCircle, MonoLabel, PinkCard, Segments, SpeechBubble, StatPills, Tag } from '../components/night';
-import { PopButton } from '../components/pop';
+import { Bar, MonoLabel, PinkCard, Segments, SpeechBubble, StatPills, Tag } from '../components/night';
 import { Text } from '../components/Text';
 import { useTheme } from '../theme';
+import { Button } from '../components/ui/Button';
+import { Checkbox } from '../components/ui/Checkbox';
 
 export default function DevNight() {
   const t = useTheme();
@@ -26,14 +27,14 @@ export default function DevNight() {
         <Tag label="Kids love it" accent="sky" />
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <PopButton label="Cook this tonight" badge="+50 XP" style={{ flex: 1 }} />
-        <PopButton kind="secondary" icon="shuffle" accessibilityLabel="Another idea" style={{ width: 62 }} faceStyle={{ paddingHorizontal: 0 }} />
+        <Button label="Cook this tonight" badge="+50 XP" style={{ flex: 1 }} />
+        <Button kind="secondary" icon="shuffle" accessibilityLabel="Another idea" style={{ width: 62 }} faceStyle={{ paddingHorizontal: 0 }} />
       </View>
-      <PopButton kind="secondary" label="I already have an account" />
-      <PopButton label="Shop the week" trailing="7 TO BUY" />
+      <Button kind="secondary" label="I already have an account" />
+      <Button label="Shop the week" trailing="7 TO BUY" />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <PopButton kind="secondary" label="Good" style={{ flex: 1 }} />
-        <PopButton kind="selected" label="Loved it" style={{ flex: 1 }} />
+        <Button kind="secondary" label="Good" style={{ flex: 1 }} />
+        <Button kind="selected" label="Loved it" style={{ flex: 1 }} />
       </View>
       <View style={{ marginTop: 110 }}>
         <SpeechBubble tail="right" style={{ marginRight: 150, marginBottom: 14 }}>
@@ -60,7 +61,7 @@ export default function DevNight() {
       </View>
       <Segments total={5} done={4} color={t.night.onPink} track={t.night.pinkTrack} height={10} style={{ backgroundColor: t.night.pink, padding: 10, borderRadius: 12 }} />
       <Pressable onPress={() => setChecked((c) => !c)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <CheckCircle checked={checked} />
+        <Checkbox checked={checked} />
         <Text style={[t.type.item, { color: checked ? t.colors.secondaryLabel : t.colors.label }]}>Fresh basil</Text>
       </Pressable>
       <View style={{ height: 120 }} />

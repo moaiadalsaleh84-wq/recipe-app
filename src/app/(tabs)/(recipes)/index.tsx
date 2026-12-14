@@ -18,10 +18,9 @@ import { useFoxContext, useFoxMemory } from '../../../lib/foxContext';
 import { foxLine } from '../../../components/mascot/lineBank';
 import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, StatPills, Tag, TextButton } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
-import { PopButton } from '../../../components/pop';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
-import { useToast } from '../../../components/Toast';
+import { useToast } from '../../../components/ui/Toast';
 import type { Recipe } from '../../../data/mock';
 import { foxNameOf, timeLabel } from '../../../data/onboarding';
 import { askReminderPermission } from '../../../lib/dinnerReminders';
@@ -36,7 +35,8 @@ import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore, useStoreSelector } from '../../../state/store';
 import { night, useTheme, typography, radii } from '../../../theme';
-import { PressableScale } from '../../../components/PressableScale';
+import { PressableScale } from '../../../components/ui/PressableScale';
+import { Button } from '../../../components/ui/Button';
 
 const openRecipe = (id: string) => router.push({ pathname: '/recipe/[id]', params: { id } });
 const startCooking = (id: string) => router.push({ pathname: '/cook/[id]', params: { id } });
@@ -150,8 +150,8 @@ function TonightView() {
         <>
           <PickCard recipe={recipe} label={morning ? 'Today’s pick' : 'Tonight’s pick'} have={match.have} needed={match.needed} />
           <View style={styles.actions}>
-            <PopButton label="Cook tonight" badge={`+${XP.cooked} XP`} style={{ flex: 1 }} onPress={() => startCooking(recipe.id)} testID="home-cook" />
-            <PopButton kind="secondary" icon="shuffle" accessibilityLabel="Another idea" onPress={another} style={{ width: 54 }} faceStyle={{ paddingHorizontal: 0 }} haptic={null} testID="home-shuffle" />
+            <Button label="Cook tonight" badge={`+${XP.cooked} XP`} style={{ flex: 1 }} onPress={() => startCooking(recipe.id)} testID="home-cook" />
+            <Button kind="secondary" icon="shuffle" accessibilityLabel="Another idea" onPress={another} style={{ width: 54 }} faceStyle={{ paddingHorizontal: 0 }} haptic={null} testID="home-shuffle" />
           </View>
         </>
       ) : null}
@@ -239,7 +239,7 @@ function DoneView() {
               </Text>
             </View>
           </PressableScale>
-          <PopButton label="Open tomorrow’s recipe" onPress={() => openRecipe(next.recipe.id)} style={{ marginTop: 14 }} testID="home-open-tomorrow" />
+          <Button label="Open tomorrow’s recipe" onPress={() => openRecipe(next.recipe.id)} style={{ marginTop: 14 }} testID="home-open-tomorrow" />
         </View>
       )}
 
@@ -282,7 +282,7 @@ function ReminderAsk() {
         </SpeechBubble>
       </View>
       <View style={styles.askButtons}>
-        <PopButton kind="secondary" size="small" label="Yes, remind me" icon="bell" iconColor={t.night.sky} onPress={() => void yes()} style={{ flex: 1 }} testID="reminder-ask-yes" />
+        <Button kind="secondary" size="small" label="Yes, remind me" icon="bell" iconColor={t.night.sky} onPress={() => void yes()} style={{ flex: 1 }} testID="reminder-ask-yes" />
         <TextButton label="Not now" onPress={markReminderAsked} testID="reminder-ask-no" />
       </View>
     </View>
@@ -404,7 +404,7 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
           </PressableScale>
         </View>
       ))}
-      <PopButton kind="secondary" label="I’m eating leftovers" onPress={onLeftovers} style={{ marginTop: 24 }} testID="eating-leftovers" />
+      <Button kind="secondary" label="I’m eating leftovers" onPress={onLeftovers} style={{ marginTop: 24 }} testID="eating-leftovers" />
     </TabScreen>
   );
 }
@@ -429,7 +429,7 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
           {last ? `${last.label} keeps your ${next}-day streak alive. Honestly, it’s better the next day.` : `Leftovers keep your ${next}-day streak alive. Honestly, they’re better the next day.`}
         </Text>
       </View>
-      <PopButton
+      <Button
         label="Log leftovers"
         style={{ marginTop: 28 }}
         testID="log-leftovers"
@@ -438,7 +438,7 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
           toast({ message: `Logged. That’s a ${next}-day streak!`, icon: 'flameFill' });
         }}
       />
-      <PopButton
+      <Button
         kind="secondary"
         icon="snowflake"
         iconColor={t.night.sky}

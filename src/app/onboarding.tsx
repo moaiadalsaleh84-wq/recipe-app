@@ -17,10 +17,10 @@ import { BottomBar } from '../components/BottomBar';
 import { Chunky } from '../components/Chunky';
 import { DrawnCheck } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
-import { PopButton, PopCard, PopIconButton } from '../components/pop';
+import { PopCard, PopIconButton } from '../components/pop';
 import { isImported } from '../components/ImportCredit';
 import { Text } from '../components/Text';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { DEFAULT_FOX_NAME, FOX_NAME_IDEAS, dietOptions, dinnerMoments, goalOptions, householdOptions, type Goal } from '../data/onboarding';
 import { track } from '../lib/analytics';
 import { haptics } from '../lib/haptics';
@@ -33,6 +33,7 @@ import { fonts, night, noWidows, pop, stroke, useTheme, typography, radii } from
 import { PhotoFrame } from '../components/PhotoFrame';
 import { FOX_SIZE, Fox, Mascot } from '../components/mascot/Fox';
 import { SpeechBubble } from '../components/night';
+import { Button } from '../components/ui/Button';
 
 const SCREENS = ['welcome', 'name', 'foxname', 'goal', 'household', 'diet', 'dinner', 'building', 'pick'] as const;
 type Screen = (typeof SCREENS)[number];
@@ -322,7 +323,7 @@ function Welcome({ onStart }: { onStart: () => void; onRestore: () => void; rest
       </Animated.View>
       <View style={{ flex: 1, minHeight: 24 }} />
       <Animated.View entering={riseIn(640, reduceMotion, 6, 340)}>
-        <PopButton label="Get started" onPress={onStart} testID="ob-start" />
+        <Button label="Get started" onPress={onStart} testID="ob-start" />
       </Animated.View>
     </View>
   );
@@ -336,7 +337,7 @@ function NameStep({ value, onChange, onDone }: { value: string; onChange: (v: st
   const has = value.trim().length > 0;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Step title="What should we call you?" subtitle="So your kitchen feels like yours." footer={<PopButton label={has ? 'Continue' : 'Skip'} kind={has ? 'primary' : 'secondary'} onPress={onDone} testID="ob-name-next" />}>
+      <Step title="What should we call you?" subtitle="So your kitchen feels like yours." footer={<Button label={has ? 'Continue' : 'Skip'} kind={has ? 'primary' : 'secondary'} onPress={onDone} testID="ob-name-next" />}>
         <TextInput maxFontSizeMultiplier={1.3}
           value={value}
           onChangeText={onChange}
@@ -373,7 +374,7 @@ function FoxNameStep({ you, value, onChange, onDone }: { you: string; value: str
       <Step
         title={you ? `Nice to meet you, ${you}! What should you call me?` : 'What should you call me?'}
         subtitle="I’m the fox who’ll cook with you. Pick a name, or keep mine."
-        footer={<PopButton label={`Hi, ${name}!`} onPress={onDone} testID="ob-fox-next" />}
+        footer={<Button label={`Hi, ${name}!`} onPress={onDone} testID="ob-fox-next" />}
       >
         <Mascot pose="hello" size={FOX_SIZE.side} shadow style={{ alignSelf: 'center', marginBottom: 18 }} testID="ob-fox" />
         <TextInput
@@ -496,7 +497,7 @@ function DietStep({ diets, onChange, onDone }: { diets: readonly string[]; onCha
     onChange(diets.includes(d) ? diets.filter((x) => x !== d) : [...diets, d]);
   };
   return (
-    <Step title="Anything we should keep in mind?" subtitle="Suggestions will only include recipes that fit." footer={<PopButton label="Continue" onPress={onDone} testID="ob-diet-next" />}>
+    <Step title="Anything we should keep in mind?" subtitle="Suggestions will only include recipes that fit." footer={<Button label="Continue" onPress={onDone} testID="ob-diet-next" />}>
       <DietChip
         label="No preference"
         checked={none && diets.length === 0}
@@ -669,8 +670,8 @@ function FirstPick({ name, servings, picks, onCook }: { name: string; servings: 
         )}
       </ScrollView>
       <BottomBar color={pop.sunshineTint} direction="column">
-        <PopButton label="Cook this tonight" icon="play" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
-        {pool.length > 1 && <PopButton label="Show me another" icon="shuffle" color={pop.white} size="small" onPress={another} haptic={null} testID="ob-another" />}
+        <Button label="Cook this tonight" icon="play" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
+        {pool.length > 1 && <Button label="Show me another" icon="shuffle" color={pop.white} size="small" onPress={another} haptic={null} testID="ob-another" />}
       </BottomBar>
     </View>
   );

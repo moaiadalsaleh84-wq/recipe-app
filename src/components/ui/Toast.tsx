@@ -6,14 +6,15 @@
  *   toast({ message: 'Saved' })
  *   toast({ message: 'Removed', action: { label: 'Undo', onPress: undo } })
  *
- * Dark card, cream text, at the top just under the status bar (never over the tab bar or a screen's
- * main button), gone after 2 s; swipe it up to dismiss sooner.
+ * A card (surface, line border, soft shadow) with an icon and one line, at the top just under the
+ * status bar (never over the tab bar or a screen's main button), gone after 2 s; swipe it up to
+ * dismiss sooner. Light or dark follows the app.
  */
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { Toaster, toast as sonner } from 'sonner-native';
-import { haptics } from '../lib/haptics';
-import { night, typography, radii } from '../theme';
-import { Icon, type IconName } from './Icon';
+import { haptics } from '../../lib/haptics';
+import { card, isDarkScheme, night, radii, roles, typography } from '../../theme';
+import { Icon, type IconName } from '../Icon';
 
 type ToastOptions = {
   message: string;
@@ -29,7 +30,7 @@ const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
 /** `const toast = useToast(); toast({ message: 'Saved' })` */
 export const useToast = () => useContext(ToastContext);
 
-const TONE_COLOR = { success: night.green, info: night.sky, warning: night.amber } as const;
+const TONE_COLOR = { success: roles.success, info: roles.inkSoft, warning: roles.danger } as const;
 const TONE_ICON: Record<'success' | 'info' | 'warning', IconName> = { success: 'checkCircle', info: 'info', warning: 'warning' };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -57,12 +58,12 @@ function AppToaster() {
       position="top-center"
       offset={8}
       duration={2000}
-      theme="dark"
+      theme={isDarkScheme ? 'dark' : 'light'}
       swipeToDismissDirection="up"
       visibleToasts={3}
       toastOptions={{
-        style: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: radii.card, borderCurve: 'continuous' },
-        titleStyle: { ...typography.body, color: night.text },
+        style: { ...card, borderRadius: radii.card, borderCurve: 'continuous' },
+        titleStyle: { ...typography.body, color: roles.ink },
         actionButtonStyle: { backgroundColor: night.pinkTint, borderRadius: radii.button, paddingHorizontal: 12 },
         actionButtonTextStyle: { ...typography.headline, color: night.pink },
       }}

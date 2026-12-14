@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '../components/Text';
 import { PageHeader } from '../components/PageHeader';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { Button } from '../components/ui';
 import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';

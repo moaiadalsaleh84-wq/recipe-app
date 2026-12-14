@@ -3,12 +3,13 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { PressableScale } from '../components/PressableScale';
-import { CheckCircle, Section, Separator } from '../components/ui';
+import { PressableScale } from '../components/ui/PressableScale';
+import { Section, Separator } from '../components/ui';
 import { FAVORITES_ID } from '../data/mock';
 import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';
 import { useTheme, radii } from '../theme';
+import { Checkbox } from '../components/ui/Checkbox';
 
 /** Sheet: tick the cookbooks a recipe belongs to. Changes apply immediately. */
 export default function SaveToCookbook() {
@@ -50,7 +51,7 @@ export default function SaveToCookbook() {
                     accessibilityLabel={cb.name}
                     style={styles.row}
                   >
-                    <CheckCircle checked={inBook} color={t.colors.success} />
+                    <Checkbox checked={inBook} color={t.colors.success} />
                     <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>{cb.name}</Text>
                     <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{cb.recipeIds.length}</Text>
                   </PressableScale>

@@ -16,15 +16,14 @@ import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReac
 import { Popover } from '../../components/Menu';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
-import { PressableScale } from '../../components/PressableScale';
-import { RecipeCard } from '../../components/RecipeCard';
+import { PressableScale } from '../../components/ui/PressableScale';
+import { RecipeCard } from '../../components/ui/RecipeCard';
 import { mainIngredient } from '../../lib/bonus';
-import { useToast } from '../../components/Toast';
+import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
-import { PopButton } from '../../components/pop';
-import { Bar, CheckCircle, Divider, MonoLabel, RoundButton, StatsRow, Tag } from '../../components/night';
+import { Bar, Divider, MonoLabel, RoundButton, StatsRow, Tag } from '../../components/night';
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
@@ -42,6 +41,8 @@ import { PhotoFrame } from '../../components/PhotoFrame';
 import { useAdminMode } from '../../lib/discoverApi';
 import { useDiscoverSave } from '../../components/DiscoverCard';
 import { HorizontalList } from '../../components/HorizontalList';
+import { Button } from '../../components/ui/Button';
+import { Checkbox } from '../../components/ui/Checkbox';
 
 type Tab = 'ingredients' | 'steps' | 'nutrition';
 
@@ -249,7 +250,7 @@ function RecipeScreen() {
               {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
             </PhotoFrame>
           </Link.AppleZoomTarget>
-          {recipe.custom && !imported && !recipe.image && <PopButton label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
+          {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
         </View>
 
         <View style={styles.body}>
@@ -317,7 +318,7 @@ function RecipeScreen() {
                     {recipe.ingredients.length === 0 ? 'No ingredients came through from the original. ' : `Only ${recipe.ingredients.length} ${recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients'} came through from the original. `}
                     Add the rest so Get ready and your list are right.
                   </Text>
-                  <PopButton kind="secondary" size="small" label="Add ingredients" icon="edit" onPress={() => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } })} style={{ alignSelf: 'flex-start', marginTop: 10 }} testID="few-ingredients-edit" />
+                  <Button kind="secondary" size="small" label="Add ingredients" icon="edit" onPress={() => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } })} style={{ alignSelf: 'flex-start', marginTop: 10 }} testID="few-ingredients-edit" />
                 </View>
               )}
               {recipe.ingredients.map((ing, i) => {
@@ -339,7 +340,7 @@ function RecipeScreen() {
                       style={styles.ingredient}
                       testID={`ing-row-${ing.id}`}
                     >
-                      {staple ? <View style={{ width: 28 }} /> : <CheckCircle checked={home} />}
+                      {staple ? <View style={{ width: 28 }} /> : <Checkbox checked={home} />}
                       {/* Name left, amount right: the same layout as Cook mode and Groceries. */}
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={[t.type.item, { color: t.colors.label }]}>{label}</Text>
@@ -429,8 +430,8 @@ function RecipeScreen() {
           <View style={styles.sheet}>
             <Text style={[t.type.title2, { color: t.colors.label }]}>{`Delete ${recipe.title}?`}</Text>
             <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>It leaves your Cookbook and your plan. This can’t be undone.</Text>
-            <PopButton label="Delete recipe" color={t.colors.destructive} onPress={onDelete} testID="confirm-delete" />
-            <PopButton label="Keep it" kind="secondary" onPress={close} />
+            <Button label="Delete recipe" color={t.colors.destructive} onPress={onDelete} testID="confirm-delete" />
+            <Button label="Keep it" kind="secondary" onPress={close} />
           </View>
         )}
       </BottomSheet>
@@ -439,7 +440,7 @@ function RecipeScreen() {
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
         <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fade} />
         {/* Secondary: the smaller button text, so "Start cooking" (the main action) keeps its full size. */}
-        <PopButton
+        <Button
           kind="secondary"
           size="small"
           icon="cart"
@@ -451,7 +452,7 @@ function RecipeScreen() {
         />
         {/* The XP badge only when the button has room for it next to the full label (it depends on the "Add" button too). */}
         <View style={{ flex: 1 }} onLayout={(e) => setCookW(e.nativeEvent.layout.width)}>
-          <PopButton label="Start cooking" badge={cookW >= 226 ? `+${XP.cooked} XP` : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} faceStyle={{ paddingHorizontal: 14 }} testID="cook-now" />
+          <Button label="Start cooking" badge={cookW >= 226 ? `+${XP.cooked} XP` : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} faceStyle={{ paddingHorizontal: 14 }} testID="cook-now" />
         </View>
       </View>
     </View>

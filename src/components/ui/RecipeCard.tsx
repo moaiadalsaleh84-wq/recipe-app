@@ -1,0 +1,257 @@
+/**
+ * The one recipe card (Explore, Cookbook, "More like this"): the photo (expo-image with its blurhash,
+ * a 200 ms fade, radius 20, 4:5 in grids), the source in a frosted badge on the photo ("TikTok"),
+ * a heart, then a small eyebrow ("@creator"), the title (headline, 2 lines) and one meta line
+ * ("17 min · Easy", footnote inkSoft). No box around it.
+ */
+import { BlurView } from 'expo-blur';
+import { Link, router } from 'expo-router';
+import { Children, useEffect, useRef, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import type { Recipe } from '../../data/mock';
+import type { DiscoverCardData } from '../../lib/discoverApi';
+import { haptics } from '../../lib/haptics';
+import { duration, noWidow } from '../../lib/text';
+import { todayIndex } from '../../lib/tonightPick';
+import { weekDaysFor } from '../../lib/week';
+import { PRESS } from '../../motion';
+import { useStoreGetter, useStoreSelector } from '../../state/store';
+import { radii, roles, shade, typography, type as typeScale } from '../../theme';
+import { springTokens } from '../../theme/motion';
+import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
+import { Icon, type IconName } from '../Icon';
+import { foxReact } from '../mascot/foxReact';
+import { MonoLabel } from '../night';
+import { PhotoFrame } from '../PhotoFrame';
+import { Text } from '../Text';
+import { useToast } from './Toast';
+import { Skeleton } from './index';
+import { PressableScale } from './PressableScale';
+
+/** Photo shapes (width / height): 4:5 in grids, 16:10 for a hero. */
+export const GRID_ASPECT = 4 / 5;
+export const HERO_ASPECT = 16 / 10;
+
+/** The one meta line under a card's title: "75 min · Easy". */
+export const cardMeta = (r: Pick<Recipe, 'minutes' | 'difficulty'>) => `${duration(r.minutes)} · ${r.difficulty}`;
+
+const SOURCES: Record<string, { label: string; icon: IconName }> = {
+  tiktok: { label: 'TikTok', icon: 'sourceTiktok' },
+  instagram: { label: 'Instagram', icon: 'sourceInstagram' },
+  youtube: { label: 'YouTube', icon: 'sourceYoutube' },
+  web: { label: 'Web', icon: 'sourceWeb' },
+};
+
+/** Where an imported recipe came from, frosted on the photo's corner: an icon and the name. */
+export function SourceBadge({ source }: { source?: string | null }) {
+  const s = source ? SOURCES[source] : undefined;
+  if (!s) return null;
+  return (
+    <View style={styles.badge} accessible accessibilityLabel={`From ${s.label}`} testID="source-badge">
+      <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.25) }]} />
+      <Icon name={s.icon} size={12} color={roles.onBrand} weight="bold" />
+      <Text style={[typography.footnote, { color: roles.onBrand }]}>{s.label}</Text>
+    </View>
+  );
+}
+
+/**
+ * The heart on a photo: frosted, white outline; tapping it fills it brand with a pop
+ * (1 → 1.3 → 1) and a light haptic. Reduce Motion: no pop.
+ */
+export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (on && !reduceMotion) scale.set(withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, springTokens.pop)));
+  }, [on, reduceMotion, scale]);
+  const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} hitSlop={8} style={styles.heart} testID="tile-heart">
+      <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.2) }]} />
+      <Animated.View style={pop}>
+        <Icon name={on ? 'heartFill' : 'heart'} size={17} color={on ? roles.brand : roles.onBrand} />
+      </Animated.View>
+    </PressableScale>
+  );
+}
+
+function CardText({ kicker, title, meta, heart }: { kicker?: string; title: string; meta: string; heart?: boolean }) {
+  return (
+    <View style={styles.text}>
+      {kicker ? (
+        <MonoLabel numberOfLines={1} style={{ marginBottom: 4 }}>
+          {kicker}
+        </MonoLabel>
+      ) : null}
+      <Text style={[typeScale.headline, { color: roles.ink }]} numberOfLines={2}>
+        {noWidow(title)}
+      </Text>
+      <View style={styles.meta}>
+        {heart && <Icon name="heart" size={13} color={roles.inkSoft} />}
+        <Text style={[typography.footnote, { color: roles.inkSoft }]} numberOfLines={1}>
+          {meta}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** The favorite heart for an app recipe (only this heart re-renders when it changes). */
+function FavoriteHeart({ recipe }: { recipe: Recipe }) {
+  const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
+  const getStore = useStoreGetter();
+  const toggle = () => {
+    if (getStore().toggleFavorite(recipe.id)) foxReact('playful');
+  };
+  return <HeartButton on={fav} onPress={toggle} label={fav ? `Remove ${recipe.title} from favorites` : `Save ${recipe.title} to favorites`} />;
+}
+
+/** The card's press-and-hold menu (iPhone): cook it, put it on the plan (the next free dinner), favorite it. */
+function useCardActions(recipe: Recipe) {
+  const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
+  const getStore = useStoreGetter();
+  const toast = useToast();
+  return {
+    fav,
+    cook: () => router.push({ pathname: '/cook/[id]', params: { id: recipe.id } }),
+    addToPlan: () => {
+      const { plan, setMeal } = getStore();
+      const today = todayIndex();
+      const day = [0, 1, 2, 3, 4, 5, 6].find((d) => d >= today && !plan[d]?.Dinner) ?? today;
+      const before = plan[day]?.Dinner ?? null;
+      setMeal(day, 'Dinner', recipe.id);
+      haptics.success();
+      toast({ message: `Added to ${day === today ? 'tonight' : `${weekDaysFor()[day].long}’s dinner`}`, icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, 'Dinner', before) } });
+    },
+    favorite: () => {
+      const now = getStore().toggleFavorite(recipe.id);
+      haptics.tap();
+      if (now) foxReact('playful');
+    },
+  };
+}
+
+/**
+ * A recipe of the app or of yours. Tap opens it; on iPhone the photo zooms into the recipe page and
+ * press-and-hold shows Cook, Add to plan and Favorite.
+ */
+export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, kicker, meta, heart = true }: { recipe: Recipe; width: number; aspect?: number; kicker?: string; meta?: string; heart?: boolean }) {
+  const actions = useCardActions(recipe);
+  const photo = (
+    <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
+      {recipe.source && recipe.source !== 'pantry-pop' ? <SourceBadge source={recipe.source} /> : null}
+    </PhotoFrame>
+  );
+  const line = meta ?? cardMeta(recipe);
+  const label = `${recipe.title}, ${line}`;
+  return (
+    <View style={{ width }} testID={`tile-${recipe.id}`}>
+      {Platform.OS === 'ios' ? (
+        <Link href={{ pathname: '/recipe/[id]', params: { id: recipe.id } }} asChild>
+          <Link.Trigger>
+            <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold for more">
+              <Link.AppleZoom>{photo}</Link.AppleZoom>
+              <CardText kicker={kicker} title={recipe.title} meta={line} />
+            </PressableScale>
+          </Link.Trigger>
+          <Link.Menu>
+            <Link.MenuAction icon="frying.pan" onPress={actions.cook}>
+              Cook
+            </Link.MenuAction>
+            <Link.MenuAction icon="calendar.badge.plus" onPress={actions.addToPlan}>
+              Add to plan
+            </Link.MenuAction>
+            <Link.MenuAction icon={actions.fav ? 'heart.slash' : 'heart'} onPress={actions.favorite}>
+              {actions.fav ? 'Remove from Favorites' : 'Favorite'}
+            </Link.MenuAction>
+          </Link.Menu>
+        </Link>
+      ) : (
+        <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe">
+          {photo}
+          <CardText kicker={kicker} title={recipe.title} meta={line} />
+        </PressableScale>
+      )}
+      {/* Beside the card's button, not inside it (a button in a button confuses screen readers). */}
+      {heart && (
+        <View style={styles.heartSpot}>
+          <FavoriteHeart recipe={recipe} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** A recipe published to Discover: the creator, the title and the time (or how many saved it). */
+export function DiscoverCard({ card, width, aspect = GRID_ASPECT }: { card: DiscoverCardData; width: number; aspect?: number }) {
+  const open = useOpenDiscover();
+  const { save, saved } = useDiscoverSave();
+  const mine = saved(card.sourceUrl);
+  const recipe = { id: `discover-${card.id}`, title: card.title, image: card.imageUrl ? { uri: card.imageUrl } : null, ...(card.crop ? { photoCrop: card.crop } : {}), ingredients: [], steps: [] } as unknown as Recipe;
+  return (
+    <View style={{ width }} testID={`discover-card-${card.id}`}>
+      <PressableScale onPress={() => void open(card)} accessibilityRole="button" accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}>
+        <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
+          <SourceBadge source={card.source} />
+        </PhotoFrame>
+        {/* Every card: time · level (like the app's recipes); older servers without the time: saves. */}
+        <CardText kicker={card.creatorHandle} title={card.title} meta={card.minutes ? `${card.minutes} min · ${card.difficulty ?? 'Easy'}` : savesLabel(card.saves)} heart={!card.minutes && card.saves > 0} />
+      </PressableScale>
+      {/* The heart saves a copy to your recipes (it's then in your Cookbook). */}
+      <View style={styles.heartSpot}>
+        <HeartButton on={!!mine} onPress={() => (mine ? router.push({ pathname: '/recipe/[id]', params: { id: mine.id } }) : void save(card.id, card.sourceUrl))} label={mine ? `Saved. Open ${card.title}` : `Save ${card.title} to your recipes`} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A card that's still on its way (loading, or an import running in the background): a shimmering
+ * photo and two text lines in the card's shape. `label` replaces the first line ("IMPORTING…").
+ */
+export function RecipeCardSkeleton({ width, aspect = GRID_ASPECT, label }: { width: number; aspect?: number; label?: string }) {
+  return (
+    <View style={{ width }} accessible accessibilityLabel={label ? label.toLowerCase() : 'Loading'} testID="skeleton-tile">
+      <Skeleton style={{ width, aspectRatio: aspect, borderRadius: radii.card }} />
+      <View style={styles.text}>
+        {label ? <MonoLabel color={roles.brand}>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: radii.chip }} />}
+        <Skeleton style={{ width: width * 0.85, height: 16, borderRadius: radii.small, marginTop: 8 }} />
+        <Skeleton style={{ width: width * 0.55, height: 12, borderRadius: radii.chip, marginTop: 8 }} />
+      </View>
+    </View>
+  );
+}
+
+/** Two columns of cards, filled left, right, left… Pass a render function that gets each card's width and shape. */
+export function CardGrid<T>({ items, width, gap = 12, render }: { items: T[]; width: number; gap?: number; render: (item: T, width: number, aspect: number) => ReactNode }) {
+  const col = Math.floor((width - gap) / 2);
+  const columns: [ReactNode[], ReactNode[]] = [[], []];
+  items.forEach((item, i) => columns[i % 2].push(render(item, col, GRID_ASPECT)));
+  return (
+    <View style={[styles.grid, { gap }]}>
+      {columns.map((list, c) => (
+        <View key={c} style={{ width: col, gap: 18 }}>
+          {Children.toArray(list)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  text: { paddingTop: 10 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  badge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 26, borderRadius: radii.chip, overflow: 'hidden' },
+  grid: { flexDirection: 'row', alignItems: 'flex-start' },
+  heartSpot: { position: 'absolute', top: 8, right: 8 },
+  heart: { width: 34, height: 34, borderRadius: radii.chip, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+});

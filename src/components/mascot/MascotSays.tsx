@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
 import { useTheme } from '../../theme';
-import { PressableScale } from '../PressableScale';
+import { PressableScale } from '../ui/PressableScale';
 import { Mascot, MASCOT_ON } from './Mascot';
 import type { Line } from './lines';
 

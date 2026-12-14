@@ -15,19 +15,23 @@ function rand(n: number) {
 /** Longest the shower lasts; then it's removed. */
 const MAX_MS = 1800;
 
+/** A burst from a point lasts under 1.2 s. */
+const BURST_MS = 1150;
+
 /**
  * A one-shot confetti shower: it starts below the status bar, ignores touches, lasts at most
- * 1.8 seconds and then unmounts. Nothing with Reduce Motion on.
+ * 1.8 seconds and then unmounts. With `from` (a point on screen) it's a small burst out of that
+ * point instead: up and out, then down, under 1.2 s. Nothing with Reduce Motion on.
  */
-export function ConfettiBurst({ count = 36, delay: start = 0 }: { count?: number; /** Wait before the shower (a second burst). */ delay?: number }) {
+export function ConfettiBurst({ count = 36, delay: start = 0, from }: { count?: number; /** Wait before the shower (a second burst). */ delay?: number; from?: { x: number; y: number } }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const [over, setOver] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setOver(true), MAX_MS + start);
+    const id = setTimeout(() => setOver(true), (from ? BURST_MS : MAX_MS) + start);
     return () => clearTimeout(id);
-  }, [start]);
+  }, [start, from]);
   // Scattered but deterministic layout (render must stay pure).
   const pieces = useMemo(
     () =>
@@ -48,6 +52,15 @@ export function ConfettiBurst({ count = 36, delay: start = 0 }: { count?: number
     [count, width, start],
   );
   if (reduceMotion || over) return null;
+  if (from) {
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {pieces.map((p, i) => (
+          <BurstPiece key={i} index={i} {...p} from={from} delay={start + rand(i * 7 + 3) * 60} />
+        ))}
+      </View>
+    );
+  }
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: insets.top, overflow: 'hidden' }]}>
       {pieces.map((p, i) => (
@@ -67,6 +80,28 @@ function Piece({ x, drift, delay, spin, w, h, color, duration, fall }: { x: numb
     transform: [{ translateX: x + drift * p.get() }, { translateY: -30 + fall * p.get() }, { rotate: `${spin * p.get()}deg` }],
   }));
   return <Animated.View style={[styles.piece, { width: w, height: h, backgroundColor: color }, style]} />;
+}
+
+/** One piece of a burst: flies up and out of `from`, then falls a little and fades (under 1.2 s). */
+function BurstPiece({ index, from, delay, spin, w, h, color }: { index: number; from: { x: number; y: number }; delay: number; spin: number; w: number; h: number; color: string }) {
+  const p = useSharedValue(0);
+  // Spread around the point: mostly upward, a little to each side.
+  const angle = -Math.PI / 2 + (rand(index * 11 + 1) - 0.5) * 2.4;
+  const speed = 90 + rand(index * 11 + 2) * 90;
+  const dx = Math.cos(angle) * speed;
+  const dy = Math.sin(angle) * speed;
+  useEffect(() => {
+    p.set(withDelay(delay, withTiming(1, { duration: BURST_MS - 150, easing: Easing.out(Easing.quad) })));
+  }, [p, delay]);
+  const style = useAnimatedStyle(() => {
+    const t = p.get();
+    return {
+      opacity: t < 0.7 ? 1 : (1 - t) / 0.3,
+      // Out along the angle, with gravity pulling it down as it goes.
+      transform: [{ translateX: from.x + dx * t }, { translateY: from.y + dy * t + 140 * t * t }, { rotate: `${spin * t}deg` }],
+    };
+  });
+  return <Animated.View style={[styles.piece, { width: w * 0.8, height: h * 0.8, backgroundColor: color }, style]} />;
 }
 
 const styles = StyleSheet.create({

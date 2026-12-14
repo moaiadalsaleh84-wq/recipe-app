@@ -6,19 +6,18 @@
  * covered, and one button to start tonight's dinner.
  */
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Share, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Share, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { Icon, type IconName } from '../../../components/Icon';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact } from '../../../components/mascot/Fox';
 import { foxLine } from '../../../components/mascot/lineBank';
-import { Bar, Card, CheckCircle, CountUp, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
-import { PopButton } from '../../../components/pop';
+import { Bar, Card, CountUp, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
-import { useToast } from '../../../components/Toast';
+import { useToast } from '../../../components/ui/Toast';
 import { aisleOrder, type GroceryItem } from '../../../data/mock';
 import { splitItems } from '../../../lib/groceries';
 import { haptics } from '../../../lib/haptics';
@@ -26,10 +25,12 @@ import { XP } from '../../../lib/progress';
 import { showAmount } from '../../../lib/scale';
 import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
-import { enter, leave, listLayout } from '../../../motion';
+import { enter, leave, listLayout, rowIn } from '../../../motion';
 import { useStore } from '../../../state/store';
 import { night, useTheme, typography, radii } from '../../../theme';
-import { PressableScale } from '../../../components/PressableScale';
+import { PressableScale } from '../../../components/ui/PressableScale';
+import { Button } from '../../../components/ui/Button';
+import { CheckRow } from '../../../components/ui/Checkbox';
 
 /** Each aisle's name on screen and its dot color. */
 const AISLES: Record<string, { name: string; accent: Accent }> = {
@@ -54,7 +55,8 @@ export default function GroceriesScreen() {
   const reduceMotion = useReducedMotion();
   const { groceries, toggleGrocery, removeGrocery, clearCompleted, undoGroceries, units, getRecipe } = useStore();
   const { tonight } = useTonightPick();
-  const [party, setParty] = useState(0);
+  // The last item ticked: a small confetti burst from that row's check.
+  const [party, setParty] = useState<{ n: number; x: number; y: number } | null>(null);
   const [showBought, setShowBought] = useState(false);
 
   const total = groceries.length;
@@ -80,15 +82,15 @@ export default function GroceriesScreen() {
   }, [groceries, toast, units]);
 
   // `quiet`: the row already ticked and played the sound itself (a tap); a swipe hasn't.
-  const toggle = (item: GroceryItem, quiet = false) => {
+  const toggle = (item: GroceryItem, quiet = false, from?: { x: number; y: number }) => {
     toggleGrocery(item.key);
     if (item.checked) return;
     if (!quiet) playSound('tick');
-    // The last one: confetti, a chime and a success buzz.
+    // The last one: a confetti burst from its row, a chime and a success buzz.
     if (left === 1) {
       haptics.success();
       playSound('celebrate');
-      setParty((n) => n + 1);
+      setParty((p) => ({ n: (p?.n ?? 0) + 1, x: from?.x ?? 40, y: from?.y ?? 200 }));
     }
   };
   const remove = (item: GroceryItem) => {
@@ -102,10 +104,32 @@ export default function GroceriesScreen() {
     toast({ message: `Cleared ${n} bought ${n === 1 ? 'item' : 'items'}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
   };
 
-  const list = groups.map((g, gi) => {
+  const row = (item: GroceryItem) => (
+    <Animated.View key={item.key} entering={rowIn(reduceMotion)} exiting={leave(reduceMotion)} layout={listLayout(reduceMotion)}>
+      <Divider />
+      <GroceryRow item={item} onToggle={(quiet, from) => toggle(item, quiet, from)} onDelete={() => remove(item)} />
+    </Animated.View>
+  );
+  // Aisles show what's left to buy; ticked items move down into "Got it".
+  const toBuy = groups.map((g) => ({ ...g, items: g.items.filter((i) => !i.checked) })).filter((g) => g.items.length);
+  const gotIt = groceries.filter((g) => g.checked);
+  const gotItSection = gotIt.length ? (
+    <Animated.View key="got-it" layout={listLayout(reduceMotion)} style={{ marginTop: 28 }} testID="got-it">
+      <View style={styles.aisleHead}>
+        <View style={[styles.aisleDot, { backgroundColor: t.c.success }]} />
+        <MonoLabel color={t.colors.label} style={{ flex: 1 }}>
+          Got it
+        </MonoLabel>
+        <MonoLabel>{`${gotIt.length}`}</MonoLabel>
+      </View>
+      {gotIt.map(row)}
+    </Animated.View>
+  ) : null;
+
+  const list = toBuy.map((g, gi) => {
     const look = AISLES[g.aisle] ?? AISLES.Other;
     const a = accentOf(look.accent);
-    const n = g.items.filter((i) => !i.checked).length;
+    const n = g.items.length;
     return (
       <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} style={{ marginTop: 24 }}>
         <View style={styles.aisleHead}>
@@ -116,12 +140,7 @@ export default function GroceriesScreen() {
           <MonoLabel style={{ ...typography.eyebrow }}>{n ? `${n} left` : 'Done'}</MonoLabel>
         </View>
         {/* A removed row fades out while the rows below slide up into its place (no jumps). */}
-        {g.items.map((item) => (
-          <Animated.View key={item.key} exiting={leave(reduceMotion)} layout={listLayout(reduceMotion)}>
-            <Divider />
-            <GroceryRow item={item} onToggle={(quiet) => toggle(item, quiet)} onDelete={() => remove(item)} />
-          </Animated.View>
-        ))}
+        {g.items.map(row)}
       </Animated.View>
     );
   });
@@ -159,11 +178,11 @@ export default function GroceriesScreen() {
                 </View>
               </Card>
             </View>
-            {tonight && <PopButton label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 18 }} testID="start-tonight" />}
+            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 18 }} testID="start-tonight" />}
             <TextButton label={showBought ? 'Hide bought items' : `Show ${total} bought items`} onPress={() => setShowBought((v) => !v)} style={{ marginTop: 10 }} />
             {showBought && (
               <Animated.View entering={FadeIn.duration(180)}>
-                {list}
+                {gotItSection}
                 <TextButton label="Clear the list" color={t.colors.destructive} onPress={clearDone} style={{ marginTop: 18 }} />
               </Animated.View>
             )}
@@ -186,7 +205,7 @@ export default function GroceriesScreen() {
                 <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing to buy yet.</Text>
                 <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
                 {tonight && (
-                  <PopButton
+                  <Button
                     label="Add tonight’s ingredients"
                     onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } })}
                     style={{ alignSelf: 'stretch', marginTop: 20 }}
@@ -197,6 +216,7 @@ export default function GroceriesScreen() {
             ) : (
               <>
                 {list}
+                {gotItSection}
                 <View style={styles.footer}>
                   {done > 0 && <TextButton label="Clear bought" onPress={clearDone} />}
                   <TextButton label="Share list" onPress={() => void shareList()} />
@@ -207,7 +227,7 @@ export default function GroceriesScreen() {
           </>
         )}
       </TabScreen>
-      {party > 0 && allDone && <ConfettiBurst key={party} count={60} />}
+      {party && allDone && <ConfettiBurst key={party.n} count={28} from={party} />}
     </View>
   );
 }
@@ -252,20 +272,20 @@ function AddItemField() {
   );
 }
 
-function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle: (quiet?: boolean) => void; onDelete: () => void }) {
-  const t = useTheme();
+function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle: (quiet?: boolean, from?: { x: number; y: number }) => void; onDelete: () => void }) {
   const { getRecipe, units } = useStore();
   const names = item.recipeIds.map((id) => getRecipe(id)?.title).filter((n): n is string => !!n);
   const combined = item.recipeIds.length > 1 && item.quantity > 0;
-  // Ticking: the circle fills and the row dims right away (soft tick, light haptic); the list's
-  // count follows a moment later. Unticking is immediate. Ticked rows stay in place, so "ticking"
-  // is reset on every change (a row unticked later must not still look ticked).
+  // Ticking: the circle fills and the row dims right away (selection haptic); 600 ms later the
+  // item is ticked in the list and slides down into "Got it". Unticking is immediate. "ticking" is
+  // reset on every change (a row unticked later must not still look ticked).
   const [ticking, setTicking] = useState(false);
   const shown = item.checked || ticking;
   const tickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(tickTimer.current), []);
   const swiping = useRef(false);
   const swipeable = useRef<SwipeableMethods>(null);
+  const check = useRef<ViewInstance>(null);
   const toggleNow = () => {
     clearTimeout(tickTimer.current);
     setTicking(false);
@@ -273,18 +293,20 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
   };
   const tick = () => {
     if (swiping.current || ticking) return;
-    if (item.checked) {
-      haptics.tap();
-      return toggleNow();
-    }
-    haptics.medium();
+    haptics.select();
+    if (item.checked) return toggleNow();
     foxReact('hop');
     setTicking(true);
     playSound('tick');
     tickTimer.current = setTimeout(() => {
-      onToggle(true);
-      setTicking(false);
-    }, 220);
+      // Where the check is, for the last item's confetti.
+      const done = (from?: { x: number; y: number }) => {
+        onToggle(true, from);
+        setTicking(false);
+      };
+      if (check.current) check.current.measureInWindow((x, y, w, h) => done({ x: x + w / 2, y: y + h / 2 }));
+      else done();
+    }, 600);
   };
   const amount = showAmount(item.quantity, item.unit, item.name, units, item.aisle).text;
   const sub = names.length > 1 ? `${names.length} recipes` : names[0];
@@ -311,46 +333,25 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
       renderLeftActions={(progress) => <SwipeAction progress={progress} side="left" color={night.green} icon={item.checked ? 'close' : 'check'} label={item.checked ? `Untick ${item.name}` : `Tick ${item.name}`} onPress={toggleNow} />}
       renderRightActions={(progress) => <SwipeAction progress={progress} side="right" color={night.pink} icon="trash" label={`Delete ${item.name}`} onPress={onDelete} />}
     >
-      <PressableScale
+      <CheckRow
+        checked={shown}
         onPress={tick}
         haptic={null}
-        accessibilityRole="checkbox"
-        aria-checked={shown}
+        title={item.name}
+        detail={sub ?? undefined}
+        right={amount}
+        checkRef={check}
         accessibilityLabel={`${item.name}, ${amount}${combined ? ' total' : ''}${sub ? `, for ${names.length > 1 ? names.join(', ') : sub}` : ''}`}
         accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
-        style={[styles.row, { backgroundColor: night.bg }]}
+        style={{ backgroundColor: night.bg }}
         testID={`grocery-${item.key}`}
-      >
-        <CheckCircle checked={shown} />
-        <DimWhen on={shown} style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[t.type.item, { color: shown ? t.colors.secondaryLabel : t.colors.label }]} numberOfLines={2}>
-            {item.name}
-          </Text>
-          {sub ? (
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, ...typography.callout }]} numberOfLines={1}>
-              {sub}
-            </Text>
-          ) : null}
-        </DimWhen>
-        <DimWhen on={shown}>
-          <Text style={[t.type.mono, { ...typography.body, color: shown ? t.colors.secondaryLabel : t.colors.label }]}>{amount}</Text>
-        </DimWhen>
-      </PressableScale>
+      />
     </ReanimatedSwipeable>
   );
 }
 
 /** The colored panel under a swiped row: green with a check (tick), pink with a bin (delete). */
-/** Ticked: the text dims to 55% (180 ms) while the check pops. */
-function DimWhen({ on, style, children }: { on: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const v = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    v.set(withTiming(on ? 1 : 0, { duration: 180 }));
-  }, [on, v]);
-  const dim = useAnimatedStyle(() => ({ opacity: 1 - v.get() * 0.45 }));
-  return <Animated.View style={[style, dim]}>{children}</Animated.View>;
-}
 
 function SwipeAction({ progress, side, color, icon, label, onPress }: { progress: SharedValue<number>; side: 'left' | 'right'; color: string; icon: IconName; label: string; onPress: () => void }) {
   const style = useAnimatedStyle(() => ({ opacity: progress.get() > 0.01 ? 1 : 0 }));
@@ -371,7 +372,6 @@ const styles = StyleSheet.create({
   fieldButton: { paddingHorizontal: 10 },
   aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   aisleDot: { width: 9, height: 9, borderRadius: radii.chip },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 18 },
   empty: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 8 },
   doneCard: { paddingTop: 28, paddingBottom: 22, alignItems: 'stretch' },

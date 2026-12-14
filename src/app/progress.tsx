@@ -14,10 +14,10 @@ import { Icon } from '../components/Icon';
 import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Bar, Card, Divider, MonoLabel, RoundButton } from '../components/night';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { PopButton, PopCard, PopIconButton } from '../components/pop';
-import { PressableScale } from '../components/PressableScale';
+import { PopCard, PopIconButton } from '../components/pop';
+import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { AnimatedNumber, Button, IconButton, ProgressBar, Section, SectionHeader, Separator, Stepper } from '../components/ui';
 import { goalsOn } from '../data/mock';
 import { timeLabel } from '../data/onboarding';
@@ -426,7 +426,7 @@ export default function ProfileScreen() {
         {!isPro && !offerPro ? null : isPro && !goalsOn(goals) ? (
           <PopCard color={t.pop.skyTint} radius={20} contentStyle={styles.goalsSmall}>
             <Text style={[styles.goalsText, { color: t.colors.label }]}>Track protein and calories from the meals you cook. Optional.</Text>
-            <PopButton label="Set my goals" icon="target" size="small" color={t.pop.white} onPress={() => setGoals({ ...goals, on: true })} style={styles.goalsBtn} testID="goals-on" />
+            <Button label="Set my goals" icon="target" size="small" color={t.pop.white} onPress={() => setGoals({ ...goals, on: true })} style={styles.goalsBtn} testID="goals-on" />
           </PopCard>
         ) : !isPro ? (
           <PopCard color={t.pop.skyTint} radius={20} contentStyle={styles.goalsSmall}>
@@ -439,7 +439,7 @@ export default function ProfileScreen() {
                 Set protein &amp; calorie goals
               </Text>
             </View>
-            <PopButton label="Pro" icon="lock" size="small" color={t.pop.white} onPress={() => showPaywall('goals')} accessibilityLabel="Unlock daily goals with Pro" style={styles.goalsBtn} />
+            <Button label="Pro" icon="lock" size="small" color={t.pop.white} onPress={() => showPaywall('goals')} accessibilityLabel="Unlock daily goals with Pro" style={styles.goalsBtn} />
           </PopCard>
         ) : (
           <Section>
@@ -463,7 +463,7 @@ export default function ProfileScreen() {
                 <Stepper value={goals.calories} onChange={(v) => setGoals({ ...goals, calories: v, on: true })} min={1000} max={5000} step={50} label="calorie goal" editable />
               </View>
               <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>Meals you finish in Cook Mode count toward today, one serving each. Recipe nutrition is estimated.</Text>
-              <PopButton label="Done" onPress={close} testID="goals-done" />
+              <Button label="Done" onPress={close} testID="goals-done" />
             </View>
           )}
         </BottomSheet>

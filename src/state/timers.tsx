@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MASCOT_NAME } from '../components/mascot/Mascot';
 import { MascotSays } from '../components/mascot/MascotSays';
 import { Icon } from '../components/Icon';
-import { PressableScale } from '../components/PressableScale';
+import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui';
 import { useAlarm } from '../lib/alarm';
 import * as engine from '../lib/cookTimers';

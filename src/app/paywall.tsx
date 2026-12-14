@@ -20,11 +20,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MascotSays } from '../components/mascot/MascotSays';
 import type { Line } from '../components/mascot/lines';
 import { Icon, type IconName } from '../components/Icon';
-import { PressableScale } from '../components/PressableScale';
+import { PressableScale } from '../components/ui/PressableScale';
 import { BottomBar } from '../components/BottomBar';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { Button, TextButton } from '../components/ui';
-import { PopButton, PopChip, PopIconButton } from '../components/pop';
+import { PopIconButton } from '../components/pop';
 import { scheduleTrialReminder } from '../lib/trialReminder';
 import { benefitsFor, goalPhrase, type Goal } from '../data/onboarding';
 import { haptics } from '../lib/haptics';
@@ -52,6 +52,7 @@ import { FREE_LIMITS, useStore } from '../state/store';
 import { night, useTheme, typography, radii } from '../theme';
 import { Lift } from '../components/pop/Lift';
 import { TopFade } from '../components/TopFade';
+import { Chip } from '../components/ui/Chip';
 
 type Source = PaywallSource;
 
@@ -88,7 +89,7 @@ function CookFirst({ source }: { source: Source }) {
           {`You’ve got ${what} already. Cook one tonight and we’ll talk about more after dinner.`}
         </Text>
       </View>
-      {tonight && <PopButton label={`Cook ${tonight.recipe.title}`} onPress={() => router.replace({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="cook-first-cook" />}
+      {tonight && <Button label={`Cook ${tonight.recipe.title}`} onPress={() => router.replace({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="cook-first-cook" />}
       <NightTextButton label="Not now" onPress={back} style={{ marginTop: 10, alignSelf: 'center' }} />
     </View>
   );
@@ -262,10 +263,11 @@ function PaywallScreen() {
       {/* Sticky purchase area: price and renewal terms are always visible next to the button */}
       <BottomBar color={t.colors.background} border direction="column" style={{ gap: 0 }}>
         <Button
-          label={busy === 'buy' ? 'One moment…' : trial ? `Start my ${trial}-day free trial` : `Subscribe for ${money(selected.price)}/${selected.period}`}
+          label={trial ? `Start my ${trial}-day free trial` : `Subscribe for ${money(selected.price)}/${selected.period}`}
+          loading={busy === 'buy'}
           accessibilityLabel={trial ? `Start my ${trial}-day free trial, then ${money(selected.price)} per ${selected.period}` : `Subscribe for ${money(selected.price)} per ${selected.period}`}
           onPress={buy}
-          disabled={!!busy}
+          disabled={busy === 'restore'}
         />
         <Text style={[t.type.caption1, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }]} testID="price-terms">
           {trial
@@ -341,7 +343,7 @@ function PlanCard({ id, selected, onPress, title, price, note, badge }: { id: Pl
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.planTop}>
             <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>{title}</Text>
-            {badge && <PopChip label={badge} color={t.pop.leaf} small />}
+            {badge && <Chip label={badge} color={t.c.success} small />}
           </View>
           <Text style={[styles.planPrice, { color: t.colors.label }]}>{price}</Text>
           <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{note}</Text>
@@ -415,7 +417,7 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
         </View>
       </ScrollView>
       <BottomBar color={t.pop.sunshineTint}>
-        <PopButton label="Start cooking" icon="pot" color={t.pop.ink} textColor={t.pop.white} onPress={onDone} style={{ flex: 1 }} testID="welcome-start" />
+        <Button label="Start cooking" icon="pot" color={t.pop.ink} textColor={t.pop.white} onPress={onDone} style={{ flex: 1 }} testID="welcome-start" />
       </BottomBar>
     </View>
   );

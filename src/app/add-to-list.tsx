@@ -10,11 +10,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { PopButton } from '../components/pop/PopButton';
-import { PressableScale } from '../components/PressableScale';
+import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
-import { useToast } from '../components/Toast';
-import { CheckCircle, EmptyState, Section, Separator } from '../components/ui';
+import { useToast } from '../components/ui/Toast';
+import { EmptyState, Section, Separator } from '../components/ui';
 import { meals, type Ingredient, type Recipe } from '../data/mock';
 import { rowsFor, slotKey, weekId } from '../lib/groceries';
 import { haptics } from '../lib/haptics';
@@ -22,6 +21,8 @@ import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { useTheme, radii } from '../theme';
+import { Button } from '../components/ui/Button';
+import { Checkbox } from '../components/ui/Checkbox';
 
 /** One recipe's part of the sheet: which recipe, how many servings, and its ingredients. */
 type Group = { recipe: Recipe; servings: number };
@@ -119,7 +120,7 @@ export default function AddToList() {
           accessibilityLabel={`${i.name}${shown.text ? `, ${shown.text}` : ''}`}
           style={styles.row}
         >
-          <CheckCircle checked={on} color={t.pop.leaf} />
+          <Checkbox checked={on} color={t.pop.leaf} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[t.type.body, { color: on ? t.colors.label : t.colors.secondaryLabel }]}>{i.name}</Text>
           </View>
@@ -188,7 +189,7 @@ export default function AddToList() {
 
       {groups.length > 0 && (
         <BottomBar color={t.colors.groupedBackground} border>
-          <PopButton
+          <Button
             label={rows ? `Add ${rows} ${rows === 1 ? 'item' : 'items'}` : 'Pick what you need'}
             icon="cartAdd"
             onPress={add}

@@ -3,8 +3,8 @@ import { Linking, Platform, ScrollView, StyleSheet, Switch, TextInput, View } fr
 import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { PressableScale } from '../components/PressableScale';
-import { useToast } from '../components/Toast';
+import { PressableScale } from '../components/ui/PressableScale';
+import { useToast } from '../components/ui/Toast';
 import { Chip, Section, Segmented } from '../components/ui';
 import { goalsOn, type Units } from '../data/mock';
 import { DEFAULT_FOX_NAME, dietOptions, timeLabel } from '../data/onboarding';

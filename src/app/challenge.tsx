@@ -11,7 +11,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { Mascot } from '../components/mascot/Fox';
 import { Bar, Glow, MonoLabel, PopIn, RoundButton, Tag } from '../components/night';
-import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
 import { haptics } from '../lib/haptics';
 import { BADGES, XP, levelFor } from '../lib/progress';
@@ -19,6 +18,7 @@ import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { night, useTheme, typography } from '../theme';
+import { Button } from '../components/ui/Button';
 
 const HERO = 'weeknight-hero';
 
@@ -87,7 +87,7 @@ export default function ChallengeScreen() {
         </PopIn>
       </View>
       <View style={{ flex: 1 }} />
-      {claimed && !claimedNow ? <PopButton label="Done" onPress={home} /> : <PopButton label={claimedNow ? 'Claimed!' : 'Claim reward'} onPress={claim} disabled={claimedNow} testID="claim-reward" />}
+      {claimed && !claimedNow ? <Button label="Done" onPress={home} /> : <Button label={claimedNow ? 'Claimed!' : 'Claim reward'} onPress={claim} disabled={claimedNow} testID="claim-reward" />}
     </View>
   );
 }

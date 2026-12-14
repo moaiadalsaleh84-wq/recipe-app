@@ -23,6 +23,7 @@ import { nunito, tabular, typography } from './typography';
 
 export { alpha, mix, shade, radii, space, typography, nunito, tabular };
 export { colors as roles } from './colors';
+export { isDark as isDarkScheme } from './colors';
 
 /* ------------------------------------------------------------------ */
 /* Palette (older names, mapped onto the roles)                         */

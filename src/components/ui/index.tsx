@@ -4,12 +4,12 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
-import { Text } from './Text';
-import { noWidow, num } from '../lib/text';
-import { EASE_CUBIC, duration as motionDuration, imageFade } from '../motion';
+import { Text } from '../Text';
+import { noWidow, num } from '../../lib/text';
+import { EASE_CUBIC, imageFade } from '../../motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import { haptics } from '../lib/haptics';
+import { haptics } from '../../lib/haptics';
 import Animated, {
   Easing,
   FadeIn,
@@ -22,66 +22,21 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import type { HapticKind } from '../lib/haptics';
-import { alpha, useTheme, pop, roles, typography, radii } from '../theme';
+import type { HapticKind } from '../../lib/haptics';
+import { alpha, useTheme, pop, roles, typography, radii } from '../../theme';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Mascot, MASCOT_ON } from './mascot/Mascot';
-import type { Mood } from './mascot/moods';
-import { Icon, type IconName } from './Icon';
+import { Mascot, MASCOT_ON } from '../mascot/Mascot';
+import type { Mood } from '../mascot/moods';
+import { Icon, type IconName } from '../Icon';
 import { PressableScale } from './PressableScale';
-import { Fox, type FoxPose } from './mascot/Fox';
-import { PopButton } from './pop/PopButton';
-import { PopChip } from './pop/PopChip';
-import { PopIconButton } from './pop/PopIconButton';
-import { Lift } from './pop/Lift';
+import { Fox, type FoxPose } from '../mascot/Fox';
+import { Button } from './Button';
+import { PopIconButton } from '../pop/PopIconButton';
+import { Lift } from '../pop/Lift';
 
-/* ---------- Chip: the one pill used everywhere (filters, tags, quick-add, removable items) ---------- */
+export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { Chip } from './Chip';
 
-export function Chip({
-  label,
-  selected = false,
-  onPress,
-  icon,
-  leading,
-  trailing,
-  accessibilityLabel,
-  toggle = true,
-  style,
-  color,
-}: {
-  /** Layout of the whole chip (e.g. a fixed width in a grid). */
-  style?: StyleProp<ViewStyle>;
-  label: string;
-  /** Selected chips turn sunshine with a check. */
-  selected?: boolean;
-  onPress: () => void;
-  /** A small icon before the label. */
-  icon?: IconName;
-  /** A small picture before the label instead of an icon (e.g. a <FoodIcon bare>). */
-  leading?: ReactNode;
-  /** A small icon after the label: "close" for removable items, "plus" to add. */
-  trailing?: IconName;
-  accessibilityLabel?: string;
-  /** False for chips that do something instead of switching on and off. */
-  toggle?: boolean;
-  /** Background when not selected (white by default; tints for categories). */
-  color?: string;
-}) {
-  return (
-    <PopChip
-      label={label}
-      selected={selected}
-      onPress={onPress}
-      icon={icon}
-      leading={leading}
-      trailing={trailing}
-      toggle={toggle}
-      color={color}
-      accessibilityLabel={accessibilityLabel ?? (toggle ? `${label} filter` : label)}
-      style={style}
-    />
-  );
-}
 
 /** A round white button for the top right of a screen (share, settings…). */
 export function HeaderButton({ icon, onPress, accessibilityLabel, disabled }: { icon: IconName; onPress: () => void; accessibilityLabel: string; disabled?: boolean }) {
@@ -90,20 +45,6 @@ export function HeaderButton({ icon, onPress, accessibilityLabel, disabled }: { 
 
 /* ---------- Button ---------- */
 
-type ButtonProps = {
-  label: string;
-  onPress: () => void;
-  icon?: IconName;
-  /**
-   * filled: the ONE main action on a screen (sunshine). success: finishing something (leaf).
-   * reward: claiming a reward (sunshine). tinted: every other action (white). plain: text only.
-   */
-  variant?: 'filled' | 'success' | 'reward' | 'tinted' | 'plain';
-  size?: 'large' | 'medium';
-  disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
-  accessibilityLabel?: string;
-};
 
 /**
  * A text link ("Maybe later", "Not now", "See recipe"): the same link style as night/TextButton
@@ -133,27 +74,6 @@ export function TextButton({ label, onPress, icon, color, small, disabled, style
   );
 }
 
-export function Button({ label, onPress, icon, variant = 'filled', size = 'large', disabled, style, accessibilityLabel }: ButtonProps) {
-  const t = useTheme();
-  const large = size === 'large';
-  if (variant === 'plain') {
-    return <TextButton label={label} icon={icon} onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel} style={[{ alignSelf: 'center' }, style]} />;
-  }
-  const kind = t.buttons[variant === 'filled' ? 'primary' : variant === 'tinted' ? 'secondary' : variant];
-  return (
-    <PopButton
-      label={label}
-      icon={icon}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityLabel={accessibilityLabel ?? label}
-      color={kind.face}
-      textColor={kind.label}
-      size={large ? 'large' : 'small'}
-      style={[!large && { alignSelf: 'center' }, style]}
-    />
-  );
-}
 
 /** Round icon-only button, e.g. in headers or over photos. */
 export function IconButton({
@@ -451,24 +371,6 @@ export function DrawnCheck({ size = 14, color = pop.ink, delay = 0 }: { size?: n
   );
 }
 
-export function CheckCircle({ checked, color, checkColor = pop.ink }: { checked: boolean; color: string; /** The tick itself (ink by default: text and marks on color are ink). */ checkColor?: string }) {
-  const t = useTheme();
-  const reduceMotion = useReducedMotion();
-  const fill = useSharedValue(checked ? 1 : 0);
-
-  useEffect(() => {
-    // The circle fills with a smooth fade (150 ms); the tick draws itself in (DrawnCheck). No scaling.
-    fill.set(reduceMotion ? (checked ? 1 : 0) : withTiming(checked ? 1 : 0, { duration: motionDuration.fast }));
-  }, [checked, reduceMotion, fill]);
-
-  const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
-
-  return (
-    <View style={[styles.check, { borderColor: checked ? color : roles.inkFaint, backgroundColor: t.colors.cell }]}>
-      <Animated.View style={[styles.checkFill, { backgroundColor: color }, fillStyle]}>{checked && <DrawnCheck size={16} color={checkColor} delay={60} />}</Animated.View>
-    </View>
-  );
-}
 
 /* ---------- Progress bar: fills smoothly ---------- */
 
@@ -599,7 +501,6 @@ export function AnimatedNumber({ value, style, duration = 500, prefix = '', suff
  * (transform only, on the UI thread). Reduce Motion: a still fill.
  */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
   const reduceMotion = useReducedMotion();
   const sweep = useSharedValue(0);
   const [w, setW] = useState(0);
@@ -609,7 +510,7 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const band = useAnimatedStyle(() => ({ transform: [{ translateX: -w * 0.6 + sweep.get() * w * 1.6 }] }));
   return (
     // Fades in (180 ms) rather than popping onto the page.
-    <Animated.View entering={FadeIn.duration(imageFade)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: t.night.card, borderRadius: t.radius.sm, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
+    <Animated.View entering={FadeIn.duration(imageFade)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: roles.surfaceAlt, borderRadius: radii.thumbnail, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
       {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: alpha(roles.ink, 0.05) }, band]} />}
     </Animated.View>
   );
@@ -786,8 +687,6 @@ const styles = StyleSheet.create({
   stepperValue: { minWidth: 36, textAlign: 'center', fontVariant: ['tabular-nums'] },
   stepperInput: { minWidth: 64, paddingVertical: 4, paddingHorizontal: 6, borderBottomWidth: 2 },
   // Rounded squares: the tick pops in on a basil fill.
-  check: { width: 28, height: 28, borderRadius: radii.small, borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
-  checkFill: { width: 28, height: 28, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
   print: { borderRadius: radii.card, borderWidth: 1, padding: 5, paddingBottom: 14, borderCurve: 'continuous' },
   printPhoto: { flex: 1, borderRadius: radii.thumbnail },

@@ -9,6 +9,11 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
  */
 const icons = {
   back: { ios: 'chevron.left', md: 'arrow_back_ios_new' },
+  /** Where an imported recipe came from (the source badge on cards). Plain symbols, not brand logos. */
+  sourceTiktok: { ios: 'music.note', md: 'music_note' },
+  sourceInstagram: { ios: 'camera', md: 'photo_camera' },
+  sourceYoutube: { ios: 'play.rectangle.fill', md: 'smart_display' },
+  sourceWeb: { ios: 'globe', md: 'language' },
   chevronRight: { ios: 'chevron.right', md: 'chevron_right' },
   heart: { ios: 'heart', md: 'favorite' },
   heartFill: { ios: 'heart.fill', md: 'favorite' },

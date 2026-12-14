@@ -1,8 +1,8 @@
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { PageHeader } from '../components/PageHeader';
-import { PressableScale } from '../components/PressableScale';
+import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { photoCredits } from '../data/photoCredits';
 import { useStore } from '../state/store';
 import { useTheme, radii } from '../theme';

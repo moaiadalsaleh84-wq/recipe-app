@@ -15,10 +15,9 @@ import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
 import { Divider, MonoLabel, SpeechBubble } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
-import { PopButton } from '../../../components/pop';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
-import { useToast } from '../../../components/Toast';
+import { useToast } from '../../../components/ui/Toast';
 import { meals, type Meal, type Recipe } from '../../../data/mock';
 import { haptics } from '../../../lib/haptics';
 import { pantryMatch } from '../../../lib/moods';
@@ -26,8 +25,9 @@ import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
 import { night, useTheme, typography, radii } from '../../../theme';
-import { PressableScale } from '../../../components/PressableScale';
+import { PressableScale } from '../../../components/ui/PressableScale';
 import { EASE_OUT, duration, springs } from '../../../motion';
+import { Button } from '../../../components/ui/Button';
 
 export default function PlanScreen() {
   const t = useTheme();
@@ -122,7 +122,7 @@ export default function PlanScreen() {
           <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
             {anyPlanned || plannedCount > 0 ? 'The rest of the week is wide open! Pick tonight’s dinner and I’ll write the shopping list.' : 'An empty week! Pick tonight’s dinner and I’ll write the shopping list.'}
           </SpeechBubble>
-          <PopButton label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ marginTop: 22 }} testID="plan-empty-add" />
+          <Button label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ marginTop: 22 }} testID="plan-empty-add" />
           <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 12 }]}>Or tap any day above.</Text>
         </View>
       )}
@@ -162,7 +162,7 @@ export default function PlanScreen() {
           );
         })}
 
-      {anyPlanned && <PopButton label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} TO BUY` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
+      {anyPlanned && <Button label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} TO BUY` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
 
       {/* The fox peeks out of the fridge, about tonight. */}
       {!weekEmpty && (

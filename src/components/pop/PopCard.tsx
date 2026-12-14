@@ -17,7 +17,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   /** Layout inside the card (padding, gap, row). */
   contentStyle?: StyleProp<ViewStyle>;
-  /** Makes the whole card a button that presses down like PopButton. */
+  /** Makes the whole card a button that presses down like Button. */
   onPress?: () => void;
   accessibilityLabel?: string;
   accessibilityHint?: string;

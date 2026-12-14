@@ -4,18 +4,18 @@ import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PressableScale } from '../components/PressableScale';
-import { RecipeRow } from '../components/RecipeCard';
+import { PressableScale } from '../components/ui/PressableScale';
+import { RecipeRow } from '../components/RecipeRow';
 import { Fox } from '../components/mascot/Fox';
-import { useToast } from '../components/Toast';
+import { useToast } from '../components/ui/Toast';
 import { SearchField, Separator, TextButton } from '../components/ui';
 import { meals, type Meal, type Recipe } from '../data/mock';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { useTheme } from '../theme';
-import { PopButton } from '../components/pop';
 import { TextButton as NightTextButton } from '../components/night';
 import { weekDaysFor } from '../lib/week';
+import { Button } from '../components/ui/Button';
 
 /** Sheet for choosing a recipe for one meal slot. */
 export default function PlanPicker() {
@@ -101,7 +101,7 @@ export default function PlanPicker() {
               {otherOpen ? (
                 <View style={styles.otherRow}>
                   {(['Breakfast', 'Lunch'] as const).map((m) => (
-                    <PopButton key={m} kind="secondary" size="small" label={m} onPress={() => router.setParams({ meal: m })} style={{ flex: 1 }} testID={`picker-${m.toLowerCase()}`} />
+                    <Button key={m} kind="secondary" size="small" label={m} onPress={() => router.setParams({ meal: m })} style={{ flex: 1 }} testID={`picker-${m.toLowerCase()}`} />
                   ))}
                 </View>
               ) : (

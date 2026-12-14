@@ -26,7 +26,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * The app's pressable surface (the engine behind PopButton-style controls): a colored face with a
+ * The app's pressable surface (the engine behind Button-style controls): a colored face with a
  * thick ink outline on a solid ink shadow. While pressed, the face moves down onto the shadow.
  */
 export function Chunky({ children, face, radius, depth = DEPTH.button, style, faceStyle, haptic = null, disabled, onPressIn, onPressOut, onPress, ...rest }: Props) {

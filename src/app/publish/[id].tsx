@@ -10,10 +10,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { PageHeader } from '../../components/PageHeader';
 import { PhotoFrame } from '../../components/PhotoFrame';
-import { PopButton } from '../../components/pop/PopButton';
 import { PopIconButton } from '../../components/pop/PopIconButton';
 import { Text } from '../../components/Text';
-import { useToast } from '../../components/Toast';
+import { useToast } from '../../components/ui/Toast';
 import { Button, Chip, EmptyState } from '../../components/ui';
 import type { Recipe } from '../../data/mock';
 import { cardCrop, dragCrop, type CropFrac } from '../../lib/crop';
@@ -139,7 +138,7 @@ export default function PublishScreen() {
               <PopIconButton icon="minus" accessibilityLabel="Zoom out" onPress={() => zoomTo(zoom - 0.25)} />
               <Text style={[t.type.headline, { color: t.colors.label, minWidth: 64, textAlign: 'center' }]}>{`${zoom.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}×`}</Text>
               <PopIconButton icon="plus" accessibilityLabel="Zoom in" onPress={() => zoomTo(zoom + 0.25)} />
-              <PopButton label="Reset" size="small" color={pop.white} onPress={() => aspect && (setZoom(1), setCrop(cardCrop(aspect, 1)))} />
+              <Button label="Reset" size="small" color={pop.white} onPress={() => aspect && (setZoom(1), setCrop(cardCrop(aspect, 1)))} />
             </View>
             <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>Drag the photo to choose what the card shows.</Text>
           </>
@@ -168,7 +167,7 @@ export default function PublishScreen() {
           ))}
         </View>
 
-        <Button label={busy ? 'Publishing…' : 'Publish to Discover'} onPress={() => void publish()} disabled={busy} style={{ marginTop: 28 }} />
+        <Button label="Publish to Discover" onPress={() => void publish()} loading={busy} style={{ marginTop: 28 }} />
       </ScrollView>
     </View>
   );

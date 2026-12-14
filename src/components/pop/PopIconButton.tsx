@@ -5,7 +5,7 @@ import { PRESS, usePress } from '../../motion';
 import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
 import { edge, pop, typography, radii } from '../../theme';
-import { onFace } from './PopButton';
+import { onFace } from '../ui/Button';
 import { Icon, type IconName } from '../Icon';
 
 type Props = {

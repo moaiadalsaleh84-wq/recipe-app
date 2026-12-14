@@ -9,7 +9,7 @@ import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion
 import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
-import { PressableScale } from '../PressableScale';
+import { PressableScale } from '../ui/PressableScale';
 import { useStats } from '../../state/stats';
 import { card as cardLook, night, type as typeScale, typography, radii } from '../../theme';
 import { Icon, type IconName } from '../Icon';
@@ -225,25 +225,6 @@ export function Tag({ label, accent, size = 'large', onPress, style }: { label: 
   );
 }
 
-/** A filter chip: filled when selected (pink, or cream with `cream`), outlined otherwise. */
-export function FilterChip({ label, selected, onPress, cream = false }: { label: string; selected: boolean; onPress: () => void; cream?: boolean }) {
-  return (
-    <PressableScale
-      onPress={onPress}
-      haptic="select"
-      scaleTo={PRESS.small}
-      accessibilityRole="button"
-      aria-selected={selected}
-      // 36pt tall chips, 44pt to tap.
-      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
-      style={[styles.filter, selected ? { backgroundColor: night.pinkTint, borderColor: night.pink } : null]}
-    >
-      <Text style={[styles.filterText, { color: selected ? night.pink : night.text }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </PressableScale>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Check circle                                                         */
@@ -253,35 +234,6 @@ export function FilterChip({ label, selected, onPress, cream = false }: { label:
  * The round check: an empty grey ring, or a green filled circle with a dark check. Checking fills
  * the circle and pops the check in (a small spring); unchecking fades it out. Reduce Motion: a fade.
  */
-export function CheckCircle({ checked, size = 28 }: { checked: boolean; size?: number }) {
-  const reduceMotion = useReducedMotion();
-  const on = useSharedValue(checked ? 1 : 0);
-  const pop = useSharedValue(checked ? 1 : 0);
-  useEffect(() => {
-    if (reduceMotion) {
-      on.set(withTiming(checked ? 1 : 0, { duration: 120 }));
-      pop.set(checked ? 1 : 0);
-      return;
-    }
-    if (checked) {
-      on.set(withSpring(1, { duration: 260, dampingRatio: 0.7 }));
-      pop.set(withDelay(60, withSpring(1, springs.pop)));
-    } else {
-      on.set(withTiming(0, { duration: 140, easing: EASE_OUT }));
-      pop.set(withTiming(0, { duration: 100 }));
-    }
-  }, [checked, reduceMotion, on, pop]);
-  const fill = useAnimatedStyle(() => ({ opacity: on.get(), transform: [{ scale: reduceMotion ? 1 : 0.55 + 0.45 * on.get() }] }));
-  const mark = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.get() * 1.5), transform: [{ scale: reduceMotion ? 1 : 0.4 + 0.6 * pop.get() }] }));
-  return (
-    <View style={[styles.check, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: night.green }, fill]} />
-      <Animated.View style={mark}>
-        <Icon name="check" size={size * 0.52} color={night.onBright} />
-      </Animated.View>
-    </View>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Progress                                                             */
@@ -468,9 +420,6 @@ const styles = StyleSheet.create({
   tagSmall: { height: 24, paddingHorizontal: 9, borderRadius: radii.chip },
   tagText: { ...typography.footnote },
   tagTextSmall: { ...typography.footnote },
-  filter: { height: 36, paddingHorizontal: 15, borderRadius: radii.chip, borderWidth: 1.5, borderColor: night.edge, alignItems: 'center', justifyContent: 'center' },
-  filterText: { ...typography.headline },
-  check: { borderWidth: 1.5, borderColor: night.tertiary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   pinkFace: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 6 },
   card: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
   cardBorder: { borderWidth: 2, borderColor: night.edge },

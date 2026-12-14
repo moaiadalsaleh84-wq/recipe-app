@@ -10,13 +10,13 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot } from '../components/mascot/Fox';
 import { CountUp, MonoLabel, PopIn, RoundButton } from '../components/night';
-import { PopButton } from '../components/pop';
 import { Text } from '../components/Text';
 import { isoWeek } from '../lib/progress';
 import { recapFor, recapWeek, weekRange } from '../lib/recap';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { fonts, night, useTheme, typography, radii } from '../theme';
+import { Button } from '../components/ui/Button';
 
 /** The headline, by how many dinners. */
 function headline(n: number) {
@@ -79,7 +79,7 @@ export default function RecapScreen() {
         </PopIn>
       )}
       <View style={{ flex: 1, minHeight: 16 }} />
-      <PopButton
+      <Button
         label="Plan next week"
         onPress={() => {
           if (router.canGoBack()) router.back();

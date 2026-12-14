@@ -14,9 +14,9 @@ import { duration } from '../motion';
 import { pop, useTheme, radii } from '../theme';
 import { Icon } from './Icon';
 import { PopIconButton, Sticker } from './pop';
-import { PressableScale } from './PressableScale';
+import { PressableScale } from './ui/PressableScale';
 import { Text } from './Text';
-import { useToast } from './Toast';
+import { useToast } from './ui/Toast';
 
 /** True for a recipe this user imported from TikTok, YouTube or a website. */
 export const isImported = (r: Recipe) => r.source === 'tiktok' || r.source === 'youtube' || r.source === 'instagram' || r.source === 'web';
