@@ -3,9 +3,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance, type StyleProp, type TextStyle } from 'react-native';
 import { MAX_FONT_SCALE, Text } from '../../components/Text';
 import Animated, {
   FadeIn,
@@ -267,9 +267,16 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // Get ready is the preheat (it floats here once started).
   const stepTimers = preheat && page === preheat.step && /preheat|oven/i.test(stepText) ? baseTimers.filter((x) => x.seconds !== preheat.seconds) : baseTimers;
   const timerFor = (label: string) => timers.find((tm) => tm.recipeId === recipe.id && tm.step === page && tm.label === label);
-  // This recipe's timers from other steps float as small pills, so you never lose them. Timers
-  // from other recipes don't show here.
-  const floating = timers.filter((tm) => tm.recipeId === recipe.id && !(tm.step === page && stepTimers.some((s) => s.label === tm.label)));
+  // A step shows cards for its own timers only. This recipe's timers that are going (or ringing)
+  // anywhere else float as small pills at the top ("Step 2 · 2:41"); tap one to go to its step.
+  // Timers from other recipes don't show here.
+  const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !(tm.step === page && stepTimers.some((s) => s.label === tm.label))) : [];
+
+  // Every step starts at the top (the scroll position used to carry over to the next step).
+  const scroller = useRef<ScrollViewInstance>(null);
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [page]);
 
   useEffect(() => {
     swipeTo.current = (dir) => {
@@ -353,8 +360,31 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
             </View>
           )}
 
+          {elsewhere.length > 0 && (
+            <Animated.View entering={FadeIn.duration(motionDuration.base)} exiting={FadeOut.duration(120)} style={ns.timerPills} testID="timer-pills">
+              {elsewhere.map((tm) => {
+                const ringingHere = tm.status === 'ringing';
+                const where = tm.label === PREHEAT_LABEL ? PREHEAT_LABEL : `Step ${tm.step}`;
+                const time = ringingHere ? 'Time’s up' : clock(secondsLeft(tm, now));
+                return (
+                  <PressableScale
+                    key={tm.id}
+                    onPress={() => (tm.step === page ? undefined : go(tm.step))}
+                    haptic="select"
+                    accessibilityRole="button"
+                    accessibilityLabel={`${where} timer, ${ringingHere ? 'time’s up' : `${time} left`}. Go to step ${tm.step}`}
+                    style={[ns.skyPill, { backgroundColor: ringingHere ? night.pinkTint : night.skyTint }]}
+                    testID="timer-pill"
+                  >
+                    <Text style={[ns.skyPillText, { color: ringingHere ? night.pink : night.sky, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
+                  </PressableScale>
+                );
+              })}
+            </Animated.View>
+          )}
+
           <View style={{ flex: 1 }}>
-            <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
+            <ScrollView ref={scroller} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
               {page === 0 && (
                 <Animated.View key="gather" entering={stepIn(forward, reduceMotion)}>
                   {/* The title on its own line; the bubble and the fox under it, side by side (nothing overlaps). */}
@@ -466,7 +496,6 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
 
                   <View style={{ gap: 12, marginTop: 24 }}>
                     {stepTimers.map((st, i) => timerCard(timerFor(st.label), st.seconds, st.label, st.label, i === 0, true))}
-                    {floating.map((tm) => timerCard(tm, tm.total, tm.label, tm.id, false, false))}
                   </View>
                 </Animated.View>
               )}
@@ -996,6 +1025,7 @@ const ns = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 32 },
   readyTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
+  timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },
   skyPill: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   skyPillText: { fontFamily: fonts.title, fontSize: 16, lineHeight: 20 },
   bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },

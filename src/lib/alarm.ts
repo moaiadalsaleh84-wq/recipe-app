@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useRef } from 'react';
 import { haptics } from './haptics';
-import { markAlarmRinging } from './sounds';
+import { markAlarmRinging, soundsEnabled } from './sounds';
 
 const CHIME = require('../../assets/sounds/timer-chime.wav');
 /** Stop ringing on its own after this long, in case nobody is in the kitchen. */
@@ -48,10 +48,12 @@ export function useAlarm() {
   }, []);
 
   const start = useCallback(() => {
-    markAlarmRinging(true);
-    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {});
+    // Done: a success tap right away; the chime only when Settings → Sounds is on.
+    haptics.success();
     const p = player.current;
-    if (p) {
+    if (p && soundsEnabled()) {
+      markAlarmRinging(true);
+      setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {});
       try {
         p.loop = true;
         p.seekTo(0).catch(() => {});
@@ -60,7 +62,6 @@ export function useAlarm() {
         // No sound available (e.g. a browser blocking autoplay); vibration and visuals still work.
       }
     }
-    haptics.warning();
     clearInterval(buzz.current);
     buzz.current = setInterval(() => haptics.warning(), BUZZ_EVERY_MS);
     clearTimeout(autoStop.current);

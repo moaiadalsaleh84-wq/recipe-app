@@ -23,6 +23,9 @@ export function setSoundsEnabled(on: boolean) {
   enabled = on;
 }
 
+/** Settings → Sounds is on (the timer chime follows it too). */
+export const soundsEnabled = () => enabled;
+
 /** The timer alarm plays through the silent switch; while it rings, app sounds leave its audio mode alone. */
 export function markAlarmRinging(on: boolean) {
   alarmRinging = on;
