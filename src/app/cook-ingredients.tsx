@@ -43,7 +43,7 @@ export default function CookIngredients() {
             return (
               <View key={`${ing.id}-${i}`}>
                 {i > 0 && <Divider />}
-                <CheckRow checked={!!gathered[key]} title={`${shown.text} ${ingredientLabel(ing.name, shown)}`.trim()} onPress={() => toggleGathered(recipe.id, key, keys)} haptic={null} />
+                <CheckRow checked={!!gathered[key]} title={ingredientLabel(ing.name, shown)} right={shown.text || undefined} amountTop detail={ing.note || undefined} accessibilityLabel={`${shown.text} ${ingredientLabel(ing.name, shown)}`.trim()} onPress={() => toggleGathered(recipe.id, key, keys)} haptic={null} />
               </View>
             );
           })}

@@ -18,10 +18,14 @@ import { Text } from '../Text';
 /* ------------------------------------------------------------------ */
 
 /** A small UPPERCASE label in IBM Plex Mono ("TONIGHT'S PICK"). Pass text as written; it's uppercased. */
-export function MonoLabel({ children, color = night.secondary, style, numberOfLines }: { children: ReactNode; color?: string; style?: StyleProp<TextStyle>; numberOfLines?: number }) {
+/**
+ * A small label: normal-case grey 13pt ("Week 51 · Challenge", "2 hr timer", "@creator").
+ * `caps`: the UPPERCASE eyebrow, at most one per screen (Home's "Tonight's pick").
+ */
+export function MonoLabel({ children, color = night.secondary, style, numberOfLines, caps = false }: { children: ReactNode; color?: string; style?: StyleProp<TextStyle>; numberOfLines?: number; caps?: boolean }) {
   return (
-    <Text style={[typeScale.label, { color }, style]} numberOfLines={numberOfLines}>
-      {typeof children === 'string' ? children.toUpperCase() : children}
+    <Text style={[caps ? typeScale.label : typography.footnote, { color }, style]} numberOfLines={numberOfLines}>
+      {caps && typeof children === 'string' ? children.toUpperCase() : children}
     </Text>
   );
 }
@@ -392,7 +396,8 @@ const styles = StyleSheet.create({
   tagTextSmall: { ...typography.footnote },
   pinkFace: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 6 },
   card: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
-  cardBorder: { borderWidth: 2, borderColor: night.edge },
+  /** Cards have no border now (white on the page, a soft shadow): kept so `bordered` still works. */
+  cardBorder: {},
   stats: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: night.divider },
   stat: { flex: 1, paddingVertical: 14, gap: 6, paddingRight: 8 },
   statDivider: { borderLeftWidth: 1, borderLeftColor: night.divider, paddingLeft: 14 },

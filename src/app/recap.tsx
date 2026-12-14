@@ -15,7 +15,7 @@ import { isoWeek } from '../lib/progress';
 import { recapFor, recapWeek, weekRange } from '../lib/recap';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { fonts, night, useTheme, typography, radii } from '../theme';
+import { card as cardLook, fonts, night, useTheme, typography, radii } from '../theme';
 import { Button } from '../components/ui/Button';
 
 /** The headline, by how many dinners. */
@@ -71,7 +71,7 @@ export default function RecapScreen() {
         <Stat value={xp} prefix="+" label="XP this week" color={night.lilac} delay={390} />
       </View>
       {topLine && (
-        <PopIn delay={480} style={[styles.top, { backgroundColor: night.pinkTint }]}>
+        <PopIn delay={480} style={styles.top}>
           <Text style={[t.type.body, { color: t.colors.label, ...typography.body }]}>
             <Text style={{ color: night.pink, fontFamily: fonts.interSemi }}>Top dish: </Text>
             {topLine}
@@ -106,5 +106,5 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 22 },
   stat: { width: '47.5%', flexGrow: 1, backgroundColor: night.card, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 4 },
   statValue: { ...typography.largeTitle },
-  top: { borderRadius: radii.card, borderCurve: 'continuous', padding: 16, marginTop: 14 },
+  top: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, marginTop: 14 },
 });

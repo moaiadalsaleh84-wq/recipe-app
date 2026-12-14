@@ -13,7 +13,7 @@ import { PressableScale } from './ui/PressableScale';
 import { Text } from './Text';
 import { ProgressBar } from './ui';
 import { useStore } from '../state/store';
-import { useTheme, radii } from '../theme';
+import { card as cardLook, useTheme, radii } from '../theme';
 
 type Props = {
   /** Opens importing (the same as the Import button). */
@@ -47,7 +47,7 @@ export function WelcomeChecklist({ onImport, onCookbook, onCook }: Props) {
         onPress={next.onPress}
         scaleTo={0.98}
         accessibilityLabel={`Getting started, ${doneCount} of ${steps.length} done. Next: ${next.label}`}
-        style={[styles.row, { backgroundColor: t.pop.sunshineTint }]}
+        style={styles.row}
         testID="welcome-checklist"
       >
         <View style={[styles.icon, { backgroundColor: t.pop.white }]}>
@@ -70,6 +70,6 @@ export function WelcomeChecklist({ onImport, onCookbook, onCook }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
+  row: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
   icon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
 });

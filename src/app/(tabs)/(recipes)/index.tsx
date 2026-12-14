@@ -222,7 +222,8 @@ function DoneView() {
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={styles.safeRow}>
             <Icon name="flameFill" size={22} color={t.night.saffron} />
-            <Text style={[t.type.title2, { color: t.night.saffron }]}>Streak safe.</Text>
+            {/* Ink text (amber on cream was hard to read); only the flame is amber. */}
+            <Text style={[t.type.title2, { color: t.colors.label }]}>Streak safe.</Text>
           </View>
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }, t.noWidows.style]} {...t.noWidows.props}>
             {stats.leftoversToday && !stats.cookedToday ? `Leftovers count. That’s ${stats.streak} days in a row.` : `That’s ${stats.streak} ${stats.streak === 1 ? 'day' : 'days'} in a row. Put your feet up.`}
@@ -242,7 +243,8 @@ function DoneView() {
               </Text>
               <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
                 {next.recipe.minutes} min{next.have > 0 ? ' · ' : ''}
-                {next.have > 0 && <Text style={{ color: t.night.green }}>{`${next.have} of ${next.needed} at home`}</Text>}
+                {/* Green only when it's everything; otherwise grey. */}
+                {next.have > 0 && <Text style={{ color: next.have >= next.needed ? t.night.green : t.colors.secondaryLabel }}>{`${next.have} of ${next.needed} at home`}</Text>}
               </Text>
             </View>
           </PressableScale>
@@ -316,7 +318,8 @@ function PickCard({ recipe, label, have, needed }: { recipe: Recipe; label: stri
         }}
         style={{ position: 'absolute', top: 10, right: 10 }}
       />
-      <MonoLabel style={{ marginTop: 16 }}>
+      {/* Home's one UPPERCASE eyebrow. */}
+      <MonoLabel caps style={{ marginTop: 16 }}>
         {label}
       </MonoLabel>
       <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button">
@@ -331,8 +334,8 @@ function PickCard({ recipe, label, have, needed }: { recipe: Recipe; label: stri
         </Text>
         {have > 0 && (
           <>
-            <View style={[styles.dot, { backgroundColor: t.night.green }]} />
-            <Text style={[t.type.body, { color: t.night.green, fontFamily: t.fonts.interSemi }]}> At home </Text>
+            <View style={[styles.dot, { backgroundColor: have >= needed ? t.night.green : t.colors.tertiaryLabel }]} />
+            <Text style={[t.type.body, { color: have >= needed ? t.night.green : t.colors.secondaryLabel, fontFamily: t.fonts.interSemi }]}> At home </Text>
             <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>
               {have} of {needed}
             </Text>
@@ -377,7 +380,7 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
   const rescue = rescueDinners(allRecipes, pantry, profile.diets);
   return (
     <TabScreen title="Tonight" scrollToTopTab="(recipes)">
-      <View style={[styles.riskCard, { backgroundColor: t.night.saffronTint, borderColor: t.night.saffronLine }]} testID="streak-at-risk">
+      <View style={[styles.riskCard, { backgroundColor: t.night.tint }]} testID="streak-at-risk">
         {/* The time runs the full width, above the fox; the words beside him leave him room. */}
         <MonoLabel color={t.night.saffron} numberOfLines={1}>{`${clockTime(now)} · Ends at midnight`}</MonoLabel>
         <View style={{ paddingRight: 96 }}>
@@ -403,7 +406,7 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
                 {rescueNote(recipe)}
               </Text>
               {have > 0 && (
-                <Text style={[t.type.subhead, { color: t.night.green, fontFamily: t.fonts.interSemi }]} numberOfLines={1}>
+                <Text style={[t.type.subhead, { color: have >= needed ? t.night.green : t.colors.secondaryLabel, fontFamily: t.fonts.interSemi }]} numberOfLines={1}>
                   {have} of {needed} at home
                 </Text>
               )}
@@ -479,7 +482,7 @@ const styles = StyleSheet.create({
   askButtons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   challengeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
   challengeCount: { ...typography.headline },
-  riskCard: { borderRadius: radii.card, borderWidth: 2, borderCurve: 'continuous', padding: 18, paddingBottom: 20, minHeight: 148 },
+  riskCard: { borderRadius: radii.card, borderCurve: 'continuous', padding: 18, paddingBottom: 20, minHeight: 148 },
   riskFox: { position: 'absolute', right: 0, bottom: -5 },
   rescueRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   thumb: { width: 52, height: 52 },

@@ -9,14 +9,18 @@
 import { Appearance } from 'react-native';
 
 export type ColorRoles = {
-  /** Warm cream page background. */
+  /** The page background: calm, a little grey, so white cards stand out. */
   bg: string;
   /** Cards. */
   surface: string;
-  /** Chips, input backgrounds, tip cards. */
+  /** Chips, input backgrounds. */
   surfaceAlt: string;
+  /** The one tint for boxes: info, warnings and Pro, with ink text. Nothing else is tinted. */
+  tint: string;
   /** Hairlines and borders. */
   line: string;
+  /** The 1px border of secondary buttons. */
+  border: string;
   /** Main text. */
   ink: string;
   /** Secondary text. */
@@ -41,10 +45,12 @@ export type ColorRoles = {
 };
 
 export const light: ColorRoles = {
-  bg: '#FFF8F1',
+  bg: '#F7F2EC',
   surface: '#FFFFFF',
   surfaceAlt: '#FFF0E3',
+  tint: '#FFF1E6',
   line: '#F0E4D7',
+  border: '#E8DED4',
   ink: '#1F1A17',
   inkSoft: '#6E645D',
   inkFaint: '#A89D94',
@@ -62,7 +68,9 @@ export const dark: ColorRoles = {
   bg: '#151210',
   surface: '#1F1A17',
   surfaceAlt: '#2A2420',
+  tint: '#2A2420',
   line: '#332C27',
+  border: '#3D352F',
   ink: '#FFF6EE',
   inkSoft: '#B8ADA4',
   inkFaint: '#7A7068',

@@ -357,13 +357,13 @@ export default function ImportScreen() {
               {textMode ? 'The ingredients and the steps, as text. I’ll tidy it up.' : fromOnboarding ? 'Got a recipe saved somewhere? A TikTok, a YouTube video or a food blog? It turns into a recipe you can cook from.' : 'TikTok, YouTube, Instagram or any recipe site.'}
             </Text>
             {!importIsConfigured() && input.trim() !== EXAMPLE_URL && (
-              <View style={[styles.notice, { backgroundColor: night.amberTint }]} testID="import-not-configured">
+              <View style={[styles.notice, { backgroundColor: night.tint }]} testID="import-not-configured">
                 <Icon name="warning" size={18} color={night.amber} />
                 <Text style={[t.type.footnote, { color: t.colors.label, flex: 1 }]}>Import isn’t connected in this build yet, so trying it will show an error. You can still write recipes yourself.</Text>
               </View>
             )}
             {offer && !input.trim() && (
-              <View style={[styles.offer, { backgroundColor: night.pinkTint }]} testID="clipboard-offer">
+              <View style={[styles.offer, { backgroundColor: night.tint }]} testID="clipboard-offer">
                 <Icon name="paste" size={20} color={night.pink} />
                 <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>{offer.label}</Text>
                 <Button label="Import" size="small" onPress={takeOffer} accessibilityLabel={offer.label} />

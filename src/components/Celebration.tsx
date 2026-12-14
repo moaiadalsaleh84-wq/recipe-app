@@ -16,7 +16,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useShare
 import { EASE_OUT, springs } from '../motion';
 import { haptics } from '../lib/haptics';
 import { playSound } from '../lib/sounds';
-import { alpha, edge, night, roles, useTheme, typography, radii } from '../theme';
+import { alpha, card as cardLook, edge, night, roles, useTheme, typography, radii } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
 import { MascotPerch, type MascotPose } from './mascot/Fox';
@@ -108,7 +108,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
           <ConfettiBurst count={48} />
         </View>
       )}
-      <Animated.View style={[styles.card, { width: Math.min(340, width - 48), backgroundColor: night.card, borderColor: night.edge }, card]} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID={`celebration-${info.kind}`}>
+      <Animated.View style={[styles.card, { width: Math.min(340, width - 48), backgroundColor: night.card }, card]} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID={`celebration-${info.kind}`}>
         {/* The fox lands on the card's top edge (feet on the border, never floating). */}
         <MascotPerch side="top" center pose={POSE[info.kind]} size={96} entrance="drop" delay={140} mood="lively" />
         <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }]}>
@@ -127,7 +127,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
 
 const styles = StyleSheet.create({
   backdrop: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
-  card: { alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: radii.card, borderWidth: 2, borderCurve: 'continuous' },
+  card: { ...cardLook, alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: radii.card, borderCurve: 'continuous' },
   circle: { width: 112, height: 112, borderRadius: radii.chip, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   big: { ...typography.largeTitle, color: night.onBright },
   center: { textAlign: 'center' },

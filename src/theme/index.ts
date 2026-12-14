@@ -76,6 +76,8 @@ export const night = {
   greenLine: mix(c.success, 0.3, c.bg),
   skyLine: c.line,
   lilacLine: c.inkFaint,
+  /** The one tint for boxes (info, warnings, Pro), with ink text. */
+  tint: c.tint,
   /** Round buttons floating on photos: a solid white circle, so the dark icon shows on any photo. */
   onPhoto: c.surface,
 } as const;
@@ -231,11 +233,11 @@ export const cook = {
 
 /** Every older font name is Nunito now (one family, no monospace). */
 export const fonts = {
-  condensed: nunito.black,
+  condensed: nunito.extrabold,
   title: nunito.extrabold,
   titleSemi: nunito.bold,
   titleMedium: nunito.bold,
-  titleHeavy: nunito.black,
+  titleHeavy: nunito.extrabold,
   /** Was IBM Plex Mono: Nunito now; numbers get tabular digits from the styles. */
   mono: nunito.bold,
   monoSemi: nunito.extrabold,
@@ -243,7 +245,7 @@ export const fonts = {
   interMedium: nunito.semibold,
   interSemi: nunito.bold,
   interBold: nunito.extrabold,
-  heading: nunito.black,
+  heading: nunito.extrabold,
   headingSemi: nunito.bold,
   body: nunito.semibold,
   black: nunito.black,
@@ -256,7 +258,7 @@ export const fonts = {
   bold: nunito.bold,
   extrabold: nunito.extrabold,
   display: nunito.extrabold,
-  displayBold: nunito.black,
+  displayBold: nunito.extrabold,
   displayMedium: nunito.bold,
   rounded: nunito.bold,
 };
@@ -362,9 +364,9 @@ export const motion = {
 /** The 3D edge under buttons (4pt). Cards are flat. */
 export const depth = { button: 4, small: 4, card: 0 } as const;
 
-/** Cards: surface, a 1px line border and (light mode) a very soft shadow. */
-const cardShadow: ViewStyle = isDark ? {} : { boxShadow: `0 2px 8px ${alpha(c.ink, 0.06)}` };
-export const card: ViewStyle = { backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, ...cardShadow };
+/** Cards: pure white, no border, a two-layer soft shadow (light mode), so they stand out from the page. */
+const cardShadow: ViewStyle = isDark ? {} : { boxShadow: `0 1px 2px ${alpha(c.ink, 0.04)}, 0 4px 14px ${alpha(c.ink, 0.06)}` };
+export const card: ViewStyle = { backgroundColor: c.surface, ...cardShadow };
 
 function makeTheme() {
   /** Face and label colors for each kind of button. */
@@ -373,8 +375,8 @@ function makeTheme() {
     success: { face: c.success, lip: c.successLip, label: c.onBrand, border: c.success },
     reward: { face: c.streak, lip: edge(c.streak), label: c.onBrand, border: c.streak },
     info: { face: c.surface, lip: edge(c.surface), label: c.ink, border: c.line },
-    /** The quiet button: a surface face, a line border and a darker edge. */
-    secondary: { face: c.surface, lip: edge(c.surface), label: c.ink, border: c.line },
+    /** The quiet button: white and flat, a 1px border, ink text, no edge. */
+    secondary: { face: c.surface, lip: 'transparent', label: c.ink, border: c.border },
   } as const;
   return {
     isDark: isDark as boolean,
@@ -402,7 +404,7 @@ function makeTheme() {
     card,
     chunky: {
       lip: {} as ViewStyle,
-      card: { borderWidth: 1, borderColor: c.line, ...cardShadow } as ViewStyle,
+      card: { ...cardShadow } as ViewStyle,
       button: (_color?: string): ViewStyle => ({}),
     },
     shadow: { card: cardShadow, floating: cardShadow },

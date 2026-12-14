@@ -13,7 +13,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import type { Recipe } from '../../data/mock';
 import type { DiscoverCardData } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
-import { duration, noWidow } from '../../lib/text';
+import { duration } from '../../lib/text';
 import { todayIndex } from '../../lib/tonightPick';
 import { weekDaysFor } from '../../lib/week';
 import { PRESS } from '../../motion';
@@ -79,22 +79,22 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
     <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} hitSlop={8} style={styles.heart} testID="tile-heart">
       {/* A solid white circle with a dark heart (like the recipe page's photo buttons): it shows on any photo. */}
       <Animated.View style={pop}>
-        <Icon name={on ? 'heartFill' : 'heart'} size={17} color={night.text} />
+        <Icon name={on ? 'heartFill' : 'heart'} size={14} color={night.text} />
       </Animated.View>
     </PressableScale>
   );
 }
 
-function CardText({ kicker, title, meta, heart }: { kicker?: string; title: string; meta: string; heart?: boolean }) {
+/**
+ * One card style everywhere: the photo, the title (2 full lines), then one grey meta line
+ * ("45 min · Easy · @creator").
+ */
+function CardText({ title, meta, heart }: { title: string; meta: string; heart?: boolean }) {
   return (
     <View style={styles.text}>
-      {kicker ? (
-        <MonoLabel numberOfLines={1} style={{ marginBottom: 4 }}>
-          {kicker}
-        </MonoLabel>
-      ) : null}
+      {/* No glued last words here: that pushed titles to a 3rd line and cut them ("…Cheese Na…"). */}
       <Text style={[typeScale.headline, { color: roles.ink }]} numberOfLines={2}>
-        {noWidow(title)}
+        {title}
       </Text>
       <View style={styles.meta}>
         {heart && <Icon name="heart" size={13} color={roles.inkSoft} />}
@@ -145,14 +145,14 @@ function useCardActions(recipe: Recipe) {
  * A recipe of the app or of yours. Tap opens it; on iPhone the photo zooms into the recipe page and
  * press-and-hold shows Cook, Add to plan and Favorite.
  */
-export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, kicker, meta, heart = true }: { recipe: Recipe; width: number; aspect?: number; kicker?: string; meta?: string; heart?: boolean }) {
+export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, meta, heart = true }: { recipe: Recipe; width: number; aspect?: number; meta?: string; heart?: boolean }) {
   const actions = useCardActions(recipe);
   const photo = (
     <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
       {recipe.source && recipe.source !== 'pantry-pop' ? <SourceBadge source={recipe.source} /> : null}
     </PhotoFrame>
   );
-  const line = meta ?? cardMeta(recipe);
+  const line = meta ?? [cardMeta(recipe), recipe.creatorHandle].filter(Boolean).join(' · ');
   const label = `${recipe.title}, ${line}`;
   return (
     <View style={{ width }} testID={`tile-${recipe.id}`}>
@@ -161,7 +161,7 @@ export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, kicker, meta, 
           <Link.Trigger>
             <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold for more">
               <Link.AppleZoom>{photo}</Link.AppleZoom>
-              <CardText kicker={kicker} title={recipe.title} meta={line} />
+              <CardText title={recipe.title} meta={line} />
             </PressableScale>
           </Link.Trigger>
           <Link.Menu>
@@ -179,7 +179,7 @@ export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, kicker, meta, 
       ) : (
         <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe">
           {photo}
-          <CardText kicker={kicker} title={recipe.title} meta={line} />
+          <CardText title={recipe.title} meta={line} />
         </PressableScale>
       )}
       {/* Beside the card's button, not inside it (a button in a button confuses screen readers). */}
@@ -205,7 +205,7 @@ export function DiscoverCard({ card, width, aspect = GRID_ASPECT }: { card: Disc
           <SourceBadge source={card.source} />
         </PhotoFrame>
         {/* Every card: time · level (like the app's recipes); older servers without the time: saves. */}
-        <CardText kicker={card.creatorHandle} title={card.title} meta={card.minutes ? `${card.minutes} min · ${card.difficulty ?? 'Easy'}` : savesLabel(card.saves)} heart={!card.minutes && card.saves > 0} />
+        <CardText title={card.title} meta={[card.minutes ? `${card.minutes} min · ${card.difficulty ?? 'Easy'}` : savesLabel(card.saves), card.creatorHandle].filter(Boolean).join(' · ')} heart={!card.minutes && card.saves > 0} />
       </PressableScale>
       {/* The heart saves a copy to your recipes (it's then in your Cookbook). */}
       <View style={styles.heartSpot}>
@@ -254,5 +254,6 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 26, borderRadius: radii.chip, overflow: 'hidden' },
   grid: { flexDirection: 'row', alignItems: 'flex-start' },
   heartSpot: { position: 'absolute', top: 8, right: 8 },
-  heart: { width: 34, height: 34, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', backgroundColor: night.onPhoto, boxShadow: `0 1px 4px ${shade(0.18)}` },
+  // Small: 28pt to look at (44pt to tap); outline until saved, filled once it is.
+  heart: { width: 28, height: 28, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', backgroundColor: night.onPhoto, boxShadow: `0 1px 4px ${shade(0.18)}` },
 });

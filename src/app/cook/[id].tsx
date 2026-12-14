@@ -407,12 +407,11 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                     )}
                     {gatherTiles.map(({ key, item, parts }) => {
                       const { name, qty } = partsOf(item, parts > 1);
-                      const note = item.note ? `${qty ? `${qty} · ` : ''}${item.note}` : qty;
                       const on = !!gathered[key];
                       return (
                         <View key={key}>
                           <Divider />
-                          <CheckRow checked={on} title={name} detail={note || undefined} onPress={() => toggleGathered(key)} haptic={null} accessibilityLabel={qty ? `${qty} ${name}` : name} />
+                          <CheckRow checked={on} title={name} right={qty || undefined} amountTop detail={item.note || undefined} onPress={() => toggleGathered(key)} haptic={null} accessibilityLabel={qty ? `${qty} ${name}` : name} />
                         </View>
                       );
                     })}
@@ -602,7 +601,7 @@ function ChefTip({ tip }: { tip: string }) {
   return (
     <View style={{ marginTop: 26, marginLeft: peek - 4 }} testID="chef-tip">
       <MascotPerch pose="chefpeek" size={fox} side="left" inset={12} popIn={false} reacts />
-      <View style={[ns.tipCard, { backgroundColor: night.amberTint }]}>
+      <View style={[ns.tipCard, { backgroundColor: night.tint }]}>
         <MonoLabel color={night.saffron}>Chef’s tip</MonoLabel>
         <Text style={[t.type.body, { color: t.colors.label, marginTop: 8, ...typography.body }]}>
           {aside ? aside[1] : tip}
@@ -664,10 +663,11 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         onPress={main}
         accessibilityRole="button"
         accessibilityLabel={done ? 'Stop timer' : running ? 'Pause timer' : ready ? `Start a ${durationLabel(seconds)} timer` : 'Resume timer'}
-        style={[ns.timerButton, { backgroundColor: night.cream }]}
+        hitSlop={6}
+        style={[ns.timerButton, { backgroundColor: roles.brand }]}
         testID={first ? 'timer-main' : undefined}
       >
-        <Icon name={icon} size={22} color={night.onBright} />
+        <Icon name={icon} size={18} color={roles.onBrand} />
       </PressableScale>
     </Animated.View>
   );
@@ -992,7 +992,7 @@ const ns = StyleSheet.create({
   // Line height above the font size: the tall condensed digits are never clipped (they roll in a box this tall).
   number: { ...typography.display },
   numberOf: { ...typography.title1, marginBottom: 2 },
-  inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8 },
+  inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
   tipCard: { minHeight: 128, borderRadius: radii.card, borderCurve: 'continuous', padding: 18 },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: radii.card, borderCurve: 'continuous', padding: 18, borderWidth: 2 },
   clock: { ...typography.timer, marginTop: 2 },
@@ -1001,5 +1001,6 @@ const ns = StyleSheet.create({
   drainFill: { height: 4, borderRadius: radii.chip, transformOrigin: 'left' },
   timerExtras: { flexDirection: 'row', gap: 10, marginTop: 10 },
   timerChip: { minHeight: 36, paddingHorizontal: 12, gap: 6 },
-  timerButton: { width: 52, height: 52, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  // An icon button like the others (40pt), but orange with a white icon: the timer's main control.
+  timerButton: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
 });

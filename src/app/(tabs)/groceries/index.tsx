@@ -141,10 +141,10 @@ export default function GroceriesScreen() {
       <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} style={{ marginTop: 24 }}>
         <View style={styles.aisleHead}>
           <View style={[styles.aisleDot, { backgroundColor: a.color }]} />
-          <MonoLabel color={t.colors.label} style={{ flex: 1, ...typography.eyebrow }}>
+          <MonoLabel color={t.colors.label} style={{ flex: 1 }}>
             {look.name}
           </MonoLabel>
-          <MonoLabel style={{ ...typography.eyebrow }}>{n ? `${n} left` : 'Done'}</MonoLabel>
+          <MonoLabel>{n ? `${n} left` : 'Done'}</MonoLabel>
         </View>
         {/* A removed row fades out while the rows below slide up into its place (no jumps). */}
         {g.items.map(row)}
@@ -162,9 +162,9 @@ export default function GroceriesScreen() {
               {/* The counts roll as you tick. */}
               <View style={{ flexDirection: 'row', alignItems: 'flex-end' }} accessibilityElementsHidden>
                 <CountUp to={done} ms={350} style={[t.type.label, { color: night.green, ...typography.footnote }]} />
-                <MonoLabel color={night.green} style={{ ...typography.eyebrow }}>{allDone ? ` of ${total} · Done` : ` of ${total} · `}</MonoLabel>
+                <MonoLabel color={night.green}>{allDone ? ` of ${total} · Done` : ` of ${total} · `}</MonoLabel>
                 {!allDone && <CountUp to={left} ms={350} style={[t.type.label, { color: night.green, ...typography.footnote }]} />}
-                {!allDone && <MonoLabel color={night.green} style={{ ...typography.eyebrow }}>{' left'}</MonoLabel>}
+                {!allDone && <MonoLabel color={night.green}>{' left'}</MonoLabel>}
               </View>
             </View>
           </View>

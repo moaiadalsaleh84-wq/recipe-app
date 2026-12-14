@@ -23,10 +23,10 @@ const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 export const typography = {
   /** 72 / 76 900: big numbers (the cook step number, celebration counts). */
   display: face(72, 76, nunito.black, { ...tabular, letterSpacing: -1 }),
-  /** 34 / 40 900 */
-  largeTitle: face(34, 40, nunito.black, balanced),
-  /** 28 / 34 900 */
-  title1: face(28, 34, nunito.black, balanced),
+  /** 34 / 40 800 (titles are 800, never 900) */
+  largeTitle: face(34, 40, nunito.extrabold, balanced),
+  /** 28 / 34 800 */
+  title1: face(28, 34, nunito.extrabold, balanced),
   /** 22 / 28 800 */
   title2: face(22, 28, nunito.extrabold, balanced),
   /** 17 / 22 800 */

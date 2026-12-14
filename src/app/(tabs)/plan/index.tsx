@@ -146,7 +146,7 @@ export default function PlanScreen() {
             <View key={d.index} style={{ marginTop: 18 }}>
               <View style={styles.dayHead}>
                 <View style={[styles.headDot, { backgroundColor: d.isToday ? night.pink : night.tertiary }]} />
-                <MonoLabel color={t.colors.label} style={{ ...typography.eyebrow }}>
+                <MonoLabel color={t.colors.label}>
                   {label}
                 </MonoLabel>
               </View>

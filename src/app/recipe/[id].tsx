@@ -34,7 +34,7 @@ import { XP } from '../../lib/progress';
 import { recipeChips } from '../../lib/tonight';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
-import { alpha, fonts, night, roles, shade, useTheme, typography, radii } from '../../theme';
+import { alpha, card as cardLook, fonts, night, roles, shade, useTheme, typography, radii } from '../../theme';
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { useAdminMode } from '../../lib/discoverApi';
@@ -273,7 +273,8 @@ function RecipeScreen() {
             </>
           )}
           {!imported && !!recipe.sourceUrl && <SourceLink url={recipe.sourceUrl} onOpen={() => openLink(recipe.sourceUrl)} />}
-          <Text style={[t.type.hero, t.noWidows.style, { color: t.colors.label, marginTop: 6 }]} {...t.noWidows.props} accessibilityRole="header">
+          {/* At most 2 lines at 30pt: a longer title shrinks to fit rather than wrapping to a 3rd line. */}
+          <Text style={[t.type.hero, styles.recipeTitle, t.noWidows.style, { color: t.colors.label, marginTop: 6 }]} {...t.noWidows.props} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
             {recipe.title}
           </Text>
           <View style={styles.chips}>
@@ -319,7 +320,7 @@ function RecipeScreen() {
                 <Stepper value={servings} onChange={setServings} />
               </View>
               {listed.length > 0 && (
-                <Text style={[t.type.subhead, { color: have > 0 ? night.green : t.colors.secondaryLabel, marginBottom: 8 }]} testID="at-home-count">
+                <Text style={[t.type.subhead, { color: have > 0 && have >= listed.length ? night.green : t.colors.secondaryLabel, marginBottom: 8 }]} testID="at-home-count">
                   {/* Nothing ticked yet: say what the circles are for, instead of a bare "0 of 6". */}
                   {have > 0 ? `${have} of ${listed.length} at home` : 'Tap the circles for what you have at home'}
                 </Text>
@@ -344,21 +345,18 @@ function RecipeScreen() {
                       testID={`ing-row-${ing.id}`}
                     >
                       {staple ? <View style={{ width: 28 }} /> : <Checkbox checked={home} />}
-                      {/* Name left, amount right: the same layout as Cook mode and Groceries. */}
+                      {/* Line 1: the name (full width, wraps between words) and the amount on the right.
+                          Line 2: the note in grey. The green check already says "at home". */}
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[t.type.item, { color: t.colors.label }]}>{label}</Text>
+                        <View style={styles.ingLine}>
+                          <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>{label}</Text>
+                          {/* An estimated amount is grey (the line under the title explains), not black. */}
+                          <Text style={[t.type.mono, styles.amount, { color: ing.estimated ? t.colors.secondaryLabel : t.colors.label }]} numberOfLines={1} testID={`qty-${ing.id}`}>
+                            {shown.text}
+                          </Text>
+                        </View>
                         {ing.note ? <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{ing.note}</Text> : null}
                       </View>
-                      {home && (
-                        <View style={styles.homeTag}>
-                          <View style={[styles.dot, { backgroundColor: night.green }]} />
-                          <Text style={[t.type.subhead, { color: night.green, fontFamily: fonts.interMedium }]}>At home</Text>
-                        </View>
-                      )}
-                      {/* An estimated amount is grey (the line under the title explains), not black. */}
-                      <Text style={[t.type.mono, styles.amount, { color: ing.estimated ? t.colors.secondaryLabel : t.colors.label }]} numberOfLines={1} testID={`qty-${ing.id}`}>
-                        {shown.text}
-                      </Text>
                     </PressableScale>
                   </View>
                 );
@@ -629,12 +627,12 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepperText: { minWidth: 92, textAlign: 'center', ...typography.body },
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 },
+  ingLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   amount: { minWidth: 48, maxWidth: 110, ...typography.body, textAlign: 'right' },
-  homeTag: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: radii.chip },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   h2: { marginTop: 32, marginBottom: 12 },
-  notesRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 14, borderCurve: 'continuous', borderWidth: 2, borderColor: night.edge },
+  recipeTitle: { fontSize: 30, lineHeight: 36 },
+  notesRow: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 14, borderCurve: 'continuous' },
   controls: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1 },
   controlsRight: { flexDirection: 'row', gap: 10 },
   menu: { position: 'absolute', right: 16, width: 260, maxWidth: '90%' },

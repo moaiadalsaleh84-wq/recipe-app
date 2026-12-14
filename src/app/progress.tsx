@@ -411,7 +411,7 @@ export default function ProfileScreen() {
                       </Text>
                     </View>
                   </PressableScale>
-                  <PopIconButton icon="restart" color={t.pop.sunshine} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} accessibilityLabel="Cook again" accessibilityHint={`Cooks ${r.title} again`} />
+                  <PopIconButton icon="restart" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} accessibilityLabel="Cook again" accessibilityHint={`Cooks ${r.title} again`} />
                 </PopCard>
               );
             })}

@@ -335,7 +335,7 @@ function PlanCard({ id, selected, onPress, title, price, note, badge }: { id: Pl
         aria-checked={selected}
         accessibilityLabel={`${title} plan, ${price}. ${note}${badge ? `. ${badge}` : ''}`}
         testID={`plan-${id}`}
-        style={[styles.plan, { backgroundColor: selected ? t.pop.sunshineTint : t.colors.cell, borderColor: selected ? t.pop.ink : t.colors.border }]}
+        style={[styles.plan, { backgroundColor: selected ? t.night.tint : t.colors.cell, borderColor: selected ? t.pop.ink : t.colors.border }]}
       >
         <View style={[styles.radio, { borderColor: t.colors.border, backgroundColor: t.colors.cell }]}>
           {selected && <View style={[styles.radioDot, { backgroundColor: t.pop.sunshine, borderColor: t.colors.border }]} />}
@@ -386,7 +386,7 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
   const crownIn = reduceMotion ? FadeIn.duration(200) : FadeInDown.springify(600).dampingRatio(1).delay(120);
   const row = (i: number) => (reduceMotion ? FadeIn.duration(200) : FadeInDown.duration(320).delay(500 + i * 120));
   return (
-    <View style={{ flex: 1, backgroundColor: t.pop.sunshineTint }}>
+    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       {!reduceMotion && <ConfettiBurst count={36} />}
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 48, paddingHorizontal: t.layout.screen, paddingBottom: 24, alignItems: 'center' }}>
         <Animated.View entering={crownIn}>

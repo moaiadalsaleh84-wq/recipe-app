@@ -128,7 +128,7 @@ export default function Onboarding() {
     }
   };
 
-  if (!screen) return <View style={{ flex: 1, backgroundColor: pop.sunshineTint }} />;
+  if (!screen) return <View style={{ flex: 1, backgroundColor: pop.bg }} />;
 
   const segment = SEGMENT[screen];
   // Big surfaces are soft tints; bright colors stay on buttons and small accents.

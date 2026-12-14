@@ -4,7 +4,7 @@ import { Text } from '../Text';
 import { PRESS, usePress } from '../../motion';
 import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { edge, pop, typography, radii } from '../../theme';
+import { pop, typography, radii } from '../../theme';
 import { onFace } from '../ui/Button';
 import { Icon, type IconName } from '../Icon';
 
@@ -33,15 +33,13 @@ type Props = {
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * A round icon button, 3D like every button: white with a 2px light border on a light 3px edge (a
- * colored one sits on its darker shade). Shrinks to 96% and drops onto the edge while pressed. 40 to look at, 44+
- * to tap.
+ * A round icon button, like every icon button in the app: a flat 40pt white circle with an ink icon
+ * (no border, no 3D edge). Shrinks to 96% while pressed. 40 to look at, 44+ to tap.
  */
 export function PopIconButton({ icon, onPress, accessibilityLabel, accessibilityHint, color = pop.white, iconColor: iconColorProp, size = 40, iconSize, badge, disabled, haptic = null, style, testID, children }: Props) {
-  const depth = 3;
+  const depth = 0;
   const press = usePress({ scale: PRESS.small, drop: depth });
   const d = size;
-  const light = color.toUpperCase() === pop.white;
   // Ink icons on light faces, white on bright ones.
   const iconColor = iconColorProp ?? onFace(color);
   const face = disabled ? pop.surface : color;
@@ -63,8 +61,7 @@ export function PopIconButton({ icon, onPress, accessibilityLabel, accessibility
       hitSlop={slop}
       style={[{ width: d, height: d + depth }, style, press.style]}
     >
-      <View style={[styles.shadow, { top: depth, width: d, height: d, borderRadius: d / 2, backgroundColor: disabled ? pop.track : light ? pop.line : edge(color) }]} />
-      <Animated.View style={[styles.face, { width: d, height: d, borderRadius: d / 2, backgroundColor: face, borderColor: light || disabled ? pop.line : face }, press.faceStyle]}>
+      <Animated.View style={[styles.face, { width: d, height: d, borderRadius: d / 2, backgroundColor: face, borderWidth: 0 }, press.faceStyle]}>
         {children ?? <Icon name={icon} size={iconSize ?? Math.round(d * 0.42)} color={disabled ? pop.inkMuted : iconColor} weight="bold" />}
       </Animated.View>
       {badge ? (

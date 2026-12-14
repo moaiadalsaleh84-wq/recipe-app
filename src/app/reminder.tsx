@@ -86,7 +86,7 @@ export default function ReminderScreen() {
         </View>
         {/* Notifications switched off in the phone's Settings: nothing can reach you, so say so first. */}
         {perm === 'denied' && (
-          <View style={[styles.off, { backgroundColor: night.amberTint, borderColor: night.saffronLine }]} testID="notifications-off">
+          <View style={[styles.off, { backgroundColor: night.tint }]} testID="notifications-off">
             <View style={styles.offHead}>
               <Icon name="bell" size={18} color={night.amber} />
               <Text style={[t.type.cardTitle, { color: t.colors.label, flex: 1 }]}>Notifications are off</Text>
@@ -151,7 +151,7 @@ export default function ReminderScreen() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-end' },
   options: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  off: { marginTop: 18, padding: 14, borderRadius: radii.card, borderWidth: 1, borderCurve: 'continuous' },
+  off: { marginTop: 18, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
   optionLabel: { ...typography.headline },

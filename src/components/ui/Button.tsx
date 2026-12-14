@@ -81,7 +81,8 @@ function lookFor(variant: ButtonVariant | 'custom', color?: string): Look {
       return { face: roles.brand, lip: roles.brandLip, border: roles.brand, text: roles.onBrand };
     case 'secondary':
     case 'tinted':
-      return { face: roles.surface, lip: edge(roles.surface), border: roles.line, text: roles.ink };
+      // White and flat: a 1px border, ink text, no 3D edge.
+      return { face: roles.surface, lip: 'transparent', border: roles.border, text: roles.ink };
     case 'success':
       return { face: roles.success, lip: roles.successLip, border: roles.success, text: roles.onBrand };
     case 'reward':
@@ -136,7 +137,9 @@ export function Button({
   const ghost = variant === 'ghost' || variant === 'plain';
   const look = lookFor(variant, color);
   const inactive = !!disabled;
-  const depth = ghost || inactive ? 0 : (depthProp ?? 4);
+  // Secondary buttons are flat (no edge), but keep the same room below so rows stay level.
+  const flat = variant === 'secondary' || variant === 'tinted';
+  const depth = ghost || inactive || flat ? 0 : (depthProp ?? 4);
   const press = usePress({ scale: PRESS.base, drop: depth, dim: ghost ? 0.3 : 0 });
 
   const face = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.face;
@@ -175,7 +178,7 @@ export function Button({
         if (haptic && haptic !== 'tap' && haptic !== 'select') haptics.press(haptic);
         onPress?.(e);
       }}
-      style={[{ paddingBottom: depth }, ghost && styles.ghost, style, press.style]}
+      style={[{ paddingBottom: flat && !inactive ? (depthProp ?? 4) : depth }, ghost && styles.ghost, style, press.style]}
     >
       {depth > 0 && <View style={[styles.edge, { top: depth, borderRadius: r, backgroundColor: look.lip }]} />}
       <Animated.View
@@ -187,7 +190,7 @@ export function Button({
             minHeight: large ? layout.buttonHeight : layout.buttonHeightMedium,
             paddingHorizontal: ghost ? 8 : large ? 20 : 14,
             borderColor: border,
-            borderWidth: ghost ? 0 : 2,
+            borderWidth: ghost ? 0 : flat && !inactive ? 1 : 2,
             justifyContent: trailing ? 'space-between' : 'center',
           },
           faceStyle,

@@ -78,6 +78,8 @@ type CheckRowProps = Omit<ComponentProps<typeof PressableScale>, 'children' | 's
   detail?: string;
   /** Text on the right (an amount). */
   right?: string;
+  /** Ingredient rows: the amount sits on the title's line (right-aligned), the detail under both. */
+  amountTop?: boolean;
   /** Something before the title instead of nothing (a photo). */
   leading?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -90,7 +92,7 @@ type CheckRowProps = Omit<ComponentProps<typeof PressableScale>, 'children' | 's
  * struck through and fades to 45%. A selection haptic on every tap (pass haptic={null} when the
  * action plays its own).
  */
-export function CheckRow({ checked, title, detail, right, leading, style, checkRef, haptic = 'select', ...rest }: CheckRowProps) {
+export function CheckRow({ checked, title, detail, right, amountTop = false, leading, style, checkRef, haptic = 'select', ...rest }: CheckRowProps) {
   return (
     <PressableScale scaleTo={0.98} haptic={haptic} accessibilityRole="checkbox" aria-checked={checked} accessibilityLabel={rest.accessibilityLabel ?? title} {...rest} style={[styles.row, style]}>
       <View ref={checkRef} collapsable={false}>
@@ -98,16 +100,28 @@ export function CheckRow({ checked, title, detail, right, leading, style, checkR
       </View>
       {leading}
       <CheckedFade on={checked} style={styles.middle}>
-        <Text style={[typeScale.body, { color: roles.ink }, struck(checked)]} numberOfLines={2}>
-          {title}
-        </Text>
+        {amountTop && right ? (
+          // Line 1: the name and the amount on the right; line 2: the note (ingredient rows).
+          <View style={styles.topLine}>
+            <Text style={[typeScale.body, { color: roles.ink, flex: 1 }, struck(checked)]} numberOfLines={2}>
+              {title}
+            </Text>
+            <Text style={[typeScale.mono, { color: roles.ink }, struck(checked)]} numberOfLines={1}>
+              {right}
+            </Text>
+          </View>
+        ) : (
+          <Text style={[typeScale.body, { color: roles.ink }, struck(checked)]} numberOfLines={2}>
+            {title}
+          </Text>
+        )}
         {detail ? (
           <Text style={[typeScale.callout, { color: roles.inkSoft }]} numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
       </CheckedFade>
-      {right ? (
+      {right && !amountTop ? (
         <CheckedFade on={checked}>
           <Text style={[typeScale.mono, { color: roles.ink }, struck(checked)]}>{right}</Text>
         </CheckedFade>
@@ -121,5 +135,6 @@ const styles = StyleSheet.create({
   ring: { borderWidth: 2, borderColor: roles.inkFaint },
   tick: { zIndex: 1, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
+  topLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   middle: { flex: 1, minWidth: 0, gap: 2 },
 });

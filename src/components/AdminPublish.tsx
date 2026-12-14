@@ -8,7 +8,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import type { Recipe } from '../data/mock';
 import { adminStatus, adminUnpublish, useAdminMode, type DiscoverCardData } from '../lib/discoverApi';
-import { pop, useTheme, radii } from '../theme';
+import { night, pop, useTheme, radii } from '../theme';
 import { savesLabel } from './DiscoverCard';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -40,7 +40,7 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: t.pop.lilacTint, borderColor: t.colors.border }]} testID="admin-publish">
+    <View style={[styles.card, { backgroundColor: night.tint }]} testID="admin-publish">
       <View style={styles.head}>
         <Icon name="crown" size={16} color={pop.ink} weight="bold" />
         <Text style={[t.type.footnote, { color: pop.ink, fontFamily: t.fonts.black, flex: 1 }]}>Admin · only you see this</Text>
@@ -80,7 +80,7 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 16, borderRadius: radii.card, borderWidth: 2.5, padding: 14, gap: 10, borderCurve: 'continuous' },
+  card: { marginTop: 16, borderRadius: radii.card, padding: 14, gap: 10, borderCurve: 'continuous' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   buttons: { flexDirection: 'row', gap: 10 },

@@ -138,7 +138,7 @@ function TomorrowLine() {
           <Text style={{ color: t.colors.secondaryLabel, fontFamily: fonts.inter }}>{'Tomorrow: '}</Text>
           {recipe.title}
         </Text>
-        {have > 0 && <Text style={[t.type.subhead, { color: night.green, marginTop: 2 }]}>{`${have} of ${needed} at home`}</Text>}
+        {have > 0 && <Text style={[t.type.subhead, { color: have >= needed ? night.green : t.colors.secondaryLabel, marginTop: 2 }]}>{`${have} of ${needed} at home`}</Text>}
       </View>
       <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
     </PressableScale>
