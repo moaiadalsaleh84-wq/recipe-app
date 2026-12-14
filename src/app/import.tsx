@@ -42,7 +42,6 @@ import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
 import { FREE_LIMITS, useStore } from '../state/store';
 import { night, useTheme } from '../theme';
-import { noWidow } from '../lib/text';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/PressableScale';
 
@@ -395,7 +394,8 @@ export default function ImportScreen() {
               </View>
             </View>
             <View style={styles.helpRow}>
-              <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, flex: 1 }]}>{noWidow('We read the caption or the page, never the video itself.')}</Text>
+              {/* (Was "We read the caption or the page, never the video itself": TikToks are now read from the video when the caption has no recipe.) */}
+              <View style={{ flex: 1 }} />
               <NightTextButton small label={helpOpen ? 'Less' : 'What works?'} onPress={() => setHelpOpen((v) => !v)} style={{ paddingHorizontal: 0 }} />
             </View>
             {helpOpen && (
