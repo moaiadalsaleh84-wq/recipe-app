@@ -6,7 +6,7 @@ import { memo, useEffect } from 'react';
 import type { Recipe } from '../data/mock';
 import { useStoreGetter, useStoreSelector } from '../state/store';
 import { haptics } from '../lib/haptics';
-import { fonts, useTheme, pop } from '../theme';
+import { useTheme, pop, shade, typography, radii } from '../theme';
 import { nb, duration, noWidow } from '../lib/text';
 import { Icon } from './Icon';
 import { PhotoFrame, RecipePhoto } from './PhotoFrame';
@@ -305,7 +305,7 @@ export function RecipeRow({
       <PressableScale onPress={onPress ?? (() => openRecipe(recipe.id))} scaleTo={0.98} accessibilityLabel={`${recipe.title}, ${metaLines ? metaLines.join(', ') : (subtitle ?? meta(recipe))}`} accessibilityHint={accessibilityHint} style={styles.rowMain}>
         <PhotoFrame recipe={recipe} iconSize={24} radius={16} square style={{ width: thumb, height: thumb }} />
         <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-          {label ? <Text style={[styles.metaLine, { color: t.colors.secondaryLabel, fontSize: 13, lineHeight: 17 }]} numberOfLines={1}>{label}</Text> : null}
+          {label ? <Text style={[styles.metaLine, { color: t.colors.secondaryLabel, ...typography.footnote }]} numberOfLines={1}>{label}</Text> : null}
           <Text style={[t.type.title3, t.noWidows.balanced, { color: t.colors.label }]} numberOfLines={2} {...t.noWidows.props}>{recipe.title}</Text>
           {metaLines ? (
             metaLines.map((line) => (
@@ -327,7 +327,7 @@ export function RecipeRow({
 const styles = StyleSheet.create({
   // Photos (4:3) with a thick ink line underneath.
   // Flush with the card's top border (no gap): the photo's top corners follow the card's inner curve (24 − 2.5).
-  sourceMark: { position: 'absolute', left: 8, bottom: 8, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  sourceMark: { position: 'absolute', left: 8, bottom: 8, width: 24, height: 24, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   // Photo first: 4:5 portrait, the whole card's width.
   imageWrap: { width: '100%', aspectRatio: 4 / 5, borderWidth: 0 },
   cardWhite: { flexGrow: 1, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
@@ -337,12 +337,12 @@ const styles = StyleSheet.create({
   cardBody: { paddingTop: 8, gap: 2 },
   // Fredoka 700, 17, up to 2 lines then "…".
   // Card title: Nunito 800, 16, max 2 lines.
-  cardTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21 },
+  cardTitle: { ...typography.headline },
   // Nunito 700, 13, one line.
-  cardCreator: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17 },
+  cardCreator: { ...typography.footnote },
   // Nunito 700, 14: "75 min · Easy".
   // Meta: Nunito 700, 13, muted, one line.
-  cardMetaText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17 },
+  cardMetaText: { ...typography.footnote },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   favOnPhoto: { position: 'absolute', top: 2, right: 2 },
@@ -350,10 +350,10 @@ const styles = StyleSheet.create({
   favDot: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: radii.card,
     backgroundColor: pop.white,
     // A soft shadow lifts it off the photo (no outline).
-    boxShadow: '0 2px 8px rgba(27, 19, 64, 0.18)',
+    boxShadow: `0 2px 8px ${shade(0.18)}`,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -367,6 +367,6 @@ const styles = StyleSheet.create({
   tonightSticker: { position: 'absolute', top: 12, left: 12 },
   featuredFav: { position: 'absolute', top: 4, right: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingRight: 8 },
-  metaLine: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 },
+  metaLine: { ...typography.callout },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingLeft: 12, paddingRight: 8, minHeight: 84 },
 });

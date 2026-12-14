@@ -18,7 +18,7 @@ import { BADGES, XP, levelFor } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { night, useTheme } from '../theme';
+import { night, useTheme, typography } from '../theme';
 
 const HERO = 'weeknight-hero';
 
@@ -68,7 +68,7 @@ export default function ChallengeScreen() {
         <Mascot pose="champion" size={fox} mood="lively" entrance="drop" delay={120} shadow testID="challenge-fox" />
       </View>
       <MonoLabel color={night.pink} style={{ textAlign: 'center', marginTop: 18 }}>{`Week ${stats.week} · Challenge complete`}</MonoLabel>
-      <Text style={[t.type.hero, styles.center, { color: t.colors.label, marginTop: 10, fontSize: 44, lineHeight: 46 }]} accessibilityRole="header">
+      <Text style={[t.type.hero, styles.center, { color: t.colors.label, marginTop: 10, ...typography.largeTitle }]} accessibilityRole="header">
         {`${stats.challenge.goal} of ${stats.challenge.goal} dinners.\nKitchen legend.`}
       </Text>
       <Text style={[t.type.body, styles.center, { color: t.colors.secondaryLabel, marginTop: 10, paddingHorizontal: 8 }, t.noWidows.style]} {...t.noWidows.props}>

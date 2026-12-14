@@ -28,7 +28,7 @@ import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { enter, leave, listLayout } from '../../../motion';
 import { useStore } from '../../../state/store';
-import { night, useTheme } from '../../../theme';
+import { night, useTheme, typography, radii } from '../../../theme';
 import { PressableScale } from '../../../components/PressableScale';
 
 /** Each aisle's name on screen and its dot color. */
@@ -110,10 +110,10 @@ export default function GroceriesScreen() {
       <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} style={{ marginTop: 24 }}>
         <View style={styles.aisleHead}>
           <View style={[styles.aisleDot, { backgroundColor: a.color }]} />
-          <MonoLabel color={t.colors.label} style={{ flex: 1, fontSize: 13 }}>
+          <MonoLabel color={t.colors.label} style={{ flex: 1, ...typography.eyebrow }}>
             {look.name}
           </MonoLabel>
-          <MonoLabel style={{ fontSize: 13 }}>{n ? `${n} left` : 'Done'}</MonoLabel>
+          <MonoLabel style={{ ...typography.eyebrow }}>{n ? `${n} left` : 'Done'}</MonoLabel>
         </View>
         {/* A removed row fades out while the rows below slide up into its place (no jumps). */}
         {g.items.map((item) => (
@@ -135,10 +135,10 @@ export default function GroceriesScreen() {
             <View testID="grocery-progress">
               {/* The counts roll as you tick. */}
               <View style={{ flexDirection: 'row', alignItems: 'flex-end' }} accessibilityElementsHidden>
-                <CountUp to={done} ms={350} style={[t.type.label, { color: night.green, fontSize: 13 }]} />
-                <MonoLabel color={night.green} style={{ fontSize: 13 }}>{allDone ? ` of ${total} · Done` : ` of ${total} · `}</MonoLabel>
-                {!allDone && <CountUp to={left} ms={350} style={[t.type.label, { color: night.green, fontSize: 13 }]} />}
-                {!allDone && <MonoLabel color={night.green} style={{ fontSize: 13 }}>{' left'}</MonoLabel>}
+                <CountUp to={done} ms={350} style={[t.type.label, { color: night.green, ...typography.footnote }]} />
+                <MonoLabel color={night.green} style={{ ...typography.eyebrow }}>{allDone ? ` of ${total} · Done` : ` of ${total} · `}</MonoLabel>
+                {!allDone && <CountUp to={left} ms={350} style={[t.type.label, { color: night.green, ...typography.footnote }]} />}
+                {!allDone && <MonoLabel color={night.green} style={{ ...typography.eyebrow }}>{' left'}</MonoLabel>}
               </View>
             </View>
           </View>
@@ -234,7 +234,7 @@ function AddItemField() {
         onChangeText={setText}
         placeholder="Add an item"
         placeholderTextColor={t.colors.secondaryLabel}
-        style={[t.type.input, styles.addInput, { color: t.colors.label, fontSize: 18 }]}
+        style={[t.type.input, styles.addInput, { color: t.colors.label }]}
         returnKeyType="done"
         submitBehavior="submit"
         onSubmitEditing={add}
@@ -328,13 +328,13 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
             {item.name}
           </Text>
           {sub ? (
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, fontSize: 15 }]} numberOfLines={1}>
+            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, ...typography.callout }]} numberOfLines={1}>
               {sub}
             </Text>
           ) : null}
         </DimWhen>
         <DimWhen on={shown}>
-          <Text style={[t.type.mono, { fontSize: 16, color: shown ? t.colors.secondaryLabel : t.colors.label }]}>{amount}</Text>
+          <Text style={[t.type.mono, { ...typography.body, color: shown ? t.colors.secondaryLabel : t.colors.label }]}>{amount}</Text>
         </DimWhen>
       </PressableScale>
     </ReanimatedSwipeable>
@@ -366,11 +366,11 @@ function SwipeAction({ progress, side, color, icon, label, onPress }: { progress
 const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
   foxRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
-  addField: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
+  addField: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
   addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
   fieldButton: { paddingHorizontal: 10 },
   aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  aisleDot: { width: 9, height: 9, borderRadius: 5 },
+  aisleDot: { width: 9, height: 9, borderRadius: radii.chip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 18 },
   empty: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 8 },

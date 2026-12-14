@@ -21,7 +21,7 @@ import { haptics } from '../lib/haptics';
 import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { useTheme } from '../theme';
+import { useTheme, radii } from '../theme';
 
 /** One recipe's part of the sheet: which recipe, how many servings, and its ingredients. */
 type Group = { recipe: Recipe; servings: number };
@@ -204,7 +204,7 @@ export default function AddToList() {
 
 const styles = StyleSheet.create({
   top: { paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 1 },
-  handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, marginBottom: 6 },
+  handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: radii.chip, marginBottom: 6 },
   // Cancel and All/None get equal widths, so the title is truly centred and never runs into them.
   header: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 8 },
   side: { width: 84, height: 44, justifyContent: 'center', paddingHorizontal: 8 },

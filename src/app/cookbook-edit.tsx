@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast';
 import { Button } from '../components/ui';
 import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';
-import { useTheme } from '../theme';
+import { useTheme, typography, radii } from '../theme';
 
 /**
  * Sheet to create a cookbook (no id) or rename one (?id=).
@@ -47,7 +47,7 @@ export default function CookbookEdit() {
     <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
       <PageHeader title={existing ? 'Rename cookbook' : 'New cookbook'} mode="cancel" inSheet />
       <View style={styles.body}>
-        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginBottom: 8, fontFamily: t.fonts.display, fontWeight: 'normal', fontSize: 15 }]}>Name</Text>
+        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginBottom: 8, fontFamily: t.fonts.display, fontWeight: 'normal', ...typography.callout }]}>Name</Text>
         <TextInput maxFontSizeMultiplier={1.3}
           value={name}
           onChangeText={setName}
@@ -68,5 +68,5 @@ export default function CookbookEdit() {
 
 const styles = StyleSheet.create({
   body: { padding: 16 },
-  input: { minHeight: 50, borderRadius: 14, paddingHorizontal: 14, borderCurve: 'continuous', outlineStyle: 'none' } as never,
+  input: { minHeight: 50, borderRadius: radii.input, paddingHorizontal: 14, borderCurve: 'continuous', outlineStyle: 'none' } as never,
 });

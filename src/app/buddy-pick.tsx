@@ -14,7 +14,7 @@ import { fitsDiet } from '../lib/onboardingPicks';
 import { haptics } from '../lib/haptics';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { useTheme } from '../theme';
+import { useTheme, radii } from '../theme';
 import { Lift } from '../components/pop/Lift';
 import { nb, duration } from '../lib/text';
 
@@ -106,7 +106,7 @@ export default function BuddyPick() {
 
 const styles = StyleSheet.create({
   body: { flex: 1, padding: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  card: { borderRadius: 24, overflow: 'hidden', borderCurve: 'continuous' },
+  card: { borderRadius: radii.card, overflow: 'hidden', borderCurve: 'continuous' },
   photo: { height: 230 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 'auto', paddingTop: 16 },
 });

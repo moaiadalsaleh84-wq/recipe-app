@@ -23,7 +23,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { HapticKind } from '../lib/haptics';
-import { fonts, useTheme, pop } from '../theme';
+import { alpha, useTheme, pop, roles, typography, radii } from '../theme';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Mascot, MASCOT_ON } from './mascot/Mascot';
 import type { Mood } from './mascot/moods';
@@ -464,7 +464,7 @@ export function CheckCircle({ checked, color, checkColor = pop.ink }: { checked:
   const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
 
   return (
-    <View style={[styles.check, { borderColor: checked ? color : '#CFCBDA', backgroundColor: t.colors.cell }]}>
+    <View style={[styles.check, { borderColor: checked ? color : roles.inkFaint, backgroundColor: t.colors.cell }]}>
       <Animated.View style={[styles.checkFill, { backgroundColor: color }, fillStyle]}>{checked && <DrawnCheck size={16} color={checkColor} delay={60} />}</Animated.View>
     </View>
   );
@@ -502,14 +502,14 @@ export function ProgressBar({ value, color, track, height = 8, label }: { /** 0 
   return (
     <View
       onLayout={(e) => trackW.set(e.nativeEvent.layout.width)}
-      // Flat: a light track (#EDEBF3), the colored fill, no outline.
+      // Flat: a light track, the colored fill, no outline.
       style={{ height: bar, borderRadius: bar / 2, backgroundColor: track ?? t.colors.track, overflow: 'hidden' }}
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
     >
       <Animated.View style={[{ height: bar, borderRadius: bar / 2, backgroundColor: color ?? t.colors.success, overflow: 'hidden' }, fill]}>
-        {!reduceMotion && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -2, bottom: -2, left: 0, width: SHINE_W, backgroundColor: 'rgba(255,255,255,0.5)' }, shineStyle]} />}
+        {!reduceMotion && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -2, bottom: -2, left: 0, width: SHINE_W, backgroundColor: alpha(roles.onBrand, 0.5) }, shineStyle]} />}
       </Animated.View>
     </View>
   );
@@ -610,7 +610,7 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     // Fades in (180 ms) rather than popping onto the page.
     <Animated.View entering={FadeIn.duration(imageFade)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: t.night.card, borderRadius: t.radius.sm, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
-      {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: 'rgba(243,239,232,0.07)' }, band]} />}
+      {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: alpha(roles.ink, 0.05) }, band]} />}
     </Animated.View>
   );
 }
@@ -758,8 +758,8 @@ export function SearchField({ value, onChangeText, placeholder, style, onFocus, 
 
 const styles = StyleSheet.create({
   textButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
-  textButtonLabel: { fontFamily: fonts.interSemi, fontSize: 16, lineHeight: 22, flexShrink: 1 },
-  textButtonSmall: { fontFamily: fonts.interSemi, fontSize: 14, lineHeight: 19 },
+  textButtonLabel: { ...typography.headline, flexShrink: 1 },
+  textButtonSmall: { ...typography.footnote },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -781,22 +781,22 @@ const styles = StyleSheet.create({
   buttonLarge: { minHeight: 54, paddingHorizontal: 24 },
   buttonMedium: { minHeight: 46, paddingHorizontal: 20 },
   // Every stepper is the same width (150), so stacked ones line up.
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minWidth: 150, borderRadius: 999, borderCurve: 'continuous', paddingHorizontal: 2 },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minWidth: 150, borderRadius: radii.chip, borderCurve: 'continuous', paddingHorizontal: 2 },
   stepperDivider: { width: StyleSheet.hairlineWidth, height: 18 },
   stepperValue: { minWidth: 36, textAlign: 'center', fontVariant: ['tabular-nums'] },
   stepperInput: { minWidth: 64, paddingVertical: 4, paddingHorizontal: 6, borderBottomWidth: 2 },
   // Rounded squares: the tick pops in on a basil fill.
-  check: { width: 28, height: 28, borderRadius: 9, borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
-  checkFill: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  check: { width: 28, height: 28, borderRadius: radii.small, borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  checkFill: { width: 28, height: 28, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
-  print: { borderRadius: 18, borderWidth: 1, padding: 5, paddingBottom: 14, borderCurve: 'continuous' },
-  printPhoto: { flex: 1, borderRadius: 13 },
+  print: { borderRadius: radii.card, borderWidth: 1, padding: 5, paddingBottom: 14, borderCurve: 'continuous' },
+  printPhoto: { flex: 1, borderRadius: radii.thumbnail },
   center: { alignItems: 'center', justifyContent: 'center' },
   // 32 above every section, 12 between its title and its content. (Buttons on the right bring their own 44pt height.)
   sh: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 32, marginBottom: 12 },
   shAction: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingLeft: 8 },
-  emptyIcon: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  emptyIconInner: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  emptyIcon: { width: 96, height: 96, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  emptyIconInner: { width: 72, height: 72, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, minHeight: 28 },
   sectionBody: { borderCurve: 'continuous' },
   // Lines up with the card's left edge.
@@ -949,12 +949,12 @@ export function Segmented<T extends string>({
 }
 
 const segStyles = StyleSheet.create({
-  wrap: { flexDirection: 'row', borderRadius: 999, padding: 3, borderWidth: 2, borderCurve: 'continuous' },
+  wrap: { flexDirection: 'row', borderRadius: radii.chip, padding: 3, borderWidth: 2, borderCurve: 'continuous' },
   track: { flexDirection: 'row' },
   // The yellow pill behind the chosen option (slides; childless, so animating its width is cheap).
-  thumb: { position: 'absolute', left: 0, borderRadius: 999, borderCurve: 'continuous' },
+  thumb: { position: 'absolute', left: 0, borderRadius: radii.chip, borderCurve: 'continuous' },
   // 34 + 2 × 3 padding + 2 × 2 border = 44 tall.
   itemSmall: { minHeight: 34, minWidth: 48, paddingHorizontal: 10 },
   // 38 + the 3pt padding above and below = 44 to tap.
-  item: { minHeight: 38, minWidth: 60, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  item: { minHeight: 38, minWidth: 60, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
 });

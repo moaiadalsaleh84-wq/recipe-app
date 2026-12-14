@@ -49,7 +49,7 @@ import {
   type PlanId,
 } from '../lib/purchases';
 import { FREE_LIMITS, useStore } from '../state/store';
-import { fonts, night, useTheme } from '../theme';
+import { night, useTheme, typography, radii } from '../theme';
 import { Lift } from '../components/pop/Lift';
 import { TopFade } from '../components/TopFade';
 
@@ -422,26 +422,26 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
 }
 
 const styles = StyleSheet.create({
-  crown: { width: 112, height: 112, borderRadius: 56, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  unlocked: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2.5, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 },
-  unlockedIcon: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  crown: { width: 112, height: 112, borderRadius: radii.chip, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  unlocked: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2.5, borderRadius: radii.card, paddingHorizontal: 14, paddingVertical: 12 },
+  unlockedIcon: { width: 36, height: 36, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   // Above the scroll content, solid white, so nothing shows through it.
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 2 },
   restore: { minHeight: 44, minWidth: 64, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
   content: { paddingHorizontal: 20, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  card: { borderRadius: 22, padding: 16, gap: 14, borderCurve: 'continuous' },
+  card: { borderRadius: radii.card, padding: 16, gap: 14, borderCurve: 'continuous' },
   cardLift: { marginTop: 24 },
   // Icons line up with the top of the title, not the middle of the block.
   benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  benefitIcon: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, borderWidth: 2.5, borderCurve: 'continuous' },
+  benefitIcon: { width: 40, height: 40, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radii.card, borderWidth: 2.5, borderCurve: 'continuous' },
   planTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  planPrice: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 29 },
-  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
+  planPrice: { ...typography.title2 },
+  radio: { width: 26, height: 26, borderRadius: radii.chip, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 12, height: 12, borderRadius: radii.chip, borderWidth: 1.5 },
   tlRow: { flexDirection: 'row', gap: 14 },
   tlRail: { width: 44, alignItems: 'center' },
-  tlDot: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tlDot: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   // From this icon's center down past the row's end into the next row, to the next icon's center.
   tlLine: { position: 'absolute', top: 22, bottom: -22, width: 3, left: 20.5 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 16, flexWrap: 'wrap' },

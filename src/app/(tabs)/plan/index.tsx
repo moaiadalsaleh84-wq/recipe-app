@@ -25,7 +25,7 @@ import { pantryMatch } from '../../../lib/moods';
 import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
-import { fonts, night, useTheme } from '../../../theme';
+import { night, useTheme, typography, radii } from '../../../theme';
 import { PressableScale } from '../../../components/PressableScale';
 import { EASE_OUT, duration, springs } from '../../../motion';
 
@@ -94,7 +94,7 @@ export default function PlanScreen() {
               style={styles.day}
               testID={`plan-day-${d.index}`}
             >
-              <Text style={[t.type.label, { fontSize: 13, color: d.isToday ? night.pink : t.colors.secondaryLabel }]}>{d.short.toUpperCase()}</Text>
+              <Text style={[t.type.label, { ...typography.footnote, color: d.isToday ? night.pink : t.colors.secondaryLabel }]}>{d.short.toUpperCase()}</Text>
               <View style={[styles.dateCircle, d.isToday && { backgroundColor: night.pink }]}>
                 <Text style={[styles.date, { color: d.isToday ? night.onBright : past ? t.colors.secondaryLabel : t.colors.label }]}>{d.date}</Text>
               </View>
@@ -141,7 +141,7 @@ export default function PlanScreen() {
             <View key={d.index} style={{ marginTop: 18 }}>
               <View style={styles.dayHead}>
                 <View style={[styles.headDot, { backgroundColor: d.isToday ? night.pink : night.tertiary }]} />
-                <MonoLabel color={t.colors.label} style={{ fontSize: 13 }}>
+                <MonoLabel color={t.colors.label} style={{ ...typography.eyebrow }}>
                   {label}
                 </MonoLabel>
               </View>
@@ -225,18 +225,18 @@ function DayDot({ color }: { color: string }) {
 const styles = StyleSheet.create({
   strip: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { flex: 1, alignItems: 'center', gap: 6 },
-  dateCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  date: { fontFamily: fonts.titleSemi, fontSize: 21, lineHeight: 26, fontVariant: ['tabular-nums'] },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  dateCircle: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  date: { ...typography.title2, fontVariant: ['tabular-nums'] },
+  dot: { width: 6, height: 6, borderRadius: radii.chip },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14 },
-  legendDot: { width: 7, height: 7, borderRadius: 4 },
+  legendDot: { width: 7, height: 7, borderRadius: radii.chip },
   legendWord: { flexShrink: 0 },
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  headDot: { width: 9, height: 9, borderRadius: 5 },
+  headDot: { width: 9, height: 9, borderRadius: radii.chip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
   thumb: { width: 48, height: 48 },
   thumbSmall: { width: 40, height: 40 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
-  addIcon: { width: 48, height: 48, borderRadius: 10, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  addIcon: { width: 48, height: 48, borderRadius: radii.small, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   oneLine: { textWrap: 'nowrap' } as object,
 });

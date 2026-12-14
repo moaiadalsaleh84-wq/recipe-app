@@ -26,7 +26,7 @@ import { longestStreak, weekStart } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useTomorrowDinner } from '../lib/tonightPick';
-import { fonts, night, useTheme } from '../theme';
+import { fonts, night, useTheme, typography, radii } from '../theme';
 import { PressableScale } from '../components/PressableScale';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -167,19 +167,19 @@ function DayCircle({ letter, done, today, index }: { letter: string; done: boole
           )}
         </View>
       </View>
-      <Text style={[t.type.label, { color: today ? t.colors.label : t.colors.secondaryLabel, fontSize: 13, marginTop: 8, fontFamily: today ? fonts.monoSemi : fonts.mono }]}>{letter}</Text>
+      <Text style={[t.type.label, { color: today ? t.colors.label : t.colors.secondaryLabel, ...typography.footnote, marginTop: 8, fontFamily: today ? fonts.monoSemi : fonts.mono }]}>{letter}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  number: { fontFamily: fonts.condensed, fontSize: 112, lineHeight: 116 },
-  label: { fontFamily: fonts.title, fontSize: 38, lineHeight: 42, marginTop: -4 },
+  number: { ...typography.display },
+  label: { ...typography.largeTitle, marginTop: -4 },
   week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 26 },
   day: { alignItems: 'center', flex: 1 },
-  ring: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden' },
-  circleFill: { backgroundColor: night.saffron, alignItems: 'center', justifyContent: 'center', borderRadius: 17 },
+  ring: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 34, height: 34, borderRadius: radii.chip, overflow: 'hidden' },
+  circleFill: { backgroundColor: night.saffron, alignItems: 'center', justifyContent: 'center', borderRadius: radii.card },
   buttons: { flexDirection: 'row', gap: 12 },
   tomorrow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, minHeight: 44, paddingHorizontal: 8 },
 });

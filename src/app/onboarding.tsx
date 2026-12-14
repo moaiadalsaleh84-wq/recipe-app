@@ -29,7 +29,7 @@ import { restore } from '../lib/purchases';
 import { nb, noWidow, duration as cookTime } from '../lib/text';
 import { duration, riseIn, uiEase } from '../motion';
 import { useStore } from '../state/store';
-import { fonts, night, noWidows, pop, stroke, useTheme } from '../theme';
+import { fonts, night, noWidows, pop, stroke, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { FOX_SIZE, Fox, Mascot } from '../components/mascot/Fox';
 import { SpeechBubble } from '../components/night';
@@ -313,7 +313,7 @@ function Welcome({ onStart }: { onStart: () => void; onRestore: () => void; rest
       </Animated.View>
       <Mascot pose="hello" size={foxSize} delay={120} shadow style={{ alignSelf: 'center', marginTop: 16 }} testID="welcome-fox" />
       <Animated.View entering={riseIn(520, reduceMotion, 12)}>
-        <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 26, fontSize: 45, lineHeight: 48 }]}>Dinner, sorted.</Text>
+        <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 26, ...typography.largeTitle }]}>Dinner, sorted.</Text>
       </Animated.View>
       <Animated.View entering={riseIn(580, reduceMotion, 8, 380)}>
         <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 10, paddingHorizontal: 18 }, t.noWidows.style]} {...t.noWidows.props}>
@@ -584,7 +584,7 @@ function Building({ servings, onCompute, onDone }: { servings: number; onCompute
         {lines.map((line, i) => (
           <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={[styles.badge, { backgroundColor: i < done ? pop.leaf : pop.white }]}>{i < done ? <Icon name="check" size={15} color={pop.ink} weight="bold" /> : null}</View>
-            <Text style={[styles.rowLabel, { fontSize: 17, color: i < done ? pop.ink : pop.inkMuted }]}>{line}</Text>
+            <Text style={[styles.rowLabel, { ...typography.body, color: i < done ? pop.ink : pop.inkMuted }]}>{line}</Text>
           </View>
         ))}
       </View>
@@ -690,45 +690,45 @@ function Tag({ icon, label, color }: { icon: IconName; label: string; color: str
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14 },
   bar: { flex: 1, flexDirection: 'row', gap: 4, height: 14 },
-  segment: { flex: 1, borderRadius: 7, borderWidth: 2, borderColor: pop.line },
-  title: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 38, color: pop.ink },
-  subtitle: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: pop.inkMuted, marginTop: 8 },
-  small: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: pop.inkMuted },
-  hint: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: pop.inkMuted, textAlign: 'center', paddingVertical: 6 },
+  segment: { flex: 1, borderRadius: radii.small, borderWidth: 2, borderColor: pop.line },
+  title: { ...typography.title1, color: pop.ink },
+  subtitle: { ...typography.body, color: pop.inkMuted, marginTop: 8 },
+  small: { ...typography.callout, color: pop.inkMuted },
+  hint: { ...typography.footnote, color: pop.inkMuted, textAlign: 'center', paddingVertical: 6 },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  linkText: { fontFamily: fonts.bold, fontSize: 16, color: pop.ink },
-  wordmark: { fontFamily: fonts.condensed, fontSize: 30, lineHeight: 34, textAlign: 'center', letterSpacing: -0.3 },
+  linkText: { ...typography.headline, color: pop.ink },
+  wordmark: { ...typography.title1, textAlign: 'center', letterSpacing: -0.3 },
   collage: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
   input: {
     height: 60,
     borderWidth: stroke.thick,
     borderColor: pop.line,
-    borderRadius: 18,
+    borderRadius: radii.card,
     paddingHorizontal: 18,
     fontFamily: fonts.bold,
-    fontSize: 20,
+    ...typography.body,
     color: pop.ink,
     backgroundColor: pop.white,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  iconCircle: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: pop.ink },
-  rowDetail: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: pop.inkMuted, marginTop: 1 },
-  badge: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  iconCircle: { width: 42, height: 42, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { ...typography.headline, color: pop.ink },
+  rowDetail: { ...typography.footnote, color: pop.inkMuted, marginTop: 1 },
+  badge: { width: 26, height: 26, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   tile: { width: '47%', flexGrow: 1 },
   tileInner: { height: 150, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  big: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 56, color: pop.ink },
+  big: { ...typography.largeTitle, color: pop.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, paddingVertical: 6 },
-  chipText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: pop.ink },
-  notif: { flexDirection: 'row', gap: 12, backgroundColor: pop.white, borderWidth: stroke.thick, borderColor: pop.line, borderRadius: 20, padding: 14, borderCurve: 'continuous' },
-  notifApp: { fontFamily: fonts.black, fontSize: 12, lineHeight: 16, letterSpacing: 0.5, color: pop.inkMuted },
-  notifTitle: { fontFamily: fonts.black, fontSize: 16, lineHeight: 21, color: pop.ink, marginTop: 2 },
-  notifBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: pop.ink, marginTop: 2 },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, color: pop.ink },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 2, borderColor: pop.line, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
-  tagText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: pop.ink },
+  chipText: { ...typography.headline, color: pop.ink },
+  notif: { flexDirection: 'row', gap: 12, backgroundColor: pop.white, borderWidth: stroke.thick, borderColor: pop.line, borderRadius: radii.card, padding: 14, borderCurve: 'continuous' },
+  notifApp: { ...typography.eyebrow, letterSpacing: 0.5, color: pop.inkMuted },
+  notifTitle: { ...typography.headline, color: pop.ink, marginTop: 2 },
+  notifBody: { ...typography.callout, color: pop.ink, marginTop: 2 },
+  cardTitle: { ...typography.headline, color: pop.ink },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 2, borderColor: pop.line, borderRadius: radii.thumbnail, paddingHorizontal: 10, paddingVertical: 5 },
+  tagText: { ...typography.footnote, color: pop.ink },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
   thumb: { position: 'absolute', top: 0, width: 44, height: 44 },
 });

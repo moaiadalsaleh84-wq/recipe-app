@@ -16,7 +16,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useShare
 import { EASE_OUT, springs } from '../motion';
 import { haptics } from '../lib/haptics';
 import { playSound } from '../lib/sounds';
-import { edge, fonts, night, useTheme } from '../theme';
+import { edge, night, useTheme, typography, radii } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
 import { MascotPerch, type MascotPose } from './mascot/Fox';
@@ -93,7 +93,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
     <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
       {/* A dark, neutral blur over the page (static blur; only its opacity animates). */}
       <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,13,12,0.62)' }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim }]} />
       {/* Confetti falls over the page but stops above the tab bar. */}
       {!reduceMotion && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: overTabs ? tabBar : 0, overflow: 'hidden' }]}>
@@ -118,8 +118,8 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
 
 const styles = StyleSheet.create({
   backdrop: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
-  card: { alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: 24, borderWidth: 2, borderCurve: 'continuous' },
-  circle: { width: 112, height: 112, borderRadius: 56, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  big: { fontFamily: fonts.heading, fontSize: 52, lineHeight: 60, color: night.onBright },
+  card: { alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: radii.card, borderWidth: 2, borderCurve: 'continuous' },
+  circle: { width: 112, height: 112, borderRadius: radii.chip, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  big: { ...typography.largeTitle, color: night.onBright },
   center: { textAlign: 'center' },
 });

@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { PageHeader } from '../components/PageHeader';
 import { isIOS } from '../navigation/screenOptions';
-import { useTheme } from '../theme';
+import { useTheme, radii } from '../theme';
 
 /**
  * PLACEHOLDER privacy policy. Apple requires a privacy policy link in the app and in App Store
@@ -66,5 +66,5 @@ export default function Privacy() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 60, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  placeholder: { borderWidth: 1.5, borderRadius: 14, padding: 12 },
+  placeholder: { borderWidth: 1.5, borderRadius: radii.thumbnail, padding: 12 },
 });

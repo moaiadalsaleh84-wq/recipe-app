@@ -16,7 +16,7 @@ import { isoWeek } from '../lib/progress';
 import { recapFor, recapWeek, weekRange } from '../lib/recap';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { fonts, night, useTheme } from '../theme';
+import { fonts, night, useTheme, typography, radii } from '../theme';
 
 /** The headline, by how many dinners. */
 function headline(n: number) {
@@ -56,7 +56,7 @@ export default function RecapScreen() {
         <View style={{ width: 40 }} />
       </View>
       <Mascot pose="celebration" size={fox} shadow style={{ alignSelf: 'center', marginTop: 10 }} testID="recap-fox" />
-      <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 16, fontSize: 40, lineHeight: 42 }]} accessibilityRole="header">
+      <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 16, ...typography.largeTitle }]} accessibilityRole="header">
         {headline(recap.dinners)}
       </Text>
       <View style={styles.grid}>
@@ -72,7 +72,7 @@ export default function RecapScreen() {
       </View>
       {topLine && (
         <PopIn delay={480} style={[styles.top, { backgroundColor: night.pinkTint }]}>
-          <Text style={[t.type.body, { color: t.colors.label, fontSize: 17, lineHeight: 24 }]}>
+          <Text style={[t.type.body, { color: t.colors.label, ...typography.body }]}>
             <Text style={{ color: night.pink, fontFamily: fonts.interSemi }}>Top dish: </Text>
             {topLine}
           </Text>
@@ -104,7 +104,7 @@ function Stat({ value, label, color, prefix = '', suffix = '', delay }: { value:
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 22 },
-  stat: { width: '47.5%', flexGrow: 1, backgroundColor: night.card, borderRadius: 16, borderCurve: 'continuous', padding: 16, gap: 4 },
-  statValue: { fontFamily: 'BricolageDisplay-Bold', fontSize: 34, lineHeight: 40 },
-  top: { borderRadius: 16, borderCurve: 'continuous', padding: 16, marginTop: 14 },
+  stat: { width: '47.5%', flexGrow: 1, backgroundColor: night.card, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 4 },
+  statValue: { ...typography.largeTitle },
+  top: { borderRadius: radii.card, borderCurve: 'continuous', padding: 16, marginTop: 14 },
 });

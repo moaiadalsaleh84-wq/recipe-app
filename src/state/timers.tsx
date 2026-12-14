@@ -23,7 +23,7 @@ import * as engine from '../lib/cookTimers';
 import { haptics } from '../lib/haptics';
 import { applyAlerts, backgroundSupport, listen, notificationPermission, reconnect, requestNotificationPermission, type BackgroundSupport, type TimerControl } from '../lib/timerAlerts';
 import { planAlerts } from '../lib/timerPlan';
-import { pop, useTheme } from '../theme';
+import { pop, useTheme, radii } from '../theme';
 import { Lift } from '../components/pop/Lift';
 
 const STORAGE_KEY = 'pantry-pop-timers-v1';
@@ -275,10 +275,10 @@ export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: 
 
 const styles = StyleSheet.create({
   bannerPos: { position: 'absolute', left: 12, right: 12, zIndex: 1000 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, borderWidth: 2.5, paddingLeft: 14, paddingRight: 8, minHeight: 60, borderCurve: 'continuous' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radii.card, borderWidth: 2.5, paddingLeft: 14, paddingRight: 8, minHeight: 60, borderCurve: 'continuous' },
   bannerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
-  stopBtn: { minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: 999, backgroundColor: pop.white, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  stopBtn: { minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: radii.chip, backgroundColor: pop.white, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
   scrim: { flex: 1, justifyContent: 'center', padding: 20 },
   sheetLift: { width: '100%', maxWidth: 440, alignSelf: 'center' },
-  sheet: { borderRadius: 26, padding: 20, gap: 8, borderCurve: 'continuous' },
+  sheet: { borderRadius: radii.card, padding: 20, gap: 8, borderCurve: 'continuous' },
 });

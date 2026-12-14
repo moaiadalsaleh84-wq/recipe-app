@@ -8,7 +8,7 @@ import { CheckCircle, Section, Separator } from '../components/ui';
 import { FAVORITES_ID } from '../data/mock';
 import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';
-import { useTheme } from '../theme';
+import { useTheme, radii } from '../theme';
 
 /** Sheet: tick the cookbooks a recipe belongs to. Changes apply immediately. */
 export default function SaveToCookbook() {
@@ -79,6 +79,6 @@ export default function SaveToCookbook() {
 const styles = StyleSheet.create({
   content: { padding: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 52 },
-  plus: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  plus: { width: 26, height: 26, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   done: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
 });

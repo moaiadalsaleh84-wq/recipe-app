@@ -30,7 +30,7 @@ import { useTonightPick } from '../lib/tonightPick';
 import { useReminderPermission } from '../lib/useReminderPermission';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
-import { fonts, night, useTheme } from '../theme';
+import { fonts, night, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
 
 const dayKey = (d: Date) => d.toDateString();
@@ -130,7 +130,7 @@ export default function ProfileScreen() {
         <View style={styles.top}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={[styles.avatar, { backgroundColor: night.lilac }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={[t.type.largeTitle, { color: night.onBright, fontSize: 38, lineHeight: 44 }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
+              <Text style={[t.type.largeTitle, { color: night.onBright, ...typography.largeTitle }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
             </View>
             <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 14 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
               {firstName || 'You'}
@@ -404,7 +404,7 @@ export default function ProfileScreen() {
                   <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })} scaleTo={0.98} accessibilityLabel={`${r.title}, last cooked ${old ? when.toDateString() : day}${said}. Opens the recipe`} style={styles.historyMain}>
                     {c.photo ? <PhotoFrame uri={c.photo} radius={14} style={styles.historyThumb} /> : <PhotoFrame recipe={r} iconSize={20} radius={14} square style={styles.historyThumb} />}
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[t.type.title3, { color: t.colors.label, fontSize: 17, lineHeight: 21 }]} numberOfLines={3}>
+                      <Text style={[t.type.title3, { color: t.colors.label, ...typography.headline }]} numberOfLines={3}>
                         {r.title}
                       </Text>
                       <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>
@@ -510,23 +510,23 @@ const badgeColor = (id: string) => BADGE_COLORS[id] ?? night.saffron;
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12 },
-  avatar: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 76, height: 76, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 },
   streakCard: { marginTop: 22, padding: 18 },
   streakHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.chip, borderWidth: 1 },
   calRow: { flexDirection: 'row' },
-  calLetter: { fontFamily: fonts.mono, fontSize: 12, color: night.tertiary, textAlign: 'center' },
+  calLetter: { ...typography.eyebrow, color: night.tertiary, textAlign: 'center' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  calCell: { borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  calNum: { fontFamily: fonts.mono, fontSize: 13 },
+  calCell: { borderRadius: radii.small, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  calNum: { ...typography.footnote },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
-  legendDot: { width: 12, height: 12, borderRadius: 4 },
+  legendDot: { width: 12, height: 12, borderRadius: radii.small },
   badges: { flexDirection: 'row', gap: 8 },
   badgeCell: { flex: 1, alignItems: 'center', gap: 8, minHeight: 44 },
-  badgeName: { fontFamily: fonts.interSemi, fontSize: 13, lineHeight: 17, minHeight: 34, textAlign: 'center' },
-  badgeLock: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  badgeCoin: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  badgeName: { ...typography.footnote, minHeight: 34, textAlign: 'center' },
+  badgeLock: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  badgeCoin: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   rows: { marginTop: 28, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58 },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).
@@ -538,26 +538,26 @@ const styles = StyleSheet.create({
   kitchenCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   kitchenTop: { height: 40, alignItems: 'center', justifyContent: 'center' },
   kitchenLabel: { textAlign: 'center', alignSelf: 'stretch' },
-  kitchenNum: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34 },
+  kitchenNum: { ...typography.title1 },
   gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   galleryItem: { width: '31.5%', aspectRatio: 1 },
   stickerBook: { flexDirection: 'row', flexWrap: 'wrap', padding: 12, rowGap: 12 },
   stickerCell: { width: '25%', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
   stickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 12, paddingHorizontal: 12 },
   stickerSmall: { alignItems: 'center' },
-  stickerDiscSmall: { width: 40, height: 40, borderRadius: 20 },
-  stickerDisc: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  stickerDiscSmall: { width: 40, height: 40, borderRadius: radii.chip },
+  stickerDisc: { width: 52, height: 52, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60 },
-  badgeRowIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  emptyHistory: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, borderCurve: 'continuous' },
-  emptyHistoryIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  badgeRowIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  emptyHistory: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
+  emptyHistoryIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12 },
   historyMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, minHeight: 76 },
   historyThumb: { width: 56, height: 56 },
   goalsSmall: { padding: 16, gap: 10 },
   goalsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   goalsBtn: { alignSelf: 'flex-start', marginLeft: 56 },
-  crown: { width: 44, height: 44, borderRadius: 22, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
-  goalsText: { flex: 1, fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
+  crown: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  goalsText: { flex: 1, ...typography.headline },
   goal: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
 });

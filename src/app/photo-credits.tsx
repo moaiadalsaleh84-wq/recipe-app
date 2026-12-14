@@ -5,7 +5,7 @@ import { Text } from '../components/Text';
 import { useToast } from '../components/Toast';
 import { photoCredits } from '../data/photoCredits';
 import { useStore } from '../state/store';
-import { useTheme } from '../theme';
+import { useTheme, radii } from '../theme';
 
 /** Settings → Photo credits: who took each recipe photo, where it's from, and its license. */
 export default function PhotoCredits() {
@@ -39,5 +39,5 @@ export default function PhotoCredits() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 60, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  row: { marginTop: 12, padding: 14, borderRadius: 16, borderWidth: 2, gap: 2 },
+  row: { marginTop: 12, padding: 14, borderRadius: radii.card, borderWidth: 2, gap: 2 },
 });

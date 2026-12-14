@@ -12,7 +12,7 @@
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../lib/haptics';
-import { fonts, night } from '../theme';
+import { night, typography, radii } from '../theme';
 import { Icon, type IconName } from './Icon';
 
 type ToastOptions = {
@@ -61,10 +61,10 @@ function AppToaster() {
       swipeToDismissDirection="up"
       visibleToasts={3}
       toastOptions={{
-        style: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: 16, borderCurve: 'continuous' },
-        titleStyle: { fontFamily: fonts.interMedium, fontSize: 16, lineHeight: 21, color: night.text },
-        actionButtonStyle: { backgroundColor: night.pinkTint, borderRadius: 10, paddingHorizontal: 12 },
-        actionButtonTextStyle: { fontFamily: fonts.title, fontSize: 16, color: night.pink },
+        style: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: radii.card, borderCurve: 'continuous' },
+        titleStyle: { ...typography.body, color: night.text },
+        actionButtonStyle: { backgroundColor: night.pinkTint, borderRadius: radii.button, paddingHorizontal: 12 },
+        actionButtonTextStyle: { ...typography.headline, color: night.pink },
       }}
     />
   );

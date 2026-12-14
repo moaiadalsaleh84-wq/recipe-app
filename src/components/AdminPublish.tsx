@@ -8,7 +8,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import type { Recipe } from '../data/mock';
 import { adminStatus, adminUnpublish, useAdminMode, type DiscoverCardData } from '../lib/discoverApi';
-import { pop, useTheme } from '../theme';
+import { pop, useTheme, radii } from '../theme';
 import { savesLabel } from './DiscoverCard';
 import { Icon } from './Icon';
 import { PopButton } from './pop/PopButton';
@@ -80,7 +80,7 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 16, borderRadius: 20, borderWidth: 2.5, padding: 14, gap: 10, borderCurve: 'continuous' },
+  card: { marginTop: 16, borderRadius: radii.card, borderWidth: 2.5, padding: 14, gap: 10, borderCurve: 'continuous' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   buttons: { flexDirection: 'row', gap: 10 },

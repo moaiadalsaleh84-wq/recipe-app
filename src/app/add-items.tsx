@@ -14,7 +14,7 @@ import { splitItems } from '../lib/groceries';
 import { haptics } from '../lib/haptics';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { useTheme } from '../theme';
+import { useTheme, radii } from '../theme';
 
 export default function AddItems() {
   const t = useTheme();
@@ -73,5 +73,5 @@ const styles = StyleSheet.create({
   side: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   title: { flex: 1, textAlign: 'center' },
   body: { padding: 20, gap: 16 },
-  box: { minHeight: 140, maxHeight: 260, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous', textAlignVertical: 'top', outlineStyle: 'none' } as never,
+  box: { minHeight: 140, maxHeight: 260, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', textAlignVertical: 'top', outlineStyle: 'none' } as never,
 });

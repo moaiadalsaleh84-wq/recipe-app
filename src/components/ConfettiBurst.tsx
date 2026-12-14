@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { pop } from '../theme';
+import { pop, radii } from '../theme';
 
 const COLORS = [pop.tomato, pop.sky, pop.berry, pop.leaf, pop.lilac, pop.sunshine];
 
@@ -70,5 +70,5 @@ function Piece({ x, drift, delay, spin, w, h, color, duration, fall }: { x: numb
 }
 
 const styles = StyleSheet.create({
-  piece: { position: 'absolute', top: 0, left: 0, borderRadius: 2 },
+  piece: { position: 'absolute', top: 0, left: 0, borderRadius: radii.small },
 });

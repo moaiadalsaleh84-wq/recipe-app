@@ -23,7 +23,7 @@ import { useReminderPermission } from '../lib/useReminderPermission';
 import { Icon } from '../components/Icon';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { fonts, night, useTheme } from '../theme';
+import { night, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
 
 /** "17:00" moved by `min` minutes, kept within the day. */
@@ -119,7 +119,7 @@ export default function ReminderScreen() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.notifHead}>
-                  <Text style={[t.type.headline, { color: t.colors.label, fontFamily: fonts.interSemi, fontSize: 16 }]}>Pantry Pop</Text>
+                  <Text style={[t.type.headline, { color: t.colors.label, ...typography.headline }]}>Pantry Pop</Text>
                   <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{p.at}</Text>
                 </View>
                 <Text style={[t.type.body, { color: t.colors.label, marginTop: 2 }]}>{p.text}</Text>
@@ -151,14 +151,14 @@ export default function ReminderScreen() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-end' },
   options: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  off: { marginTop: 18, padding: 14, borderRadius: 16, borderWidth: 1, borderCurve: 'continuous' },
+  off: { marginTop: 18, padding: 14, borderRadius: radii.card, borderWidth: 1, borderCurve: 'continuous' },
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
-  optionLabel: { fontFamily: fonts.title, fontSize: 18, lineHeight: 22 },
-  notif: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: 18, borderCurve: 'continuous' },
-  appIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  appIconText: { fontFamily: fonts.title, fontSize: 15, color: night.onPink },
+  optionLabel: { ...typography.headline },
+  notif: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
+  appIcon: { width: 38, height: 38, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center' },
+  appIconText: { ...typography.callout, color: night.onPink },
   notifHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
-  time: { minWidth: 86, textAlign: 'center', fontSize: 16 },
+  time: { minWidth: 86, textAlign: 'center', ...typography.body },
 });

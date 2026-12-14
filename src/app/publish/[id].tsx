@@ -21,7 +21,7 @@ import { CUISINES, DIETS, adminPublish, useAdminMode, type DiscoverSource } from
 import { haptics } from '../../lib/haptics';
 import { photoAsBase64, photoUri } from '../../lib/photos';
 import { useStore } from '../../state/store';
-import { pop, useTheme } from '../../theme';
+import { pop, useTheme, radii } from '../../theme';
 
 const TAGS = ['Quick', 'Crispy', 'Spicy', 'Cheesy', 'Healthy', 'High protein', 'Comfort food', 'One pan', 'Budget', 'Meal prep', 'Sweet', 'Kid friendly'] as const;
 
@@ -176,7 +176,7 @@ export default function PublishScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 48 },
-  input: { borderRadius: 16, paddingHorizontal: 14, minHeight: 48 },
+  input: { borderRadius: radii.input, paddingHorizontal: 14, minHeight: 48 },
   measure: { width: 1, height: 1, opacity: 0, position: 'absolute' },
   zoomRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginBottom: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -36,7 +36,7 @@ import { XP } from '../../lib/progress';
 import { recipeChips } from '../../lib/tonight';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
-import { fonts, night, useTheme } from '../../theme';
+import { alpha, fonts, night, roles, shade, useTheme, typography, radii } from '../../theme';
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { useAdminMode } from '../../lib/discoverApi';
@@ -89,7 +89,7 @@ function RecipeScreen() {
   const barThreshold = Math.max(80, heroHeight - insets.top - 56);
   const barStyle = useAnimatedStyle(() => {
     const p = interpolate(scrollY.get(), [barThreshold - 40, barThreshold], [0, 1], Extrapolation.CLAMP);
-    return { backgroundColor: interpolateColor(p, [0, 1], ['rgba(14,13,12,0)', night.bg]), borderBottomColor: interpolateColor(p, [0, 1], ['rgba(243,239,232,0)', 'rgba(243,239,232,0.14)']) };
+    return { backgroundColor: interpolateColor(p, [0, 1], [alpha(roles.bg, 0), night.bg]), borderBottomColor: interpolateColor(p, [0, 1], [alpha(roles.line, 0), roles.line]) };
   });
   const [barSolid, setBarSolid] = useState(false);
   useAnimatedReaction(
@@ -245,7 +245,7 @@ function RecipeScreen() {
           <Link.AppleZoomTarget>
             <PhotoFrame recipe={recipe} hero iconSize={64} radius={0} style={{ width, height: heroHeight }}>
               {/* A soft shade behind the clock and the buttons only. */}
-              <LinearGradient pointerEvents="none" colors={['rgba(14,13,12,0.35)', 'rgba(14,13,12,0)']} style={[styles.heroTop, { height: insets.top + 64 }]} />
+              <LinearGradient pointerEvents="none" colors={[shade(0.35), shade(0)]} style={[styles.heroTop, { height: insets.top + 64 }]} />
               {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
             </PhotoFrame>
           </Link.AppleZoomTarget>
@@ -437,7 +437,7 @@ function RecipeScreen() {
 
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
-        <LinearGradient pointerEvents="none" colors={['rgba(14,13,12,0)', night.bg]} style={styles.fade} />
+        <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fade} />
         {/* Secondary: the smaller button text, so "Start cooking" (the main action) keeps its full size. */}
         <PopButton
           kind="secondary"
@@ -624,32 +624,32 @@ function shareText(r: Recipe, servings: number, units: Units) {
 }
 
 const styles = StyleSheet.create({
-  fewNote: { borderRadius: 14, borderCurve: 'continuous', padding: 14, marginBottom: 12 },
+  fewNote: { borderRadius: radii.thumbnail, borderCurve: 'continuous', padding: 14, marginBottom: 12 },
   sheet: { paddingHorizontal: 20, paddingTop: 8, gap: 14 },
   heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
   body: { paddingHorizontal: 20, paddingTop: 16 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, alignSelf: 'flex-start' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  estBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 14, padding: 12, borderRadius: 14, borderCurve: 'continuous' },
+  estBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 14, padding: 12, borderRadius: radii.thumbnail, borderCurve: 'continuous' },
   tabs: { flexDirection: 'row', gap: 24, marginTop: 22, borderBottomWidth: 1, borderBottomColor: night.divider },
   tab: { paddingTop: 6, minHeight: 44, justifyContent: 'space-between' },
-  tabText: { fontFamily: fonts.titleSemi, fontSize: 20, lineHeight: 25 },
-  tabLine: { height: 3, borderRadius: 2, marginTop: 10, marginBottom: -1 },
+  tabText: { ...typography.headline },
+  tabLine: { height: 3, borderRadius: radii.chip, marginTop: 10, marginBottom: -1 },
   servingsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepperText: { minWidth: 92, textAlign: 'center', fontSize: 16 },
+  stepperText: { minWidth: 92, textAlign: 'center', ...typography.body },
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 },
-  amount: { minWidth: 48, maxWidth: 110, fontSize: 16, textAlign: 'right' },
+  amount: { minWidth: 48, maxWidth: 110, ...typography.body, textAlign: 'right' },
   homeTag: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
+  dot: { width: 7, height: 7, borderRadius: radii.chip },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   h2: { marginTop: 32, marginBottom: 12 },
-  notes: { minHeight: 96, borderRadius: 16, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', borderWidth: 2, borderColor: night.edge, outlineStyle: 'none' } as never,
+  notes: { minHeight: 96, borderRadius: radii.input, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', borderWidth: 2, borderColor: night.edge, outlineStyle: 'none' } as never,
   controls: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1 },
   controlsRight: { flexDirection: 'row', gap: 10 },
   menu: { position: 'absolute', right: 16, width: 260, maxWidth: '90%' },
-  menuFace: { borderRadius: 18, overflow: 'hidden', borderCurve: 'continuous', borderWidth: 2 },
+  menuFace: { borderRadius: radii.button, overflow: 'hidden', borderCurve: 'continuous', borderWidth: 2 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 54 },
   bottom: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 4, backgroundColor: night.bg },
   fade: { position: 'absolute', left: 0, right: 0, top: -44, height: 44 },

@@ -11,7 +11,7 @@ import type { Recipe } from '../data/mock';
 import { tikTokHandle } from '../lib/importApi';
 import { pickPhoto, takePhoto } from '../lib/photos';
 import { duration } from '../motion';
-import { pop, useTheme } from '../theme';
+import { pop, useTheme, radii } from '../theme';
 import { Icon } from './Icon';
 import { PopIconButton, Sticker } from './pop';
 import { PressableScale } from './PressableScale';
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   cameraSpot: { position: 'absolute', right: 12, bottom: 12 },
   byRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, alignSelf: 'flex-start' },
   hintWrap: { marginTop: 12, alignSelf: 'flex-start', maxWidth: 300 },
-  hint: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingLeft: 14, paddingRight: 6, paddingVertical: 6, minHeight: 44 },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.thumbnail, paddingLeft: 14, paddingRight: 6, paddingVertical: 6, minHeight: 44 },
   hintClose: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   hintTip: { marginLeft: 22, width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
 });

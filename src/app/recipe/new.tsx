@@ -16,7 +16,7 @@ import { parseIngredient } from '../../lib/parseIngredient';
 import { pickPhoto as pickLibraryPhoto, saveImportedPicture } from '../../lib/photos';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { useStore } from '../../state/store';
-import { useTheme } from '../../theme';
+import { useTheme, typography, radii } from '../../theme';
 import { Lift } from '../../components/pop/Lift';
 import { PhotoFrame } from '../../components/PhotoFrame';
 
@@ -345,7 +345,7 @@ export default function NewRecipe() {
 
 function Label({ text }: { text: string }) {
   const t = useTheme();
-  return <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, fontFamily: t.fonts.display, fontWeight: 'normal', fontSize: 15, marginTop: 16, marginBottom: 8 }]}>{text}</Text>;
+  return <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, fontFamily: t.fonts.display, fontWeight: 'normal', ...typography.callout, marginTop: 16, marginBottom: 8 }]}>{text}</Text>;
 }
 
 function Field({ label, hint, multiline, ...props }: TextInputProps & { label: string; hint?: string }) {
@@ -375,9 +375,9 @@ const styles = StyleSheet.create({
   unit: { width: 70, minHeight: 48, paddingHorizontal: 10 },
   name: { flex: 1, minWidth: 0, minHeight: 48 },
   remove: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
-  photo: { height: 170, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden', borderCurve: 'continuous' },
-  input: { minHeight: 50, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, borderCurve: 'continuous', outlineStyle: 'none' } as never,
+  photo: { height: 170, borderRadius: radii.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden', borderCurve: 'continuous' },
+  input: { minHeight: 50, borderRadius: radii.input, paddingHorizontal: 14, paddingVertical: 12, borderCurve: 'continuous', outlineStyle: 'none' } as never,
   multiline: { minHeight: 130, textAlignVertical: 'top' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, minHeight: 56, borderRadius: 16, borderCurve: 'continuous' },
-  notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: 16, borderWidth: 1.5, marginBottom: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, minHeight: 56, borderRadius: radii.card, borderCurve: 'continuous' },
+  notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: radii.card, borderWidth: 1.5, marginBottom: 16 },
 });

@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EASE_OUT, springs } from '../motion';
-import { useTheme } from '../theme';
+import { useTheme, radii } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Lift } from './pop/Lift';
@@ -99,7 +99,7 @@ export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boo
 
 const styles = StyleSheet.create({
   menu: { position: 'absolute', right: 16, width: 300, maxWidth: '92%' },
-  menuFace: { borderRadius: 20, overflow: 'hidden', borderCurve: 'continuous' },
+  menuFace: { borderRadius: radii.button, overflow: 'hidden', borderCurve: 'continuous' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
 });

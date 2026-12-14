@@ -25,7 +25,7 @@ import { isQuick } from '../../../lib/moods';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { useStore } from '../../../state/store';
-import { night, useTheme } from '../../../theme';
+import { night, useTheme, radii } from '../../../theme';
 import { PressableScale } from '../../../components/PressableScale';
 import { usePrefetchPhotos } from '../../../lib/prefetch';
 
@@ -251,8 +251,8 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous' },
-  searchInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, fontSize: 18, outlineStyle: 'none' } as never,
+  search: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous' },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
   chipScroll: { marginTop: 16, marginHorizontal: -20 },
   chips: { gap: 10, paddingHorizontal: 20 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },

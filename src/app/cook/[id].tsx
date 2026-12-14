@@ -48,7 +48,7 @@ import { amountFor, ingredientLabel } from '../../lib/scale';
 import { mergeSameIngredients } from '../../lib/groceries';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
-import { fonts, night, pop, useTheme } from '../../theme';
+import { alpha, night, pop, roles, useTheme, typography, radii } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { TopFade } from '../../components/TopFade';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
@@ -335,7 +335,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
             </View>
             <View style={ns.headerCenter} pointerEvents="none">
               {page === 0 ? (
-                <View testID="gather-count">
+                <View testID="gather-count" style={{ maxWidth: '100%' }}>
                   <MonoLabel numberOfLines={1}>{`${recipe.title} · Get ready`}</MonoLabel>
                 </View>
               ) : (
@@ -485,7 +485,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                             {/* Tap one once it's in the pan: it dims (tap again to undo). */}
                             <PressableScale onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic={on ? 'tap' : 'medium'} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
                               <Text style={[t.type.item, { color: on ? t.colors.tertiaryLabel : t.colors.label, flex: 1 }]}>{name}</Text>
-                              <Text style={[t.type.mono, { color: on ? t.colors.tertiaryLabel : t.colors.label, fontSize: 16 }]}>{qty}</Text>
+                              <Text style={[t.type.mono, { color: on ? t.colors.tertiaryLabel : t.colors.label, ...typography.body }]}>{qty}</Text>
                             </PressableScale>
                           </View>
                         );
@@ -504,8 +504,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
             </ScrollView>
             {/* Content scrolling up fades out under the step bar instead of being cut off. */}
             <LinearGradient pointerEvents="none" colors={[night.bg, `${night.bg}00`]} style={ns.scrollFade} />
-            <LinearGradient pointerEvents="none" colors={[night.bg, 'rgba(14,13,12,0)']} style={styles.fadeTop} />
-            <LinearGradient pointerEvents="none" colors={['rgba(14,13,12,0)', night.bg]} style={styles.fadeBottom} />
+            <LinearGradient pointerEvents="none" colors={[night.bg, alpha(roles.bg, 0)]} style={styles.fadeTop} />
+            <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fadeBottom} />
           </View>
 
           {/* Footer: back + the one big button. */}
@@ -651,7 +651,7 @@ function StepSegment({ on }: { on: boolean }) {
   const fill = useAnimatedStyle(() => (reduceMotion ? { opacity: v.get() } : { opacity: v.get() > 0.01 ? 1 : 0, transform: [{ scaleX: Math.max(0, v.get()) }] }));
   return (
     <View style={ns.segment}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: night.pink, borderRadius: 2, transformOrigin: 'left' }, fill]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: night.pink, borderRadius: radii.small, transformOrigin: 'left' }, fill]} />
     </View>
   );
 }
@@ -671,7 +671,7 @@ function ChefTip({ tip }: { tip: string }) {
       <MascotPerch pose="chefpeek" size={fox} side="left" inset={12} popIn={false} reacts />
       <View style={[ns.tipCard, { backgroundColor: night.amberTint }]}>
         <MonoLabel color={night.saffron}>Chef’s tip</MonoLabel>
-        <Text style={[t.type.body, { color: t.colors.label, marginTop: 8, fontSize: 17, lineHeight: 24 }]}>
+        <Text style={[t.type.body, { color: t.colors.label, marginTop: 8, ...typography.body }]}>
           {aside ? aside[1] : tip}
           {aside ? <Text style={{ color: t.colors.secondaryLabel }}>{` ${aside[2]}`}</Text> : null}
         </Text>
@@ -812,7 +812,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         <View style={{ paddingHorizontal: 20, paddingTop: 22 }}>
           <MonoLabel color={night.pink} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
           <Animated.View entering={celebrateIn(60, reduceMotion)}>
-            <Text style={[t.type.hero, { color: t.colors.label, marginTop: 8, fontSize: 47, lineHeight: 48, paddingRight: 120 }]} accessibilityRole="header" testID="finish-title">
+            <Text style={[t.type.hero, { color: t.colors.label, marginTop: 8, ...typography.largeTitle, paddingRight: 120 }]} accessibilityRole="header" testID="finish-title">
               {'Dinner’s served.'}
             </Text>
           </Animated.View>
@@ -820,9 +820,9 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
           <View style={{ marginTop: 20 }}>
             <MascotPerch pose={servePoseFor(recipe.title)} size={104} side="top" inset={14} delay={220} entrance="drop" says="finished" sayVars={{ dish: recipe.title, minutes: recipe.minutes, streak: stats.streak, count: stats.mealsCooked }} />
             <PinkCard>
-              <MonoLabel color={night.onPink}>{`Week ${stats.week} · Challenge`}</MonoLabel>
+              <MonoLabel color={t.c.inkSoft}>{`Week ${stats.week} · Challenge`}</MonoLabel>
               <Text style={[t.type.title2, { color: night.onPink }]} testID="finish-challenge">{noWidow(`${done} of ${goal} dinners. ${TO_GO[Math.max(0, goal - done)] ?? ''}`)}</Text>
-              <Segments total={goal} done={done} color={night.onPink} track={night.pinkTrack} height={10} style={{ marginTop: 8 }} />
+              <Segments total={goal} done={done} color={t.c.brand} track={night.pinkTrack} height={10} style={{ marginTop: 8 }} />
             </PinkCard>
           </View>
           <StatsRow
@@ -843,7 +843,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
           )}
           {/* The small surprise for finishing (Lucky pan XP or a sticker), opened like a gift. */}
           {entry && entry.bonus.kind !== 'tip' && <GiftCard bonus={entry.bonus} />}
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 22, fontSize: 18 }]}>How was it?</Text>
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 22, ...typography.body }]}>How was it?</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }} accessibilityRole="radiogroup" accessibilityLabel="How it was">
             {RATINGS.map((r) => (
               <PopButton
@@ -862,7 +862,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
                 faceStyle={{ minHeight: 50, paddingHorizontal: 4 }}
                 testID={`rate-${r.value}`}
               >
-                <Text style={[t.type.button, { fontSize: 16, color: rating === r.value ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                <Text style={[t.type.button, { ...typography.headline, color: rating === r.value ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {r.label}
                 </Text>
               </PopButton>
@@ -928,8 +928,8 @@ function GiftCard({ bonus }: { bonus: Extract<Bonus, { kind: 'lucky' | 'sticker'
 
 const styles2 = StyleSheet.create({
   xpHint: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 },
-  gift: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, padding: 14, borderRadius: 16, borderWidth: 2, borderCurve: 'continuous' },
-  giftIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  gift: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, padding: 14, borderRadius: radii.card, borderWidth: 2, borderCurve: 'continuous' },
+  giftIcon: { width: 48, height: 48, borderRadius: radii.thumbnail, alignItems: 'center', justifyContent: 'center' },
   finishBar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12, backgroundColor: night.bg },
 });
 
@@ -947,7 +947,7 @@ const shortStep = (step: string) => {
 };
 
 /** Step text size by length: up to 120 characters 28, up to 200 24, longer 21 (the page scrolls). */
-const stepSize = (text: string) => (text.length <= 120 ? null : text.length <= 200 ? { fontSize: 24, lineHeight: 30 } : { fontSize: 21, lineHeight: 27 });
+const stepSize = (text: string) => (text.length <= 120 ? null : typography.title2);
 
 /** First sentence of a step, short enough for the Lock Screen. */
 /** Step text size by length: under 80 characters 28, up to 160 22, longer 19 (the page scrolls). */
@@ -958,48 +958,48 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 10, gap: 8 },
   headerSide: { width: 48, alignItems: 'flex-start', justifyContent: 'center' },
   headerCenter: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  readyPill: { alignSelf: 'center', minHeight: 40, paddingHorizontal: 16, borderRadius: 999, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
-  gatherList: { backgroundColor: pop.white, borderRadius: 16, borderWidth: 2, borderColor: pop.line, overflow: 'hidden', borderCurve: 'continuous' },
+  readyPill: { alignSelf: 'center', minHeight: 40, paddingHorizontal: 16, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  gatherList: { backgroundColor: pop.white, borderRadius: radii.card, borderWidth: 2, borderColor: pop.line, overflow: 'hidden', borderCurve: 'continuous' },
   gatherRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8 },
-  gatherRowName: { flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: pop.ink },
+  gatherRowName: { flex: 1, ...typography.headline, color: pop.ink },
   segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, marginBottom: 4 },
   progressRow: { paddingHorizontal: 16, paddingVertical: 4 },
   fadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 20 },
   fadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 28 },
   // A full 44pt tap area around each 12pt segment.
   segmentTap: { flex: 1, height: 44, marginVertical: -12, justifyContent: 'center' },
-  segment: { height: 12, borderRadius: 6, borderWidth: 2, borderColor: pop.line },
+  segment: { height: 12, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  bonusIcon: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  bonusIcon: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
   tomorrow: { gap: 12, padding: 12 },
   tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tomorrowText: { flex: 1, minWidth: 0 },
   tomorrowThumb: { width: 64, height: 64 },
-  drainTrack: { height: 8, borderRadius: 4, backgroundColor: pop.track, overflow: 'hidden', marginVertical: 6 },
+  drainTrack: { height: 8, borderRadius: radii.chip, backgroundColor: pop.track, overflow: 'hidden', marginVertical: 6 },
   drainFill: { flex: 1, backgroundColor: pop.tomato, transformOrigin: 'left' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 14 },
-  pill: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: 2, borderColor: pop.line, paddingLeft: 12, paddingRight: 4, minHeight: 36 },
+  pill: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, paddingLeft: 12, paddingRight: 4, minHeight: 36 },
   pillMain: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingRight: 8 },
   pillStop: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, paddingTop: 24, paddingBottom: 24, width: '100%', maxWidth: 640, alignSelf: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  tileShadow: { position: 'absolute', left: 0, right: 0, top: 5, bottom: 0, borderRadius: 20, backgroundColor: 'transparent' },
+  tileShadow: { position: 'absolute', left: 0, right: 0, top: 5, bottom: 0, borderRadius: radii.card, backgroundColor: 'transparent' },
   // At least 92 tall; a long name makes the tile (and its row partner) taller instead of being cut.
   // Same height for every tile (room for a 2-line name + the amount), text top-aligned under the circle.
-  tile: { flex: 1, height: 116, borderRadius: 16, borderWidth: 2, borderColor: pop.line, padding: 12, justifyContent: 'flex-start', gap: 8, borderCurve: 'continuous' },
-  tileEmpty: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: pop.line },
-  tileCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: pop.line, backgroundColor: pop.white, alignItems: 'center', justifyContent: 'center' },
-  tileName: { fontFamily: fonts.black, fontSize: 17, lineHeight: 21, color: pop.ink },
-  tileQty: { fontFamily: fonts.body, fontSize: 14, lineHeight: 18, color: pop.inkMuted },
+  tile: { flex: 1, height: 116, borderRadius: radii.card, borderWidth: 2, borderColor: pop.line, padding: 12, justifyContent: 'flex-start', gap: 8, borderCurve: 'continuous' },
+  tileEmpty: { width: 24, height: 24, borderRadius: radii.chip, borderWidth: 2, borderStyle: 'dashed', borderColor: pop.line },
+  tileCheck: { width: 26, height: 26, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, backgroundColor: pop.white, alignItems: 'center', justifyContent: 'center' },
+  tileName: { ...typography.headline, color: pop.ink },
+  tileQty: { ...typography.footnote, color: pop.inkMuted },
   stepCard: { paddingHorizontal: 20, paddingTop: 36, paddingBottom: 20, gap: 16 },
   stepFox: { position: 'absolute', top: -40, right: 14 },
-  stepBadge: { position: 'absolute', top: -26, left: 18, width: 50, height: 50, borderRadius: 25, borderWidth: 2.5, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontFamily: fonts.headingSemi, fontSize: 28, lineHeight: 35 },
+  stepBadge: { position: 'absolute', top: -26, left: 18, width: 50, height: 50, borderRadius: radii.chip, borderWidth: 2.5, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  stepText: { ...typography.title1, fontFamily: typography.title2.fontFamily },
   // Long steps (over 120 characters) a little smaller; the step area scrolls if it still doesn't fit.
   stepChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tip: { borderWidth: 2, borderStyle: 'dashed', borderColor: pop.line, borderRadius: 18, padding: 14 },
+  tip: { borderWidth: 2, borderStyle: 'dashed', borderColor: pop.line, borderRadius: radii.card, padding: 14 },
   timerFace: { gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  timerClock: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, fontVariant: ['tabular-nums'] },
+  timerClock: { ...typography.timer },
   timerBtns: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   stopFace: { minHeight: 48, paddingHorizontal: 18 },
   sheetHead: { flexDirection: 'row', alignItems: 'center' },
@@ -1007,12 +1007,12 @@ const styles = StyleSheet.create({
   finish: { paddingHorizontal: 20, gap: 22, alignItems: 'center', width: '100%', maxWidth: 560, alignSelf: 'center' },
   finishTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, alignSelf: 'stretch' },
   finishPhoto: { width: 200, height: 200 },
-  finishTitle: { fontFamily: fonts.heading, fontSize: 42, lineHeight: 48, textAlign: 'center' },
+  finishTitle: { ...typography.largeTitle, textAlign: 'center' },
   rewards: { flexDirection: 'row', gap: 12, alignSelf: 'stretch' },
   reward: { alignItems: 'center', gap: 2, paddingVertical: 14, paddingHorizontal: 10 },
   ratings: { flexDirection: 'row', gap: 10 },
-  rating: { minHeight: 48, paddingHorizontal: 8, borderRadius: 16, borderWidth: 2.5, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
-  ratingText: { fontFamily: fonts.black, fontSize: 16, lineHeight: 21, color: pop.ink, textAlign: 'center' },
+  rating: { minHeight: 48, paddingHorizontal: 8, borderRadius: radii.button, borderWidth: 2.5, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  ratingText: { ...typography.headline, color: pop.ink, textAlign: 'center' },
   later: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
 });
 
@@ -1024,27 +1024,27 @@ const ns = StyleSheet.create({
   headerSide: { width: 56 },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 6 },
-  segment: { height: 4, borderRadius: 2, backgroundColor: night.track, overflow: 'hidden' },
+  segment: { height: 4, borderRadius: radii.chip, backgroundColor: night.track, overflow: 'hidden' },
   content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 32 },
   readyTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },
-  skyPill: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  skyPillText: { fontFamily: fonts.title, fontSize: 16, lineHeight: 20 },
+  skyPill: { height: 36, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  skyPillText: { ...typography.headline },
   bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   scrollFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 18 },
   // Line height above the font size: the tall condensed digits are never clipped (they roll in a box this tall).
-  number: { fontFamily: fonts.condensed, fontSize: 88, lineHeight: 100 },
-  numberOf: { fontFamily: fonts.condensed, fontSize: 30, lineHeight: 36, marginBottom: 2 },
+  number: { ...typography.display },
+  numberOf: { ...typography.title1, marginBottom: 2 },
   inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8 },
-  tipCard: { minHeight: 128, borderRadius: 16, borderCurve: 'continuous', padding: 18 },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 16, borderCurve: 'continuous', padding: 18, borderWidth: 2 },
-  clock: { fontFamily: fonts.mono, fontSize: 44, lineHeight: 52, fontVariant: ['tabular-nums'], marginTop: 2 },
-  clockLong: { fontSize: 34, lineHeight: 52 },
-  drainTrack: { height: 4, borderRadius: 2, backgroundColor: night.track, overflow: 'hidden', marginTop: 6 },
-  drainFill: { height: 4, borderRadius: 2, transformOrigin: 'left' },
+  tipCard: { minHeight: 128, borderRadius: radii.card, borderCurve: 'continuous', padding: 18 },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: radii.card, borderCurve: 'continuous', padding: 18, borderWidth: 2 },
+  clock: { ...typography.timer, marginTop: 2 },
+  clockLong: { fontSize: typography.largeTitle.fontSize },
+  drainTrack: { height: 4, borderRadius: radii.chip, backgroundColor: night.track, overflow: 'hidden', marginTop: 6 },
+  drainFill: { height: 4, borderRadius: radii.chip, transformOrigin: 'left' },
   timerExtras: { flexDirection: 'row', gap: 10, marginTop: 10 },
   timerChip: { minHeight: 36, paddingHorizontal: 12, gap: 6 },
-  timerButton: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  timerButton: { width: 52, height: 52, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8 },
 });

@@ -10,7 +10,7 @@ import type { Recipe } from '../data/mock';
 import { discoverGet, discoverSave, discoverToRecipe, savedCopy, type DiscoverCardData } from '../lib/discoverApi';
 import { haptics } from '../lib/haptics';
 import { useStore, useStoreGetter } from '../state/store';
-import { fonts, pop, useTheme } from '../theme';
+import { fonts, pop, shade, useTheme, radii } from '../theme';
 import { PhotoFrame } from './PhotoFrame';
 import { CardText, HeartIcon } from './RecipeCard';
 import { PressableScale } from './PressableScale';
@@ -126,5 +126,5 @@ const styles = StyleSheet.create({
   letterText: { fontFamily: fonts.black, color: pop.ink },
   saveTap: { position: 'absolute', top: 2, right: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   // The same white heart circle as recipe cards: a soft shadow, no outline.
-  saveDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: pop.white, boxShadow: '0 2px 8px rgba(27, 19, 64, 0.18)', alignItems: 'center', justifyContent: 'center' },
+  saveDot: { width: 34, height: 34, borderRadius: radii.chip, backgroundColor: pop.white, boxShadow: `0 2px 8px ${shade(0.18)}`, alignItems: 'center', justifyContent: 'center' },
 });

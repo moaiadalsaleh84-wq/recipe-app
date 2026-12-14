@@ -41,7 +41,7 @@ import { saveImportedPicture } from '../lib/photos';
 import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
 import { FREE_LIMITS, useStore } from '../state/store';
-import { night, useTheme } from '../theme';
+import { night, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/PressableScale';
 
@@ -389,7 +389,7 @@ export default function ImportScreen() {
                 {input ? <NightTextButton label="Clear" onPress={() => setInput('')} /> : null}
                 <PressableScale onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" hitSlop={6} style={[styles.pasteBtn, { backgroundColor: night.pinkTint }]}>
                   <Icon name="paste" size={15} color={night.pink} />
-                  <Text style={[t.type.subhead, { color: night.pink, fontFamily: t.fonts.titleSemi, fontSize: 15 }]}>Paste</Text>
+                  <Text style={[t.type.subhead, { color: night.pink, ...typography.callout }]}>Paste</Text>
                 </PressableScale>
               </View>
             </View>
@@ -426,7 +426,7 @@ export default function ImportScreen() {
                     <MonoLabel color={night.pink}>{`${handle ?? preview?.credit?.siteName} · Credited & linked`}</MonoLabel>
                   </View>
                 ) : null}
-                <Text style={[t.type.hero, { color: t.colors.label, fontSize: 34, lineHeight: 36, marginTop: 6 }]} numberOfLines={4}>
+                <Text style={[t.type.hero, { color: t.colors.label, ...typography.largeTitle, marginTop: 6 }]} numberOfLines={4}>
                   {dishName(preview?.title)}
                 </Text>
               </View>
@@ -581,7 +581,7 @@ function StageLine({ label, index, state }: { label: string; index: number; stat
   const numColor = state === 'done' ? night.green : state === 'active' ? night.pink : t.colors.tertiaryLabel;
   return (
     <View style={styles.stage} testID={`stage-${index}`} accessibilityLabel={`${label}${state === 'done' ? ', done' : state === 'active' ? ', working' : ''}`}>
-      <Text style={[t.type.mono, { color: numColor, width: 34, fontSize: 15 }]}>{String(index + 1).padStart(2, '0')}</Text>
+      <Text style={[t.type.mono, { color: numColor, width: 34, ...typography.callout }]}>{String(index + 1).padStart(2, '0')}</Text>
       <Text style={[t.type.item, { flex: 1, color: state === 'todo' ? t.colors.tertiaryLabel : state === 'active' ? t.colors.label : t.colors.secondaryLabel, fontFamily: state === 'active' ? t.fonts.interSemi : t.fonts.inter }]}>{label}</Text>
       {state === 'done' && (
         <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(180)} testID={`stage-${index}-check`}>
@@ -604,16 +604,16 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   inputTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   helpRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
-  help: { borderRadius: 14, padding: 12, borderCurve: 'continuous' },
-  inputWrap: { borderRadius: 16, padding: 14, borderCurve: 'continuous' },
+  help: { borderRadius: radii.thumbnail, padding: 12, borderCurve: 'continuous' },
+  inputWrap: { borderRadius: radii.input, padding: 14, borderCurve: 'continuous' },
   input: { minHeight: 120, textAlignVertical: 'top', outlineStyle: 'none' } as never,
   inputActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 },
-  pasteBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18 },
-  notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 14, marginBottom: 12 },
-  offer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingLeft: 16, borderRadius: 16, marginBottom: 14, borderCurve: 'continuous' },
+  pasteBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: radii.chip },
+  notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: radii.thumbnail, marginBottom: 12 },
+  offer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingLeft: 16, borderRadius: radii.card, marginBottom: 14, borderCurve: 'continuous' },
   sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   sourcePhoto: { width: 122, height: 162 },
   stage: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 8 },
-  activeRing: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  activeDot: { width: 12, height: 12, borderRadius: 6 },
+  activeRing: { width: 22, height: 22, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  activeDot: { width: 12, height: 12, borderRadius: radii.chip },
 });

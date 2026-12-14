@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { springs } from '../motion';
-import { night } from '../theme';
+import { night, radii } from '../theme';
 
 type Props = {
   visible: boolean;
@@ -57,7 +57,7 @@ export function BottomSheet({ visible, onClose, children, style, accessibilityLa
           onClose={closed}
           animationConfigs={animationConfigs}
           backdropComponent={backdrop}
-          backgroundStyle={{ backgroundColor: night.card, borderRadius: 24 }}
+          backgroundStyle={{ backgroundColor: night.card, borderRadius: radii.card }}
           handleIndicatorStyle={{ backgroundColor: night.tertiary, width: 40 }}
           accessibilityLabel={accessibilityLabel}
         >

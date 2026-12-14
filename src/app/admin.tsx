@@ -16,7 +16,7 @@ import { Button } from '../components/ui';
 import type { Recipe } from '../data/mock';
 import { REPORT_LABELS, adminReports, adminResolve, turnOffAdmin, turnOnAdmin, useAdminMode, type AdminReport } from '../lib/discoverApi';
 import { haptics } from '../lib/haptics';
-import { pop, useTheme } from '../theme';
+import { pop, useTheme, radii } from '../theme';
 
 export default function AdminScreen() {
   const t = useTheme();
@@ -127,6 +127,6 @@ export default function AdminScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40, gap: 14 },
-  input: { borderRadius: 16, paddingHorizontal: 14, minHeight: 48 },
+  input: { borderRadius: radii.input, paddingHorizontal: 14, minHeight: 48 },
   report: { padding: 14, gap: 10 },
 });

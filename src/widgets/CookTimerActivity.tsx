@@ -129,7 +129,7 @@ export function CookTimerActivity(props: CookTimerActivityProps, env: LiveActivi
     ),
     expandedBottom: (
       <VStack spacing={8}>
-        {bar(ringing ? island.alarm : island.accent, '#3A2C22')}
+        {bar(ringing ? island.alarm : island.accent, island.track)}
         {controls(island.accent, island.secondaryLabel)}
       </VStack>
     ),

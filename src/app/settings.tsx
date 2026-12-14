@@ -13,7 +13,7 @@ import { showPaywall, useProGate } from '../lib/pro';
 import { MANAGE_SUBSCRIPTIONS_URL } from '../lib/purchases';
 import { noWidow } from '../lib/text';
 import { useStore } from '../state/store';
-import { pop, useTheme } from '../theme';
+import { pop, useTheme, radii } from '../theme';
 import { useAdminMode } from '../lib/discoverApi';
 
 /** Settings: Pro, units, the daily dinner idea, privacy. Opened from the gear on the Progress tab. */
@@ -197,7 +197,7 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  nameInput: { minWidth: 120, maxWidth: 170, minHeight: 40, paddingHorizontal: 12, borderRadius: 10, textAlign: 'right', outlineStyle: 'none' } as never,
+  nameInput: { minWidth: 120, maxWidth: 170, minHeight: 40, paddingHorizontal: 12, borderRadius: radii.input, textAlign: 'right', outlineStyle: 'none' } as never,
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, minHeight: 60, gap: 12 },
   dietRow: { paddingHorizontal: 16, paddingVertical: 14, gap: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
