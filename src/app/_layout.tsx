@@ -35,7 +35,14 @@ function Hydrated({ children }: { children: ReactNode }) {
 export default function RootLayout() {
   const t = useTheme();
   // One family: Nunito 600–900 (see theme/typography.ts). If it fails to load, the system font takes over.
-  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  // Plus the FontAwesome brand logos for the source badges on recipe cards (TikTok, Instagram, YouTube).
+  const [fontsLoaded, fontError] = useFonts({
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
+    'FontAwesome6Brands-Regular': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Brands.ttf'),
+  });
   useEffect(loadAppearance, []);
   const ready = fontsLoaded || !!fontError;
   useEffect(() => {

@@ -4,6 +4,7 @@
  * a heart, then a small eyebrow ("@creator"), the title (headline, 2 lines) and one meta line
  * ("17 min · Easy", footnote inkSoft). No box around it.
  */
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { BlurView } from 'expo-blur';
 import { Link, router } from 'expo-router';
 import { Children, useEffect, useRef, type ReactNode } from 'react';
@@ -36,10 +37,11 @@ export const HERO_ASPECT = 16 / 10;
 /** The one meta line under a card's title: "75 min · Easy". */
 export const cardMeta = (r: Pick<Recipe, 'minutes' | 'difficulty'>) => `${duration(r.minutes)} · ${r.difficulty}`;
 
-const SOURCES: Record<string, { label: string; icon: IconName }> = {
-  tiktok: { label: 'TikTok', icon: 'sourceTiktok' },
-  instagram: { label: 'Instagram', icon: 'sourceInstagram' },
-  youtube: { label: 'YouTube', icon: 'sourceYoutube' },
+/** The source's logo: the real brand mark (FontAwesome brands) for the apps, a globe for websites. */
+const SOURCES: Record<string, { label: string; logo?: 'tiktok' | 'instagram' | 'youtube'; icon?: IconName }> = {
+  tiktok: { label: 'TikTok', logo: 'tiktok' },
+  instagram: { label: 'Instagram', logo: 'instagram' },
+  youtube: { label: 'YouTube', logo: 'youtube' },
   web: { label: 'Web', icon: 'sourceWeb' },
 };
 
@@ -51,7 +53,7 @@ export function SourceBadge({ source }: { source?: string | null }) {
     <View style={styles.badge} accessible accessibilityLabel={`From ${s.label}`} testID="source-badge">
       <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.25) }]} />
-      <Icon name={s.icon} size={12} color={roles.onBrand} weight="bold" />
+      {s.logo ? <FontAwesome6 name={s.logo} brand size={12} color={roles.onBrand} /> : <Icon name={s.icon!} size={12} color={roles.onBrand} weight="bold" />}
       <Text style={[typography.footnote, { color: roles.onBrand }]}>{s.label}</Text>
     </View>
   );
