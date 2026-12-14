@@ -76,8 +76,14 @@ export const dark: ColorRoles = {
   onBrand: '#FFFFFF',
 };
 
-/** The phone's setting when the app started (light when it can't tell). */
-export const scheme: 'light' | 'dark' = Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+/**
+ * Light only for now (the owner's call): the dark palette above stays for later. The system parts
+ * (menus, sheets, the keyboard, blurs) are told so too. To bring dark mode back: use
+ * Appearance.getColorScheme() here, drop setColorScheme, and set userInterfaceStyle to
+ * "automatic" in app.json.
+ */
+export const scheme = 'light' as 'light' | 'dark';
+Appearance.setColorScheme?.('light');
 export const isDark = scheme === 'dark';
 /** This launch's colors. */
 export const colors: ColorRoles = isDark ? dark : light;
