@@ -297,10 +297,10 @@ async function reuse(hit: ImportSuccess, link: string, deps: Deps, log: (e: Reco
 export function assemble(recipe: ImportedRecipe, material: SourceMaterial, warnings: string[], usedAi: boolean): ImportSuccess {
   const missing: MissingField[] = [];
   if (!recipe.title.trim()) missing.push('title');
-  // A dish whose steps were found but only one or two ingredients (e.g. only "Vegetable oil" from a
-  // caption): the list is incomplete, so the app asks you to add the rest instead of saving it as done.
-  if (!recipe.ingredients.length || (recipe.ingredients.length < 3 && recipe.steps.length >= 2)) missing.push('ingredients');
-  if (!recipe.steps.length) missing.push('steps');
+  // Fewer than 3 ingredients or 2 steps is an incomplete import: the app shows it as failed, and it's
+  // never cached or shared as a finished recipe.
+  if (recipe.ingredients.length < 3) missing.push('ingredients');
+  if (recipe.steps.length < 2) missing.push('steps');
   const withoutAmount = recipe.ingredients.filter((i) => i.amount === null && !/to taste|pinch|as needed|optional|for serving|garnish/i.test(i.original)).length;
   if (recipe.ingredients.length && withoutAmount > recipe.ingredients.length / 3) missing.push('amounts');
   if (!recipe.servings) missing.push('servings');

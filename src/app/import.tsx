@@ -26,8 +26,10 @@ import {
   importIsConfigured,
   importPreview,
   importRecipe,
+  incompleteFailure,
+  INCOMPLETE_MESSAGE,
+  isIncompleteRecipe,
   isTikTokLink,
-  missingMessage,
   phoneOembed,
   toRecipe,
   withPhoneDetails,
@@ -267,13 +269,10 @@ export default function ImportScreen() {
       openExisting(savedAlready.id);
       return;
     }
+    // Fewer than 3 ingredients or 2 steps: a failed import. It isn't saved and doesn't use up a free import.
+    if (res.ok && isIncompleteRecipe(res.recipe)) res = incompleteFailure(res);
     if (res.ok) {
       if (!isExample) countImport();
-      // Nothing to cook from without ingredients: finish it in the form instead.
-      if (res.recipe.ingredients.length === 0) {
-        openForm(draftFromImport(res.recipe, [missingMessage(res.missing), ...res.warnings].filter(Boolean).join(' '), res.source));
-        return;
-      }
       // Cross off the remaining lines one by one, then open the finished recipe.
       setStage(4);
       await new Promise((r) => setTimeout(r, (4 - shownRef.current) * LINE_MS + 250));
@@ -283,7 +282,7 @@ export default function ImportScreen() {
     } else if (background.current) {
       setBackgroundImport(false);
       haptics.warning();
-      toast({ message: 'That import didn’t work. Try the link again from Cookbook.', tone: 'warning' });
+      toast({ message: res.code === 'incomplete' ? INCOMPLETE_MESSAGE : 'That import didn’t work. Try the link again from Cookbook.', tone: 'warning' });
     } else {
       if (__DEV__) console.warn(`[import] failed: ${res.code}: ${res.message}`);
       haptics.warning();
@@ -401,7 +400,7 @@ export default function ImportScreen() {
             {helpOpen && (
               <Animated.View entering={FadeIn.duration(180)} style={[styles.help, { backgroundColor: night.card }]} testID="import-help">
                 <Text style={[t.type.footnote, { color: t.colors.label, lineHeight: 19 }]}>
-                  When something isn’t written there (an amount, the steps, the time), we suggest it and mark it “est.”, so check it before cooking. The creator is always credited and linked.
+                  When something isn’t written there (an amount, the steps, the time), we suggest it and say so on the recipe (estimated amounts are grey), so check it before cooking. The creator is always credited and linked.
                 </Text>
               </Animated.View>
             )}
@@ -524,6 +523,8 @@ function failureTitle(f: ImportFailure) {
       return 'Phew, that’s a lot.';
     case 'invalid_input':
       return 'Hmm, check the link.';
+    case 'incomplete':
+      return 'Only part of it came through.';
     default:
       return 'Oops. I burnt that one.';
   }
@@ -542,6 +543,8 @@ function failureMessage(f: ImportFailure, kind: string) {
       return f.message;
     case 'daily_cap':
       return 'So many recipes today! Try again tomorrow, or paste the recipe text.';
+    case 'incomplete':
+      return INCOMPLETE_MESSAGE;
     case 'offline':
       return 'No internet right now. Check your connection and try again. Your saved recipes still work.';
     case 'timeout':

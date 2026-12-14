@@ -18,6 +18,7 @@ import type { Recipe } from '../../data/mock';
 import { cardCrop, dragCrop, type CropFrac } from '../../lib/crop';
 import { CUISINES, DIETS, adminPublish, useAdminMode, type DiscoverSource } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
+import { MIN_INGREDIENTS, MIN_STEPS, isIncompleteRecipe } from '../../lib/importApi';
 import { photoAsBase64, photoUri } from '../../lib/photos';
 import { useStore } from '../../state/store';
 import { pop, useTheme, radii } from '../../theme';
@@ -79,9 +80,13 @@ export default function PublishScreen() {
   const preview: Recipe = { ...recipe, image: src ? { uri: src } : null, importedImage: undefined, ...(crop ? { photoCrop: crop } : {}) };
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
+  // An incomplete recipe (fewer than 3 ingredients or 2 steps) can never go on Discover.
+  const incomplete = isIncompleteRecipe(recipe);
+  const incompleteNote = `It needs at least ${MIN_INGREDIENTS} ingredients and ${MIN_STEPS} steps to go on Discover. Edit the recipe first.`;
   const publish = async () => {
     if (!recipe.sourceUrl) return toast({ message: 'This recipe has no link to its original.', tone: 'warning' });
     if (!creator.trim()) return toast({ message: 'Add the creator’s @name first.', tone: 'warning' });
+    if (incomplete) return toast({ message: incompleteNote, tone: 'warning' });
     setBusy(true);
     const photo = src ? await photoAsBase64(src) : null;
     const res = await adminPublish({
@@ -167,7 +172,12 @@ export default function PublishScreen() {
           ))}
         </View>
 
-        <Button label="Publish to Discover" onPress={() => void publish()} loading={busy} style={{ marginTop: 28 }} />
+        {incomplete && (
+          <Text style={[t.type.subhead, { color: t.colors.destructive, marginTop: 28 }]} testID="publish-incomplete">
+            {incompleteNote}
+          </Text>
+        )}
+        <Button label="Publish to Discover" onPress={() => void publish()} loading={busy} disabled={incomplete} style={{ marginTop: incomplete ? 12 : 28 }} />
       </ScrollView>
     </View>
   );

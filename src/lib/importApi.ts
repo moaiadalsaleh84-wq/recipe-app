@@ -64,13 +64,36 @@ export type ImportSuccess = {
 };
 export type ImportFailure = {
   ok: false;
-  code: 'invalid_input' | 'rate_limited' | 'daily_cap' | 'fetch_failed' | 'blocked' | 'no_text' | 'not_a_recipe' | 'ai_unavailable' | 'server_error' | 'offline' | 'timeout' | 'not_configured' | 'cancelled';
+  code: 'invalid_input' | 'rate_limited' | 'daily_cap' | 'fetch_failed' | 'blocked' | 'no_text' | 'not_a_recipe' | 'ai_unavailable' | 'server_error' | 'offline' | 'timeout' | 'not_configured' | 'cancelled' | 'incomplete';
   message: string;
   retryAfter?: number;
   partial?: { title?: string; sourceUrl?: string; text?: string; imageUrl?: string; credit?: SourceCredit };
   source?: { kind: SourceKind; host: string | null };
 };
 export type ImportResponse = ImportSuccess | ImportFailure;
+
+/** Fewer than this many ingredients, or steps, and an import has failed (it never saves or publishes). */
+export const MIN_INGREDIENTS = 3;
+export const MIN_STEPS = 2;
+/** What the import screen says when only part of a recipe came through. */
+export const INCOMPLETE_MESSAGE = 'I couldn’t get the full recipe from this video. Paste the recipe text or try another link.';
+
+/** Too little came through to cook from: fewer than 3 ingredients or fewer than 2 steps. */
+export function isIncompleteRecipe(r: { ingredients: readonly unknown[]; steps: readonly unknown[] }) {
+  return r.ingredients.length < MIN_INGREDIENTS || r.steps.length < MIN_STEPS;
+}
+
+/** An import that came back with too little, as a failure (keeps the title, link, photo and creator for "Type it yourself"). */
+export function incompleteFailure(res: ImportSuccess): ImportFailure {
+  const r = res.recipe;
+  return {
+    ok: false,
+    code: 'incomplete',
+    message: INCOMPLETE_MESSAGE,
+    partial: { title: r.title ?? undefined, sourceUrl: r.sourceUrl ?? undefined, imageUrl: r.imageUrl ?? undefined, credit: res.source.credit ?? undefined },
+    source: { kind: res.source.kind, host: res.source.host },
+  };
+}
 
 const INSTALL_KEY = 'pantry-pop-install-id';
 let installId: string | null = null;

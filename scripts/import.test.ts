@@ -274,7 +274,8 @@ test('partial result lists what is missing', async () => {
   assert.ok(json.ok);
   if (!json.ok) return;
   assert.equal(json.status, 'partial');
-  assert.deepEqual(json.missing, ['steps', 'amounts', 'servings', 'minutes']);
+  // Two ingredients and no steps: both count as missing (fewer than 3 ingredients or 2 steps).
+  assert.deepEqual(json.missing, ['ingredients', 'steps', 'amounts', 'servings', 'minutes']);
   assert.equal(json.recipe.nutrition, null);
 });
 

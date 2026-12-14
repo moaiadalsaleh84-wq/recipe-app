@@ -9,7 +9,7 @@ export type Ingredient = {
   aisle: Aisle;
   /** "minced", "for the crema"… shown next to the name, never scaled. */
   note?: string;
-  /** Imported recipes: the amount (or the ingredient, for basics like oil) was suggested, not in the source. Shown as "est.". */
+  /** Imported recipes: the amount (or the ingredient, for basics like oil) was suggested, not in the source. Its amount shows in grey. */
   estimated?: boolean;
 };
 

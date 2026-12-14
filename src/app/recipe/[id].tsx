@@ -85,6 +85,7 @@ function RecipeScreen() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  const [estOpen, setEstOpen] = useState(false);
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.set(e.contentOffset.y);
@@ -204,8 +205,12 @@ function RecipeScreen() {
   const estAmounts = recipe.ingredients.some((i) => i.estimated);
   const estSteps = !!recipe.stepMeta?.some((m) => m.estimated);
   const estOther = !!recipe.estimated?.servings || !!recipe.estimated?.time;
-  const estParts = [estAmounts && 'amounts', estSteps && 'steps'].filter(Boolean) as string[];
-  const estimatedNote = estParts.length || estOther ? `Some ${estParts.length ? estParts.join(' and ') : 'details'} were estimated. Check before cooking.` : null;
+  const estParts = [estAmounts && 'amounts', estSteps && 'steps', estOther && !estAmounts && !estSteps && 'details'].filter(Boolean) as string[];
+  // One small grey line under the title; tapping it explains.
+  const estimatedLine = estParts.length ? `Some ${estParts[0]} are estimates` : null;
+  const estimatedMore = estParts.length
+    ? `The original didn’t say exactly, so the app suggested ${estParts.join(' and ')}${estAmounts ? ' (the amounts in grey)' : ''}. Check them before cooking.`
+    : null;
 
   // Everything else lives in the ⋯ menu, which only shows when there's something in it.
   const menuRows = [
@@ -276,16 +281,23 @@ function RecipeScreen() {
               <Tag key={c.label} label={c.label} accent={c.accent} />
             ))}
           </View>
-          {estimatedNote && (
-            <View style={[styles.estBanner, { backgroundColor: t.night.saffronTint }]} testID="estimated-banner" accessibilityRole="alert">
-              <Icon name="info" size={18} color={t.night.saffron} />
-              <Text style={[t.type.subhead, { color: t.colors.label, flex: 1 }]}>{estimatedNote}</Text>
-            </View>
+          {estimatedLine && (
+            <PressableScale onPress={() => setEstOpen((o) => !o)} haptic="select" scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${estimatedLine}. ${estOpen ? 'Hide' : 'Show'} why`} aria-expanded={estOpen} hitSlop={8} style={styles.estLine} testID="estimated-line">
+              <View style={styles.estRow}>
+                <Icon name="info" size={15} color={t.colors.secondaryLabel} />
+                <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{estimatedLine}</Text>
+              </View>
+              {estOpen && (
+                <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginTop: 4 }]} testID="estimated-more">
+                  {estimatedMore}
+                </Text>
+              )}
+            </PressableScale>
           )}
           <StatsRow
             style={{ marginTop: 20 }}
             items={[
-              // No "~" for an estimate: in this font it read as a minus ("-1 h 15 min"). The banner above says it's estimated.
+              // No "~" for an estimate: in this font it read as a minus ("-1 h 15 min"). The line above says it's estimated.
               { label: 'Time', value: duration(recipe.minutes), color: night.sky },
               { label: 'Calories', value: nb(recipe.calories, 'kcal'), color: night.pink },
               { label: 'Level', value: recipe.difficulty, color: night.lilac },
@@ -312,16 +324,6 @@ function RecipeScreen() {
                   {have > 0 ? `${have} of ${listed.length} at home` : 'Tap the circles for what you have at home'}
                 </Text>
               )}
-              {/* An import that only brought one or two ingredients (the steps need more): say so and offer the fix. */}
-              {recipe.custom && recipe.ingredients.length < 3 && recipe.steps.length >= 2 && (
-                <View style={[styles.fewNote, { backgroundColor: night.amberTint }]} testID="few-ingredients">
-                  <Text style={[t.type.subhead, { color: t.colors.label }]}>
-                    {recipe.ingredients.length === 0 ? 'No ingredients came through from the original. ' : `Only ${recipe.ingredients.length} ${recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients'} came through from the original. `}
-                    Add the rest so Get ready and your list are right.
-                  </Text>
-                  <Button kind="secondary" size="small" label="Add ingredients" icon="edit" onPress={() => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } })} style={{ alignSelf: 'flex-start', marginTop: 10 }} testID="few-ingredients-edit" />
-                </View>
-              )}
               {recipe.ingredients.map((ing, i) => {
                 const shown = amountFor(ing, servings, recipe.servings, units);
                 const label = ingredientLabel(ing.name, shown);
@@ -337,7 +339,7 @@ function RecipeScreen() {
                       dimWhenDisabled={false}
                       accessibilityRole="checkbox"
                       aria-checked={home}
-                      accessibilityLabel={`${shown.text} ${label}${home ? ', at home' : ''}`.trim()}
+                      accessibilityLabel={`${shown.text} ${label}${ing.estimated ? ', estimated amount' : ''}${home ? ', at home' : ''}`.trim()}
                       style={styles.ingredient}
                       testID={`ing-row-${ing.id}`}
                     >
@@ -345,11 +347,7 @@ function RecipeScreen() {
                       {/* Name left, amount right: the same layout as Cook mode and Groceries. */}
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={[t.type.item, { color: t.colors.label }]}>{label}</Text>
-                        {ing.note || ing.estimated ? (
-                          <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>
-                            {[ing.estimated ? 'est.' : '', ing.note ?? ''].filter(Boolean).join(' · ')}
-                          </Text>
-                        ) : null}
+                        {ing.note ? <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{ing.note}</Text> : null}
                       </View>
                       {home && (
                         <View style={styles.homeTag}>
@@ -357,7 +355,8 @@ function RecipeScreen() {
                           <Text style={[t.type.subhead, { color: night.green, fontFamily: fonts.interMedium }]}>At home</Text>
                         </View>
                       )}
-                      <Text style={[t.type.mono, styles.amount, { color: t.colors.label }]} numberOfLines={1} testID={`qty-${ing.id}`}>
+                      {/* An estimated amount is grey (the line under the title explains), not black. */}
+                      <Text style={[t.type.mono, styles.amount, { color: ing.estimated ? t.colors.secondaryLabel : t.colors.label }]} numberOfLines={1} testID={`qty-${ing.id}`}>
                         {shown.text}
                       </Text>
                     </PressableScale>
@@ -615,13 +614,13 @@ function shareText(r: Recipe, servings: number, units: Units) {
 }
 
 const styles = StyleSheet.create({
-  fewNote: { borderRadius: radii.thumbnail, borderCurve: 'continuous', padding: 14, marginBottom: 12 },
   heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
   body: { paddingHorizontal: 20, paddingTop: 16 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, alignSelf: 'flex-start' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  estBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 14, padding: 12, borderRadius: radii.thumbnail, borderCurve: 'continuous' },
+  estLine: { marginTop: 10, alignSelf: 'flex-start' },
+  estRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tabs: { flexDirection: 'row', gap: 24, marginTop: 22, borderBottomWidth: 1, borderBottomColor: night.divider },
   tab: { paddingTop: 6, minHeight: 44, justifyContent: 'space-between' },
   tabText: { ...typography.headline },

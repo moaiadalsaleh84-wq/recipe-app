@@ -10,7 +10,7 @@ const recipe = {
   mealType: 'dinner',
   servings: 4,
   minutes: 30,
-  ingredients: [{ id: 'i1', name: 'Chicken tenders', quantity: 600, unit: 'g' }, { id: 'i2', name: 'Cornflakes', quantity: 100, unit: 'g' }],
+  ingredients: [{ id: 'i1', name: 'Chicken tenders', quantity: 600, unit: 'g' }, { id: 'i2', name: 'Cornflakes', quantity: 100, unit: 'g' }, { id: 'i3', name: 'Buttermilk', quantity: 250, unit: 'ml' }],
   steps: ['Soak the chicken in buttermilk for 20 minutes.', 'Coat and fry for 6 minutes.'],
 };
 
@@ -54,6 +54,15 @@ test('admin is checked on the server: no code, a wrong code, or no secret set �
   assert.ok(sameSecret('abc', 'abc') && !sameSecret('abc', 'abd') && !sameSecret('', ''));
 });
 
+test('an incomplete recipe (fewer than 3 ingredients or 2 steps) is never published', async () => {
+  const { call, discover } = setup();
+  const twoIngredients = { ...recipe, ingredients: recipe.ingredients.slice(0, 2) };
+  assert.equal((await publish(call, { recipe: twoIngredients })).status, 400);
+  const oneStep = { ...recipe, steps: recipe.steps.slice(0, 1) };
+  assert.equal((await publish(call, { recipe: oneStep })).status, 400);
+  assert.equal(discover.rows.length, 0);
+});
+
 test('publish: steps rewritten, creator required, link in one form; status, unpublish', async () => {
   const { call, discover } = setup();
   assert.equal((await publish(call, { creatorHandle: '' })).status, 400);
@@ -63,7 +72,7 @@ test('publish: steps rewritten, creator required, link in one form; status, unpu
   assert.equal(row.source_url, 'https://tiktok.com/@crispykitchen/video/7400000000000000201');
   assert.deepEqual((row.recipe as { steps: string[] }).steps, recipe.steps.map((s) => `In your own words: ${s}`));
   assert.equal(row.creator_handle, '@crispykitchen');
-  assert.equal(row.ingredient_names, 'Chicken tenders · Cornflakes');
+  assert.equal(row.ingredient_names, 'Chicken tenders · Cornflakes · Buttermilk');
   // Publishing the same link again updates the same row.
   await publish(call, { title: 'Better title' });
   assert.equal(discover.rows.length, 1);
@@ -93,7 +102,7 @@ test('saves: +1, the week row, the full recipe to copy; search and filters', asy
   assert.equal(home.json.kind, 'new');
   const saved = await call({ action: 'discover.save', id });
   assert.equal(saved.json.item.saves, 1);
-  assert.equal(saved.json.item.recipe.ingredients.length, 2);
+  assert.equal(saved.json.item.recipe.ingredients.length, 3);
   home = await call({ action: 'discover.home' });
   assert.equal(home.json.kind, 'popular');
   assert.equal(home.json.items[0].weekSaves, 1);

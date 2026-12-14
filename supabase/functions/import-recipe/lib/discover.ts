@@ -266,7 +266,8 @@ async function admin(action: string, body: Record<string, unknown>, deps: Discov
     if (!recipe || JSON.stringify(recipe).length > 120_000) return no(400, 'invalid_input', 'The recipe is missing or too long.');
     const steps = strings(recipe.steps, 40, 600);
     const ingredients = Array.isArray(recipe.ingredients) ? (recipe.ingredients as { name?: unknown }[]).map((i) => str(i?.name, 80)).filter(Boolean) : [];
-    if (!steps.length || !ingredients.length) return no(400, 'invalid_input', 'The recipe needs ingredients and steps.');
+    // An incomplete import (fewer than 3 ingredients or 2 steps) can never go on Discover.
+    if (ingredients.length < 3 || steps.length < 2) return no(400, 'invalid_input', 'It needs at least 3 ingredients and 2 steps to go on Discover.');
     // Steps in the app's own words, never the caption's.
     if (!deps.stepWriter) return no(503, 'ai_unavailable', 'Steps can’t be rewritten right now (AI not set up), so it wasn’t published.');
     let ownSteps: string[];
