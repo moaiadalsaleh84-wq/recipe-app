@@ -84,10 +84,15 @@ export default function AddToList() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/groceries'));
 
+  // What really lands on the list: the same ingredient twice is one row (it said 20, the list showed 18).
+  // The button and the toast both use this number.
+  const chosen = useMemo(
+    () => groups.map((g) => ({ recipeId: g.recipe.id, ingredients: g.recipe.ingredients.filter((i) => ticked.has(keyOf(g.recipe.id, i.id))), scale: week ? 1 : g.servings / g.recipe.servings })),
+    [groups, ticked, week],
+  );
+  const rows = useMemo(() => rowsFor(chosen), [chosen]);
+
   const add = () => {
-    // What really lands on the list: the same ingredient twice is one row (the toast said 20, the list showed 18).
-    const chosen = groups.map((g) => ({ recipeId: g.recipe.id, ingredients: g.recipe.ingredients.filter((i) => ticked.has(keyOf(g.recipe.id, i.id))), scale: week ? 1 : g.servings / g.recipe.servings }));
-    const rows = rowsFor(chosen);
     if (week) {
       addWeekToGroceries((recipeId, ing) => ticked.has(keyOf(recipeId, ing.id)));
     } else {
@@ -184,7 +189,7 @@ export default function AddToList() {
       {groups.length > 0 && (
         <BottomBar color={t.colors.groupedBackground} border>
           <PopButton
-            label={count ? `Add ${count} ${count === 1 ? 'item' : 'items'}` : 'Pick what you need'}
+            label={rows ? `Add ${rows} ${rows === 1 ? 'item' : 'items'}` : 'Pick what you need'}
             icon="cartAdd"
             onPress={add}
             disabled={!count}
