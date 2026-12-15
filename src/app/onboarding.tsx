@@ -29,7 +29,7 @@ import { restore } from '../lib/purchases';
 import { nb, noWidow, duration as cookTime } from '../lib/text';
 import { duration, riseIn, uiEase } from '../motion';
 import { useStore } from '../state/store';
-import { fonts, night, noWidows, pop, stroke, useTheme, typography, radii } from '../theme';
+import { card as cardLook, fonts, night, noWidows, pop, roles, stroke, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { FOX_SIZE, Fox, Mascot } from '../components/mascot/Fox';
 import { SpeechBubble } from '../components/night';
@@ -131,8 +131,8 @@ export default function Onboarding() {
   if (!screen) return <View style={{ flex: 1, backgroundColor: pop.bg }} />;
 
   const segment = SEGMENT[screen];
-  // Big surfaces are soft tints; bright colors stay on buttons and small accents.
-  const bg = screen === 'welcome' ? night.bg : screen === 'pick' ? pop.sunshineTint : pop.white;
+  // The same calm page as the rest of the app, so the white cards stand out.
+  const bg = night.bg;
 
   let body: ReactNode;
   switch (screen) {
@@ -520,8 +520,8 @@ function DietStep({ diets, onChange, onDone }: { diets: readonly string[]; onCha
 function DietChip({ label, checked, onPress, style }: { label: string; checked: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Chunky
-      face={checked ? pop.sunshineTint : pop.white}
-      depth={3}
+      face={checked ? night.tint : pop.white}
+      depth={0}
       radius={16}
       haptic={null}
       onPress={onPress}
@@ -529,7 +529,7 @@ function DietChip({ label, checked, onPress, style }: { label: string; checked: 
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       style={style}
-      faceStyle={styles.chip}
+      faceStyle={[styles.chip, { borderWidth: 1, borderColor: checked ? pop.ink : roles.border }]}
     >
       {checked ? <CheckBadge dark /> : null}
       <Text style={styles.chipText}>{label.replace(' ', ' ')}</Text>
@@ -648,9 +648,9 @@ function FirstPick({ name, servings, picks, onCook }: { name: string; servings: 
                   {pick.recipe.title}
                 </Text>
                 <View style={[styles.wrap, { marginTop: 12, gap: 8 }]}>
-                  <Tag icon="clock" label={cookTime(pick.recipe.minutes)} color={pop.tomatoTint} />
-                  <Tag icon="people" label={`For\u00A0${servings}`} color={pop.skyTint} />
-                  <Tag icon="fridge" label={pick.have > 0 ? `You have ${pick.have} of\u00A0${pick.needed}` : nb(pick.needed, 'ingredients')} color={pop.leafTint} />
+                  <Tag icon="clock" label={cookTime(pick.recipe.minutes)} color={pop.white} />
+                  <Tag icon="people" label={`For\u00A0${servings}`} color={pop.white} />
+                  <Tag icon="fridge" label={pick.have > 0 ? `You have ${pick.have} of\u00A0${pick.needed}` : nb(pick.needed, 'ingredients')} color={pop.white} />
                 </View>
               </View>
             </PopCard>
@@ -669,7 +669,7 @@ function FirstPick({ name, servings, picks, onCook }: { name: string; servings: 
           </View>
         )}
       </ScrollView>
-      <BottomBar color={pop.sunshineTint} direction="column">
+      <BottomBar color={night.bg} direction="column">
         <Button label="Cook this tonight" icon="play" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
         {pool.length > 1 && <Button label="Show me another" icon="shuffle" color={pop.white} size="small" onPress={another} haptic={null} testID="ob-another" />}
       </BottomBar>
@@ -723,7 +723,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, paddingVertical: 6 },
   chipText: { ...typography.headline, color: pop.ink },
-  notif: { flexDirection: 'row', gap: 12, backgroundColor: pop.white, borderWidth: stroke.thick, borderColor: pop.line, borderRadius: radii.card, padding: 14, borderCurve: 'continuous' },
+  notif: { flexDirection: 'row', gap: 12, ...cardLook, borderRadius: radii.card, padding: 14, borderCurve: 'continuous' },
   notifApp: { ...typography.eyebrow, letterSpacing: 0.5, color: pop.inkMuted },
   notifTitle: { ...typography.headline, color: pop.ink, marginTop: 2 },
   notifBody: { ...typography.callout, color: pop.ink, marginTop: 2 },

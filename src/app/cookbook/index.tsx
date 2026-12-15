@@ -78,8 +78,8 @@ export default function CookbookScreen() {
   const col = Math.floor((Math.min(width, 700) - t.layout.screen * 2 - 12) / 2);
   const meta = (r: Recipe) => {
     const n = times.get(r.id) ?? 0;
-    // Time · level, like every other card (and how often you made it).
-    return n ? `${r.minutes} min · ${r.difficulty} · ${n}×` : `${r.minutes} min · ${r.difficulty}`;
+    // Time · level · creator, like every other card (and how often you made it).
+    return [`${r.minutes} min`, r.difficulty, n ? `${n}×` : null, r.creatorHandle].filter(Boolean).join(' · ');
   };
 
   if (mine.length === 0 && !importing) {

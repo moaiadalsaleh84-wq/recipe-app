@@ -46,7 +46,7 @@ import { amountFor, ingredientLabel } from '../../lib/scale';
 import { mergeSameIngredients } from '../../lib/groceries';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
-import { alpha, night, pop, roles, useTheme, typography, radii } from '../../theme';
+import { alpha, card as cardLook, night, pop, roles, useTheme, typography, radii } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { TopFade } from '../../components/TopFade';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
@@ -351,7 +351,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                     haptic="select"
                     accessibilityRole="button"
                     accessibilityLabel={`${where} timer, ${ringingHere ? 'time’s up' : `${time} left`}. Go to step ${tm.step}`}
-                    style={[ns.skyPill, { backgroundColor: ringingHere ? night.pinkTint : night.skyTint }]}
+                    style={[ns.skyPill, { backgroundColor: ringingHere ? night.tint : night.card }]}
                     testID="timer-pill"
                   >
                     <Text style={[ns.skyPillText, { color: ringingHere ? night.pink : night.sky, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
@@ -397,7 +397,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                             }
                             accessibilityRole="button"
                             accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
-                            style={[ns.skyPill, { backgroundColor: night.skyTint }]}
+                            style={[ns.skyPill, { backgroundColor: night.card }]}
                             testID="preheat-start"
                           >
                             <Text style={[ns.skyPillText, { color: night.sky }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
@@ -637,7 +637,7 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
   const main = !tm ? onStart : done ? onStop : running ? onPause : onResume;
   const icon = done ? 'close' : running ? 'pause' : 'play';
   return (
-    <Animated.View entering={FadeIn.duration(motionDuration.base)} layout={listLayout(reduceMotion)} style={[ns.timer, { backgroundColor: ringing ? night.pinkTint : night.card, borderColor: ringing ? night.pink : 'transparent' }]} testID={first ? 'timer-card' : undefined}>
+    <Animated.View entering={FadeIn.duration(motionDuration.base)} layout={listLayout(reduceMotion)} style={[ns.timer, { backgroundColor: ringing ? night.tint : night.card, borderColor: ringing ? night.pink : 'transparent' }]} testID={first ? 'timer-card' : undefined}>
       <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityRole={ringing ? 'alert' : undefined} accessibilityLabel={`${label} timer. ${done ? 'Time’s up' : `${clock(left)} left`}`}>
         <MonoLabel color={ringing ? night.pink : night.sky} numberOfLines={1}>
           {ringing ? `Time’s up · ${title}` : title}
@@ -985,7 +985,7 @@ const ns = StyleSheet.create({
   readyTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },
-  skyPill: { height: 36, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  skyPill: { borderWidth: 1, borderColor: roles.border, height: 36, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   skyPillText: { ...typography.headline },
   bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   scrollFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 18 },
@@ -994,7 +994,7 @@ const ns = StyleSheet.create({
   numberOf: { ...typography.title1, marginBottom: 2 },
   inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
   tipCard: { minHeight: 128, borderRadius: radii.card, borderCurve: 'continuous', padding: 18 },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: radii.card, borderCurve: 'continuous', padding: 18, borderWidth: 2 },
+  timer: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: radii.card, borderCurve: 'continuous', padding: 18, borderWidth: 2 },
   clock: { ...typography.timer, marginTop: 2 },
   clockLong: { fontSize: typography.largeTitle.fontSize },
   drainTrack: { height: 4, borderRadius: radii.chip, backgroundColor: night.track, overflow: 'hidden', marginTop: 6 },

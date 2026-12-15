@@ -42,7 +42,7 @@ export default function Privacy() {
     <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
       <PageHeader title="Privacy" mode="cancel" inSheet={isIOS} />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.placeholder, { borderColor: t.colors.warning, backgroundColor: t.colors.cell }]}>
+        <View style={[styles.placeholder, { backgroundColor: t.night.tint }]}>
           <Text style={[t.type.footnote, { color: t.colors.label }]} testID="privacy-placeholder">
             Placeholder policy for testing. It describes what this version of the app does, but it hasn’t been reviewed by a lawyer yet.
           </Text>
@@ -66,5 +66,5 @@ export default function Privacy() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 60, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  placeholder: { borderWidth: 1.5, borderRadius: radii.thumbnail, padding: 12 },
+  placeholder: { borderRadius: radii.thumbnail, padding: 12 },
 });

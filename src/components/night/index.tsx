@@ -9,7 +9,7 @@ import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
-import { card as cardLook, night, shade, type as typeScale, typography, radii } from '../../theme';
+import { card as cardLook, night, roles, shade, type as typeScale, typography, radii } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 
@@ -183,12 +183,11 @@ const TAIL = 14;
 export type Accent = 'pink' | 'saffron' | 'green' | 'sky' | 'lilac' | 'amber';
 export const accentOf = (a: Accent) => ({ color: night[a], tint: night[`${a}Tint`], line: a === 'amber' ? night.saffronLine : night[`${a}Line`] });
 
-/** A tinted pill with colored text: "Italian", "+100 XP", "8 items". */
-export function Tag({ label, accent, size = 'large', onPress, style }: { label: string; accent: Accent; size?: 'large' | 'small'; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
-  const a = accentOf(accent);
+/** A small white pill with a 1px border and grey text, like the chips: "Italian", "+100 XP", "8 items". */
+export function Tag({ label, size = 'large', onPress, style }: { label: string; /** Ignored: tags are all neutral now. */ accent?: Accent; size?: 'large' | 'small'; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
   const body = (
-    <View style={[styles.tag, size === 'small' && styles.tagSmall, { backgroundColor: a.tint }, style]}>
-      <Text style={[size === 'small' ? styles.tagTextSmall : styles.tagText, { color: a.color }]} numberOfLines={1}>
+    <View style={[styles.tag, size === 'small' && styles.tagSmall, style]}>
+      <Text style={[size === 'small' ? styles.tagTextSmall : styles.tagText, { color: night.secondary }]} numberOfLines={1}>
         {label}
       </Text>
     </View>
@@ -390,7 +389,7 @@ const styles = StyleSheet.create({
   roll: { flexDirection: 'row', alignItems: 'flex-end' },
   bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },
   tail: { position: 'absolute', width: TAIL, height: TAIL, backgroundColor: night.card, borderColor: night.edge, transform: [{ rotate: '45deg' }] },
-  tag: { height: 28, paddingHorizontal: 11, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  tag: { height: 28, paddingHorizontal: 10, backgroundColor: night.card, borderWidth: 1, borderColor: roles.border, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   tagSmall: { height: 24, paddingHorizontal: 9, borderRadius: radii.chip },
   tagText: { ...typography.footnote },
   tagTextSmall: { ...typography.footnote },

@@ -29,7 +29,7 @@ import { useTonightPick } from '../lib/tonightPick';
 import { useReminderPermission } from '../lib/useReminderPermission';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
-import { fonts, night, useTheme, typography, radii } from '../theme';
+import { card as cardLook, fonts, night, roles, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
 
 const dayKey = (d: Date) => d.toDateString();
@@ -159,7 +159,7 @@ export default function ProfileScreen() {
               {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
             </Text>
             {streak > 0 && freezesLeft > 0 && (
-              <View style={[styles.pill, { backgroundColor: night.skyTint, borderColor: night.skyLine }]} testID="streak-freeze">
+              <View style={[styles.pill, { backgroundColor: night.card, borderColor: roles.border }]} testID="streak-freeze">
                 <Icon name="snowflake" size={14} color={night.sky} />
                 <Text style={[t.type.subhead, { color: night.sky, fontFamily: fonts.interSemi }]}>{`${freezesLeft} freeze ready`}</Text>
               </View>
@@ -311,7 +311,7 @@ export default function ProfileScreen() {
               return (
                 // Opening the whole book: the new stickers drift up and fade in (a short stagger); hiding fades them out.
                 <Animated.View key={st.id} entering={allStickers ? enter(i, reduceMotion) : undefined} exiting={allStickers ? FadeOut.duration(140) : undefined} style={allStickers ? styles.stickerCell : styles.stickerSmall} accessible accessibilityLabel={got ? `${st.name} sticker` : 'Sticker not found yet'}>
-                  <View style={[styles.stickerDisc, !allStickers && styles.stickerDiscSmall, got ? { backgroundColor: t.pop[st.color], borderColor: t.colors.border } : { backgroundColor: t.pop.lilacTint, borderColor: t.pop.lilac, borderStyle: 'dashed' }]}>
+                  <View style={[styles.stickerDisc, !allStickers && styles.stickerDiscSmall, got ? { backgroundColor: t.pop[st.color], borderColor: t.colors.border } : { backgroundColor: t.pop.white, borderColor: t.pop.lilac, borderStyle: 'dashed' }]}>
                     <Icon name={st.icon} size={allStickers ? 22 : 18} color={got ? night.onBright : t.pop.lilac} weight="bold" />
                   </View>
                   {allStickers && (
@@ -371,7 +371,7 @@ export default function ProfileScreen() {
             disabled={!tonight}
             scaleTo={0.98}
             accessibilityLabel={tonight ? `Your first dish shows up here. Cook tonight’s pick: ${tonight.recipe.title}` : 'Your first dish shows up here'}
-            style={[styles.emptyHistory, { backgroundColor: night.card }]}
+            style={styles.emptyHistory}
             testID="history-empty"
           >
             <Mascot pose="doze" size={44} mood="still" popIn={false} />
@@ -411,7 +411,7 @@ export default function ProfileScreen() {
                       </Text>
                     </View>
                   </PressableScale>
-                  <PopIconButton icon="restart" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} accessibilityLabel="Cook again" accessibilityHint={`Cooks ${r.title} again`} />
+                  <PopIconButton icon="restart" style={styles.replay} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} accessibilityLabel="Cook again" accessibilityHint={`Cooks ${r.title} again`} />
                 </PopCard>
               );
             })}
@@ -422,12 +422,12 @@ export default function ProfileScreen() {
         {/* Pro goals: small, at the bottom. Off until you turn them on (turn them off in Settings). */}
         {(isPro || offerPro) && <SectionHeader title="Daily goals" />}
         {!isPro && !offerPro ? null : isPro && !goalsOn(goals) ? (
-          <PopCard color={t.pop.skyTint} radius={20} contentStyle={styles.goalsSmall}>
+          <PopCard color={night.tint} radius={20} contentStyle={styles.goalsSmall}>
             <Text style={[styles.goalsText, { color: t.colors.label }]}>Track protein and calories from the meals you cook. Optional.</Text>
             <Button label="Set my goals" icon="target" size="small" color={t.pop.white} onPress={() => setGoals({ ...goals, on: true })} style={styles.goalsBtn} testID="goals-on" />
           </PopCard>
         ) : !isPro ? (
-          <PopCard color={t.pop.skyTint} radius={20} contentStyle={styles.goalsSmall}>
+          <PopCard color={night.tint} radius={20} contentStyle={styles.goalsSmall}>
             {/* Row 1: the crown and the text, using the full width. Row 2: the Pro button under the text. */}
             <View style={styles.goalsRow}>
               <View style={[styles.crown, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
@@ -527,11 +527,13 @@ const styles = StyleSheet.create({
   stickerDisc: { width: 52, height: 52, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60 },
   badgeRowIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  emptyHistory: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
+  emptyHistory: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
   emptyHistoryIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12 },
   historyMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, minHeight: 76 },
   historyThumb: { width: 56, height: 56 },
+  // A white circle on a white card: the thin border keeps the circle visible.
+  replay: { borderWidth: 1, borderColor: roles.border, borderRadius: radii.chip },
   goalsSmall: { padding: 16, gap: 10 },
   goalsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   goalsBtn: { alignSelf: 'flex-start', marginLeft: 56 },

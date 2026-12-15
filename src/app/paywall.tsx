@@ -405,8 +405,8 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
         <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 28 }}>
           {benefits.slice(0, 3).map((b, i) => (
             <Animated.View key={b.title} entering={row(i)}>
-              <View style={[styles.unlocked, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
-                <View style={[styles.unlockedIcon, { backgroundColor: t.pop.leafTint, borderColor: t.colors.border }]}>
+              <View style={[styles.unlocked, { backgroundColor: t.pop.white, ...t.chunky.card }]}>
+                <View style={[styles.unlockedIcon, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
                   <Icon name={b.icon} size={18} color={t.pop.ink} weight="bold" />
                 </View>
                 <Text style={[t.type.headline, { color: t.pop.ink, flex: 1 }]}>{b.title}</Text>
@@ -416,7 +416,7 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
           ))}
         </View>
       </ScrollView>
-      <BottomBar color={t.pop.sunshineTint}>
+      <BottomBar color={t.colors.background}>
         <Button label="Start cooking" icon="pot" color={t.pop.ink} textColor={t.pop.white} onPress={onDone} style={{ flex: 1 }} testID="welcome-start" />
       </BottomBar>
     </View>
@@ -425,7 +425,7 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
 
 const styles = StyleSheet.create({
   crown: { width: 112, height: 112, borderRadius: radii.chip, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  unlocked: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2.5, borderRadius: radii.card, paddingHorizontal: 14, paddingVertical: 12 },
+  unlocked: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radii.card, paddingHorizontal: 14, paddingVertical: 12 },
   unlockedIcon: { width: 36, height: 36, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   // Above the scroll content, solid white, so nothing shows through it.
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 2 },

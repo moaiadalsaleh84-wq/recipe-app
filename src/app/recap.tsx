@@ -104,7 +104,7 @@ function Stat({ value, label, color, prefix = '', suffix = '', delay }: { value:
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 22 },
-  stat: { width: '47.5%', flexGrow: 1, backgroundColor: night.card, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 4 },
+  stat: { width: '47.5%', flexGrow: 1, ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 4 },
   statValue: { ...typography.largeTitle },
   top: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, marginTop: 14 },
 });

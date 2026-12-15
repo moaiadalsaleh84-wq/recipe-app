@@ -22,7 +22,7 @@ type Props = {
   trailing?: IconName;
   /** False for chips that do something instead of switching on and off. */
   toggle?: boolean;
-  /** A different background for a non-selected chip (e.g. success for "Save 50%"). Default surfaceAlt. */
+  /** A different background for a non-selected chip (e.g. success for "Save 50%"). Default white. */
   color?: string;
   /** 30 tall instead of 36. */
   small?: boolean;
@@ -32,7 +32,7 @@ type Props = {
 };
 
 /**
- * The one chip: 36 tall, fully round, surfaceAlt with inkSoft text. Selected: ink with white
+ * The one chip: 36 tall, fully round, white with a 1px border and inkSoft text. Selected: ink with white
  * text and a quick scale pop. Tappable chips spring to 96% under the finger with a
  * selection haptic (44pt to tap).
  */
@@ -47,10 +47,11 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   // Selected: ink with white text (neutral; orange is for primary buttons and the active tab).
-  const face = selected ? roles.ink : (color ?? roles.surfaceAlt);
+  const face = selected ? roles.ink : (color ?? roles.surface);
+  const border = selected || color ? face : roles.border;
   const ink = selected ? roles.onBrand : color ? onFace(color) : roles.inkSoft;
   const content = (
-    <Animated.View style={[styles.face, small && styles.small, { backgroundColor: face }, popStyle]}>
+    <Animated.View style={[styles.face, small && styles.small, { backgroundColor: face, borderColor: border }, popStyle]}>
       {leading ?? (icon ? <Icon name={icon} size={small ? 13 : 15} color={ink} weight="bold" /> : null)}
       <Text style={[small ? typography.footnote : typography.callout, { color: ink }]} numberOfLines={1}>
         {label}
@@ -83,7 +84,7 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
 }
 
 const styles = StyleSheet.create({
-  face: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: radii.chip },
-  small: { minHeight: 30, paddingHorizontal: 10, gap: 5 },
+  face: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 13, borderWidth: 1, borderRadius: radii.chip },
+  small: { minHeight: 30, paddingHorizontal: 9, gap: 5 },
   tag: { alignSelf: 'flex-start' },
 });

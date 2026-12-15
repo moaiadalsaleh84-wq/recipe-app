@@ -33,7 +33,7 @@ import { AT_RISK_HOUR, clockTime, lastNightsDinner, recipeChips, rescueDinners, 
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore, useStoreSelector } from '../../../state/store';
-import { night, useTheme, typography, radii, tabular } from '../../../theme';
+import { card as cardLook, useTheme, typography, radii, tabular } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 
@@ -283,7 +283,7 @@ function ReminderAsk() {
     } else toast({ message: 'Notifications are off for Pantry Pop. You can turn them on in Settings.', tone: 'warning' });
   };
   return (
-    <View style={[styles.askCard, { backgroundColor: t.night.card }]} testID="reminder-ask">
+    <View style={styles.askCard} testID="reminder-ask">
       <View style={styles.askRow}>
         <Mascot pose="giggle" size={FOX_SIZE.small} says="tapped" />
         <SpeechBubble tail="left" style={{ flex: 1 }}>
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 12, marginTop: 18 },
   homeBubble: { marginRight: 114, marginBottom: 14 },
   greet: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  askCard: { marginTop: 26, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 14 },
+  askCard: { ...cardLook, marginTop: 26, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 14 },
   askRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   askButtons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   challengeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   oneLine: { textWrap: 'nowrap' } as object,
   doneTop: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -6 },
   safeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, padding: 12, borderRadius: radii.card, borderCurve: 'continuous', backgroundColor: night.card },
+  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, padding: 12, borderRadius: radii.card, borderCurve: 'continuous', ...cardLook },
   tomorrowThumb: { width: 64, height: 64 },
   centerBody: { textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },
 });

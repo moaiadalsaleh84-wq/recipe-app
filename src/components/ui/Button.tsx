@@ -88,7 +88,7 @@ function lookFor(variant: ButtonVariant | 'custom', color?: string): Look {
     case 'reward':
       return { face: roles.streak, lip: edge(roles.streak), border: roles.streak, text: roles.onBrand };
     case 'selected':
-      return { face: roles.surfaceAlt, lip: roles.line, border: roles.ink, text: roles.ink };
+      return { face: roles.surfaceAlt, lip: 'transparent', border: roles.ink, text: roles.ink };
     case 'ghost':
     case 'plain':
       return { face: 'transparent', lip: 'transparent', border: 'transparent', text: roles.ink };
@@ -138,7 +138,7 @@ export function Button({
   const look = lookFor(variant, color);
   const inactive = !!disabled;
   // Secondary buttons are flat (no edge), but keep the same room below so rows stay level.
-  const flat = variant === 'secondary' || variant === 'tinted';
+  const flat = variant === 'secondary' || variant === 'tinted' || variant === 'selected';
   const depth = ghost || inactive || flat ? 0 : (depthProp ?? 4);
   const press = usePress({ scale: PRESS.base, drop: depth, dim: ghost ? 0.3 : 0 });
 

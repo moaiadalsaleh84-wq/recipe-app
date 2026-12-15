@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { PRESS, usePress } from '../../motion';
 import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { pop, radius as RADIUS } from '../../theme';
+import { card as cardLook, night, pop, radius as RADIUS } from '../../theme';
 
 type Props = {
   children: ReactNode;
@@ -30,7 +30,7 @@ type Props = {
 };
 
 /**
- * A card: white or tinted, a 1px line border, radius 20, a very soft shadow in light mode. With
+ * A card: white or tinted, no border, radius 16, the soft card shadow (none on tinted boxes). With
  * `onPress` the whole card is a button: it shrinks to 97% while pressed and springs back (motion.ts),
  * with a light haptic. `pressed` (a selected tile) gets the ink border: ink marks selection.
  */
@@ -38,7 +38,7 @@ export function PopCard({ children, color = pop.white, radius = RADIUS.lg, style
   const press = usePress({ scale: PRESS.base, dim: 0.06 });
   // Every card is radius 16 (older callers asking for 20–24 get 16 too).
   const r = Math.min(radius, RADIUS.lg);
-  const face = [styles.face, { backgroundColor: color, borderRadius: r, overflow: clip ? ('hidden' as const) : ('visible' as const) }, pressed && styles.selected, contentStyle];
+  const face = [styles.face, color !== night.tint && cardLook, { backgroundColor: color, borderRadius: r, overflow: clip ? ('hidden' as const) : ('visible' as const) }, pressed && styles.selected, contentStyle];
 
   if (!onPress) {
     return (
@@ -69,6 +69,7 @@ export function PopCard({ children, color = pop.white, radius = RADIUS.lg, style
 }
 
 const styles = StyleSheet.create({
-  face: { borderWidth: 2, borderColor: pop.line, borderCurve: 'continuous' },
+  // The border only shows on a selected tile; it keeps its 2pt so nothing shifts when you pick one.
+  face: { borderWidth: 2, borderColor: 'transparent', borderCurve: 'continuous' },
   selected: { borderColor: pop.ink },
 });

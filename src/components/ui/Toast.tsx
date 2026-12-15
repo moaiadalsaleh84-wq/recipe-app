@@ -72,7 +72,7 @@ function AppToaster() {
         textContainerStyle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
         titleStyle: { ...typography.body, color: roles.ink, flex: 1 },
         buttonsStyle: { marginTop: 0 },
-        actionButtonStyle: { backgroundColor: night.pinkTint, borderRadius: radii.button, paddingHorizontal: 12, alignSelf: 'center' },
+        actionButtonStyle: { backgroundColor: roles.surface, borderWidth: 1, borderColor: roles.border, borderRadius: radii.button, paddingHorizontal: 12, alignSelf: 'center' },
         actionButtonTextStyle: { ...typography.headline, color: night.pink },
       }}
     />

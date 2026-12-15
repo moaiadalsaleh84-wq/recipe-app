@@ -5,7 +5,7 @@ import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { photoCredits } from '../data/photoCredits';
 import { useStore } from '../state/store';
-import { useTheme, radii } from '../theme';
+import { card as cardLook, useTheme, radii } from '../theme';
 
 /** Settings → Photo credits: who took each recipe photo, where it's from, and its license. */
 export default function PhotoCredits() {
@@ -24,7 +24,7 @@ export default function PhotoCredits() {
           </Text>
         ) : (
           photoCredits.map((c) => (
-            <PressableScale key={c.recipeId} onPress={() => open(c.url)} accessibilityRole="link" accessibilityLabel={`${getRecipe(c.recipeId)?.title ?? c.recipeId}, photo by ${c.photographer} on ${c.site}`} style={[styles.row, { backgroundColor: t.colors.cell, borderColor: t.colors.border }]} scaleTo={0.99}>
+            <PressableScale key={c.recipeId} onPress={() => open(c.url)} accessibilityRole="link" accessibilityLabel={`${getRecipe(c.recipeId)?.title ?? c.recipeId}, photo by ${c.photographer} on ${c.site}`} style={styles.row} scaleTo={0.99}>
               <Text style={[t.type.headline, { color: t.colors.label }]}>{getRecipe(c.recipeId)?.title ?? c.recipeId}</Text>
               <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>
                 Photo by {c.photographer} on {c.site} · {c.license}
@@ -39,5 +39,5 @@ export default function PhotoCredits() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 60, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  row: { marginTop: 12, padding: 14, borderRadius: radii.card, borderWidth: 2, gap: 2 },
+  row: { ...cardLook, marginTop: 12, padding: 14, borderRadius: radii.card, gap: 2 },
 });

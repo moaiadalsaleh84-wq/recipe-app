@@ -47,7 +47,7 @@ export type ColorRoles = {
 export const light: ColorRoles = {
   bg: '#F7F2EC',
   surface: '#FFFFFF',
-  surfaceAlt: '#FFF0E3',
+  surfaceAlt: '#FFF1E6',
   tint: '#FFF1E6',
   line: '#F0E4D7',
   border: '#E8DED4',

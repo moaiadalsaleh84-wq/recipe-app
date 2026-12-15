@@ -42,7 +42,7 @@ import { saveImportedPicture } from '../lib/photos';
 import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
 import { FREE_LIMITS, useStore } from '../state/store';
-import { night, useTheme, typography, radii } from '../theme';
+import { card as cardLook, night, roles, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui/Button';
@@ -369,7 +369,7 @@ export default function ImportScreen() {
                 <Button label="Import" size="small" onPress={takeOffer} accessibilityLabel={offer.label} />
               </View>
             )}
-            <View style={[styles.inputWrap, { backgroundColor: night.card }]}>
+            <View style={styles.inputWrap}>
               <TextInput
                 maxFontSizeMultiplier={1.3}
                 value={input}
@@ -386,7 +386,7 @@ export default function ImportScreen() {
               />
               <View style={styles.inputActions}>
                 {input ? <NightTextButton label="Clear" onPress={() => setInput('')} /> : null}
-                <PressableScale onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" hitSlop={6} style={[styles.pasteBtn, { backgroundColor: night.pinkTint }]}>
+                <PressableScale onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" hitSlop={6} style={styles.pasteBtn}>
                   <Icon name="paste" size={15} color={night.pink} />
                   <Text style={[t.type.subhead, { color: night.pink, ...typography.callout }]}>Paste</Text>
                 </PressableScale>
@@ -398,7 +398,7 @@ export default function ImportScreen() {
               <NightTextButton small label={helpOpen ? 'Less' : 'What works?'} onPress={() => setHelpOpen((v) => !v)} style={{ paddingHorizontal: 0 }} />
             </View>
             {helpOpen && (
-              <Animated.View entering={FadeIn.duration(180)} style={[styles.help, { backgroundColor: night.card }]} testID="import-help">
+              <Animated.View entering={FadeIn.duration(180)} style={styles.help} testID="import-help">
                 <Text style={[t.type.footnote, { color: t.colors.label, lineHeight: 19 }]}>
                   When something isn’t written there (an amount, the steps, the time), we suggest it and say so on the recipe (estimated amounts are grey), so check it before cooking. The creator is always credited and linked.
                 </Text>
@@ -607,11 +607,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   inputTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   helpRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
-  help: { borderRadius: radii.thumbnail, padding: 12, borderCurve: 'continuous' },
-  inputWrap: { borderRadius: radii.input, padding: 14, borderCurve: 'continuous' },
+  help: { ...cardLook, borderRadius: radii.thumbnail, padding: 12, borderCurve: 'continuous' },
+  inputWrap: { ...cardLook, borderRadius: radii.input, padding: 14, borderCurve: 'continuous' },
   input: { minHeight: 120, textAlignVertical: 'top', outlineStyle: 'none' } as never,
   inputActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 },
-  pasteBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: radii.chip },
+  pasteBtn: { backgroundColor: roles.surface, borderWidth: 1, borderColor: roles.border, flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: radii.chip },
   notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: radii.thumbnail, marginBottom: 12 },
   offer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingLeft: 16, borderRadius: radii.card, marginBottom: 14, borderCurve: 'continuous' },
   sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },

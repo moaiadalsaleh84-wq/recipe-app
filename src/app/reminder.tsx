@@ -22,7 +22,7 @@ import { useReminderPermission } from '../lib/useReminderPermission';
 import { Icon } from '../components/Icon';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { night, useTheme, typography, radii } from '../theme';
+import { card as cardLook, night, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
 import { Button } from '../components/ui/Button';
 
@@ -113,7 +113,7 @@ export default function ReminderScreen() {
         <MonoLabel color={t.colors.label} style={{ marginTop: 26, marginBottom: 12 }}>{`What ${label.toLowerCase()} sounds like`}</MonoLabel>
         <Animated.View key={tone} entering={FadeIn.duration(180)} style={{ gap: 10 }}>
           {previews.map((p, i) => (
-            <View key={i} style={[styles.notif, { backgroundColor: night.card }]} accessible accessibilityLabel={`Example at ${p.at}: ${p.text}`}>
+            <View key={i} style={styles.notif} accessible accessibilityLabel={`Example at ${p.at}: ${p.text}`}>
               <View style={[styles.appIcon, { backgroundColor: t.c.brand }]}>
                 <Text style={styles.appIconText}>pp</Text>
               </View>
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
   optionLabel: { ...typography.headline },
-  notif: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
+  notif: { ...cardLook, flexDirection: 'row', gap: 14, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
   appIcon: { width: 38, height: 38, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center' },
   appIconText: { ...typography.callout, color: night.onPink },
   notifHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },

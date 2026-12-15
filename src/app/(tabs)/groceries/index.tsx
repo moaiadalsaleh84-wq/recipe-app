@@ -28,7 +28,7 @@ import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { enter, leave, listLayout, rowIn } from '../../../motion';
 import { useStore } from '../../../state/store';
-import { night, useTheme, typography, radii } from '../../../theme';
+import { card as cardLook, night, useTheme, typography, radii } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
@@ -259,7 +259,7 @@ function AddItemField() {
     setText('');
   };
   return (
-    <View style={[styles.addField, { backgroundColor: night.card, borderColor: focused ? night.lilacLine : 'transparent' }]}>
+    <View style={[styles.addField, { borderColor: focused ? night.lilacLine : 'transparent' }]}>
       <Icon name="plus" size={22} color={t.colors.label} />
       <TextInput
         maxFontSizeMultiplier={1.3}
@@ -380,7 +380,7 @@ function SwipeAction({ progress, side, color, icon, label, onPress }: { progress
 const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
   foxRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
-  addField: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
+  addField: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
   addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
   fieldButton: { paddingHorizontal: 10 },
   aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },

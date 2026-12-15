@@ -200,7 +200,7 @@ export default function NewRecipe() {
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         {draft?.notice ? (
-          <View style={[styles.notice, { backgroundColor: t.colors.cell, borderColor: t.colors.warning }]} testID="draft-notice" accessibilityRole="alert">
+          <View style={[styles.notice, { backgroundColor: t.night.tint }]} testID="draft-notice" accessibilityRole="alert">
             <Icon name="info" size={18} color={t.colors.warning} />
             <Text style={[t.type.subhead, { color: t.colors.label, flex: 1 }]}>{draft.notice}</Text>
           </View>
@@ -379,5 +379,5 @@ const styles = StyleSheet.create({
   input: { minHeight: 50, borderRadius: radii.input, paddingHorizontal: 14, paddingVertical: 12, borderCurve: 'continuous', outlineStyle: 'none' } as never,
   multiline: { minHeight: 130, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, minHeight: 56, borderRadius: radii.card, borderCurve: 'continuous' },
-  notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: radii.card, borderWidth: 1.5, marginBottom: 16 },
+  notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: radii.card, marginBottom: 16 },
 });
