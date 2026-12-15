@@ -7,6 +7,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { EntitlementSync } from '../components/EntitlementSync';
 import { CelebrationProvider } from '../components/Celebration';
+import { FinishReturn } from '../components/FinishReturn';
 import { ProgressWatcher } from '../components/ProgressWatcher';
 import { ReminderSync } from '../components/ReminderSync';
 import { SoundSync } from '../components/SoundSync';
@@ -91,6 +92,7 @@ export default function RootLayout() {
               <TimersProvider>
               <CelebrationProvider>
               <ProgressWatcher />
+              <FinishReturn />
               <ReminderSync />
               <FoxVarsSync />
               <SoundSync />

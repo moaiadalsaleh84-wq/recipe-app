@@ -211,7 +211,7 @@ export default function ExploreScreen() {
                   </PressableScale>
                 )}
               </View>
-              <CardGrid items={shownTrending} width={contentWidth} render={(c, w, aspect) => <DiscoverCard key={c.id} card={c} width={w} aspect={aspect} />} />
+              <CardGrid items={shownTrending} width={contentWidth} title={(c) => c.title} render={(c, w, aspect) => <DiscoverCard key={c.id} card={c} width={w} aspect={aspect} />} />
             </View>
           )}
 
@@ -221,7 +221,7 @@ export default function ExploreScreen() {
                 <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
                 <MonoLabel>{`${own.length}`}</MonoLabel>
               </View>
-              <CardGrid items={own} width={contentWidth} render={(r, w, aspect) => <RecipeCard key={r.id} recipe={r} width={w} aspect={aspect} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
+              <CardGrid items={own} width={contentWidth} title={(r) => r.title} render={(r, w, aspect) => <RecipeCard key={r.id} recipe={r} width={w} aspect={aspect} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
             </View>
           )}
 

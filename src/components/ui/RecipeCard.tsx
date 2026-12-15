@@ -11,6 +11,7 @@ import { Link, router } from 'expo-router';
 import { Children, useEffect, useRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { balanceColumns } from '../../lib/columns';
 import type { Recipe } from '../../data/mock';
 import type { DiscoverCardData } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
@@ -243,16 +244,24 @@ export function RecipeCardSkeleton({ width, aspect = GRID_ASPECT, label }: { wid
   );
 }
 
-/** Two columns of cards, filled left, right, left… Pass a render function that gets each card's width and shape. */
-export function CardGrid<T>({ items, width, gap = 12, render }: { items: T[]; width: number; gap?: number; render: (item: T, width: number, aspect: number) => ReactNode }) {
+/** Roughly one title letter's width (15pt Nunito 800): enough to tell one line from two. */
+const LETTER = 8;
+const TITLE_LINE = 20;
+const ROW_GAP = 18;
+
+/**
+ * Two columns of cards; each next card goes in the shorter one. Pass a render function that gets each
+ * card's width and shape, and `title` so a one-line title counts as a shorter card.
+ */
+export function CardGrid<T>({ items, width, gap = 12, title, render }: { items: T[]; width: number; gap?: number; title?: (item: T) => string; render: (item: T, width: number, aspect: number) => ReactNode }) {
   const col = Math.floor((width - gap) / 2);
-  const columns: [ReactNode[], ReactNode[]] = [[], []];
-  items.forEach((item, i) => columns[i % 2].push(render(item, col, GRID_ASPECT)));
+  const lines = (item: T) => (title && title(item).length * LETTER <= col ? 1 : 2);
+  const columns = balanceColumns(items, (item) => col / GRID_ASPECT + lines(item) * TITLE_LINE + ROW_GAP);
   return (
     <View style={[styles.grid, { gap }]}>
       {columns.map((list, c) => (
-        <View key={c} style={{ width: col, gap: 18 }}>
-          {Children.toArray(list)}
+        <View key={c} style={{ width: col, gap: ROW_GAP }}>
+          {Children.toArray(list.map((item) => render(item, col, GRID_ASPECT)))}
         </View>
       ))}
     </View>

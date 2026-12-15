@@ -148,7 +148,14 @@ Where things live:
   with a reward to claim it moves up, right under the import bar. After cooking: "Tonight's done" and
   tomorrow's recipe as a normal row.
 - **Sheets** are as tall as their content: use `components/FitSheet` with `fitSheet` in `_layout`.
-  Never a fixed height (the delete sheet's button was cut off).
+  Never a fixed height (the delete sheet's button was cut off). FitSheet only uses a scroll view when the
+  content is over 90% of the screen, and its first child is always an empty view: iOS
+  (react-native-screens) resizes a scroll view it finds first in a sheet, which left sheets blank.
+- **Numbers:** a line height of at least 1.25 × the font size (`numberLine` in `theme/typography`), or iOS cuts
+  the tops of the digits off. No text fields or fixed boxes around them that ignore the text size setting.
+- **Chef's tips:** each tip in `data/chefTips` says which steps it fits (`when`). No match: no tip.
+- **Dinner's served photo:** only Done leaves the screen. If iOS closes the app behind the camera, it opens
+  there again (`state/finishReturn`).
 - **Recipe cards (Round 3):** title 15pt on 2 lines, then only time · difficulty; no creator name. Discover's
   cards have a small heart (no circle) and press and hold to save; your own recipes on Home have no heart. XP is shown as a reward only on
   Dinner's served. Toasts stay on one line (about 34 characters, 23 with a button; `shortName()`).

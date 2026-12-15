@@ -179,15 +179,13 @@ export default function ProfileScreen() {
                     </View>
                   )}
                 </View>
-                {/* Two lines reserved for every name, so the "0 / 10" counts line up. */}
-                <Text style={[styles.badgeName, { color: got ? t.colors.label : t.colors.secondaryLabel }]} numberOfLines={2}>
-                  {b.title}
-                </Text>
-                {!got && (
-                  <MonoLabel style={{ marginTop: 2 }}>
-                    {`${Math.min(done, needed)} / ${needed}`}
-                  </MonoLabel>
-                )}
+                <View>
+                  <Text style={[styles.badgeName, { color: got ? t.colors.label : t.colors.secondaryLabel }]} numberOfLines={2}>
+                    {b.title}
+                  </Text>
+                  {/* Right under its name, however many lines that takes. */}
+                  {!got && <MonoLabel style={styles.badgeCount}>{`${Math.min(done, needed)} / ${needed}`}</MonoLabel>}
+                </View>
               </PressableScale>
             );
           })}
@@ -312,7 +310,8 @@ const styles = StyleSheet.create({
   // Four in a row.
   badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
   badgeCell: { width: '25%', paddingHorizontal: 4, alignItems: 'center', gap: 8, minHeight: 44 },
-  badgeName: { ...typography.footnote, minHeight: 34, textAlign: 'center' },
+  badgeName: { ...typography.footnote, textAlign: 'center' },
+  badgeCount: { fontSize: 12, lineHeight: 16, textAlign: 'center', fontVariant: ['tabular-nums'] },
   badgeLock: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   badgeCoin: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).
@@ -320,7 +319,7 @@ const styles = StyleSheet.create({
   kitchen: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 16, paddingHorizontal: 12 },
   // Three equal columns, each centered: a 40pt-high top (big number or the favorite's photo) and a one-line label.
   kitchenCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
-  kitchenTop: { height: 40, alignItems: 'center', justifyContent: 'center' },
+  kitchenTop: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   kitchenLabel: { textAlign: 'center', alignSelf: 'stretch' },
   kitchenNum: { ...typography.title1 },
   emptyHistory: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },

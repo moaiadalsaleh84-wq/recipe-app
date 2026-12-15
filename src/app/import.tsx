@@ -40,6 +40,7 @@ import {
 } from '../lib/importApi';
 import { asLink, canImportText } from '../lib/sourceLink';
 import { saveImportedPicture } from '../lib/photos';
+import { useClipboardHasText } from '../lib/clipboardText';
 import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
 import { FREE_LIMITS, useStore } from '../state/store';
@@ -176,13 +177,15 @@ export default function ImportScreen() {
     router.replace({ pathname: '/recipe/new', params: { draft: '1', ...(fromOnboarding ? { next: 'onboarding' } : {}) } });
   };
 
+  // Nothing copied: the Paste button is off.
+  const clipboard = useClipboardHasText();
   const paste = async () => {
     try {
-      const text = await Clipboard.getStringAsync();
+      const text = (await Clipboard.getStringAsync()) || (Platform.OS === 'ios' ? await Clipboard.getUrlAsync() : null) || '';
       if (text.trim()) {
         setInput(text.trim());
         haptics.select();
-      } else toast({ message: 'Your clipboard is empty', tone: 'info' });
+      } else clipboard.empty();
     } catch {
       toast({ message: 'Long-press the box to paste', tone: 'warning' });
     }
@@ -391,7 +394,7 @@ export default function ImportScreen() {
               />
               <View style={styles.inputActions}>
                 {input ? <NightTextButton label="Clear" onPress={() => setInput('')} /> : null}
-                <PressableScale onPress={paste} accessibilityRole="button" accessibilityLabel="Paste from clipboard" hitSlop={6} style={styles.pasteBtn}>
+                <PressableScale onPress={paste} disabled={!clipboard.has} accessibilityRole="button" accessibilityLabel="Paste from clipboard" accessibilityState={{ disabled: !clipboard.has }} hitSlop={6} style={[styles.pasteBtn, !clipboard.has && { opacity: 0.4 }]} testID="paste">
                   <Icon name="paste" size={15} color={night.pink} />
                   <Text style={[t.type.subhead, { color: night.pink, ...typography.callout }]}>Paste</Text>
                 </PressableScale>

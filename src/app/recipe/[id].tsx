@@ -413,16 +413,16 @@ function RecipeScreen() {
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
         <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fade} />
-        {/* Both labels at the full 17pt. "Add 19" is as wide as its text needs (never "Add…"); Start
-            cooking takes the rest. */}
+        {/* Both labels at the full 17pt, never cut: "Add 19", or a short "List" when nothing is missing, is
+            as wide as its text needs; Start cooking takes the rest. */}
         <Button
           kind="secondary"
           icon="cart"
-          label={missing > 0 ? `Add ${missing}` : 'Add to list'}
+          label={missing > 0 ? `Add ${missing}` : 'List'}
           fit={false}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
-          style={{ flexShrink: 0, minWidth: 116 }}
+          style={{ flexShrink: 0 }}
           faceStyle={{ paddingHorizontal: 16 }}
           testID="add-missing"
         />

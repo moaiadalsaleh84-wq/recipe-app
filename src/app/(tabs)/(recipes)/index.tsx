@@ -253,8 +253,16 @@ function TonightDone() {
     <View style={styles.doneCard} testID="home-done">
       <View style={styles.doneRow} accessible accessibilityLabel={`Tonight’s done. ${streak}-day streak`}>
         <Icon name="checkCircle" size={24} color={t.night.green} />
-        <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>Tonight’s done</Text>
-        {streak > 0 && <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`${streak}-day streak`}</Text>}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
+            Tonight’s done
+          </Text>
+          {streak > 0 && (
+            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
+              {`${streak}-day streak`}
+            </Text>
+          )}
+        </View>
       </View>
       {next && (
         <>
@@ -447,7 +455,7 @@ const styles = StyleSheet.create({
   tonightText: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
   another: { position: 'absolute', top: 10, right: 10 },
   doneCard: { ...cardLook, marginTop: 18, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },
   tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   challenge: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   greet: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },

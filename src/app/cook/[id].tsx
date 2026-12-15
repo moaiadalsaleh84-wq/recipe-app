@@ -25,7 +25,7 @@ import { BottomBar } from '../../components/BottomBar';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
 import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, listLayout, springs, uiEase } from '../../motion';
 import { scheduleOnRN } from 'react-native-worklets';
-import { mainIngredient, rollBonus, type Bonus } from '../../lib/bonus';
+import { mainIngredient, rollBonus } from '../../lib/bonus';
 import { Icon, type IconName } from '../../components/Icon';
 import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
@@ -35,7 +35,9 @@ import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
 import { playSound, playSuccess } from '../../lib/sounds';
 import { duration, keepTogether } from '../../lib/text';
-import { ingredientsInStep, splitTip, warnStepProblems } from '../../lib/steps';
+import { tipsForSteps } from '../../lib/chefTip';
+import { servedTitle } from '../../lib/servedTitle';
+import { ingredientsInStep, warnStepProblems } from '../../lib/steps';
 import { durationLabel, findTimers } from '../../lib/timers';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
@@ -43,24 +45,22 @@ import { mergeSameIngredients } from '../../lib/groceries';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
 import { alpha, card as cardLook, night, pop, roles, useTheme, typography, radii } from '../../theme';
+import { numberLine } from '../../theme/typography';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot, foxReact } from '../../components/mascot/Fox';
-import { Divider, MonoLabel, RoundButton, Segments, TextButton } from '../../components/night';
+import { Divider, MonoLabel, PopIn, RoundButton, Segments, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
-import { chefTips } from '../../data/chefTips';
 import { streakSticker } from '../../data/stickers';
 import { BADGES } from '../../lib/progress';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { Button } from '../../components/ui/Button';
 import { Checkbox, CheckRow } from '../../components/ui/Checkbox';
 import { clearGathered, setGathered, toggleGathered as toggleGatheredIn, useGathered } from '../../state/cookSession';
-
-/** What finishing recorded: the history entry's date, and the XP, streak, level and badges just before it. */
-type FinishEntry = { date: string; xpBefore: number; streakBefore: number; levelBefore: number; badgesBefore: string[]; bonus: Bonus };
+import { forgetFinish, handedFinish, handFinish, rememberFinish, type FinishEntry } from '../../state/finishReturn';
 
 function CookMode() {
   const t = useTheme();
-  const params = useLocalSearchParams<{ id: string; servings?: string; step?: string }>();
+  const params = useLocalSearchParams<{ id: string; servings?: string; step?: string; finish?: string }>();
   const { getRecipe, profile } = useStore();
   const recipe = getRecipe(params.id);
   if (!recipe) {
@@ -72,11 +72,11 @@ function CookMode() {
   }
   // Opened from the recipe page with its servings; from anywhere else (Home, You, a reminder), sized
   // for your household like the recipe page.
-  return <CookSession key={recipe.id} recipe={recipe} servings={Number(params.servings) || profile.household || recipe.servings || 1} startStep={Number(params.step) || 0} />;
+  return <CookSession key={recipe.id} recipe={recipe} servings={Number(params.servings) || profile.household || recipe.servings || 1} startStep={Number(params.step) || 0} finished={params.finish === '1' ? handedFinish(recipe.id)?.entry : undefined} />;
 }
 
 
-function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; servings: number; startStep?: number }) {
+function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Recipe; servings: number; startStep?: number; /** Back from the camera: open on the last screen, for this dinner. */ finished?: FinishEntry }) {
   // The screen stays on while you cook. Leaving quickly can deactivate before activation finishes; that's harmless.
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const t = useTheme();
@@ -86,7 +86,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const { units, logCooked, rateCooked, setCookedPhoto, fun, claimBonus } = store;
 
   // Opened from another recipe's timer pill: straight to that timer's step.
-  const [page, setPage] = useState(() => Math.min(Math.max(0, startStep), recipe.steps.length)); // 0 = get ready, 1..n = steps, n+1 = finish
+  const [page, setPage] = useState(() => (finished ? recipe.steps.length + 1 : Math.min(Math.max(0, startStep), recipe.steps.length))); // 0 = get ready, 1..n = steps, n+1 = finish
   // Kept for the whole cook: going back never resets what you've set out.
   // Shared with the "All ingredients" sheet (state/cookSession); cleared when Cook mode closes.
   const gathered = useGathered(recipe.id);
@@ -94,7 +94,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // Which way the last move went, so the next step slides in from the right side.
   const [forward, setForward] = useState(true);
   // The cooking-history entry made when you finish, and your XP and level just before it.
-  const [entry, setEntry] = useState<FinishEntry | null>(null);
+  const [entry, setEntry] = useState<FinishEntry | null>(finished ?? null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
   const { timers, now, support, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
   // Closing Cook mode forgets paused and finished timers, so they never turn up in the next cook.
@@ -234,7 +234,10 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   const onStep = page >= 1 && page <= steps.length;
   // Checked recipe text already gives °C and °F: shown exactly as written.
   const stepText = onStep ? (recipe.source === 'pantry-pop' ? steps[page - 1] : convertStepText(steps[page - 1], units)) : '';
-  const { main, tip } = splitTip(stepText);
+  // Each step's text and its chef's tip: the recipe's own ("Tip: …"), or one general tip on the step
+  // it's really about. Never the same one twice.
+  const tips = useMemo(() => tipsForSteps(recipe.source === 'pantry-pop' ? steps : steps.map((s) => convertStepText(s, units)), mainIngredient(recipe)), [recipe, steps, units]);
+  const { main, tip: chefTip } = onStep ? tips[page - 1] : { main: '', tip: null };
   // Checked recipe data lists each step's ingredients and timer itself (its step text has no amounts,
   // on purpose); older recipes find them in the step text.
   const meta = onStep ? recipe.stepMeta?.[page - 1] : undefined;
@@ -260,11 +263,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   });
 
   const preheatTimer = preheat ? timers.find((tm) => tm.recipeId === recipe.id && tm.label === PREHEAT_LABEL) : undefined;
-  // A chef's tip for the step: the recipe's own ("Tip: …"), or one general tip on the middle step.
-  // A general tip only on the step it really fits (the same ingredient and the same kind of
-  // action: "pat chicken dry" on the step that fries the chicken, never on a sauce step).
-  const fitted = useMemo(() => fittingTip(recipe, steps), [recipe, steps]);
-  const chefTip = tip ?? (onStep && fitted?.step === page ? fitted.tip : null);
+  // How tall the pinned timer and the buttons are together: the step scrolls clear of both.
+  const [dock, setDock] = useState(insets.bottom + 84);
   const timerCard = (tm: CookTimer | undefined, seconds: number, label: string, slot: number, first: boolean) => (
     <NightTimer
       key={`${page}-${slot}`}
@@ -362,7 +362,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
           <View style={{ flex: 1 }}>
             {/* A fresh scroll view per step (key), so every step opens at the top with its number showing.
                 (Scrolling the old one back to 0 didn't always stick on the iPhone: step 3 opened scrolled down.) */}
-            <ScrollView key={page} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
+            <ScrollView key={page} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, { paddingBottom: dock + FADE + 16 }]}>
               {page === 0 && (
                 <Animated.View key="gather" entering={stepIn(forward, reduceMotion)}>
                   <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
@@ -459,10 +459,10 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
             {/* Content scrolling up fades out under the step bar instead of being cut off. */}
             <LinearGradient pointerEvents="none" colors={[night.bg, `${night.bg}00`]} style={ns.scrollFade} />
             <LinearGradient pointerEvents="none" colors={[night.bg, alpha(roles.bg, 0)]} style={styles.fadeTop} />
-            <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fadeBottom} />
-          </View>
+            <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={[styles.fadeBottom, { bottom: dock }]} />
 
-          {/* The step's timer, pinned just above the buttons: always in view without scrolling. */}
+            {/* Pinned over the bottom of the step: its timer, then the buttons. Always in view without scrolling. */}
+            <View style={ns.dock} onLayout={(e) => setDock(Math.round(e.nativeEvent.layout.height))} testID="cook-dock">
           {stepTimers.length > 0 && <View style={ns.pinnedTimer}>{timerCard(timerAt(0), stepTimers[0].seconds, stepTimers[0].label, 0, true)}</View>}
 
           {/* Footer: back + the one big button. */}
@@ -476,6 +476,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
               </>
             )}
           </BottomBar>
+            </View>
+          </View>
         </>
       )}
 
@@ -509,42 +511,6 @@ function preheatOf(steps: string[], units: 'metric' | 'us', stepMeta?: Recipe['s
     const onlyPreheat = /preheat/i.test(s) && findTimers(s).length === 0 ? stepMeta?.[i]?.timerSeconds : undefined;
     const seconds = said ? Number(said[1]) * 60 : onlyPreheat && onlyPreheat >= 5 * 60 && onlyPreheat <= 30 * 60 ? onlyPreheat : PREHEAT_SECONDS;
     return { step: i + 1, temp, seconds };
-  }
-  return null;
-}
-
-/** Words that say which ingredient a tip is about. */
-const TIP_FOOD: Record<string, RegExp> = {
-  chicken: /chicken/,
-  rice: /\brice\b/,
-  pasta: /pasta|spaghetti|penne|noodle|linguine|fusilli|rigatoni/,
-  egg: /\beggs?\b/,
-  potato: /potato/,
-  tomato: /tomato/,
-  mushroom: /mushroom/,
-  cheese: /cheese|parmesan|feta|mozzarella|cheddar/,
-  pastry: /pastry|dough/,
-  chocolate: /chocolate/,
-  pepper: /\bpeppers?\b/,
-};
-/** What a tip is about doing; the step must do it too. */
-const TIP_ACTIONS = ['pan', 'fry', 'sear', 'brown', 'rest', 'slice', 'rinse', 'boil', 'water', 'sauce', 'oven', 'bake', 'roast', 'salt', 'stir', 'melt', 'grate', 'crisp', 'dry', 'heat', 'oil', 'lid', 'season', 'lemon', 'char'];
-
-/**
- * The one general chef's tip for this recipe and the step it fits: the tip's ingredient is in the
- * step (or it's an any-dish tip) and the step does what the tip is about. None when nothing fits.
- */
-function fittingTip(recipe: Recipe, steps: string[]): { step: number; tip: string } | null {
-  const key = mainIngredient(recipe);
-  const pool = [...chefTips.filter((x) => x.key === key), ...chefTips.filter((x) => x.key === 'any')];
-  for (const { key: k, tip } of pool) {
-    const acts = TIP_ACTIONS.filter((a) => new RegExp(`\\b${a}`, 'i').test(tip));
-    if (!acts.length) continue;
-    for (let i = 0; i < steps.length; i++) {
-      const text = steps[i].toLowerCase();
-      const food = k === 'any' || (TIP_FOOD[k]?.test(text) ?? false);
-      if (food && acts.some((a) => new RegExp(`\\b${a}`).test(text))) return { step: i + 1, tip };
-    }
   }
   return null;
 }
@@ -685,9 +651,11 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const stats = useStats();
-  const { fun } = useStore();
+  const { fun, cooked } = useStore();
   const [rating, setRating] = useState<Rating | null>(null);
-  const [photo, setPhoto] = useState<string | null>(null);
+  // From the cooking history, so it's still here if this screen had to open again.
+  const photo = cooked.find((c) => c.date === entry?.date)?.photo ?? null;
+  const [taken, setTaken] = useState(false);
   const celebrated = useRef(false);
   useEffect(() => {
     if (celebrated.current) return;
@@ -706,19 +674,35 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const newBadges = entry ? BADGES.filter((b) => fun.badges.includes(b.id) && !entry.badgesBefore.includes(b.id)) : [];
   const bonus = entry?.bonus;
 
+  // Only Done leaves this screen. If iOS closes it (or the whole app) behind the camera, it opens again.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const snap = async () => {
+    if (entry) await rememberFinish({ recipeId: recipe.id, servings, entry });
     try {
       const uri = await takePhoto();
-      if (!uri) return;
-      setPhoto(uri);
-      onPhoto(uri);
-      haptics.success();
-      toast({ message: 'Looking good! Photo saved.', icon: 'camera' });
+      if (uri) {
+        setTaken(true);
+        onPhoto(uri);
+        haptics.success();
+        toast({ message: 'Photo saved', icon: 'camera' });
+      }
     } catch {
       toast({ message: 'Oops, the camera wouldn’t open', tone: 'warning' });
     }
+    void forgetFinish();
+    if (!here.current && entry) {
+      handFinish({ recipeId: recipe.id, servings, entry, at: Date.now() });
+      router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings), finish: '1' } });
+    }
   };
   const next = () => {
+    void forgetFinish();
     if (streakUp && streakSticker(stats.streak)) router.replace('/streak');
     else onDone();
   };
@@ -733,7 +717,15 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     <View style={{ flex: 1, backgroundColor: night.bg }}>
       {/* Light over the photo; dark over the pale placeholder. */}
       <StatusBar style={photo || recipe.image ? 'light' : 'dark'} animated />
-      {photo ? <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={photoStyle} /> : <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={photoStyle} />}
+      <View style={photoStyle}>
+        <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={photoStyle} />
+        {/* Your photo pops in over the recipe's, once the camera has slid away. */}
+        {photo && (
+          <PopIn key={photo} delay={taken && Platform.OS !== 'web' ? 350 : 0} style={StyleSheet.absoluteFill}>
+            <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={photoStyle} />
+          </PopIn>
+        )}
+      </View>
       {/* Fits without scrolling; it can only scroll with very large text. */}
       <ScrollView style={styles2.finishScroll} contentContainerStyle={styles2.finishContent} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} testID="finish-content">
         {/* The fox has his own column, so he never covers the recipe's name. */}
@@ -741,8 +733,8 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
           <View style={{ flex: 1, minWidth: 0 }}>
             <MonoLabel numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
             <Animated.View entering={celebrateIn(60, reduceMotion)}>
-              <Text style={[t.type.title1, { color: t.colors.label, marginTop: 2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} accessibilityRole="header" testID="finish-title">
-                Dinner’s served.
+              <Text style={[t.type.title1, { color: t.colors.label, marginTop: 2 }]} numberOfLines={2} accessibilityRole="header" testID="finish-title">
+                {servedTitle(recipe)}
               </Text>
             </Animated.View>
           </View>
@@ -837,6 +829,9 @@ const shortStep = (step: string) => {
 
 /** First sentence of a step, short enough for the Lock Screen. */
 
+/** The soft fade where the step meets the timer and the buttons. */
+const FADE = 28;
+
 const NOTE_KEY = 'pantry-pop-timer-note-seen';
 
 const styles = StyleSheet.create({
@@ -850,7 +845,7 @@ const styles = StyleSheet.create({
   segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, marginBottom: 4 },
   progressRow: { paddingHorizontal: 16, paddingVertical: 4 },
   fadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 20 },
-  fadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 28 },
+  fadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: FADE },
   // A full 44pt tap area around each 12pt segment.
   segmentTap: { flex: 1, height: 44, marginVertical: -12, justifyContent: 'center' },
   segment: { height: 12, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line },
@@ -910,18 +905,19 @@ const ns = StyleSheet.create({
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 6 },
   segment: { height: 4, borderRadius: radii.chip, backgroundColor: night.track, overflow: 'hidden' },
-  // The buttons sit below the scroll view (not on top of it): 24 plus the 28pt fade, so the last item scrolls fully clear.
-  content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 52 },
+  // The bottom padding is set where it's used: the timer and buttons over it, the fade, and 16.
+  content: { paddingHorizontal: 20, paddingTop: 22 },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: night.bg },
   pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },
   skyPill: { borderWidth: 1, borderColor: roles.border, height: 36, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   skyPillText: { ...typography.headline },
-  bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  bigNumber: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   scrollFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 18 },
   // Line height above the font size: the tall condensed digits are never clipped (they roll in a box this tall).
   number: { ...typography.display },
-  numberOf: { ...typography.title1, marginBottom: 2 },
+  numberOf: { ...typography.title1, lineHeight: numberLine(28) },
   inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
   tipCard: { marginTop: 26, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
   tipHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
