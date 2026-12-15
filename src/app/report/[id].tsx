@@ -4,7 +4,8 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { FitSheet } from '../../components/FitSheet';
 import { PageHeader } from '../../components/PageHeader';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { Text } from '../../components/Text';
@@ -37,9 +38,7 @@ export default function ReportScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
-      <PageHeader title="Report this recipe" mode="cancel" inSheet />
-      <ScrollView contentContainerStyle={styles.content}>
+    <FitSheet header={<PageHeader title="Report this recipe" mode="cancel" inSheet />} contentStyle={styles.content} footer={<Button label="Send report" onPress={() => void send()} loading={busy} disabled={!reason} />} testID="report-sheet">
         <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginBottom: 12 }]}>What’s wrong? We hide it from Discover until we’ve checked.</Text>
         <Section>
           {REASONS.map((r, i) => (
@@ -52,13 +51,11 @@ export default function ReportScreen() {
             </View>
           ))}
         </Section>
-        <Button label="Send report" onPress={() => void send()} loading={busy} disabled={!reason} style={{ marginTop: 20 }} />
-      </ScrollView>
-    </View>
+    </FitSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 32 },
+  content: { paddingTop: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
 });

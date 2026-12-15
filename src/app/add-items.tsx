@@ -4,8 +4,9 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FitSheet } from '../components/FitSheet';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
@@ -36,7 +37,10 @@ export default function AddItems() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+    <FitSheet
+      testID="add-items-sheet"
+      contentStyle={styles.body}
+      header={
       <View style={[styles.header, { paddingTop: isIOS ? 14 : insets.top + 8, borderBottomColor: t.colors.separator }]}>
         <PressableScale onPress={close} style={styles.side} accessibilityLabel="Cancel">
           <Text style={[t.type.body, { color: t.colors.tint }]}>Cancel</Text>
@@ -46,7 +50,8 @@ export default function AddItems() {
         </Text>
         <View style={styles.side} />
       </View>
-      <View style={styles.body}>
+      }
+    >
         <TextInput
           value={text}
           onChangeText={setText}
@@ -64,8 +69,7 @@ export default function AddItems() {
           testID="add-items-input"
         />
         <Button label={items.length > 1 ? `Add ${items.length} items` : 'Done'} icon={items.length ? 'cartAdd' : undefined} onPress={done} disabled={!items.length} testID="add-items-done" />
-      </View>
-    </KeyboardAvoidingView>
+    </FitSheet>
   );
 }
 
@@ -73,6 +77,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   side: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   title: { flex: 1, textAlign: 'center' },
-  body: { padding: 20, gap: 16 },
+  body: { paddingTop: 20, gap: 16 },
   box: { minHeight: 140, maxHeight: 260, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', textAlignVertical: 'top', outlineStyle: 'none' } as never,
 });

@@ -424,19 +424,20 @@ function RecipeScreen() {
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
         <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fade} />
-        {/* 1 : 1.4, both labels at the full 17pt (never shrunk to fit). */}
+        {/* Both labels at the full 17pt. "Add 19" is as wide as its text needs (never "Add…"); Start
+            cooking takes the rest. */}
         <Button
           kind="secondary"
           icon="cart"
-          label={missing > 0 ? `Add ${missing}` : 'Add'}
+          label={missing > 0 ? `Add ${missing}` : 'Add to list'}
           fit={false}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
-          style={{ flex: 1 }}
-          faceStyle={{ paddingHorizontal: 12 }}
+          style={{ flexShrink: 0, minWidth: 116 }}
+          faceStyle={{ paddingHorizontal: 16 }}
           testID="add-missing"
         />
-        <Button label="Start cooking" fit={false} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1.4 }} faceStyle={{ paddingHorizontal: 12 }} testID="cook-now" />
+        <Button label="Start cooking" fit={false} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1 }} faceStyle={{ paddingHorizontal: 12 }} testID="cook-now" />
       </View>
     </View>
   );

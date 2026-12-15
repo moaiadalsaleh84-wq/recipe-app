@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
+import { FitSheet } from '../components/FitSheet';
 import { PageHeader } from '../components/PageHeader';
 import { Text } from '../components/Text';
 import { CheckRow } from '../components/ui/Checkbox';
@@ -29,11 +30,7 @@ export default function CookIngredients() {
   const keys = tiles.map((g) => g.key);
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
-      <PageHeader title="Ingredients" mode="cancel" cancelLabel="Done" inSheet />
-      {/* A bare ScrollView in a form sheet can lay out 0pt tall on iOS: this box gives it a height. */}
-      <View style={styles.listBox}>
-        <ScrollView contentContainerStyle={styles.content} testID="cook-ingredients">
+    <FitSheet header={<PageHeader title="Ingredients" mode="cancel" cancelLabel="Done" inSheet />} testID="cook-ingredients">
           <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginBottom: 8 }]}>
             For {servings} {servings === 1 ? 'person' : 'people'}
           </Text>
@@ -47,13 +44,6 @@ export default function CookIngredients() {
               </View>
             );
           })}
-        </ScrollView>
-      </View>
-    </View>
+    </FitSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  listBox: { flex: 1, overflow: 'hidden' },
-  content: { paddingHorizontal: 20, paddingBottom: 32 },
-});

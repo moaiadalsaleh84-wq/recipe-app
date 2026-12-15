@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
+import { FitSheet } from '../components/FitSheet';
 import { TextButton } from '../components/night';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
@@ -42,7 +43,9 @@ export default function RecipeNotes() {
   if (!recipe) return null;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <View style={[styles.body, { backgroundColor: t.colors.groupedBackground }]}>
+    <FitSheet
+      testID="notes-sheet"
+      header={
       <View style={styles.head}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[t.type.title2, { color: t.colors.label }]} accessibilityRole="header">
@@ -54,6 +57,8 @@ export default function RecipeNotes() {
         </View>
         <TextButton label="Done" onPress={close} testID="notes-done" />
       </View>
+      }
+    >
       <TextInput
         autoFocus
         maxFontSizeMultiplier={1.3}
@@ -66,12 +71,11 @@ export default function RecipeNotes() {
         style={[t.type.body, styles.field, { color: t.colors.label, backgroundColor: t.night.card }]}
         testID="notes-field"
       />
-    </View>
+    </FitSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, paddingHorizontal: 20, paddingTop: 24, gap: 16 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16 },
   field: { minHeight: 140, maxHeight: 220, borderRadius: radii.input, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', borderWidth: 2, borderColor: night.edge, outlineStyle: 'none' } as never,
 });

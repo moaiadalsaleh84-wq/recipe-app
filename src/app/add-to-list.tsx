@@ -6,9 +6,9 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomBar } from '../components/BottomBar';
+import { FitSheet } from '../components/FitSheet';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
@@ -136,9 +136,12 @@ export default function AddToList() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
-      {/* Our own grab handle (the system one floated over the header), then one 44pt row: Cancel,
-          the title, All/None. The recipe name sits on its own muted line under it. */}
+    <FitSheet
+      testID="add-to-list-sheet"
+      contentStyle={groups.length ? styles.content : undefined}
+      header={
+      // Our own grab handle (the system one floated over the header), then one 44pt row: Cancel,
+      // the title, All/None. The recipe name sits on its own muted line under it.
       <View style={[styles.top, { paddingTop: isIOS ? 8 : insets.top + 8, borderBottomColor: t.colors.separator, backgroundColor: t.colors.groupedBackground }]}>
         <View style={[styles.handle, { backgroundColor: t.colors.border }]} />
         <View style={styles.header}>
@@ -171,14 +174,24 @@ export default function AddToList() {
           </View>
         )}
       </View>
-
+      }
+      footerStyle={[styles.footer, { borderTopColor: t.colors.separator }]}
+      footer={
+        groups.length > 0 ? (
+          <Button
+            label={rows ? `Add ${rows} ${rows === 1 ? 'item' : 'items'}` : 'Pick what you need'}
+            icon="cartAdd"
+            onPress={add}
+            disabled={!count}
+            testID="add-to-list-confirm"
+          />
+        ) : undefined
+      }
+    >
       {groups.length === 0 ? (
         <EmptyState icon="cart" fox="happy" title="Nothing new to add" message={week ? 'This week’s meals are already on your list.' : 'This recipe has no ingredients yet.'} action={{ label: 'Close', onPress: close }} />
       ) : (
-        // The list in a flex: 1 box, the same as the Plan picker: on iOS a form sheet can lay a bare
-        // ScrollView out 0pt tall, which left the sheet with a header and a button but no rows.
-        <View style={styles.listBox} testID="add-to-list-rows">
-        <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
+        <View style={{ gap: 8 }} testID="add-to-list-rows">
           {/* The hint, above the list. */}
           <Text style={[t.type.subhead, styles.hint, { color: t.colors.secondaryLabel }]} testID="add-to-list-hint">
             Things you have at home are unticked.
@@ -188,23 +201,9 @@ export default function AddToList() {
               {g.rows.map((r, index) => row(g, r, index))}
             </Section>
           ))}
-        </ScrollView>
         </View>
       )}
-
-      {groups.length > 0 && (
-        <BottomBar color={t.colors.groupedBackground} border>
-          <Button
-            label={rows ? `Add ${rows} ${rows === 1 ? 'item' : 'items'}` : 'Pick what you need'}
-            icon="cartAdd"
-            onPress={add}
-            disabled={!count}
-            style={{ flex: 1 }}
-            testID="add-to-list-confirm"
-          />
-        </BottomBar>
-      )}
-    </View>
+    </FitSheet>
   );
 }
 
@@ -219,8 +218,8 @@ const styles = StyleSheet.create({
   subtitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24 },
   thumb: { width: 22, height: 22 },
   subtitle: { textAlign: 'center', flexShrink: 1 },
-  listBox: { flex: 1, overflow: 'hidden' },
-  content: { padding: 16, gap: 8 },
+  content: { paddingHorizontal: 16, paddingTop: 16 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth },
   hint: { marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
 });

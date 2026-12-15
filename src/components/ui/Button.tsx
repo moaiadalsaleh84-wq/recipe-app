@@ -196,13 +196,13 @@ export function Button({
           press.faceStyle,
         ]}
       >
-        <Animated.View style={[styles.content, { justifyContent: trailing ? 'space-between' : 'center' }, contentFade]}>
+        <Animated.View style={[styles.content, !fit && styles.whole, { justifyContent: trailing ? 'space-between' : 'center' }, contentFade]}>
           {children ?? (
             <>
-              <View style={styles.main}>
+              <View style={[styles.main, !fit && styles.whole]}>
                 {icon && <Icon name={icon} size={large ? 20 : 18} color={inactive ? labelColor : (iconColor ?? labelColor)} weight="semibold" />}
                 {label ? (
-                  <Text style={[typeScale.headline, { color: labelColor, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
+                  <Text style={[typeScale.headline, { color: labelColor, textAlign: 'center', flexShrink: fit ? 1 : 0 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
                     {label}
                   </Text>
                 ) : null}
@@ -244,6 +244,8 @@ const styles = StyleSheet.create({
   face: { flexDirection: 'row', alignItems: 'center', borderCurve: 'continuous' },
   content: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexShrink: 1 },
+  // fit={false}: the label keeps its full width (the button around it grows instead).
+  whole: { flexShrink: 0 },
   ghost: { alignSelf: 'center' },
   dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: radii.chip },

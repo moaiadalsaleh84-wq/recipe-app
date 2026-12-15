@@ -2,8 +2,8 @@
  * The one recipe card (Explore, Cookbook, "More like this"): the photo (expo-image with its blurhash,
  * a 200 ms fade, radius 20, 4:5 in grids), the source in a frosted badge on the photo ("TikTok"),
  * the title (15pt, 2 lines) and one meta line ("17 min · Easy", footnote inkSoft). No box around it.
- * The heart shows only on saved recipes; press and hold a card to save it. The creator's name is on
- * the recipe page.
+ * Discover's cards have a small heart to save with (no circle); your own recipes have none. Press and
+ * hold works too. The creator's name is on the recipe page.
  */
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { BlurView } from 'expo-blur';
@@ -19,7 +19,7 @@ import { todayIndex } from '../../lib/tonightPick';
 import { weekDaysFor } from '../../lib/week';
 import { PRESS } from '../../motion';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
-import { night, radii, roles, shade, typography } from '../../theme';
+import { radii, roles, shade, typography } from '../../theme';
 import { springTokens } from '../../theme/motion';
 import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import { Icon, type IconName } from '../Icon';
@@ -61,9 +61,11 @@ export function SourceBadge({ source }: { source?: string | null }) {
 }
 
 /**
- * The heart on a saved recipe's photo. Not saved: nothing (press and hold the card to save it).
- * It pops when it appears (1 → 1.3 → 1). Reduce Motion: no pop.
+ * The small heart on a Discover photo: just the icon, white over a see-through dark fill with a soft
+ * shadow, so it shows on any photo. Saved: filled orange, with a pop (1 → 1.3 → 1). Reduce Motion: no pop.
  */
+const HEART = 22;
+
 export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
@@ -76,12 +78,11 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
     if (on && !reduceMotion) scale.set(withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, springTokens.pop)));
   }, [on, reduceMotion, scale]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  if (!on) return null;
   return (
-    <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} aria-pressed hitSlop={8} style={styles.heart} testID="tile-heart">
-      {/* A solid white circle with a dark heart (like the recipe page's photo buttons): it shows on any photo. */}
-      <Animated.View style={pop}>
-        <Icon name="heartFill" size={14} color={night.text} />
+    <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} style={styles.heart} testID="tile-heart">
+      <Animated.View style={[styles.heartIcon, pop]}>
+        <Icon name="heartFill" size={HEART} color={on ? roles.brand : shade(0.35)} style={styles.heartFill} />
+        <Icon name="heart" size={HEART} color={roles.onBrand} />
       </Animated.View>
     </PressableScale>
   );
@@ -115,7 +116,7 @@ function FavoriteHeart({ recipe }: { recipe: Recipe }) {
   const toggle = () => {
     if (getStore().toggleFavorite(recipe.id)) foxReact('playful');
   };
-  return <HeartButton on={fav} onPress={toggle} label={`Remove ${recipe.title} from favorites`} />;
+  return <HeartButton on={fav} onPress={toggle} label={fav ? `Remove ${recipe.title} from favorites` : `Save ${recipe.title} to favorites`} />;
 }
 
 /** The card's press-and-hold menu (iPhone): cook it, put it on the plan (the next free dinner), favorite it. */
@@ -217,9 +218,9 @@ export function DiscoverCard({ card, width, aspect = GRID_ASPECT }: { card: Disc
         {/* Every card: time · level (like the app's recipes); older servers without the time: saves. */}
         <CardText title={card.title} meta={card.minutes ? `${card.minutes} min · ${card.difficulty ?? 'Easy'}` : savesLabel(card.saves)} heart={!card.minutes && card.saves > 0} />
       </PressableScale>
-      {/* Saved: the heart opens your copy. */}
+      {/* Saves a copy to your recipes; once saved, the heart opens it. */}
       <View style={styles.heartSpot}>
-        <HeartButton on={!!mine} onPress={() => mine && router.push({ pathname: '/recipe/[id]', params: { id: mine.id } })} label={`Saved. Open ${card.title}`} />
+        <HeartButton on={!!mine} onPress={() => (mine ? router.push({ pathname: '/recipe/[id]', params: { id: mine.id } }) : keep())} label={mine ? `Saved. Open ${card.title}` : `Save ${card.title} to your recipes`} />
       </View>
     </View>
   );
@@ -263,7 +264,9 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   badge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 26, borderRadius: radii.chip, overflow: 'hidden' },
   grid: { flexDirection: 'row', alignItems: 'flex-start' },
-  heartSpot: { position: 'absolute', top: 8, right: 8 },
-  // Small: 28pt to look at (44pt to tap).
-  heart: { width: 28, height: 28, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', backgroundColor: night.onPhoto, boxShadow: `0 1px 4px ${shade(0.18)}` },
+  heartSpot: { position: 'absolute', top: 2, right: 2 },
+  // 22pt to look at, 44pt to tap.
+  heart: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  heartIcon: { width: HEART, height: HEART, ...(Platform.OS === 'web' ? ({ filter: `drop-shadow(0 1px 3px ${shade(0.45)})` } as object) : { shadowColor: roles.ink, shadowOpacity: 0.45, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }) },
+  heartFill: { position: 'absolute', top: 0, left: 0 },
 });

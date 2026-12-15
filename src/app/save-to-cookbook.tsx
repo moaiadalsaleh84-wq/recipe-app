@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
+import { FitSheet } from '../components/FitSheet';
 import { PageHeader } from '../components/PageHeader';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Section, Separator } from '../components/ui';
@@ -22,7 +23,10 @@ export default function SaveToCookbook() {
   const rows = [{ id: FAVORITES_ID, name: 'Favorites', recipeIds: favorites }, ...cookbooks];
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+    <FitSheet
+      testID="save-sheet"
+      contentStyle={styles.content}
+      header={
       <PageHeader
         title="Save to cookbook"
         subtitle={recipe?.title}
@@ -34,7 +38,8 @@ export default function SaveToCookbook() {
           </PressableScale>
         }
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      }
+    >
         {recipe && (
           <Section>
             {rows.map((cb, i) => {
@@ -72,13 +77,12 @@ export default function SaveToCookbook() {
             </PressableScale>
           </Section>
         )}
-      </ScrollView>
-    </View>
+    </FitSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16 },
+  content: { paddingTop: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 52 },
   plus: { width: 26, height: 26, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   done: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },

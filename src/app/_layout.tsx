@@ -74,6 +74,9 @@ export default function RootLayout() {
     contentStyle: { backgroundColor: t.colors.groupedBackground },
   };
 
+  // As tall as what's inside (components/FitSheet), so nothing is ever cut off at the bottom.
+  const fitSheet = { ...sheet, sheetAllowedDetents: 'fitToContents' as const };
+
   if (!ready) return null;
 
   return (
@@ -111,23 +114,23 @@ export default function RootLayout() {
                 <Stack.Screen name="cookbook/index" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="cookbook/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="plan-picker" options={sheet} />
-                <Stack.Screen name="add-to-list" options={{ ...sheet, sheetGrabberVisible: false }} />
-                <Stack.Screen name="add-items" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
-                <Stack.Screen name="save-to-cookbook" options={sheet} />
+                <Stack.Screen name="add-to-list" options={{ ...fitSheet, sheetGrabberVisible: false }} />
+                <Stack.Screen name="add-items" options={fitSheet} />
+                <Stack.Screen name="save-to-cookbook" options={fitSheet} />
                 <Stack.Screen name="buddy-pick" options={{ ...sheet, sheetAllowedDetents: [0.85] }} />
-                <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
-                <Stack.Screen name="goals" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
-                <Stack.Screen name="delete-recipe" options={{ ...sheet, sheetAllowedDetents: [0.35] }} />
-                <Stack.Screen name="cook-ingredients" options={sheet} />
+                <Stack.Screen name="cookbook-edit" options={fitSheet} />
+                <Stack.Screen name="goals" options={fitSheet} />
+                <Stack.Screen name="delete-recipe" options={fitSheet} />
+                <Stack.Screen name="cook-ingredients" options={fitSheet} />
                 {/* My notes on a recipe: a small sheet to write in. */}
-                <Stack.Screen name="recipe-notes" options={{ ...sheet, sheetAllowedDetents: [0.5, 1] }} />
+                <Stack.Screen name="recipe-notes" options={fitSheet} />
                 <Stack.Screen name="progress" options={{ animation: 'slide_from_right' }} />
                 {/* Celebrations after cooking, and the weekly recap: full screen, they fade in. */}
                 <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
                 <Stack.Screen name="challenge" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
                 <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
                 <Stack.Screen name="reminder" options={{ animation: 'slide_from_right' }} />
-                <Stack.Screen name="report/[id]" options={{ ...sheet, sheetAllowedDetents: [0.6] }} />
+                <Stack.Screen name="report/[id]" options={fitSheet} />
                 <Stack.Screen name="publish/[id]" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
                 <Stack.Screen name="admin" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
               </Stack>

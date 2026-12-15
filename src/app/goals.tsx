@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { FitSheet } from '../components/FitSheet';
 import { PageHeader } from '../components/PageHeader';
 import { Text } from '../components/Text';
 import { Button, Stepper } from '../components/ui';
@@ -12,9 +13,7 @@ export default function Goals() {
   const { goals, setGoals } = useStore();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
-      <PageHeader title="Daily goals" mode="none" inSheet />
-      <View style={styles.body}>
+    <FitSheet header={<PageHeader title="Daily goals" mode="none" inSheet />} contentStyle={styles.body} footer={<Button label="Done" onPress={close} testID="goals-done" />} testID="goals-sheet">
         <View style={styles.row}>
           <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>Protein (g)</Text>
           <Stepper value={goals.protein} onChange={(v) => setGoals({ ...goals, protein: v, on: true })} min={40} max={300} step={5} label="protein goal" editable />
@@ -24,13 +23,11 @@ export default function Goals() {
           <Stepper value={goals.calories} onChange={(v) => setGoals({ ...goals, calories: v, on: true })} min={1000} max={5000} step={50} label="calorie goal" editable />
         </View>
         <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>Meals you finish in Cook Mode count toward today, one serving each. Recipe nutrition is estimated.</Text>
-        <Button label="Done" onPress={close} testID="goals-done" />
-      </View>
-    </View>
+    </FitSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
+  body: { paddingTop: 8, gap: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
 });
