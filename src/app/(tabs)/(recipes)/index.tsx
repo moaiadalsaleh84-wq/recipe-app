@@ -140,7 +140,8 @@ function HomeView({ now, atRisk, onLeftovers }: { now: Date; atRisk: boolean; on
   return (
     <TabScreen
       title="Home"
-      header={<HomeHeader title={title} />}
+      headerTop={<HomeTop />}
+      header={<HomeTitle title={title} />}
       scrollToTopTab="(recipes)"
       onRefresh={done || atRisk ? undefined : async () => another()}
       keyboardDismissMode="on-drag"
@@ -157,14 +158,13 @@ function HomeView({ now, atRisk, onLeftovers }: { now: Date; atRisk: boolean; on
   );
 }
 
-/** Home's top: your avatar (opens Profile) on the left, the streak on the right (only once it's 1 or more); then the title. */
-function HomeHeader({ title }: { title: string }) {
+/** Home's top: your avatar (opens Profile) on the left, the streak on the right (only once it's 1 or more). */
+function HomeTop() {
   const t = useTheme();
   const { profile } = useStore();
   const { streak } = useStats();
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
   return (
-    <View style={{ marginBottom: 14 }}>
       <View style={styles.topRow}>
         <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={4} style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
           <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
@@ -177,10 +177,15 @@ function HomeHeader({ title }: { title: string }) {
           </PressableScale>
         )}
       </View>
-      <Text style={[t.type.title1, { color: t.colors.label, marginTop: 14 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
-        {title}
-      </Text>
-    </View>
+  );
+}
+
+function HomeTitle({ title }: { title: string }) {
+  const t = useTheme();
+  return (
+    <Text style={[t.type.title1, { color: t.colors.label, marginTop: 14, marginBottom: 14 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+      {title}
+    </Text>
   );
 }
 

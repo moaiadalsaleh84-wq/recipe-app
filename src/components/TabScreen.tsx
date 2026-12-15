@@ -42,6 +42,8 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   maxWidth?: number;
   /** A custom header in place of the kicker + title row (the title still shows in the small bar). */
   header?: ReactNode;
+  /** With `header`: a row above it (Home's avatar and streak). It fades out first, before it reaches the clock. */
+  headerTop?: ReactNode;
   /** This screen's tab (e.g. "(recipes)"): tapping that tab again scrolls back to the top. */
   scrollToTopTab?: string;
   /** Floats above the page and stays put while it scrolls (e.g. a round + button). */
@@ -52,7 +54,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   sticky?: ReactNode;
 };
 
-export function TabScreen({ title, kicker, right = null, back = false, children, maxWidth = 700, header, scrollToTopTab, overlay, onRefresh, sticky, contentContainerStyle, ...rest }: Props) {
+export function TabScreen({ title, kicker, right = null, back = false, children, maxWidth = 700, header, headerTop, scrollToTopTab, overlay, onRefresh, sticky, contentContainerStyle, ...rest }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -69,7 +71,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
     y.set(e.contentOffset.y);
   });
   // The small bar fades in as the large title slides under it.
-  const fadeAt = header ? 150 : kicker ? TITLE + 20 : TITLE;
+  const fadeAt = header ? BAR : kicker ? TITLE + 20 : TITLE;
   // The big title shrinks and fades as you scroll up.
   const titleStyle = useAnimatedStyle(() => {
     const v = y.get();
@@ -79,6 +81,10 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
       transform: [{ scale: interpolate(v, [0, fadeAt], [1, 0.92], Extrapolation.CLAMP) }, { translateY: interpolate(v, [0, fadeAt], [0, 10], Extrapolation.CLAMP) }],
     };
   });
+  // A custom header is two rows, so each one is gone before it would be half under the clock or the bar.
+  const topRowStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 14], [1, 0], Extrapolation.CLAMP) }));
+  // Its top row starts right under the clock: no fade over it until you scroll.
+  const statusStyle = useAnimatedStyle(() => ({ opacity: header ? interpolate(y.get(), [0, 14], [0, 1], Extrapolation.CLAMP) : 1 }));
   // The small bar, like iOS: its blurred background as soon as anything scrolls under it, its title
   // once the big title has gone.
   const barStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 24], [0, 1], Extrapolation.CLAMP) }));
@@ -131,7 +137,10 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
           </View>
         )}
         {header ? (
-          <Animated.View style={[{ transformOrigin: 'left top' }, titleStyle]}>{header}</Animated.View>
+          <>
+            {headerTop ? <Animated.View style={topRowStyle}>{headerTop}</Animated.View> : null}
+            <Animated.View style={[{ transformOrigin: 'left top' }, titleStyle]}>{header}</Animated.View>
+          </>
         ) : (
         <View style={styles.titleRow}>
           <Animated.View style={[{ flex: 1, transformOrigin: 'left bottom' }, titleStyle]}>
@@ -172,9 +181,9 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
       )}
       {overlay}
       {/* Behind the clock: solid, then a short fade (no separate header bar: the big title simply scrolls away). */}
-      <View pointerEvents="none" style={[styles.status, { height: insets.top + 18 }]} testID="screen-status">
+      <Animated.View pointerEvents="none" style={[styles.status, { height: insets.top + 18 }, statusStyle]} testID="screen-status">
         <TopFade color={t.colors.background} />
-      </View>
+      </Animated.View>
       {/* Scrolled: the small bar, so the big header never shows half cut off under the clock. */}
       <Animated.View pointerEvents="none" style={[styles.bar, { top: 0, height: insets.top + BAR, paddingTop: insets.top, borderBottomColor: t.colors.separator }, barStyle]} testID="screen-bar">
         <BlurView intensity={40} tint={t.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />

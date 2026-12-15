@@ -1,7 +1,8 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { CommonActions } from 'expo-router/react-navigation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
@@ -204,6 +205,19 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
 
   // Opened from a link there is nothing to go back to, so land on the recipe instead.
   const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/recipe/[id]', params: { id: recipe.id } }));
+  // Dinner's served only leads Home: take the recipe page out from under it now, while it's covered.
+  // Removing it when you tap Done showed an empty white page for a moment.
+  const navigation = useNavigation();
+  const onFinish = page === last;
+  useEffect(() => {
+    if (!onFinish) return;
+    const state = navigation.getState();
+    const tabs = state?.routes.find((r) => r.name === '(tabs)');
+    const cook = state?.routes[state.index];
+    // Opened straight from a link there may be no tabs; with nothing in between there's nothing to remove.
+    if (!state || !tabs || cook?.name !== 'cook/[id]' || state.routes.length < 3) return;
+    navigation.dispatch(CommonActions.reset({ ...state, routes: [tabs, cook], index: 1 }));
+  }, [onFinish, navigation]);
   const goHome = () => (router.canDismiss() ? router.dismissTo('/') : router.replace('/'));
 
   /** The tile's two lines: "Cooked rice" (sentence case, like the recipe) and "400 g". */
