@@ -3,11 +3,11 @@
  * same: speech bubbles, mono labels, tag chips, check circles, progress bars,
  * the pink challenge card and round icon buttons.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { EASE_OUT, PRESS, springs } from '../../motion';
+import { EASE_OUT, PRESS, reducedFade, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
 import { card as cardLook, night, roles, shade, type as typeScale, typography, radii } from '../../theme';
 import { numberLine } from '../../theme/typography';
@@ -32,57 +32,86 @@ export function MonoLabel({ children, color = night.secondary, style, numberOfLi
 }
 
 /**
- * A number that rolls from `from` to `to`, digit by digit like an odometer (XP earned, the streak,
- * counts). Each digit is a column of 0–9 moved with a transform on the UI thread: no re-render per
- * frame. When `to` changes later it rolls again. Reduce Motion: the number just changes.
+ * A number (or a line with numbers in it: `format`) whose digits roll like an odometer when it changes:
+ * each digit slides on its own, the last one first (40 ms apart), with a spring that doesn't overshoot.
+ * Going up rolls up, going down rolls back. With `from` it also rolls once when it first shows.
+ * Only transforms, on the UI thread. Reduce Motion: the new number fades in (150 ms).
+ *   <CountUp to={3} format={(n) => `${n} of 8`} />
  */
-export function CountUp({ to, from, ms = 700, delay = 0, style, format = (n: number) => String(n) }: { to: number; from?: number; ms?: number; delay?: number; style?: StyleProp<TextStyle>; format?: (n: number) => string }) {
-  const flat = StyleSheet.flatten(style) ?? {};
-  // The digit boxes have a fixed height, so they're sized for the text setting here and the digits
-  // don't scale again inside them (that cut their tops off).
-  const size = (flat.fontSize ?? 16) * useFontScale();
-  const h = Math.max(numberLine(size), Math.ceil(((flat.lineHeight ?? 0) / (flat.fontSize ?? 16)) * size));
-  const face: StyleProp<TextStyle> = [style, { fontSize: size, lineHeight: h }];
+export function CountUp({ to, from, ms = 450, delay = 0, style, format = (n: number) => String(n), testID }: { to: number; from?: number; ms?: number; delay?: number; style?: StyleProp<TextStyle>; format?: (n: number) => string; testID?: string }) {
+  const scale = useFontScale();
+  const { face, h } = useMemo(() => {
+    const flat = StyleSheet.flatten(style) ?? {};
+    // The digit boxes have a fixed height, so they're sized for the text setting here and the digits
+    // don't scale again inside them (that cut their tops off).
+    const size = (flat.fontSize ?? 16) * scale;
+    const line = Math.max(numberLine(size), Math.ceil(((flat.lineHeight ?? 0) / (flat.fontSize ?? 16)) * size));
+    return { face: { ...flat, fontSize: size, lineHeight: line, fontVariant: ['tabular-nums'] } as TextStyle, h: line };
+  }, [style, scale]);
+  // Which way it last changed, and what it was before (a digit that's new, like the 1 in 9 → 10, rolls in from 0).
+  const [seen, setSeen] = useState({ to, prev: from ?? to, up: to >= (from ?? to), first: true });
+  if (seen.to !== to) setSeen({ to, prev: seen.to, up: to > seen.to, first: false });
   const now = format(to);
-  const start = format(from ?? to);
-  const chars = now.split('');
+  const tokens = split(now);
+  const before = split(format(seen.prev));
   return (
-    <View style={styles.roll} accessible accessibilityRole="text" accessibilityLabel={now}>
-      {chars.map((c, i) => {
-        const fromRight = chars.length - 1 - i;
-        if (!/[0-9]/.test(c)) {
+    <View style={styles.roll} accessible accessibilityRole="text" accessibilityLabel={now} testID={testID}>
+      {tokens.map((c, i) => {
+        const place = tokens.length - 1 - i;
+        if (!/^[0-9]$/.test(c)) {
           return (
-            <Text key={`s${fromRight}`} style={face} allowFontScaling={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Text key={`s${place}`} style={face} allowFontScaling={false} numberOfLines={1} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
               {c}
             </Text>
           );
         }
-        const prev = start[start.length - 1 - fromRight];
-        return <RollDigit key={`d${fromRight}`} digit={+c} from={prev && /[0-9]/.test(prev) ? +prev : 0} h={h} ms={ms} delay={delay} style={face} />;
+        const old = before[before.length - 1 - place];
+        const digitsAfter = tokens.slice(i + 1).filter((x) => /^[0-9]$/.test(x)).length;
+        return <RollDigit key={`d${place}`} digit={+c} from={old && /^[0-9]$/.test(old) ? +old : seen.first && from === undefined ? +c : 0} up={seen.up} h={h} ms={ms} delay={delay + Math.min(digitsAfter, 5) * 40} style={face} />;
       })}
     </View>
   );
 }
-const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-function RollDigit({ digit, from, h, ms, delay, style }: { digit: number; from: number; h: number; ms: number; delay: number; style?: StyleProp<TextStyle> }) {
+/** "3 of 12" → "3", " of ", "1", "2": digits on their own, the words between them whole (their spaces kept). */
+const split = (s: string) => (s.match(/[0-9]|[^0-9]+/g) ?? []).map((x) => x.replace(/ /g, '\u00A0'));
+// One 0 more at the end, so 9 → 0 rolls straight on.
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+const RollDigit = memo(function RollDigit({ digit, from, up, h, ms, delay, style }: { digit: number; from: number; up: boolean; h: number; ms: number; delay: number; style?: TextStyle }) {
   const reduce = useReducedMotion();
   const y = useSharedValue(reduce ? digit : from);
+  const fade = useSharedValue(1);
+  // Where it's heading, counted on past 9 (and below 0), so it always rolls the short, right way round.
+  const goal = useRef(reduce ? digit : from);
   useEffect(() => {
-    y.set(reduce ? digit : withDelay(delay, withTiming(digit, { duration: ms, easing: EASE_OUT })));
-  }, [digit, reduce, delay, ms, y]);
-  const roll = useAnimatedStyle(() => ({ transform: [{ translateY: -y.get() * h }] }));
+    const at = ((goal.current % 10) + 10) % 10;
+    if (at === digit) return;
+    const next = goal.current + (up ? (digit - at + 10) % 10 : -((at - digit + 10) % 10));
+    goal.current = next;
+    if (reduce) {
+      y.set(next);
+      fade.set(0);
+      fade.set(withTiming(1, reducedFade));
+      return;
+    }
+    const roll = withSpring(next, { duration: ms, dampingRatio: 1 });
+    y.set(delay ? withDelay(delay, roll) : roll);
+  }, [digit, up, reduce, delay, ms, y, fade]);
+  const roll = useAnimatedStyle(() => {
+    const p = ((y.get() % 10) + 10) % 10;
+    return { opacity: fade.get(), transform: [{ translateY: -p * h }] };
+  });
   return (
     <View style={{ height: h, overflow: 'hidden' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Animated.View style={roll}>
-        {DIGITS.map((n) => (
-          <Text key={n} allowFontScaling={false} style={[style, { height: h, textAlign: 'center' }]}>
+        {DIGITS.map((n, i) => (
+          <Text key={i} allowFontScaling={false} style={[style, { height: h, textAlign: 'center' }]}>
             {n}
           </Text>
         ))}
       </Animated.View>
     </View>
   );
-}
+});
 
 /* ------------------------------------------------------------------ */
 /* Speech bubble                                                        */
@@ -252,21 +281,21 @@ export function Bar({ value, color, track = night.track, height = 8, delay = 0, 
 }
 
 /** Progress in equal segments (cook steps, the 5 challenge dinners). Newly filled ones fill with a spring, one by one. */
-export function Segments({ total, done, color, track = night.track, height = 6, gap = 6, style }: { total: number; done: number; color: string; track?: string; height?: number; gap?: number; style?: StyleProp<ViewStyle> }) {
+export function Segments({ total, done, from = done, delay = 0, color, track = night.track, height = 6, gap = 6, style }: { total: number; done: number; /** How many were already full: the rest fill when it first shows. */ from?: number; delay?: number; color: string; track?: string; height?: number; gap?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ flexDirection: 'row', gap }, style]} accessibilityRole="progressbar" accessibilityLabel={`${done} of ${total}`}>
       {Array.from({ length: total }, (_, i) => (
-        <Segment key={i} on={i < done} index={i} color={color} track={track} height={height} />
+        <Segment key={i} on={i < done} start={i < from} delay={delay + Math.max(0, i - from) * 40} color={color} track={track} height={height} />
       ))}
     </View>
   );
 }
-function Segment({ on, index, color, track, height }: { on: boolean; index: number; color: string; track: string; height: number }) {
+function Segment({ on, start, delay, color, track, height }: { on: boolean; start: boolean; delay: number; color: string; track: string; height: number }) {
   const reduceMotion = useReducedMotion();
-  const v = useSharedValue(on ? 1 : 0);
+  const v = useSharedValue(start ? 1 : 0);
   useEffect(() => {
-    v.set(reduceMotion ? withTiming(on ? 1 : 0, { duration: 150 }) : withDelay(on ? index * 40 : 0, on ? withSpring(1, springs.fill) : withTiming(0, { duration: 160, easing: EASE_OUT })));
-  }, [on, index, reduceMotion, v]);
+    v.set(reduceMotion ? withTiming(on ? 1 : 0, reducedFade) : withDelay(on ? delay : 0, on ? withSpring(1, springs.fill) : withTiming(0, { duration: 160, easing: EASE_OUT })));
+  }, [on, delay, reduceMotion, v]);
   // Fills from the left with a spring (a transform: no layout per frame). Reduce Motion: a fade.
   const fill = useAnimatedStyle(() => (reduceMotion ? { opacity: v.get() } : { opacity: v.get() > 0.01 ? 1 : 0, transform: [{ scaleX: Math.max(0, v.get()) }] }));
   return (
@@ -367,7 +396,7 @@ export function PopIn({ children, delay = 0, style }: { children: ReactNode; del
   const reduceMotion = useReducedMotion();
   const v = useSharedValue(0);
   useEffect(() => {
-    v.set(withDelay(delay, reduceMotion ? withTiming(1, { duration: 200 }) : withSpring(1, springs.pop)));
+    v.set(withDelay(delay, reduceMotion ? withTiming(1, reducedFade) : withSpring(1, springs.pop)));
   }, [delay, reduceMotion, v]);
   const s = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 1.4), transform: [{ scale: reduceMotion ? 1 : 0.9 + 0.1 * v.get() }] }));
   return <Animated.View style={[s, style]}>{children}</Animated.View>;

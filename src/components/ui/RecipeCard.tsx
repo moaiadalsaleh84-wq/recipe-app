@@ -8,9 +8,9 @@
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { BlurView } from 'expo-blur';
 import { Link, router } from 'expo-router';
-import { Children, useEffect, useRef, type ReactNode } from 'react';
+import { Children, type ReactElement, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { balanceColumns } from '../../lib/columns';
 import type { Recipe } from '../../data/mock';
 import type { DiscoverCardData } from '../../lib/discoverApi';
@@ -18,11 +18,11 @@ import { haptics } from '../../lib/haptics';
 import { duration } from '../../lib/text';
 import { todayIndex } from '../../lib/tonightPick';
 import { weekDaysFor } from '../../lib/week';
-import { PRESS } from '../../motion';
+import { fadeInReduced, leave, listLayout, PRESS } from '../../motion';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
 import { radii, roles, shade, typography } from '../../theme';
-import { springTokens } from '../../theme/motion';
 import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
+import { HeartPop } from '../Feel';
 import { Icon, type IconName } from '../Icon';
 import { MonoLabel } from '../night';
 import { PhotoFrame } from '../PhotoFrame';
@@ -62,28 +62,19 @@ export function SourceBadge({ source }: { source?: string | null }) {
 
 /**
  * The small heart on a Discover photo: just the icon, white over a see-through dark fill with a soft
- * shadow, so it shows on any photo. Saved: filled orange, with a pop (1 → 1.3 → 1). Reduce Motion: no pop.
+ * shadow, so it shows on any photo. Saved: filled orange, with a pop (1 → 1.3 → 1) and a burst of 6 dots. Reduce Motion: neither.
  */
 const HEART = 22;
 
 export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
-  const reduceMotion = useReducedMotion();
-  const scale = useSharedValue(1);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (on && !reduceMotion) scale.set(withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, springTokens.pop)));
-  }, [on, reduceMotion, scale]);
-  const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} style={styles.heart} testID="tile-heart">
-      <Animated.View style={[styles.heartIcon, pop]}>
-        <Icon name="heartFill" size={HEART} color={on ? roles.brand : shade(0.35)} style={styles.heartFill} />
-        <Icon name="heart" size={HEART} color={roles.onBrand} />
-      </Animated.View>
+      <HeartPop on={on}>
+        <View style={styles.heartIcon}>
+          <Icon name="heartFill" size={HEART} color={on ? roles.brand : shade(0.35)} style={styles.heartFill} />
+          <Icon name="heart" size={HEART} color={roles.onBrand} />
+        </View>
+      </HeartPop>
     </PressableScale>
   );
 }
@@ -114,7 +105,7 @@ function FavoriteHeart({ recipe }: { recipe: Recipe }) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const getStore = useStoreGetter();
   const toggle = () => {
-    getStore().toggleFavorite(recipe.id);
+    if (getStore().toggleFavorite(recipe.id)) haptics.success();
   };
   return <HeartButton on={fav} onPress={toggle} label={fav ? `Remove ${recipe.title} from favorites` : `Save ${recipe.title} to favorites`} />;
 }
@@ -256,13 +247,31 @@ export function CardGrid<T>({ items, width, gap = 12, title, render }: { items: 
   const lines = (item: T) => (title && title(item).length * LETTER <= col ? 1 : 2);
   const columns = balanceColumns(items, (item) => col / GRID_ASPECT + lines(item) * TITLE_LINE + ROW_GAP);
   return (
+    <LayoutAnimationConfig skipEntering skipExiting>
     <View style={[styles.grid, { gap }]}>
       {columns.map((list, c) => (
         <View key={c} style={{ width: col, gap: ROW_GAP }}>
-          {Children.toArray(list.map((item) => render(item, col, GRID_ASPECT)))}
+          {Children.toArray(list.map((item) => render(item, col, GRID_ASPECT))).map((card, i) => (
+            <GridItem key={(card as ReactElement).key ?? i}>{card}</GridItem>
+          ))}
         </View>
       ))}
     </View>
+    </LayoutAnimationConfig>
+  );
+}
+
+/**
+ * A card in a grid that can be filtered or searched: new ones fade in, old ones fade out and the rest
+ * slide to their new places. Put the grid in <LayoutAnimationConfig skipEntering skipExiting>, so
+ * opening or leaving the screen doesn't play it.
+ */
+export function GridItem({ children }: { children: ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <Animated.View entering={reduce ? fadeInReduced() : FadeIn.duration(220)} exiting={leave(reduce)} layout={listLayout(reduce)}>
+      {children}
+    </Animated.View>
   );
 }
 

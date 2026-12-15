@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, useFontScale } from '../Text';
 import { noWidow, num } from '../../lib/text';
-import { EASE_CUBIC, imageFade } from '../../motion';
+import { EASE_CUBIC, imageFade, springs } from '../../motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptics } from '../../lib/haptics';
@@ -21,6 +21,7 @@ import Animated, {
   withDelay,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import type { HapticKind } from '../../lib/haptics';
@@ -31,6 +32,7 @@ import { EmptyFox } from '../mascot/EmptyFox';
 import { Icon, type IconName } from '../Icon';
 import { PressableScale } from './PressableScale';
 import { Button } from './Button';
+import { CountUp } from '../night';
 import { PopIconButton } from '../pop/PopIconButton';
 import { Lift } from '../pop/Lift';
 
@@ -62,7 +64,7 @@ export function TextButton({ label, onPress, icon, color, small, disabled, style
       onPress={onPress}
       disabled={disabled}
       
-      scaleTo={0.99}
+      scaleTo={0.98}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}
@@ -124,39 +126,6 @@ export function IconButton({
     >
       <Icon name={icon} size={iconSize} color={color ?? t.colors.tint} weight="semibold" />
     </PressableScale>
-  );
-}
-
-/* ---------- Rolling number ---------- */
-
-/**
- * A number that rolls when it changes: going up, the new value slides in from just below; going
- * down, from just above (10pt, 200 ms, ease-out, with a quick fade). Reduce Motion: it just changes.
- */
-export function RollingNumber({ value, style, format = num, testID }: { value: number; style?: StyleProp<TextStyle>; format?: (n: number) => string; testID?: string }) {
-  const reduceMotion = useReducedMotion();
-  const y = useSharedValue(0);
-  const fade = useSharedValue(1);
-  // Which way it last changed, noted during render (React's "previous value" pattern) and
-  // animated in the effect below.
-  const [roll, setRoll] = useState({ prev: value, dir: 0, n: 0 });
-  if (value !== roll.prev) setRoll({ prev: value, dir: value > roll.prev ? 1 : -1, n: roll.n + 1 });
-  useEffect(() => {
-    if (!roll.dir || reduceMotion) return;
-    const move = { duration: 200, easing: Easing.out(Easing.cubic) };
-    y.set(withSequence(withTiming(roll.dir * 10, { duration: 0 }), withTiming(0, move)));
-    fade.set(withSequence(withTiming(0.2, { duration: 0 }), withTiming(1, move)));
-  }, [roll, reduceMotion, y, fade]);
-  const rollStyle = useAnimatedStyle(() => ({ opacity: fade.get(), transform: [{ translateY: y.get() }] }));
-  return (
-    // Never clipped: the number only moves 10pt, and it's faded while it does.
-    <View>
-      <Animated.View style={rollStyle}>
-        <Text style={style} testID={testID}>
-          {format(value)}
-        </Text>
-      </Animated.View>
-    </View>
   );
 }
 
@@ -328,11 +297,15 @@ export function Stepper({
           testID="stepper-input"
         />
       ) : editable ? (
-        <PressableScale onPress={() => setEditing(true)} haptic={null} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`${num(value)}. Tap to type your ${label}`} hitSlop={8}>
-          <RollingNumber value={value} style={[t.type.headline, styles.stepperValue, { color: t.colors.label }]} testID="stepper-value" />
+        <PressableScale onPress={() => setEditing(true)} haptic={null} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${num(value)}. Tap to type your ${label}`} hitSlop={8}>
+          <View style={styles.stepperNumber} testID="stepper-value">
+            <CountUp to={value} ms={300} format={num} style={[t.type.headline, { color: t.colors.label }]} />
+          </View>
         </PressableScale>
       ) : (
-        <RollingNumber value={value} style={[t.type.headline, styles.stepperValue, { color: t.colors.label }]} testID="stepper-value" />
+        <View style={styles.stepperNumber} testID="stepper-value">
+          <CountUp to={value} ms={300} format={num} style={[t.type.headline, { color: t.colors.label }]} />
+        </View>
       )}
       <IconButton
         icon="plus"
@@ -388,8 +361,8 @@ export function ProgressBar({ value, color, track, height = 8, label }: { /** 0 
   // After the fill lands, a soft shine sweeps across it once (0 → 1). Not with Reduce Motion.
   const shine = useSharedValue(0);
   useEffect(() => {
-    // Fills smoothly over 500 ms (ease-out cubic), no bounce past the value.
-    shown.set(reduceMotion ? withTiming(pct, { duration: 200 }) : withTiming(pct, { duration: 500, easing: Easing.out(Easing.cubic) }));
+    // Grows with the same spring as every other bar.
+    shown.set(reduceMotion ? withTiming(pct, { duration: 200 }) : withSpring(pct, springs.fill));
     if (!reduceMotion && pct > 0) shine.set(withSequence(withTiming(0, { duration: 0 }), withDelay(450, withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }))));
   }, [pct, reduceMotion, shown, shine]);
   // Empty means empty: no fill at all at 0. Above 0 the fill is at least as wide as it is tall (a round end, not a sliver).
@@ -674,6 +647,7 @@ const styles = StyleSheet.create({
   stepperDivider: { width: StyleSheet.hairlineWidth, height: 18 },
   counting: { position: 'absolute', top: 0, left: 0, right: 0 },
   stepperValue: { minWidth: 36, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  stepperNumber: { minWidth: 36, alignItems: 'center' },
   stepperInput: { minWidth: 64, paddingVertical: 4, paddingHorizontal: 6, borderBottomWidth: 2 },
   // Rounded squares: the tick pops in on a basil fill.
   empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 24 },

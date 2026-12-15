@@ -1,9 +1,10 @@
-import { useEffect, type ComponentProps, type ReactNode, type Ref } from 'react';
-import { StyleSheet, View, type StyleProp, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { useEffect, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
+import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '../Text';
 import { roles, type as typeScale } from '../../theme';
+import { reducedFade } from '../../motion';
 import { durations, springTokens } from '../../theme/motion';
 import { PressableScale } from './PressableScale';
 
@@ -21,7 +22,7 @@ export function Checkbox({ checked, size = 28, color = roles.success, checkColor
   const scale = useSharedValue(1);
   useEffect(() => {
     if (reduce) {
-      fill.set(withTiming(checked ? 1 : 0, { duration: durations.fast }));
+      fill.set(withTiming(checked ? 1 : 0, reducedFade));
       drawn.set(checked ? 1 : 0);
       return;
     }
@@ -68,8 +69,45 @@ export function CheckedFade({ on, style, children }: { on: boolean; style?: Styl
   return <Animated.View style={[style, dim]}>{children}</Animated.View>;
 }
 
-/** The checked text style: struck through. */
-export const struck = (on: boolean): TextStyle | null => (on ? { textDecorationLine: 'line-through', textDecorationColor: roles.inkSoft } : null);
+type TextLine = { x: number; y: number; width: number; height: number };
+
+/**
+ * Text whose strike-through draws itself from left to right, line by line, when it's ticked (and slips
+ * away when it's unticked). The browser preview can't measure the lines, so there it's simply struck
+ * through. Reduce Motion: the line fades in.
+ */
+export function StruckText({ on, style, numberOfLines, grow = false, children }: { on: boolean; style?: StyleProp<TextStyle>; numberOfLines: number; /** Takes the rest of its row. */ grow?: boolean; children: string }) {
+  const reduce = useReducedMotion();
+  const [lines, setLines] = useState<TextLine[]>([]);
+  const p = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    p.set(withTiming(on ? 1 : 0, reduce ? reducedFade : { duration: on ? 280 : 120, easing: Easing.out(Easing.quad) }));
+  }, [on, reduce, p]);
+  const web = Platform.OS === 'web';
+  return (
+    <View style={grow ? styles.grow : undefined}>
+      <Text
+        style={[style, web && on && ({ textDecorationLine: 'line-through', textDecorationColor: roles.inkSoft } as TextStyle)]}
+        numberOfLines={numberOfLines}
+        onTextLayout={web ? undefined : (e) => setLines(e.nativeEvent.lines.slice(0, numberOfLines).map(({ x, y, width, height }) => ({ x, y, width, height })))}
+      >
+        {children}
+      </Text>
+      {lines.map((line, i) => (
+        <Strike key={i} line={line} index={i} count={lines.length} p={p} reduce={reduce} />
+      ))}
+    </View>
+  );
+}
+function Strike({ line, index, count, p, reduce }: { line: TextLine; index: number; count: number; p: SharedValue<number>; reduce: boolean }) {
+  const style = useAnimatedStyle(() => {
+    const v = p.get();
+    // Each line in turn: the second starts when the first is done.
+    const part = Math.max(0, Math.min(1, v * count - index));
+    return reduce ? { opacity: v } : { opacity: part > 0 ? 1 : 0, transform: [{ scaleX: part }] };
+  });
+  return <Animated.View pointerEvents="none" style={[styles.strike, { left: line.x, top: line.y + line.height * 0.54, width: line.width }, style]} />;
+}
 
 type CheckRowProps = Omit<ComponentProps<typeof PressableScale>, 'children' | 'style'> & {
   checked: boolean;
@@ -89,7 +127,7 @@ type CheckRowProps = Omit<ComponentProps<typeof PressableScale>, 'children' | 's
 
 /**
  * A row you tick: the Checkbox, a title and an optional detail and amount. Ticked: the text is
- * struck through and fades to 45%. A selection haptic on every tap (pass haptic={null} when the
+ * struck through (the line draws in from the left) and fades to 45%. A selection haptic on every tap (pass haptic={null} when the
  * action plays its own).
  */
 export function CheckRow({ checked, title, detail, right, amountTop = false, leading, style, checkRef, haptic = 'select', ...rest }: CheckRowProps) {
@@ -103,17 +141,17 @@ export function CheckRow({ checked, title, detail, right, amountTop = false, lea
         {amountTop && right ? (
           // Line 1: the name and the amount on the right; line 2: the note (ingredient rows).
           <View style={styles.topLine}>
-            <Text style={[typeScale.body, { color: roles.ink, flex: 1 }, struck(checked)]} numberOfLines={2}>
+            <StruckText on={checked} grow style={[typeScale.body, { color: roles.ink }]} numberOfLines={2}>
               {title}
-            </Text>
-            <Text style={[typeScale.mono, { color: roles.ink }, struck(checked)]} numberOfLines={1}>
+            </StruckText>
+            <StruckText on={checked} style={[typeScale.mono, { color: roles.ink }]} numberOfLines={1}>
               {right}
-            </Text>
+            </StruckText>
           </View>
         ) : (
-          <Text style={[typeScale.body, { color: roles.ink }, struck(checked)]} numberOfLines={2}>
+          <StruckText on={checked} style={[typeScale.body, { color: roles.ink }]} numberOfLines={2}>
             {title}
-          </Text>
+          </StruckText>
         )}
         {detail ? (
           <Text style={[typeScale.callout, { color: roles.inkSoft }]} numberOfLines={1}>
@@ -123,7 +161,9 @@ export function CheckRow({ checked, title, detail, right, amountTop = false, lea
       </CheckedFade>
       {right && !amountTop ? (
         <CheckedFade on={checked}>
-          <Text style={[typeScale.mono, { color: roles.ink }, struck(checked)]}>{right}</Text>
+          <StruckText on={checked} style={[typeScale.mono, { color: roles.ink }]} numberOfLines={1}>
+            {right}
+          </StruckText>
         </CheckedFade>
       ) : null}
     </PressableScale>
@@ -136,5 +176,7 @@ const styles = StyleSheet.create({
   tick: { zIndex: 1, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
   topLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  grow: { flex: 1, minWidth: 0 },
+  strike: { position: 'absolute', height: 1.5, borderRadius: 1, backgroundColor: roles.inkSoft, transformOrigin: 'left' },
   middle: { flex: 1, minWidth: 0, gap: 2 },
 });

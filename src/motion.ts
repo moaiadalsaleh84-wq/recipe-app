@@ -20,7 +20,11 @@ import {
   FadeInDown,
   FadeOut,
   Keyframe,
+  FadeOutDown,
+  FadeOutLeft,
+  FadeInUp,
   LinearTransition,
+  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -56,6 +60,14 @@ export const duration = {
   /** Images and skeletons fade in (never pop). */
   imageFade: 200,
 } as const;
+
+/**
+ * Reduce Motion's one answer: a plain 150 ms fade. (Reanimated skips animations altogether when the
+ * phone's setting is on, so a fade we choose to keep says so itself.)
+ */
+export const reducedFade = { duration: duration.fast, reduceMotion: ReduceMotion.Never } as const;
+export const fadeInReduced = () => FadeIn.duration(duration.fast).reduceMotion(ReduceMotion.Never);
+export const fadeOutReduced = () => FadeOut.duration(duration.fast).reduceMotion(ReduceMotion.Never);
 
 /* ------------------------------------------------------------------ */
 /* Springs (Apple-style: duration + dampingRatio)                       */
@@ -126,8 +138,8 @@ export function usePress({ scale = PRESS.base, drop = 0, dim = 0 }: PressOptions
     faceStyle,
     pressed: p,
     // The brief's press spring (damping 18, stiffness 500), down and back up.
-    onPressIn: () => p.set(reduce ? withTiming(1, pressIn) : withSpring(1, springTokens.press)),
-    onPressOut: () => p.set(reduce ? withTiming(0, { duration: duration.fast }) : withSpring(0, springTokens.press)),
+    onPressIn: () => p.set(reduce ? withTiming(1, { ...pressIn, reduceMotion: ReduceMotion.Never }) : withSpring(1, springTokens.press)),
+    onPressOut: () => p.set(reduce ? withTiming(0, reducedFade) : withSpring(0, springTokens.press)),
   };
 }
 
@@ -163,7 +175,7 @@ const STAGGER_DELAYS = [0, 40, 80, 120, 160, 200] as const;
  */
 export function enter(index = 0, reduceMotion = false) {
   const delay = STAGGER_DELAYS[Math.min(index, MAX_STAGGERED - 1)];
-  if (reduceMotion) return FadeIn.duration(duration.fast).delay(delay);
+  if (reduceMotion) return fadeInReduced();
   const base = uiEase(FadeInDown.duration(260).delay(delay));
   // Phones: start 8pt lower (FadeInDown's default is 25). On web, custom start values make Reanimated
   // position the element absolutely (sections then overlap), so web keeps the default.
@@ -172,7 +184,7 @@ export function enter(index = 0, reduceMotion = false) {
 
 /** A list item leaving: fades out quickly while the rest close the gap (see `listLayout`). */
 export function leave(reduceMotion = false) {
-  return FadeOut.duration(reduceMotion ? duration.fast : 160);
+  return reduceMotion ? fadeOutReduced() : FadeOut.duration(160);
 }
 
 /** Siblings sliding into the gap a removed (or added) item leaves: no jumps. */
@@ -180,9 +192,22 @@ export function listLayout(reduceMotion = false) {
   return reduceMotion ? undefined : LinearTransition.springify().duration(springs.snappy.duration).dampingRatio(springs.snappy.dampingRatio);
 }
 
-/** A list row arriving in a new section (groceries' "Got it"): a short fade while the others make room. */
+/** A ticked row on its way to another section (groceries' "Got it"): it slides down out of its place... */
+export function rowDownOut(reduceMotion = false) {
+  return reduceMotion ? fadeOutReduced() : FadeOutDown.duration(200);
+}
+/** ...and arrives from above in the new one, while the others make room. */
 export function rowIn(reduceMotion = false) {
-  return FadeIn.duration(reduceMotion ? duration.fast : 260);
+  return reduceMotion ? fadeInReduced() : FadeInUp.duration(280);
+}
+/** A deleted row: carries on to the left, the way it was swiped, then the gap closes. */
+export function rowLeftOut(reduceMotion = false) {
+  return reduceMotion ? fadeOutReduced() : FadeOutLeft.duration(200);
+}
+/** Something landing in its spot (a dinner on its day): drops in from above with a spring, `delay` ms after it's added. */
+export function dropIn(delay = 0, reduceMotion = false) {
+  if (reduceMotion) return fadeInReduced();
+  return FadeInUp.springify().duration(springs.snappy.duration).dampingRatio(0.65).delay(delay);
 }
 
 /** Images and skeletons: a 200 ms fade, never a pop. */
@@ -193,7 +218,7 @@ export const imageFade = duration.imageFade;
  * `delay`. Strong ease-out, no overshoot. Reduce Motion: a plain short fade.
  */
 export function riseIn(delay: number, reduceMotion = false, distance = 16, ms = 420) {
-  if (reduceMotion) return FadeIn.duration(duration.fast);
+  if (reduceMotion) return fadeInReduced();
   return new Keyframe({
     0: { opacity: 0, transform: [{ translateY: distance }] },
     100: { opacity: 1, transform: [{ translateY: 0 }], ...(Platform.OS === 'web' ? {} : { easing: EASE_OUT }) },

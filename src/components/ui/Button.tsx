@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Text } from '../Text';
@@ -21,8 +21,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'success' | 'ghost' | 'sel
 export type PopButtonKind = 'primary' | 'secondary' | 'selected';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
-  /** The text on the button. Use `children` instead for custom content. */
-  label?: string;
+  /** The text on the button (or a rolling number, with its own text style: then give an accessibilityLabel). */
+  label?: string | ReactElement;
   children?: ReactNode;
   /** An icon before the label, or after it with `iconRight`. */
   icon?: IconName;
@@ -159,7 +159,7 @@ export function Button({
     <AnimatedPressable
       {...rest}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
-      accessibilityLabel={accessibilityLabel ?? [label, trailing].filter(Boolean).join(', ')}
+      accessibilityLabel={accessibilityLabel ?? [typeof label === 'string' ? label : null, trailing].filter(Boolean).join(', ')}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive || loading}
       aria-disabled={inactive}
@@ -201,7 +201,7 @@ export function Button({
             <>
               <View style={[styles.main, !fit && styles.whole]}>
                 {icon && <Icon name={icon} size={large ? 20 : 18} color={inactive ? labelColor : (iconColor ?? labelColor)} weight="semibold" />}
-                {label ? (
+                {typeof label === 'object' ? label : label ? (
                   <Text style={[typeScale.headline, { color: labelColor, textAlign: 'center', flexShrink: fit ? 1 : 0 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
                     {label}
                   </Text>
