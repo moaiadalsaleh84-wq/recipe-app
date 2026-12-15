@@ -111,8 +111,9 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
       <Animated.View style={[styles.card, { width: Math.min(340, width - 48), backgroundColor: night.card }, card]} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID={`celebration-${info.kind}`}>
         {/* The fox lands on the card's top edge (feet on the border, never floating). */}
         <MascotPerch side="top" center pose={POSE[info.kind]} size={96} entrance="drop" delay={140} mood="lively" />
-        <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }]}>
-          {info.number != null ? <Odometer value={info.number} style={styles.big} /> : <Icon name={info.icon} size={52} color={night.onBright} weight="bold" />}
+        {/* A level: a white circle with an orange crown. The rest: their color with a white icon. */}
+        <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }, info.kind === 'level' && styles.levelCircle]}>
+          {info.number != null ? <Odometer value={info.number} style={styles.big} /> : <Icon name={info.icon} size={52} color={info.kind === 'level' ? roles.brand : night.onBright} weight="bold" />}
         </View>
         <Text style={[t.type.hero, styles.center, { color: t.colors.label }]} accessibilityRole="header">
           {info.title}
@@ -129,6 +130,7 @@ const styles = StyleSheet.create({
   backdrop: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   card: { ...cardLook, alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: radii.card, borderCurve: 'continuous' },
   circle: { width: 112, height: 112, borderRadius: radii.chip, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  levelCircle: { borderWidth: 1, borderBottomWidth: 1, borderColor: roles.border, borderBottomColor: roles.border },
   big: { ...typography.largeTitle, color: night.onBright },
   center: { textAlign: 'center' },
 });

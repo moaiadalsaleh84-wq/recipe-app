@@ -30,7 +30,7 @@ export default function DevNight() {
         <Button kind="secondary" icon="shuffle" accessibilityLabel="Another idea" style={{ width: 62 }} faceStyle={{ paddingHorizontal: 0 }} />
       </View>
       <Button kind="secondary" label="I already have an account" />
-      <Button label="Shop the week" trailing="7 TO BUY" />
+      <Button label="Shop the week" trailing="7 to buy" />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button kind="secondary" label="Good" style={{ flex: 1 }} />
         <Button kind="selected" label="Loved it" style={{ flex: 1 }} />

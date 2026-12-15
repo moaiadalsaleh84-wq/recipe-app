@@ -147,10 +147,12 @@ Where things live:
 - **Welcome:** "I already have an account" is hidden.
 - **Levels:** Kitchen Cub (a baby fox is a cub; was Kitten), Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
   Chef, Head Chef, Master Chef, Legendary Chef. XP rules unchanged.
-- **Flow:** Recipe → Get ready → Cook → Finished → Streak +1 → (Challenge complete) → Home.
+- **Flow (Round 3):** Recipe → Get ready → Cook → Finished → Home. Only a streak of 3, 7, 14, 30, 50 or
+  100 days shows the Streak screen in between. The weekly challenge is claimed from its card on Home.
   Leftovers count for the streak; a freeze can bridge a missed day; "streak at risk" shows in the
   evening.
-- **Finished:** the surprise is a small gift card that pops in with a haptic (not a toast).
+- **Finished:** one screen, no scrolling: photo, fox, "How was it?", then single lines (stats, challenge,
+  streak, new level, new badge, surprise). No badge or level pop-up after a meal; one confetti burst.
 - **Streak screen:** a "Tomorrow: …" line under the week (the plan first, else a suggestion);
   tapping it opens the recipe.
 - **Plan:** dinners only. "Other meal (breakfast / lunch)" sits at the bottom of the "+ Add dinner"
@@ -158,8 +160,7 @@ Where things live:
 - **Units:** Metric/US lives only in Settings.
 - **Recipes:** Toast Pizza is skipped; don't rename recipes. The star icon is fine.
 - **Never show a big "0"** or walls of empty placeholders to a new user; show the next step.
-  The streak and XP pills stay hidden until the first cooked dinner; the fox explains XP once on
-  that first "Dinner's served".
+  The streak and XP pills stay hidden until the first cooked dinner.
 - **Pro only after the first "Dinner's served":** no paywall at the end of onboarding, no "Try
   free" rows before then; a free limit hit before cooking shows "Let's cook one first!"
   (`offerPro` in `src/lib/pro.ts`).

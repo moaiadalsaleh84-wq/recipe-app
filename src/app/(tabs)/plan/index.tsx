@@ -167,7 +167,7 @@ export default function PlanScreen() {
           );
         })}
 
-      {anyPlanned && <Button label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} TO BUY` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
+      {anyPlanned && <Button label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} to buy` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
 
       {/* The fox peeks out of the fridge, about tonight. */}
       {!weekEmpty && (

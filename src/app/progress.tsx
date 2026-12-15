@@ -231,8 +231,8 @@ export default function ProfileScreen() {
               >
                 {/* Locked: the real badge, greyed out, with a small lock (so you want to earn it). */}
                 <View>
-                  <View style={[styles.badgeCoin, { backgroundColor: got ? badgeColor(b.id) : night.raised }, !got && { opacity: 0.55 }]}>
-                    <Icon name={b.icon} size={26} color={got ? night.onBright : night.secondary} weight="bold" />
+                  <View style={[styles.badgeCoin, { backgroundColor: got ? badgeColor(b.id) : night.raised }, !got && { opacity: 0.55 }, got && b.icon === 'crown' && styles.crownCoin]}>
+                    <Icon name={b.icon} size={26} color={!got ? night.secondary : b.icon === 'crown' ? roles.brand : night.onBright} weight="bold" />
                   </View>
                   {!got && (
                     <View style={[styles.badgeLock, { backgroundColor: night.card, borderColor: night.bg }]}>
@@ -431,7 +431,7 @@ export default function ProfileScreen() {
             {/* Row 1: the crown and the text, using the full width. Row 2: the Pro button under the text. */}
             <View style={styles.goalsRow}>
               <View style={[styles.crown, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
-                <Icon name="crown" size={20} color={t.pop.ink} />
+                <Icon name="crown" size={20} color={roles.brand} />
               </View>
               <Text style={[styles.goalsText, { color: t.colors.label }]} numberOfLines={2}>
                 Set protein &amp; calorie goals
@@ -539,6 +539,8 @@ const styles = StyleSheet.create({
   goalsSmall: { padding: 16, gap: 10 },
   goalsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   goalsBtn: { alignSelf: 'flex-start', marginLeft: 56 },
+  // A crown is never a heavy dark circle: white, with an orange crown.
+  crownCoin: { backgroundColor: roles.surface, borderWidth: 1, borderColor: roles.border },
   crown: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   goalsText: { flex: 1, ...typography.headline },
   goal: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },

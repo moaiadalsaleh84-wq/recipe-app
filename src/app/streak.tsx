@@ -1,10 +1,11 @@
 /**
- * Streak +1 (redesign 07): shown after Finished when tonight's dinner grew the streak. The fox
+ * Streak milestone (redesign 07): shown after Finished only when tonight's dinner made the streak 3,
+ * 7, 14, 30, 50 or 100 days. Other days the streak is one line on the Dinner's served screen. The fox
  * celebrates in a soft glow with confetti, the number counts up, this week's days fill in one by
- * one, and "I'M COMMITTED" heads home (or on to Challenge complete, when this dinner finished it).
+ * one, and "Keep it going" heads home.
  * Reduce Motion: no confetti, no bounce; things simply fade in.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { TopFade } from '../components/TopFade';
@@ -35,7 +36,6 @@ export default function StreakScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { next } = useLocalSearchParams<{ next?: string }>();
   const reduceMotion = useReducedMotion();
   const { streak, streakDates } = useStats();
   const best = longestStreak(streakDates);
@@ -64,8 +64,7 @@ export default function StreakScreen() {
   });
 
   const done = () => {
-    if (next === 'challenge') router.replace('/challenge');
-    else if (router.canDismiss()) router.dismissAll();
+    if (router.canDismiss()) router.dismissAll();
     else router.replace('/');
   };
   const share = () => {
@@ -106,12 +105,11 @@ export default function StreakScreen() {
       </ScrollView>
       <View style={[styles.buttons, { paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
         <Button kind="secondary" icon="share" iconColor={night.sky} accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
-        <Button label="I’M COMMITTED" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
+        <Button label="Keep it going" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
       </View>
       <TopFade />
       {/* Confetti over everything, once. */}
       <ConfettiBurst count={milestone ? 64 : 36} />
-      {milestone && <ConfettiBurst count={40} delay={700} />}
     </View>
   );
 }

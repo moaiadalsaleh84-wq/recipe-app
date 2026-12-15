@@ -1,3 +1,4 @@
+import { useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { levelStickers, levelSticker } from '../data/stickers';
 import { BADGES, XP, levelFor } from '../lib/progress';
@@ -9,13 +10,16 @@ import { useCelebrate } from './Celebration';
 /**
  * Watches what you do and hands out badges, list-completion XP and level-ups, and celebrates them
  * full screen: a new badge, or a new level. A badge that also brings a level is one celebration
- * (the level is a line on the badge's card). Renders nothing.
+ * (the level is a line on the badge's card). After a meal there's no pop-up at all: the Dinner's
+ * served screen says it. Renders nothing.
  */
 export function ProgressWatcher() {
   const store = useStore();
   const celebrate = useCelebrate();
   const lastStreak = useRef<number | null>(null);
   const { cooked, customRecipes, plan, favorites, fun, groceries, unlockBadges, addListDone, addStickers, setLastLevel, onboarded } = store;
+  // Finishing a meal: badges and levels are recorded here and shown as lines on that screen.
+  const cooking = useSegments()[0] === 'cook';
   const ready = useRef(false);
   const listWasDone = useRef<boolean | null>(null);
 
@@ -52,7 +56,7 @@ export function ProgressWatcher() {
       if (settled !== fun.lastLevel) setLastLevel(settled);
       return;
     }
-    // The streak itself is celebrated by its own screen after cooking (Finished → Streak), and
+    // The streak has its own screen after cooking, on milestone days only (Finished → Streak), and
     // leftovers/freezes say so in a toast, so nothing pops up here for it. Badges, then a new level.
     lastStreak.current = streak;
     if (newlyEarned.length) {
@@ -69,6 +73,7 @@ export function ProgressWatcher() {
         const owedNow = levelStickers.filter((st) => st.level <= newLevel && !(fun.stickers ?? []).includes(st.id)).map((st) => st.id);
         if (owedNow.length) addStickers(owedNow);
       } else if (owedStickers.length) addStickers(owedStickers);
+      if (cooking) return;
       const b = newlyEarned[0];
       celebrate(
         newlyEarned.length === 1
@@ -80,8 +85,9 @@ export function ProgressWatcher() {
     if (owedStickers.length) addStickers(owedStickers);
     if (level > fun.lastLevel) {
       setLastLevel(level);
+      if (cooking) return;
       const sticker = levelSticker(level);
-      celebrate({ kind: 'level', title: `Level ${level}!`, message: `You’re now a ${title}.${sticker ? ` New sticker: ${sticker.name}.` : ''}`, icon: 'crown', color: pop.lilac });
+      celebrate({ kind: 'level', title: `Level ${level}!`, message: `You’re now a ${title}.${sticker ? ` New sticker: ${sticker.name}.` : ''}`, icon: 'crown', color: pop.white });
     } else if (level < fun.lastLevel) {
       setLastLevel(level);
     }

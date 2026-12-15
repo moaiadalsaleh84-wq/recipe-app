@@ -392,7 +392,7 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
         <Animated.View entering={crownIn}>
           <Lift radius={56}>
             <View style={[styles.crown, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
-              <Icon name="crown" size={54} color={t.pop.ink} weight="bold" />
+              <Icon name="crown" size={54} color={t.c.brand} weight="bold" />
             </View>
           </Lift>
         </Animated.View>

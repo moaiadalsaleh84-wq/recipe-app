@@ -38,7 +38,7 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   textColor?: string;
   /** A small badge after the label, e.g. "+50 XP". */
   badge?: string;
-  /** Text on the right end, e.g. "7 TO BUY" (the label moves to the left). */
+  /** Text on the right end, e.g. "7 to buy" (the label moves to the left). */
   trailing?: string;
   /** large = 56 tall (main actions), medium = 44 tall ('small' is the older name). */
   size?: 'large' | 'medium' | 'small';
@@ -220,7 +220,7 @@ export function Button({
                 {iconRight && <Icon name={iconRight} size={large ? 22 : 18} color={labelColor} weight="semibold" />}
               </View>
               {trailing ? (
-                <Text style={[typography.eyebrow, typeScale.mono, { color: labelColor }]} numberOfLines={1}>
+                <Text style={[typography.footnote, { fontVariant: ['tabular-nums'], color: labelColor }]} numberOfLines={1}>
                   {trailing}
                 </Text>
               ) : null}

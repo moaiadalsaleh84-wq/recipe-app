@@ -1,7 +1,7 @@
 /**
  * "Add to your list": a sheet where you pick what to buy before anything goes on the shopping list.
  * Opened from a recipe's basket button (`?recipe=<id>&servings=<n>`) or from "Shop the week" on the
- * Plan tab (`?week=1`). Every ingredient starts ticked; untick what you already have or don't
+ * Plan tab (`?week=1`). What you have at home starts unticked, the rest ticked; change what you
  * need, then "Add 8 items". Nothing is added until you tap it.
  */
 import { router, useLocalSearchParams } from 'expo-router';
@@ -17,6 +17,7 @@ import { EmptyState, Section, Separator } from '../components/ui';
 import { meals, type Ingredient, type Recipe } from '../data/mock';
 import { mergeSameIngredients, rowsFor, slotKey, weekId } from '../lib/groceries';
 import { haptics } from '../lib/haptics';
+import { isStaple, pantryHas } from '../lib/pantry';
 import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
@@ -36,7 +37,7 @@ export default function AddToList() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { getRecipe, plan, planAdded, units, addIngredients, addWeekToGroceries } = useStore();
+  const { getRecipe, plan, planAdded, pantry, units, addIngredients, addWeekToGroceries } = useStore();
   const params = useLocalSearchParams<{ recipe?: string; servings?: string; week?: string }>();
   const week = params.week === '1';
 
@@ -62,8 +63,9 @@ export default function AddToList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Everything starts ticked: untick what you already have.
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set(groups.flatMap((g) => g.rows.map((r) => r.key))));
+  // What you have at home (your pantry, plus salt, pepper and water) starts unticked, so the count
+  // matches the recipe page's "Add 4".
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set(groups.flatMap((g) => g.rows.filter((r) => !isStaple(r.item.name) && !pantryHas(pantry, r.item.name)).map((r) => r.key))));
   const total = groups.reduce((n, g) => n + g.rows.length, 0);
   const count = ticked.size;
 
@@ -179,7 +181,7 @@ export default function AddToList() {
         <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[styles.content, { paddingBottom: 24 }]}>
           {/* The hint, above the list. */}
           <Text style={[t.type.subhead, styles.hint, { color: t.colors.secondaryLabel }]} testID="add-to-list-hint">
-            Untick what you already have.
+            Things you have at home are unticked.
           </Text>
           {groups.map((g) => (
             <Section key={g.recipe.id} title={week ? g.recipe.title : undefined}>

@@ -29,6 +29,7 @@ import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
+import { rowsFor } from '../../lib/groceries';
 import { isStaple, pantryHas } from '../../lib/pantry';
 import { recipeChips } from '../../lib/tonight';
 import { useStore } from '../../state/store';
@@ -137,7 +138,8 @@ function RecipeScreen() {
   const listed = recipe.ingredients.filter((i) => !isStaple(i.name));
   const atHome = (name: string) => pantryHas(pantry, name);
   const have = listed.filter((i) => atHome(i.name)).length;
-  const missing = listed.length - have;
+  // Counted like the sheet it opens: the same ingredient twice is one thing to buy.
+  const missing = rowsFor([{ recipeId: recipe.id, ingredients: listed.filter((i) => !atHome(i.name)) }]);
   const toggleHome = (name: string) => {
     // Ticking something at home: a medium tap. Unticking: a light one.
     if (atHome(name)) {
