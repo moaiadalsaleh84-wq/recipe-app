@@ -99,7 +99,7 @@ build and test it, what was done, and what's still open.
     a gear for Settings.
   - **Recipes:** `recipe/[id]`, `recipe/new`, `cook/[id]` (Get ready, steps, finish),
     `cookbook/[id]`.
-  - **Other screens:** `import`, `onboarding`, `paywall`, `settings`.
+  - **Other screens:** `import`, `badges`, `onboarding`, `paywall`, `settings`.
   - **Sheets** (`presentation: 'formSheet'`): `add-to-list`, `add-items` (paste a list),
     `plan-picker`, `save-to-cookbook`, `cookbook-edit`, `report/[id]`.
   - **Dev-only routes** (need `EXPO_PUBLIC_DEV_ROUTES=1`): `dev-fox`, `dev-system`, `dev-cat`.
@@ -139,25 +139,39 @@ Where things live:
 
 ### Decisions the owner made (keep them)
 
-- **Tabs:** Home, Explore, Cookbook, Plan, Groceries. Profile opens from the avatar on Home.
-- **Cookbook** holds only your own recipes (imported, written, favorites, cooked). The built-in
-  recipes live in **Explore**.
-- **Recipe cards (Round 3):** title 15pt on 2 lines, then only time · difficulty; no creator name. The
-  heart shows only on saved recipes; press and hold a card to save it. XP is shown as a reward only on
+- **Tabs:** Home, Discover, Import, Plan, Groceries. Profile opens from the avatar on Home; Settings is
+  the gear on Profile.
+- **Home (Round 2, Part D):** avatar left, streak right; the import bar (and "Import the link you
+  copied?" when there's a link on the clipboard); the Tonight card (16:10 photo, one button, one small
+  calm fox); **Your recipes** (search, All · TikTok · Instagram · Favorites · Cooked, then your own
+  cookbooks). There is no Cookbook screen any more. The weekly challenge is a small row at the bottom;
+  with a reward to claim it moves up, right under the import bar. After cooking: "Tonight's done" and
+  tomorrow's recipe as a normal row.
+- **Sheets** are as tall as their content: use `components/FitSheet` with `fitSheet` in `_layout`.
+  Never a fixed height (the delete sheet's button was cut off).
+- **Recipe cards (Round 3):** title 15pt on 2 lines, then only time · difficulty; no creator name. Discover's
+  cards have a small heart (no circle) and press and hold to save; your own recipes on Home have no heart. XP is shown as a reward only on
   Dinner's served. Toasts stay on one line (about 34 characters, 23 with a button; `shortName()`).
 - **Explore:** "Trending this week" is hidden when nothing is published.
 - **Welcome:** "I already have an account" is hidden.
 - **Levels:** Kitchen Cub (a baby fox is a cub; was Kitten), Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
   Chef, Head Chef, Master Chef, Legendary Chef. XP rules unchanged.
 - **Flow (Round 3):** Recipe → Get ready → Cook → Finished → Home. Only a streak of 3, 7, 14, 30, 50 or
-  100 days shows the Streak screen in between. The weekly challenge is claimed from its card on Home.
+  100 days shows the Streak screen in between. The weekly challenge is claimed from its row on Home.
   Leftovers count for the streak; a freeze can bridge a missed day; "streak at risk" shows in the
   evening.
 - **Finished:** one screen, no scrolling: photo, fox, "How was it?", then single lines (stats, challenge,
   streak, new level, new badge, surprise). No badge or level pop-up after a meal; one confetti burst.
 - **Streak screen:** a "Tomorrow: …" line under the week (the plan first, else a suggestion);
   tapping it opens the recipe.
-- **Plan:** dinners only. "Other meal (breakfast / lunch)" sits at the bottom of the "+ Add dinner"
+- **Recipe page:** photo → title → Recipe by → one row (time · calories · difficulty, in view without
+  scrolling) → estimates → tabs. The serving size is on the Nutrition tab.
+- **Cook mode:** no fox on Get ready, the steps or the chef's tip (a light bulb instead). Step text 24pt, 700.
+- **Groceries:** aisles come from one table, `src/lib/aisles.ts` (tests: `scripts/aisles.test.ts`). A list
+  from one recipe names it once, at the top. Plain grey headers.
+- **Profile:** Pro card (free users), streak, Your kitchen, earned badges + the next 3, history. Level, XP,
+  every badge and the stickers you've found are on `/badges`. No calendar there.
+- **Plan:** dinners only. Nothing planned: one small fox, one line, one button. "Other meal (breakfast / lunch)" sits at the bottom of the "+ Add dinner"
   picker; meals already planned keep showing.
 - **Units:** Metric/US lives only in Settings.
 - **Recipes:** Toast Pizza is skipped; don't rename recipes. The star icon is fine.
@@ -167,8 +181,7 @@ Where things live:
   free" rows before then; a free limit hit before cooking shows "Let's cook one first!"
   (`offerPro` in `src/lib/pro.ts`).
 - **Level rewards:** every level from 2 up brings its title and a sticker (`levelStickers` in
-  `src/data/stickers.ts`); Profile shows "NEXT: <sticker>" by the XP bar.
-- **Home after dinner:** "Tonight's done! Streak safe." with tomorrow's dinner (`useTomorrowDinner`).
+  `src/data/stickers.ts`); the found ones show on the badges screen.
 - **Recipe ⋯ menu:** Delete (with a confirm sheet), Change photo and Use my own photo live there.
 - **The fox is a friend** (Part 3 of the Duo pass): you name him in onboarding (default "Pip";
   Settings → Your fox's name). His lines live in `src/components/mascot/lineBank.ts` (15+ per
@@ -180,7 +193,7 @@ Where things live:
   (`servePoseFor`). Notifications carry his name as the title.
 - **Dinner reminder:** off by default; onboarding no longer asks. After your first dinner the fox
   asks once on Home. Set in one place, the Reminder screen (time, tone, and "Turn off reminders").
-  The Settings and Profile rows just open it.
+  The Settings row just opens it.
 
 ---
 
@@ -199,7 +212,7 @@ Where things live:
 - **Press feedback** starts on press-in, on the UI thread: `usePress` in `motion.ts`, used by
   `PressableScale`, `PopButton`, `PopCard`, `PopChip`, `PopIconButton`, the tab bar. Never use a raw
   `Pressable` for something tappable (backdrops are the only exception).
-- **Prefetch:** every fox pose at launch, the first photos of Explore and Cookbook (`lib/prefetch.ts`).
+- **Prefetch:** every fox pose at launch, the first photos of Discover and Your recipes (`lib/prefetch.ts`).
 - **Numbers from the last speed pass** (dev build in a browser at 4× CPU slowdown, comparisons
   only):
 
@@ -271,7 +284,7 @@ Where things live:
   a short summary. Then the next part.
 - Before touching a screen, read its file. The big ones:
   - `src/app/(tabs)/(recipes)/index.tsx` (Home)
-  - `src/app/(tabs)/explore/index.tsx` and `src/app/(tabs)/cookbook/index.tsx`
+  - `src/app/(tabs)/explore/index.tsx` and `src/components/home/YourRecipes.tsx`
   - `src/app/recipe/[id].tsx`
   - `src/app/cook/[id].tsx`
   - `src/app/progress.tsx` (Profile) and `src/app/reminder.tsx` (reminder tone)

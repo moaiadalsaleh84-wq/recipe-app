@@ -1,22 +1,22 @@
 /**
- * Home (the "Tonight" tab). Three states, decided by the shared stats:
- *   normal         "What's for dinner, Moaiad?": tonight's pick, the fox, the weekly challenge
- *   streak at risk 7 pm or later, a streak to keep and nothing counted today: rescue dinners
- *   leftovers      from "I'm eating leftovers": log them, use a freeze, or cook after all
- *   done           dinner cooked (or leftovers logged) today: "Tonight's done! Streak safe." and
- *                  tomorrow's dinner, one tap from its recipe
- * See docs/redesign-spec.md (screens 02, 09, 10).
+ * Home: your name and streak, the import bar, tonight, then Your recipes.
+ *   the Tonight card   the pick (photo, title, "Cook tonight"); or
+ *                      after 7 pm with a streak to keep: quick dinners, or log leftovers; or
+ *                      dinner cooked (or leftovers logged): "Tonight's done" and tomorrow's recipe
+ *   leftovers          from "I'm eating leftovers": log them, use a freeze, or cook after all
+ * The weekly challenge is a small row at the bottom; once there's a reward to claim it moves to the top.
  */
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../../../components/Icon';
-import { FOX_SIZE, Mascot, MascotPerch } from '../../../components/mascot/Fox';
-import { MOOD_MOTION, MOOD_POSE, foxMood } from '../../../components/mascot/controller';
+import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
+import { MOOD_POSE, foxMood } from '../../../components/mascot/controller';
 import { useFoxContext, useFoxMemory } from '../../../lib/foxContext';
 import { foxLine } from '../../../components/mascot/lineBank';
-import { Bar, Divider, MonoLabel, PinkCard, RoundButton, SpeechBubble, Tag, TextButton } from '../../../components/night';
+import { Bar, Divider, MonoLabel, RoundButton, SpeechBubble, TextButton } from '../../../components/night';
+import { YourRecipes } from '../../../components/home/YourRecipes';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -24,16 +24,19 @@ import { useToast } from '../../../components/ui/Toast';
 import type { Recipe } from '../../../data/mock';
 import { timeLabel } from '../../../data/onboarding';
 import { askReminderPermission } from '../../../lib/dinnerReminders';
+import { useCopiedLink } from '../../../lib/copiedLink';
 import { withProfiler } from '../../../lib/devProfiler';
 import { haptics } from '../../../lib/haptics';
 import { pantryMatch } from '../../../lib/moods';
+import { showPaywall, useProGate } from '../../../lib/pro';
 import { isoWeek } from '../../../lib/progress';
 import { recapFor, recapWeek } from '../../../lib/recap';
-import { AT_RISK_HOUR, clockTime, lastNightsDinner, recipeChips, rescueDinners, rescueNote } from '../../../lib/tonight';
+import { AT_RISK_HOUR, lastNightsDinner, rescueDinners, rescueNote } from '../../../lib/tonight';
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
-import { useStore, useStoreSelector } from '../../../state/store';
+import { useStore } from '../../../state/store';
 import { card as cardLook, useTheme, typography, radii, tabular } from '../../../theme';
+import { Chip } from '../../../components/ui/Chip';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 
@@ -47,14 +50,10 @@ function HomeScreen() {
   const atRisk = stats.streak > 0 && !stats.todaySafe && now.getHours() >= AT_RISK_HOUR;
   useWeeklyRecap();
   // Leftovers only make sense while today still needs saving.
-  const view =
-    leftovers && !stats.todaySafe ? <LeftoversView now={now} onBack={() => setLeftovers(false)} />
-    : atRisk ? <AtRiskView now={now} onLeftovers={() => setLeftovers(true)} />
-    : stats.cookedToday || stats.leftoversToday ? <DoneView />
-    : <TonightView />;
+  const inLeftovers = leftovers && !stats.todaySafe;
   return (
     <View style={{ flex: 1 }}>
-      {view}
+      {inLeftovers ? <LeftoversView now={now} onBack={() => setLeftovers(false)} /> : <HomeView now={now} atRisk={atRisk} onLeftovers={() => setLeftovers(true)} />}
       <DailyGreeting />
     </View>
   );
@@ -120,150 +119,167 @@ function useWeeklyRecap() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Normal: tonight's pick                                               */
+/* The page                                                             */
 /* ------------------------------------------------------------------ */
 
-function TonightView() {
-  const { profile, pantry } = useStore();
-  const stats = useStats();
-  // His mood follows the time of day and the streak (FoxController); his lines remember you.
-  const mood = foxMood(useFoxContext());
-  const memory = useFoxMemory();
+function HomeView({ now, atRisk, onLeftovers }: { now: Date; atRisk: boolean; onLeftovers: () => void }) {
+  const { profile } = useStore();
+  const stats = useStats(now);
   const [shift, setShift] = useState(0);
   const { tonight } = useTonightPick(shift);
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
-  const recipe = tonight?.recipe;
-  const match = recipe ? pantryMatch(recipe, pantry) : { have: 0, needed: 0 };
-  const morning = new Date().getHours() < 11;
-  const today = new Date().toDateString();
-
+  const done = stats.cookedToday || stats.leftoversToday;
   const another = () => {
     haptics.select();
     setShift((n) => n + 1);
   };
-  const header = <HomeHeader title={firstName ? `What’s for dinner, ${firstName}?` : 'What’s for dinner?'} />;
+  const { challenge, challengeClaimed } = stats;
+  const claim = challenge.complete && !challengeClaimed;
+  const title = done ? (firstName ? `Hi, ${firstName}` : 'Hi there') : firstName ? `What’s for dinner, ${firstName}?` : 'What’s for dinner?';
 
   return (
-    <TabScreen title="Home" header={header} scrollToTopTab="(recipes)" onRefresh={async () => another()}>
-      {recipe ? (
-        <>
-          <PickCard recipe={recipe} label={morning ? 'Today’s pick' : 'Tonight’s pick'} have={match.have} needed={match.needed} />
-          <View style={styles.actions}>
-            <Button label="Cook tonight" style={{ flex: 1 }} onPress={() => startCooking(recipe.id)} testID="home-cook" />
-            <Button kind="secondary" icon="shuffle" accessibilityLabel="Another idea" onPress={another} style={{ width: 54 }} faceStyle={{ paddingHorizontal: 0 }} haptic={null} testID="home-shuffle" />
-          </View>
-        </>
-      ) : null}
-
-      {/* The fox peeks over the challenge card, talking about tonight. */}
-      <View style={{ marginTop: 26 }}>
-        {recipe ? (
-          <SpeechBubble tail="right" tailAt={0.62} style={styles.homeBubble}>
-            {mood === 'broken' || mood === 'welcomeBack'
-              ? foxLine(mood === 'broken' ? 'streakBroken' : 'welcomeBack', memory, today)
-              : foxLine('tonightPick', { ...memory, dish: recipe.title, minutes: recipe.minutes, have: match.have, needed: match.needed }, `${today}:${recipe.id}`)}
-          </SpeechBubble>
-        ) : null}
-        <View>
-          <MascotPerch pose={MOOD_POSE[mood]} size={FOX_SIZE.perch} side="top" inset={20} delay={250} mood={MOOD_MOTION[mood]} reacts testID="home-fox" />
-          <ChallengeCard done={stats.challenge.done} goal={stats.challenge.goal} week={stats.week} complete={stats.challenge.complete && !stats.challengeClaimed} />
-        </View>
-      </View>
+    <TabScreen
+      title="Home"
+      header={<HomeHeader title={title} />}
+      scrollToTopTab="(recipes)"
+      onRefresh={done || atRisk ? undefined : async () => another()}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
+      <ImportBar />
+      {claim ? <ChallengeRow done={challenge.done} goal={challenge.goal} claim /> : null}
+      {done ? <TonightDone /> : atRisk ? <TonightAtRisk now={now} onLeftovers={onLeftovers} /> : tonight ? <TonightCard recipe={tonight.recipe} onAnother={another} /> : null}
+      {done ? <ReminderAsk /> : null}
+      <YourRecipes />
+      {claim ? null : <ChallengeRow done={challenge.done} goal={challenge.goal} />}
     </TabScreen>
   );
 }
 
-/**
- * Home's top: Your recipes (the Cookbook) on the left; the streak (only once it's 1 or more, never
- * XP) and your avatar (opens Profile) on the right; then the title. Import is the tab bar's ＋.
- */
+/** Home's top: your avatar (opens Profile) on the left, the streak on the right (only once it's 1 or more); then the title. */
 function HomeHeader({ title }: { title: string }) {
   const t = useTheme();
   const { profile } = useStore();
   const { streak } = useStats();
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
   return (
-    <View style={{ marginBottom: 20 }}>
+    <View style={{ marginBottom: 14 }}>
       <View style={styles.topRow}>
-        <RoundButton icon="bookClosed" label="Your recipes" size={37} onPress={() => router.push('/cookbook')} />
+        <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={4} style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
+          <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
+        </PressableScale>
         <View style={{ flex: 1 }} />
         {streak >= 1 && (
           <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={`${streak} day streak. Open your profile`} style={styles.streak} hitSlop={6} testID="home-streak">
-            <Icon name="flameFill" size={17} color={t.night.text} />
+            <Icon name="flameFill" size={17} color={t.night.saffron} />
             <Text style={[typography.headline, tabular, { color: t.night.text }]}>{streak}</Text>
           </PressableScale>
         )}
-        <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
-          <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
-        </PressableScale>
       </View>
-      <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 18, ...typography.largeTitle }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+      <Text style={[t.type.title1, { color: t.colors.label, marginTop: 14 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
         {title}
       </Text>
     </View>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Done for today                                                       */
-/* ------------------------------------------------------------------ */
-
-function DoneView() {
+/** Where recipes come in: looks like a field, opens Import. A copied link is offered as one tap under it. */
+function ImportBar() {
   const t = useTheme();
-  const stats = useStats();
-  const doneMood = foxMood(useFoxContext());
-  const next = useTomorrowDinner();
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  const day = `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
+  const toast = useToast();
+  const { canImport } = useProGate();
+  const { offer, take } = useCopiedLink();
+  const open = () => (canImport ? router.push('/import') : showPaywall('imports'));
+  const takeLink = async () => {
+    const link = await take();
+    if (link) router.push({ pathname: '/import', params: { url: link, auto: '1' } });
+    else toast({ message: 'Couldn’t read the link', tone: 'warning' });
+  };
   return (
-    <TabScreen title="Home" header={<HomeHeader title="Tonight’s done!" />} scrollToTopTab="(recipes)">
-      <View style={styles.doneTop} testID="home-done">
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={styles.safeRow}>
-            <Icon name="flameFill" size={22} color={t.night.saffron} />
-            {/* Ink text (amber on cream was hard to read); only the flame is amber. */}
-            <Text style={[t.type.title2, { color: t.colors.label }]}>Streak safe.</Text>
-          </View>
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }, t.noWidows.style]} {...t.noWidows.props}>
-            {stats.leftoversToday && !stats.cookedToday ? `Leftovers count. That’s ${stats.streak} days in a row.` : `That’s ${stats.streak} ${stats.streak === 1 ? 'day' : 'days'} in a row. Put your feet up.`}
-          </Text>
-        </View>
-        <Mascot pose={doneMood === 'late' ? 'doze' : 'tasting'} size={FOX_SIZE.side} shadow style={{ marginRight: -10 }} testID="home-done-fox" />
-      </View>
+    <View>
+      <PressableScale onPress={open} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Import a recipe. Paste a TikTok, Instagram or recipe link" style={styles.importBar} testID="home-import">
+        <Icon name="link" size={20} color={t.colors.secondaryLabel} />
+        <Text style={[t.type.callout, { color: t.colors.secondaryLabel, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          Paste a TikTok, Instagram or recipe link
+        </Text>
+      </PressableScale>
+      {offer && <Chip label="Import the link you copied?" icon="paste" toggle={false} onPress={() => void takeLink()} style={styles.copied} testID="home-copied" />}
+    </View>
+  );
+}
 
+/* ------------------------------------------------------------------ */
+/* Tonight                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Tonight's pick: a big photo, the title and one button. The round button on the photo (or pulling down) gives another idea. */
+function TonightCard({ recipe, onAnother }: { recipe: Recipe; onAnother: () => void }) {
+  const t = useTheme();
+  const { pantry } = useStore();
+  const mood = foxMood(useFoxContext());
+  const { have, needed } = pantryMatch(recipe, pantry);
+  const morning = new Date().getHours() < 11;
+  return (
+    <View style={styles.tonight} testID="home-tonight">
+      <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`${recipe.title}. Open the recipe`}>
+        <PhotoFrame radius={0} recipe={recipe} style={styles.tonightPhoto} />
+        <View style={styles.tonightText}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {/* Home's one UPPERCASE eyebrow. */}
+            <MonoLabel caps>{morning ? 'Today’s pick' : 'Tonight’s pick'}</MonoLabel>
+            <Text style={[t.type.title2, { color: t.colors.label, marginTop: 2 }]} numberOfLines={2}>
+              {recipe.title}
+            </Text>
+            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 4 }]} numberOfLines={2}>
+              {[`${recipe.minutes} min`, recipe.difficulty, have > 0 ? `${have} of ${needed} at home` : null].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+          <Mascot pose={MOOD_POSE[mood]} size={84} mood="calm" talk={false} testID="home-fox" />
+        </View>
+      </PressableScale>
+      <RoundButton icon="shuffle" label="Another idea" onPhoto onPress={onAnother} style={styles.another} />
+      <Button label="Cook tonight" onPress={() => startCooking(recipe.id)} style={{ marginHorizontal: 16, marginBottom: 16 }} testID="home-cook" />
+    </View>
+  );
+}
+
+/** Dinner's cooked (or leftovers logged): one small line, then tomorrow's recipe as a normal row. */
+function TonightDone() {
+  const t = useTheme();
+  const { streak } = useStats();
+  const next = useTomorrowDinner();
+  return (
+    <View style={styles.doneCard} testID="home-done">
+      <View style={styles.doneRow} accessible accessibilityLabel={`Tonight’s done. ${streak}-day streak`}>
+        <Icon name="checkCircle" size={24} color={t.night.green} />
+        <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>Tonight’s done</Text>
+        {streak > 0 && <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`${streak}-day streak`}</Text>}
+      </View>
       {next && (
-        <View style={{ marginTop: 22 }}>
-          <MonoLabel>{`Tomorrow · ${day}${next.fromPlan ? ' · planned' : ''}`}</MonoLabel>
-          <PressableScale onPress={() => openRecipe(next.recipe.id)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={[styles.tomorrowRow]} testID="home-tomorrow">
-            <PhotoFrame recipe={next.recipe} radius={14} square style={styles.tomorrowThumb} />
+        <>
+          <Divider />
+          <PressableScale onPress={() => openRecipe(next.recipe.id)} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={styles.tomorrowRow} testID="home-tomorrow">
+            <PhotoFrame recipe={next.recipe} radius={12} square iconSize={18} style={styles.thumb} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.title3, { color: t.colors.label }]} numberOfLines={2}>
+              <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
                 {next.recipe.title}
               </Text>
               <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
-                {next.recipe.minutes} min{next.have > 0 ? ' · ' : ''}
-                {/* Green only when it's everything; otherwise grey. */}
-                {next.have > 0 && <Text style={{ color: next.have >= next.needed ? t.night.green : t.colors.secondaryLabel }}>{`${next.have} of ${next.needed} at home`}</Text>}
+                {`Tomorrow · ${next.recipe.minutes} min`}
               </Text>
             </View>
+            <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
           </PressableScale>
-          <Button label="Open tomorrow’s recipe" onPress={() => openRecipe(next.recipe.id)} style={{ marginTop: 14 }} testID="home-open-tomorrow" />
-        </View>
+        </>
       )}
-
-      <ReminderAsk />
-
-      <View style={{ marginTop: 26 }}>
-        <ChallengeCard done={stats.challenge.done} goal={stats.challenge.goal} week={stats.week} complete={stats.challenge.complete && !stats.challengeClaimed} />
-      </View>
-    </TabScreen>
+    </View>
   );
 }
 
 /**
- * After your first dinner the fox asks, once, whether he may nudge you about dinner. Reminders are
- * off until you say yes (here or on the Reminder screen).
+ * After your first dinner Home asks, once, whether you want a nudge about dinner. Reminders are off
+ * until you say yes (here or on the Reminder screen).
  */
 function ReminderAsk() {
   const t = useTheme();
@@ -283,12 +299,9 @@ function ReminderAsk() {
   };
   return (
     <View style={styles.askCard} testID="reminder-ask">
-      <View style={styles.askRow}>
-        <Mascot pose="giggle" size={FOX_SIZE.small} says="tapped" />
-        <SpeechBubble tail="left" style={{ flex: 1 }}>
-          {`Want me to nudge you about dinner tomorrow at ${timeLabel(time)}? I’ll be nice. Mostly.`}
-        </SpeechBubble>
-      </View>
+      <Text style={[t.type.headline, { color: t.colors.label }, t.noWidows.style]} {...t.noWidows.props}>
+        {`Want a dinner reminder at ${timeLabel(time)}?`}
+      </Text>
       <View style={styles.askButtons}>
         <Button kind="secondary" size="small" label="Yes, remind me" icon="bell" iconColor={t.night.sky} onPress={() => void yes()} style={{ flex: 1 }} testID="reminder-ask-yes" />
         <TextButton label="Not now" onPress={markReminderAsked} testID="reminder-ask-no" />
@@ -297,73 +310,33 @@ function ReminderAsk() {
   );
 }
 
-function PickCard({ recipe, label, have, needed }: { recipe: Recipe; label: string; have: number; needed: number }) {
+/** The weekly challenge, small: "5 dinners this week" with its bar. With a reward to claim: tap to claim it. */
+function ChallengeRow({ done, goal, claim = false }: { done: number; goal: number; claim?: boolean }) {
   const t = useTheme();
-  const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
-  const toggleFavorite = useStoreSelector((s) => s.toggleFavorite);
-  return (
-    <View>
-      <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button" accessibilityLabel={`${recipe.title}. Open the recipe`}>
-        <PhotoFrame radius={16} recipe={recipe} style={{ aspectRatio: 2.19 }} />
-      </PressableScale>
-      <RoundButton
-        icon={fav ? 'heartFill' : 'heart'}
-        color={fav ? t.night.pink : t.night.text}
-        label={fav ? 'Remove from favorites' : 'Save to favorites'}
-        onPhoto
-        onPress={() => {
-          haptics.select();
-          toggleFavorite(recipe.id);
-        }}
-        style={{ position: 'absolute', top: 10, right: 10 }}
-      />
-      {/* Home's one UPPERCASE eyebrow. */}
-      <MonoLabel caps style={{ marginTop: 16 }}>
-        {label}
-      </MonoLabel>
-      <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button">
-        <Text style={[t.type.display, { color: t.colors.label, marginTop: 4 }]} numberOfLines={2}>
-          {recipe.title}
-        </Text>
-      </PressableScale>
-      <View style={styles.meta}>
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>
-          {recipe.minutes} min · {recipe.difficulty}
-          {have > 0 ? ' · ' : ''}
-        </Text>
-        {have > 0 && (
-          <>
-            <View style={[styles.dot, { backgroundColor: have >= needed ? t.night.green : t.colors.tertiaryLabel }]} />
-            <Text style={[t.type.body, { color: have >= needed ? t.night.green : t.colors.secondaryLabel, fontFamily: t.fonts.interSemi }]}> At home </Text>
-            <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>
-              {have} of {needed}
-            </Text>
-          </>
-        )}
-      </View>
-      <View style={styles.chips}>
-        {recipeChips(recipe).map((c) => (
-          <Tag key={c.label} label={c.label} accent={c.accent} />
-        ))}
-      </View>
+  const row = (
+    <View style={[styles.challenge, { marginTop: claim ? 14 : 32 }, claim && { backgroundColor: t.night.tint, shadowOpacity: 0, elevation: 0 }]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
+      <Icon name="trophy" size={20} color={claim ? t.night.saffron : t.colors.secondaryLabel} />
+      <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {claim ? 'Challenge done! Claim it' : `${goal} dinners this week`}
+      </Text>
+      {claim ? (
+        <Icon name="chevronRight" size={14} color={t.colors.label} />
+      ) : (
+        <>
+          <Bar value={Math.min(1, done / goal)} color={t.c.ink} height={6} delay={300} style={{ width: 56 }} />
+          <Text style={[t.type.subhead, tabular, { color: t.colors.secondaryLabel }]}>{`${Math.min(done, goal)}/${goal}`}</Text>
+        </>
+      )}
     </View>
   );
-}
-
-/** The pink weekly challenge card. When it's complete and not claimed yet, tap to claim. */
-export function ChallengeCard({ done, goal, week, complete }: { done: number; goal: number; week: number; complete: boolean }) {
-  const t = useTheme();
-  return (
-    <PinkCard onPress={complete ? () => router.push('/challenge') : undefined}>
-      <MonoLabel color={t.c.inkSoft}>{`Week ${week} · Challenge`}</MonoLabel>
-      <Text style={[t.type.title2, { color: t.night.onPink }]}>{complete ? 'Challenge done! Claim it' : `Cook ${goal} dinners`}</Text>
-      <View style={styles.challengeRow}>
-        <Bar value={done / goal} color={t.c.ink} track={t.night.pinkTrack} height={10} delay={300} style={{ flex: 1 }} />
-        <Text style={[styles.challengeCount, { color: t.night.onPink }]}>
-          {done}/{goal}
-        </Text>
-      </View>
-    </PinkCard>
+  return claim ? (
+    <PressableScale onPress={() => router.push('/challenge')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Weekly challenge done. Claim your reward">
+      {row}
+    </PressableScale>
+  ) : (
+    <View accessible accessibilityLabel={`Weekly challenge: ${Math.min(done, goal)} of ${goal} dinners cooked`}>
+      {row}
+    </View>
   );
 }
 
@@ -371,26 +344,22 @@ export function ChallengeCard({ done, goal, week, complete }: { done: number; go
 /* Streak at risk                                                       */
 /* ------------------------------------------------------------------ */
 
-function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }) {
+function TonightAtRisk({ now, onLeftovers }: { now: Date; onLeftovers: () => void }) {
   const t = useTheme();
-  const memory = useFoxMemory(now);
   const { allRecipes, pantry, profile } = useStore();
   const { streak } = useStats(now);
   const rescue = rescueDinners(allRecipes, pantry, profile.diets);
   return (
-    <TabScreen title="Tonight" scrollToTopTab="(recipes)">
+    <View style={{ marginTop: 18 }}>
       <View style={[styles.riskCard, { backgroundColor: t.night.tint }]} testID="streak-at-risk">
-        {/* The time runs the full width, above the fox; the words beside him leave him room. */}
-        <MonoLabel color={t.night.saffron} numberOfLines={1}>{`${clockTime(now)} · Ends at midnight`}</MonoLabel>
-        <View style={{ paddingRight: 96 }}>
-          <Text style={[t.type.title2, { color: t.colors.label, marginTop: 8 }]}>{`Your ${streak}-day streak is getting nervous.`}</Text>
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }]}>{foxLine('streakAtRisk', { ...memory, streak: undefined }, now.toDateString())}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[t.type.title2, { color: t.colors.label }]}>{`Keep your ${streak}-day streak`}</Text>
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 4 }]}>Cook something quick before midnight. Leftovers count too.</Text>
         </View>
-        {/* He's mid-step out of the card: his foot crosses its bottom edge. */}
-        <Mascot pose={MOOD_POSE.atRisk} size={116} mood="lively" style={styles.riskFox} testID="home-risk-fox" />
+        <Mascot pose={MOOD_POSE.atRisk} size={84} mood="calm" talk={false} testID="home-risk-fox" />
       </View>
 
-      <MonoLabel color={t.colors.label} style={{ marginTop: 28, marginBottom: 12 }}>{`Rescue dinners · Under ${rescue.limit} min`}</MonoLabel>
+      <MonoLabel color={t.colors.label} style={{ marginTop: 20, marginBottom: 10 }}>{`Quick dinners · Under ${rescue.limit} min`}</MonoLabel>
       {rescue.list.map(({ recipe, have, needed }) => (
         <View key={recipe.id}>
           <Divider />
@@ -413,8 +382,8 @@ function AtRiskView({ now, onLeftovers }: { now: Date; onLeftovers: () => void }
           </PressableScale>
         </View>
       ))}
-      <Button kind="secondary" label="I’m eating leftovers" onPress={onLeftovers} style={{ marginTop: 24 }} testID="eating-leftovers" />
-    </TabScreen>
+      <Button kind="secondary" label="I’m eating leftovers" onPress={onLeftovers} style={{ marginTop: 14 }} testID="eating-leftovers" />
+    </View>
   );
 }
 
@@ -467,30 +436,26 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 37, paddingHorizontal: 10 },
-  avatar: { width: 37, height: 37, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingLeft: 10 },
+  avatar: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   avatarText: { ...typography.headline },
-  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 6 },
-  dot: { width: 7, height: 7, borderRadius: radii.chip, marginLeft: 4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  actions: { flexDirection: 'row', gap: 12, marginTop: 18 },
-  homeBubble: { marginRight: 114, marginBottom: 14 },
+  importBar: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radii.input, borderCurve: 'continuous' },
+  copied: { alignSelf: 'flex-start', marginTop: 10 },
+  // The photo fills the card's top; the corners are the card's own.
+  tonight: { ...cardLook, marginTop: 18, borderRadius: radii.card, borderCurve: 'continuous' },
+  tonightPhoto: { aspectRatio: 1.6, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, overflow: 'hidden' },
+  tonightText: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  another: { position: 'absolute', top: 10, right: 10 },
+  doneCard: { ...cardLook, marginTop: 18, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
+  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
+  challenge: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   greet: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  askCard: { ...cardLook, marginTop: 26, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 14 },
-  askRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  askCard: { ...cardLook, marginTop: 14, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 14 },
   askButtons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  challengeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
-  challengeCount: { ...typography.headline },
-  riskCard: { borderRadius: radii.card, borderCurve: 'continuous', padding: 18, paddingBottom: 20, minHeight: 148 },
-  riskFox: { position: 'absolute', right: 0, bottom: -5 },
+  riskCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
   rescueRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   thumb: { width: 52, height: 52 },
-  // Titles are balanced over 2 lines on the web by default; a row title stays on one line.
-  oneLine: { textWrap: 'nowrap' } as object,
-  doneTop: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -6 },
-  safeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, padding: 12, borderRadius: radii.card, borderCurve: 'continuous', ...cardLook },
-  tomorrowThumb: { width: 64, height: 64 },
   centerBody: { textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },
 });
 

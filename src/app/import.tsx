@@ -149,7 +149,7 @@ export default function ImportScreen() {
     // Imported in the background: a toast instead of leaving whatever screen you're on.
     if (background.current) {
       setBackgroundImport(false);
-      if (recipeId) toast({ message: 'Saved to your Cookbook', icon: 'bookClosed', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/[id]', params: { id: recipeId } }) } });
+      if (recipeId) toast({ message: 'Saved to your recipes', icon: 'bookClosed', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/[id]', params: { id: recipeId } }) } });
       return;
     }
     if (fromOnboarding) router.replace({ pathname: '/paywall', params: { source: 'onboarding' } });
@@ -452,7 +452,7 @@ export default function ImportScreen() {
             <View style={{ marginTop: 26 }}>
               <Mascot pose="studying" size={FOX_SIZE.perch} style={{ marginLeft: 10 }} says="importWorking" sayVars={{ source: fromLabel }} testID="import-fox" />
               <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
-                {handle ? `Squinting at ${handle}’s chaotic captions… almost got it! Go browse, I’ll come running the second it’s in your Cookbook.` : 'Reading every line… almost got it! Go browse, I’ll come running the second it’s in your Cookbook.'}
+                {handle ? `Squinting at ${handle}’s chaotic captions… almost got it! Go browse, I’ll come running the second it’s in your recipes.` : 'Reading every line… almost got it! Go browse, I’ll come running the second it’s in your recipes.'}
               </SpeechBubble>
             </View>
             <Button kind="secondary" label="Keep browsing" onPress={keepBrowsing} style={{ marginTop: 22 }} testID="keep-browsing" />

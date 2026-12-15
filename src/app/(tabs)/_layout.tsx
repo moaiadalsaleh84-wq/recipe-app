@@ -14,7 +14,7 @@ import { fonts, roles } from '../../theme';
  * Monochrome SF Symbols: inactive inkFaint outlines, the active tab brand orange and filled.
  * The middle ＋ is always brand orange and opens Import as a full-screen modal; it never becomes the
  * selected tab (on iOS 27 it gets its own surface in the bar). Every tab tap: a selection haptic.
- * The Cookbook opens from Home; Profile from the avatar on Home.
+ * Your recipes are on Home; Profile from the avatar on Home.
  */
 export default function TabsLayout() {
   const { onboarded } = useStore();

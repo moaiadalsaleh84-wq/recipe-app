@@ -1,6 +1,6 @@
 /**
  * Whether an import is still running after "Keep browsing" (the import screen is gone, the work
- * carries on). Cookbook shows a skeleton tile for it until it's in.
+ * carries on). Home shows a skeleton tile for it until it's in.
  */
 import { useSyncExternalStore } from 'react';
 

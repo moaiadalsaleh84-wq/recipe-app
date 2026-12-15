@@ -16,7 +16,7 @@ import { useStore } from '../state/store';
 import { pop, useTheme, radii } from '../theme';
 import { useAdminMode } from '../lib/discoverApi';
 
-/** Settings: Pro, units, the daily dinner idea, privacy. Opened from the gear on the Progress tab. */
+/** Settings: Pro, units, the daily dinner idea, privacy. Opened from the gear on Profile. */
 export default function Settings() {
   const t = useTheme();
   const admin = useAdminMode();

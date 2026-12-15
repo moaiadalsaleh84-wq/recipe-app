@@ -26,7 +26,7 @@ export default function DeleteRecipe() {
   return (
     <FitSheet contentStyle={styles.body} testID="delete-sheet">
       <Text style={[t.type.title2, { color: t.colors.label }]} accessibilityRole="header">{`Delete ${recipe.title}?`}</Text>
-      <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>It leaves your Cookbook and your plan. This can’t be undone.</Text>
+      <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>It leaves your recipes and your plan. This can’t be undone.</Text>
       <Button label="Delete recipe" color={t.c.danger} onPress={onDelete} haptic="warning" testID="confirm-delete" />
       <Button label="Keep it" variant="secondary" onPress={close} testID="keep-recipe" />
     </FitSheet>

@@ -2,7 +2,7 @@ import type { IconName } from '../components/Icon';
 
 export type Sticker = { id: string; name: string; icon: IconName; color: 'sunshine' | 'tomato' | 'leaf' | 'sky' | 'berry' | 'lilac' };
 
-/** The collectible stickers for the Sticker book (Profile). Found at random after cooking (10%). */
+/** The collectible stickers for the Sticker book (the badges screen). Found at random after cooking (10%). */
 export const stickers: Sticker[] = [
   { id: 'golden-pan', name: 'Golden Pan', icon: 'pot', color: 'sunshine' },
   { id: 'hot-stuff', name: 'Hot Stuff', icon: 'flameFill', color: 'tomato' },
@@ -20,7 +20,7 @@ export const stickers: Sticker[] = [
 
 /**
  * One sticker per new level (level 2 and up), next to the new title. Never found at random: only
- * by reaching the level. Shown on Profile as "NEXT: TALLER HAT" by the XP bar.
+ * by reaching the level.
  */
 export const levelStickers: (Sticker & { level: number })[] = [
   { id: 'lv-fork', name: 'Trusty Fork', icon: 'fork', color: 'sky', level: 2 },

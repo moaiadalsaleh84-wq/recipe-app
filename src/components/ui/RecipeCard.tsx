@@ -1,5 +1,5 @@
 /**
- * The one recipe card (Explore, Cookbook, "More like this"): the photo (expo-image with its blurhash,
+ * The one recipe card (Discover, Your recipes on Home, "More like this"): the photo (expo-image with its blurhash,
  * a 200 ms fade, radius 20, 4:5 in grids), the source in a frosted badge on the photo ("TikTok"),
  * the title (15pt, 2 lines) and one meta line ("17 min · Easy", footnote inkSoft). No box around it.
  * Discover's cards have a small heart to save with (no circle); your own recipes have none. Press and

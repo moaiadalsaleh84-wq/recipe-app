@@ -21,6 +21,7 @@ import type { Recipe } from '../../../data/mock';
 import { discoverList, type DiscoverCardData } from '../../../lib/discoverApi';
 import { haptics } from '../../../lib/haptics';
 import { isQuick } from '../../../lib/moods';
+import { recipeMatches, searchWords } from '../../../lib/recipeSearch';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { useStore } from '../../../state/store';
@@ -57,12 +58,6 @@ function cardFits(c: DiscoverCardData, chip: ChipId) {
   if (chip === 'veg') return has(c.diet, 'vegetarian', 'vegan');
   return true;
 }
-/** Every word of the search somewhere in the title, cuisine or ingredients. */
-function recipeMatches(r: Recipe, words: string[]) {
-  const hay = [r.title, r.cuisine ?? '', r.category, ...r.ingredients.map((i) => i.name)].join(' ').toLowerCase();
-  return words.every((w) => hay.includes(w));
-}
-
 export default function ExploreScreen() {
   const t = useTheme();
   const reduceMotion = useReducedMotion();
@@ -112,7 +107,7 @@ export default function ExploreScreen() {
     });
   }, [offline]);
 
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = searchWords(q);
   // The app's own recipes ("For you" in your order: diet, goal, what you rated, what's at home).
   const own = useMemo(() => {
     const builtIn = allRecipes.filter((r) => !r.custom);

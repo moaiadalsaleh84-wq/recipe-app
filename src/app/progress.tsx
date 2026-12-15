@@ -1,17 +1,16 @@
 /**
- * Profile (redesign 20): your chef level and XP, the streak (and a freeze if you have one), this
- * month's cooking calendar, badges, and rows for Pro, the dinner reminder, diet and Settings.
- * Further down: stickers, your kitchen, your dishes, cooking history and daily goals.
+ * Profile: you (Settings is the gear, top right), Pro for free users, the streak, your kitchen's
+ * numbers, the badges you've earned plus the next three, and what you've cooked. The whole badge
+ * list, the stickers you've found and your level are on their own screen (/badges).
  * Every number comes from useStats(), so it matches Home, Plan and the Streak screen.
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
-import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
-import { Bar, Card, Divider, MonoLabel, RoundButton } from '../components/night';
+import { Mascot } from '../components/mascot/Fox';
+import { Card, MonoLabel, RoundButton } from '../components/night';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PopCard, PopIconButton } from '../components/pop';
 import { PressableScale } from '../components/ui/PressableScale';
@@ -19,36 +18,26 @@ import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { AnimatedNumber, Button, IconButton, ProgressBar, Section, SectionHeader, Separator } from '../components/ui';
 import { goalsOn } from '../data/mock';
-import { timeLabel } from '../data/onboarding';
-import { allStickers as stickers, levelSticker } from '../data/stickers';
-import { enter } from '../motion';
 import { showPaywall, useProGate } from '../lib/pro';
-import { BADGES } from '../lib/progress';
+import { BADGES, type Badge } from '../lib/progress';
+import { badgeColor } from '../components/badgeColor';
 import { nb, noWidow } from '../lib/text';
 import { useTonightPick } from '../lib/tonightPick';
-import { useReminderPermission } from '../lib/useReminderPermission';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
 import { card as cardLook, fonts, night, roles, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
 
 const dayKey = (d: Date) => d.toDateString();
-const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
 export default function ProfileScreen() {
-  const reduceMotion = useReducedMotion();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { cooked, getRecipe, goals, setGoals, customRecipes, plan, favorites, fun, profile } = useStore();
-  const { streak, xp, level: lvl, freezesLeft, todaySafe } = useStats();
+  const { cooked, getRecipe, goals, customRecipes, plan, favorites, fun, profile } = useStore();
+  const { streak, freezesLeft, todaySafe } = useStats();
   const { tonight } = useTonightPick();
-  const { isPro, offerPro, trialDaysLeft } = useProGate();
-  const perm = useReminderPermission();
-  const [showAll, setShowAll] = useState(false);
-  const [allStickers, setAllStickers] = useState(false);
+  const { isPro, offerPro } = useProGate();
   const [allHistory, setAllHistory] = useState(false);
-  const [calW, setCalW] = useState(0);
 
   const now = new Date();
   const input = { cooked, customRecipes, plan, favorites, fun, streak };
@@ -59,20 +48,6 @@ export default function ProfileScreen() {
   );
   // Newest first.
   const history = useMemo(() => [...cooked].sort((a, b) => b.date.localeCompare(a.date)), [cooked]);
-
-  // This month, Monday first: cooked days, today, and the days still to come.
-  const cookedDays = new Set(cooked.map((c) => dayKey(new Date(c.date))));
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells = [...Array<null>(lead).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
-  const monthDinners = cooked.filter((c) => {
-    const d = new Date(c.date);
-    return d.getFullYear() === year && d.getMonth() === month;
-  }).length;
-  const GAP = 6;
-  const cell = calW ? Math.floor((calW - GAP * 6) / 7) : 0;
 
   const streakLine = todaySafe
     ? `Today counts. Tomorrow makes it ${streak + 1}.`
@@ -88,7 +63,6 @@ export default function ProfileScreen() {
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
     return top ? getRecipe(top[0]) : undefined;
   }, [history, getRecipe]);
-  const myPhotos = history.filter((c) => !!c.photo);
 
   // One row per dish, newest first: when you last made it and how it tasted.
   const dishes = useMemo(() => {
@@ -97,61 +71,48 @@ export default function ProfileScreen() {
   }, [history]);
   const shownDishes = allHistory ? dishes : dishes.slice(0, 5);
 
-  // Four badges: your three newest, then the ones you're closest to earning ("23 / 50").
-  const progressOf = (b: (typeof BADGES)[number]) => {
+  // Every badge you've earned, then the three you're closest to ("23 / 50").
+  const progressOf = (b: Badge) => {
     const [done, needed] = b.count(input);
     return Math.min(done, needed) / needed;
   };
-  const earned = fun.badges.map((id) => BADGES.find((b) => b.id === id)).filter((b): b is (typeof BADGES)[number] => !!b);
-  const locked = BADGES.filter((b) => !fun.badges.includes(b.id)).sort((a, b) => progressOf(b) - progressOf(a));
-  const shownEarned = earned.slice(-3);
-  const badgeRow = [...shownEarned, ...locked].slice(0, 4);
-  const stickersFound = (fun.stickers ?? []).length;
+  const earned = fun.badges.map((id) => BADGES.find((b) => b.id === id)).filter((b): b is Badge => !!b);
+  const nextUp = BADGES.filter((b) => !fun.badges.includes(b.id)).sort((a, b) => progressOf(b) - progressOf(a)).slice(0, 3);
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
-  const reminder = profile.reminder;
-  const diets = profile.diets.join(', ');
-
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const rows: { label: string; value: string; color?: string; onPress: () => void; testID: string }[] = [
-    // Pro is offered only after your first "Dinner's served".
-    ...(isPro || offerPro ? [{ label: 'Pantry Pop Pro', value: isPro ? (trialDaysLeft !== null && trialDaysLeft >= 0 ? 'Free trial' : 'Active') : 'Try free', color: isPro ? night.green : night.pink, onPress: () => (isPro ? router.push('/settings') : showPaywall('settings')), testID: 'row-pro' }] : []),
-    { label: 'Dinner reminder', value: reminder?.enabled ? (perm === 'denied' ? 'Notifications off' : timeLabel(reminder.time)) : 'Off', color: reminder?.enabled && perm === 'denied' ? night.amber : undefined, onPress: () => router.push('/reminder'), testID: 'row-reminder' },
-    { label: 'Diet & allergies', value: diets || 'None', onPress: () => router.push('/settings'), testID: 'row-diet' },
-    { label: 'Settings', value: '', onPress: () => router.push('/settings'), testID: 'row-settings' },
-  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: night.bg }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: t.layout.screen, paddingBottom: insets.bottom + 40, width: '100%', maxWidth: 700, alignSelf: 'center' }}>
-        {/* Back, then you: the avatar, your name and level, and the fox flexing on the right. */}
-        <RoundButton icon="back" label="Back" onPress={back} size={40} />
+        <View style={styles.bar}>
+          <RoundButton icon="back" label="Back" onPress={back} size={40} />
+          <RoundButton icon="gear" label="Settings" onPress={() => router.push('/settings')} size={40} />
+        </View>
         <View style={styles.top}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={[styles.avatar, { backgroundColor: night.lilac }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={[t.type.largeTitle, { color: night.onBright, ...typography.largeTitle }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
+          <View style={[styles.avatar, { backgroundColor: night.lilac }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={[t.type.title1, { color: night.onBright }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
+          </View>
+          <Text style={[t.type.largeTitle, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
+            {firstName || 'You'}
+          </Text>
+        </View>
+
+        {/* Free users only, and only after the first "Dinner's served" (offerPro). */}
+        {!isPro && offerPro && (
+          <PressableScale onPress={() => showPaywall('settings')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Pantry Pop Pro. Unlimited imports and cookbooks" style={styles.proCard} testID="pro-card">
+            <View style={[styles.crown, { borderColor: t.colors.border }]}>
+              <Icon name="crown" size={20} color={roles.brand} />
             </View>
-            <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 14 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
-              {firstName || 'You'}
-            </Text>
-            {/* Two short lines, never a bad wrap: the title, then level and XP. */}
-            <MonoLabel style={{ marginTop: 4 }} numberOfLines={1}>
-              {lvl.title}
-            </MonoLabel>
-            <MonoLabel style={{ marginTop: 2 }} numberOfLines={1}>{`Level ${lvl.level} · ${xp} XP`}</MonoLabel>
-          </View>
-          <Mascot pose="fistpump" size={FOX_SIZE.side} shadow style={{ marginRight: -14, marginTop: -30 }} />
-        </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[t.type.headline, { color: t.colors.label }]}>Pantry Pop Pro</Text>
+              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} numberOfLines={2}>
+                Unlimited imports and cookbooks
+              </Text>
+            </View>
+            <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
+          </PressableScale>
+        )}
 
-        {/* XP toward the next level. */}
-        <View style={{ marginTop: 18 }} accessible accessibilityLabel={`${xp} XP. ${lvl.next ? `${lvl.toNext} XP to ${lvl.next.title}. Next reward: the ${levelSticker(lvl.level + 1)?.name ?? ''} sticker` : 'Top level'}`} testID="xp-label">
-          <Bar value={lvl.progress} color={night.lilac} height={10} />
-          <View style={styles.between}>
-            <MonoLabel>{lvl.next ? `${lvl.toNext} XP to ${lvl.next.title}` : 'Top level'}</MonoLabel>
-            {lvl.next && <MonoLabel>{`Next: ${levelSticker(lvl.level + 1)?.name ?? lvl.next.title}`}</MonoLabel>}
-          </View>
-        </View>
-
-        {/* The streak and this month: cooked days saffron, today outlined pink, the days to come dim. */}
         <Card style={styles.streakCard}>
           <View style={styles.streakHead} accessible accessibilityLabel={`${streak > 0 ? `${streak}-day streak` : 'No streak yet'}${streak > 0 && freezesLeft > 0 ? `, ${freezesLeft} freeze ready` : ''}. ${streakLine}`} testID="streak-card">
             <Icon name="flameFill" size={24} color={streak > 0 ? night.saffron : night.tertiary} />
@@ -169,56 +130,34 @@ export default function ProfileScreen() {
             {noWidow(streakLine)}
           </Text>
 
-          <MonoLabel style={{ marginTop: 18 }}>{now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</MonoLabel>
-          <View style={[styles.calRow, { gap: GAP, marginTop: 10 }]}>
-            {LETTERS.map((l, i) => (
-              <Text key={i} style={[styles.calLetter, { width: cell || undefined, flex: cell ? undefined : 1 }]}>
-                {l}
-              </Text>
-            ))}
-          </View>
-          <View style={[styles.calGrid, { gap: GAP, marginTop: 6 }]} onLayout={(e) => setCalW(e.nativeEvent.layout.width)} accessibilityLabel={`This month: cooked on ${[...cookedDays].filter((k) => new Date(k).getMonth() === month && new Date(k).getFullYear() === year).length} days`} testID="calendar">
-            {cell > 0 &&
-              cells.map((n, i) => {
-                if (n === null) return <View key={`x${i}`} style={{ width: cell, height: cell }} />;
-                const d = new Date(year, month, n);
-                const done = cookedDays.has(dayKey(d));
-                const isToday = n === now.getDate();
-                const future = n > now.getDate();
-                return (
-                  <View
-                    key={n}
-                    style={[
-                      styles.calCell,
-                      { width: cell, height: cell, backgroundColor: done ? night.saffron : night.raised, opacity: future ? 0.4 : 1 },
-                      isToday && { borderWidth: 2, borderColor: night.pink },
-                    ]}
-                  >
-                    <Text style={[styles.calNum, { color: done ? night.onBright : isToday ? night.text : night.secondary }]}>{n}</Text>
-                  </View>
-                );
-              })}
-          </View>
-          <View style={styles.legend}>
-            <View style={[styles.legendDot, { backgroundColor: night.saffron }]} />
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`Cooked · ${nb(monthDinners, monthDinners === 1 ? 'dinner' : 'dinners')}`}</Text>
-            <View style={[styles.legendDot, { borderWidth: 2, borderColor: night.pink, marginLeft: 14 }]} />
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>Today</Text>
-          </View>
         </Card>
 
-        {/* Badges: your three newest, then the next to earn ("23 / 50"). Tap one for what it takes. */}
-        <View style={[styles.between, { marginTop: 28, marginBottom: 14 }]}>
-          <Text style={[t.type.title2, { color: t.colors.label }]}>Badges</Text>
-          <PressableScale onPress={() => {
-              setShowAll(!showAll);
-              setAllStickers(!showAll);
-            }} accessibilityRole="button" accessibilityLabel={showAll ? 'Hide all badges' : 'See all badges'} hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}>
-            <MonoLabel>{showAll ? 'Hide' : `See all ${BADGES.length}`}</MonoLabel>
-          </PressableScale>
-        </View>
+        {/* Your kitchen: what you've built up so far (only real numbers, nothing invented). */}
+        {history.length > 0 && (
+          <>
+            <SectionHeader title="Your kitchen" />
+            {/* Three equal columns: a big number (or the favorite's photo) above a one-line label. */}
+            <PopCard color={night.card} contentStyle={styles.kitchen} testID="your-kitchen">
+              <KitchenStat value={history.length} label={history.length === 1 ? 'meal cooked' : 'meals cooked'} />
+              <KitchenStat value={minutesCooked} label="minutes" />
+              {favorite && (
+                <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: favorite.id } })} accessibilityLabel={`Your favorite: ${favorite.title}`} style={styles.kitchenCol}>
+                  <View style={styles.kitchenTop}>
+                    <PhotoFrame recipe={favorite} radius={12} iconSize={16} square style={{ width: 40, height: 40 }} />
+                  </View>
+                  <Text style={[t.type.caption1, styles.kitchenLabel, { color: t.pop.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    Favorite
+                  </Text>
+                </PressableScale>
+              )}
+            </PopCard>
+          </>
+        )}
+
+        {/* Tap one for what it takes. */}
+        <SectionHeader title="Badges" />
         <View style={styles.badges} testID="badge-row">
-          {badgeRow.map((b) => {
+          {[...earned, ...nextUp].map((b) => {
             const got = fun.badges.includes(b.id);
             const [done, needed] = b.count(input);
             return (
@@ -253,114 +192,7 @@ export default function ProfileScreen() {
             );
           })}
         </View>
-        {showAll && (
-          <Animated.View entering={FadeIn.duration(200)} style={{ marginTop: 16 }}>
-            <Section>
-              {BADGES.map((b, i) => {
-                const got = fun.badges.includes(b.id);
-                const [done, needed] = b.count(input);
-                return (
-                  <View key={b.id}>
-                    {i > 0 && <Separator inset={64} />}
-                    <View style={styles.badgeRow} accessible accessibilityLabel={`${b.title}. ${b.hint}. ${got ? 'Earned' : `${Math.min(done, needed)} of ${needed}`}.`}>
-                      <View style={[styles.badgeRowIcon, { backgroundColor: got ? badgeColor(b.id) : night.raised }]}>
-                        <Icon name={b.icon} size={18} color={got ? night.onBright : night.tertiary} weight="bold" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[t.type.headline, { color: t.colors.label }]}>{b.title}</Text>
-                        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{b.hint}</Text>
-                      </View>
-                      {got ? (
-                        <Icon name="check" size={16} color={night.green} weight="bold" />
-                      ) : (
-                        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, fontVariant: ['tabular-nums'] }]}>
-                          {Math.min(done, needed)} of {needed}
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                );
-              })}
-            </Section>
-          </Animated.View>
-        )}
-
-        {/* Pro, the dinner reminder, diet, Settings. */}
-        <Card style={styles.rows}>
-          {rows.map((r, i) => (
-            <View key={r.label}>
-              {i > 0 && <Divider />}
-              <PressableScale onPress={r.onPress} accessibilityRole="button" accessibilityLabel={r.value ? `${r.label}, ${r.value}` : r.label} style={[styles.row]} testID={r.testID}>
-                <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>{r.label}</Text>
-                {!!r.value && (
-                  <Text style={[t.type.body, { color: r.color ?? t.colors.secondaryLabel, flexShrink: 1, textAlign: 'right' }]} numberOfLines={1}>
-                    {r.value}
-                  </Text>
-                )}
-                <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
-              </PressableScale>
-            </View>
-          ))}
-        </Card>
-
-        {/* Sticker book: one sometimes turns up after cooking. Hidden until you find your first. */}
-        {stickersFound > 0 && (
-          <PopCard style={{ marginTop: 16 }} contentStyle={allStickers ? styles.stickerBook : styles.stickerRow} testID="sticker-book">
-            {(allStickers ? stickers : [...stickers].sort((a, b) => Number((fun.stickers ?? []).includes(b.id)) - Number((fun.stickers ?? []).includes(a.id))).slice(0, 4)).map((st, i) => {
-              const got = (fun.stickers ?? []).includes(st.id);
-              return (
-                // Opening the whole book: the new stickers drift up and fade in (a short stagger); hiding fades them out.
-                <Animated.View key={st.id} entering={allStickers ? enter(i, reduceMotion) : undefined} exiting={allStickers ? FadeOut.duration(140) : undefined} style={allStickers ? styles.stickerCell : styles.stickerSmall} accessible accessibilityLabel={got ? `${st.name} sticker` : 'Sticker not found yet'}>
-                  <View style={[styles.stickerDisc, !allStickers && styles.stickerDiscSmall, got ? { backgroundColor: t.pop[st.color], borderColor: t.colors.border } : { backgroundColor: t.pop.white, borderColor: t.pop.lilac, borderStyle: 'dashed' }]}>
-                    <Icon name={st.icon} size={allStickers ? 22 : 18} color={got ? night.onBright : t.pop.lilac} weight="bold" />
-                  </View>
-                  {allStickers && (
-                    <Text style={[t.type.caption2, { color: got ? t.pop.ink : t.pop.inkMuted, textAlign: 'center' }]} numberOfLines={2}>
-                      {got ? st.name : '?'}
-                    </Text>
-                  )}
-                </Animated.View>
-              );
-            })}
-          </PopCard>
-        )}
-
-        {/* Your kitchen: what you've built up so far (only real numbers, nothing invented). */}
-        {history.length > 0 && (
-          <>
-            <SectionHeader title="Your kitchen" />
-            {/* Three equal columns: a big number (or the favorite's photo) above a one-line label. */}
-            <PopCard color={night.card} contentStyle={styles.kitchen} testID="your-kitchen">
-              <KitchenStat value={history.length} label={history.length === 1 ? 'meal cooked' : 'meals cooked'} />
-              <KitchenStat value={minutesCooked} label="minutes" />
-              {favorite && (
-                <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: favorite.id } })} accessibilityLabel={`Your favorite: ${favorite.title}`} style={styles.kitchenCol}>
-                  <View style={styles.kitchenTop}>
-                    <PhotoFrame recipe={favorite} radius={12} iconSize={16} square style={{ width: 40, height: 40 }} />
-                  </View>
-                  <Text style={[t.type.caption1, styles.kitchenLabel, { color: t.pop.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    Favorite
-                  </Text>
-                </PressableScale>
-              )}
-            </PopCard>
-          </>
-        )}
-
-        {/* My dishes: every plate you snapped, newest first. */}
-        {myPhotos.length > 0 && (
-          <>
-            <SectionHeader title="My dishes" subtitle={nb(myPhotos.length, myPhotos.length === 1 ? 'photo' : 'photos')} />
-            <View style={styles.gallery} testID="my-dishes">
-              {myPhotos.slice(0, 9).map((c) => (
-                <PressableScale key={c.date} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: c.recipeId } })} accessibilityLabel={`Your ${getRecipe(c.recipeId)?.title ?? 'dish'}`} style={styles.galleryItem}>
-                  <PhotoFrame uri={c.photo!} radius={14} style={StyleSheet.absoluteFill} />
-                </PressableScale>
-              ))}
-            </View>
-          </>
-        )}
-
+        <Button kind="secondary" size="small" label="See all badges" onPress={() => router.push('/badges')} style={{ marginTop: 16 }} testID="all-badges" />
 
         {/* Cooking history: one outlined row per dish */}
         <SectionHeader title="Cooking history" subtitle={dishes.length ? 'Your dishes, newest first' : undefined} />
@@ -419,34 +251,17 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        {/* Pro goals: small, at the bottom. Off until you turn them on (turn them off in Settings). */}
-        {(isPro || offerPro) && <SectionHeader title="Daily goals" />}
-        {!isPro && !offerPro ? null : isPro && !goalsOn(goals) ? (
-          <PopCard color={night.tint} radius={20} contentStyle={styles.goalsSmall}>
-            <Text style={[styles.goalsText, { color: t.colors.label }]}>Track protein and calories from the meals you cook. Optional.</Text>
-            <Button label="Set my goals" icon="target" size="small" color={t.pop.white} onPress={() => setGoals({ ...goals, on: true })} style={styles.goalsBtn} testID="goals-on" />
-          </PopCard>
-        ) : !isPro ? (
-          <PopCard color={night.tint} radius={20} contentStyle={styles.goalsSmall}>
-            {/* Row 1: the crown and the text, using the full width. Row 2: the Pro button under the text. */}
-            <View style={styles.goalsRow}>
-              <View style={[styles.crown, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
-                <Icon name="crown" size={20} color={roles.brand} />
-              </View>
-              <Text style={[styles.goalsText, { color: t.colors.label }]} numberOfLines={2}>
-                Set protein &amp; calorie goals
-              </Text>
-            </View>
-            <Button label="Pro" icon="lock" size="small" color={t.pop.white} onPress={() => showPaywall('goals')} accessibilityLabel="Unlock daily goals with Pro" style={styles.goalsBtn} />
-          </PopCard>
-        ) : (
-          <Section>
-            <GoalRow label="Protein" unit="g" eaten={eaten.protein} goal={goals.protein} color={t.colors.protein} goalName="protein goal" onEdit={() => router.push('/goals')} />
-            <Separator />
-            <GoalRow label="Calories" unit="kcal" eaten={eaten.calories} goal={goals.calories} color={t.colors.carbs} goalName="calorie goal" onEdit={() => router.push('/goals')} />
-          </Section>
+        {/* Pro, and only when switched on in Settings. */}
+        {isPro && goalsOn(goals) && (
+          <>
+            <SectionHeader title="Daily goals" />
+            <Section>
+              <GoalRow label="Protein" unit="g" eaten={eaten.protein} goal={goals.protein} color={t.colors.protein} goalName="protein goal" onEdit={() => router.push('/goals')} />
+              <Separator />
+              <GoalRow label="Calories" unit="kcal" eaten={eaten.calories} goal={goals.calories} color={t.colors.carbs} goalName="calorie goal" onEdit={() => router.push('/goals')} />
+            </Section>
+          </>
         )}
-
       </ScrollView>
       {/* Nothing scrolls up under the clock. */}
       <TopFade />
@@ -484,33 +299,22 @@ function GoalRow({ label, goalName, unit, eaten, goal, color, onEdit }: { label:
 }
 
 
-/** Each badge's color once earned. */
-const BADGE_COLORS: Record<string, string> = { 'first-dish': night.sky, 'on-a-roll': night.saffron, explorer: night.green, 'ten-club': night.lilac, 'fifty-club': night.amber, writer: night.pink, planner: night.sky, shopper: night.green, collector: night.pink, 'weeknight-hero': night.amber, 'best-friends': night.lilac };
-const badgeColor = (id: string) => BADGE_COLORS[id] ?? night.saffron;
-
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12 },
-  avatar: { width: 76, height: 76, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 },
-  streakCard: { marginTop: 22, padding: 18 },
+  bar: { flexDirection: 'row', justifyContent: 'space-between' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16 },
+  avatar: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  proCard: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 16, borderRadius: radii.card, borderCurve: 'continuous' },
+  streakCard: { marginTop: 14, padding: 18 },
   // The streak always shows in full: when there's no room beside it, the freeze pill drops to the next line.
   streakHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   streakCount: { flexGrow: 1, flexShrink: 0 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.chip, borderWidth: 1 },
-  calRow: { flexDirection: 'row' },
-  calLetter: { ...typography.eyebrow, color: night.tertiary, textAlign: 'center' },
-  calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  calCell: { borderRadius: radii.small, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  calNum: { ...typography.footnote },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
-  legendDot: { width: 12, height: 12, borderRadius: radii.small },
-  badges: { flexDirection: 'row', gap: 8 },
-  badgeCell: { flex: 1, alignItems: 'center', gap: 8, minHeight: 44 },
+  // Four in a row.
+  badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
+  badgeCell: { width: '25%', paddingHorizontal: 4, alignItems: 'center', gap: 8, minHeight: 44 },
   badgeName: { ...typography.footnote, minHeight: 34, textAlign: 'center' },
   badgeLock: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   badgeCoin: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  rows: { marginTop: 28, paddingHorizontal: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 58 },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).
   goalLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: -6 },
   kitchen: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 16, paddingHorizontal: 12 },
@@ -519,29 +323,14 @@ const styles = StyleSheet.create({
   kitchenTop: { height: 40, alignItems: 'center', justifyContent: 'center' },
   kitchenLabel: { textAlign: 'center', alignSelf: 'stretch' },
   kitchenNum: { ...typography.title1 },
-  gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  galleryItem: { width: '31.5%', aspectRatio: 1 },
-  stickerBook: { flexDirection: 'row', flexWrap: 'wrap', padding: 12, rowGap: 12 },
-  stickerCell: { width: '25%', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
-  stickerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 12, paddingHorizontal: 12 },
-  stickerSmall: { alignItems: 'center' },
-  stickerDiscSmall: { width: 40, height: 40, borderRadius: radii.chip },
-  stickerDisc: { width: 52, height: 52, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60 },
-  badgeRowIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   emptyHistory: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
-  emptyHistoryIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12 },
   historyMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, minHeight: 76 },
   historyThumb: { width: 56, height: 56 },
   // A white circle on a white card: the thin border keeps the circle visible.
   replay: { borderWidth: 1, borderColor: roles.border, borderRadius: radii.chip },
-  goalsSmall: { padding: 16, gap: 10 },
-  goalsRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  goalsBtn: { alignSelf: 'flex-start', marginLeft: 56 },
   // A crown is never a heavy dark circle: white, with an orange crown.
   crownCoin: { backgroundColor: roles.surface, borderWidth: 1, borderColor: roles.border },
-  crown: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
-  goalsText: { flex: 1, ...typography.headline },
+  crown: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   goal: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
 });

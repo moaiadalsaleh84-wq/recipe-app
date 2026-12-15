@@ -5,7 +5,7 @@
  * there. The bottom leaves room for the tab bar.
  *
  *   <TabScreen title="Groceries">…</TabScreen>
- *   <TabScreen title="Cookbook" back>…</TabScreen>   a pushed page: a back button above the title
+ *   <TabScreen title="A page" back>…</TabScreen>   a pushed page: a back button above the title
  */
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
@@ -35,7 +35,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   kicker?: string;
   /** What sits right of the big title (nothing by default). */
   right?: ReactNode;
-  /** A page pushed over the tabs (e.g. the Cookbook): a back button above the title. */
+  /** A page pushed over the tabs : a back button above the title. */
   back?: boolean;
   children: ReactNode;
   /** Widest the content gets on big screens. */
