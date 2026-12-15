@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_TIMERS, clock, pause, prune, restart, restore, resume, secondsLeft, silence, start, stop, tick, type CookTimer, type StartInput } from '../src/lib/cookTimers.ts';
+import { MAX_TIMERS, addTime, clearIdle, clock, findTimer, isReady, pause, prune, reset, restart, restore, resume, secondsLeft, silence, start, stop, tick, type CookTimer, type StartInput } from '../src/lib/cookTimers.ts';
 import { planAlerts } from '../src/lib/timerPlan.ts';
 
 const T0 = 1_800_000_000_000;
@@ -152,4 +152,37 @@ test('plan: two timers are handled separately', () => {
   const ops = planAlerts(a, ab);
   assert.ok(ops.every((o) => ('timer' in o ? o.timer.id : o.id) === 'b'));
   assert.deepEqual(kinds(planAlerts(ab, stop(ab, 'a'))), ['activityEnd', 'cancel']);
+});
+
+test('each step has its own timer: the same "1 min" label on two steps never shares a time', () => {
+  const one: StartInput = { ...pasta, label: '1 min', total: 60, step: 2, slot: '0' };
+  let l = start([], one, T0, 'a');
+  l = addTime(addTime(l, 'a', 60, T0), 'a', 60, T0);
+  assert.equal(secondsLeft(l[0], T0), 180);
+  // Step 3's own "1 min" timer hasn't been started: nothing to show but its own 1:00.
+  assert.equal(findTimer(l, { recipeId: 'penne', step: 3, slot: '0', seconds: 60 }), undefined);
+  l = start(l, { ...one, step: 3 }, T0, 'b');
+  assert.equal(secondsLeft(findTimer(l, { recipeId: 'penne', step: 3, slot: '0', seconds: 60 })!, T0), 60);
+  assert.equal(secondsLeft(findTimer(l, { recipeId: 'penne', step: 2, slot: '0', seconds: 60 })!, T0), 180);
+  // Two timers on one step are separate too.
+  assert.equal(start(l, { ...one, slot: '1' }, T0, 'c').length, 3);
+});
+
+test('+1 min never changes the original length: Reset and restart go back to it', () => {
+  let l = start([], { ...pasta, total: 60, slot: '0' }, T0, 'a');
+  for (let i = 0; i < 13; i++) l = addTime(l, 'a', 60, T0);
+  assert.equal(secondsLeft(l[0], T0), 14 * 60);
+  assert.equal(l[0].base, 60);
+  assert.equal(isReady(pause(l, 'a', T0)[0]), false);
+  const back = reset(l, 'a');
+  assert.equal(secondsLeft(back[0], T0), 60);
+  assert.equal(isReady(back[0]), true);
+  assert.equal(secondsLeft(restart(l, 'a', T0)[0], T0), 60);
+});
+
+test('leaving Cook mode forgets paused timers of that recipe; running ones carry on', () => {
+  let l = start(start([], { ...pasta, slot: '0' }, T0, 'a'), { ...sauce, slot: '0' }, T0, 'b');
+  l = pause(l, 'a', T0 + 1000);
+  assert.deepEqual(clearIdle(l, 'penne').map((t) => t.id), ['b']);
+  assert.equal(clearIdle(l, 'other'), l);
 });

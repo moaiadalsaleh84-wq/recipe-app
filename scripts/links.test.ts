@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalizeSourceUrl, removeDuplicateImports, sameSource } from '../src/lib/sourceLink.ts';
+import { asLink, canImportText, normalizeSourceUrl, removeDuplicateImports, sameSource } from '../src/lib/sourceLink.ts';
 
 test('the same TikTok, YouTube, Instagram or web link in any form is one link', () => {
   const tt = 'https://tiktok.com/@crispykitchen/video/7400000000000000201';
@@ -55,4 +55,10 @@ test('server and app write links the same way', async () => {
   ]) assert.equal(server.normalizeSourceUrl(u), normalizeSourceUrl(u), u);
   assert.ok(server.isShortLink('https://vm.tiktok.com/ZMcorn/'));
   assert.ok(!server.isShortLink('https://www.tiktok.com/@a/video/1'));
+});
+
+test('Import only takes a link or enough text to be a recipe', () => {
+  for (const no of ['', 'gh', 'chicken soup', 'https://', 'https://gh', 'a'.repeat(79)]) assert.equal(canImportText(no), false, no);
+  for (const yes of ['https://vm.tiktok.com/ZM123/', 'www.bbcgoodfood.com/recipes/x', 'tiktok.com/@chef/video/1', 'Look at this! https://www.instagram.com/reel/abc/', 'a '.repeat(40) + 'b']) assert.equal(canImportText(yes), true, yes);
+  assert.equal(asLink('tiktok.com/@chef/video/1'), 'https://tiktok.com/@chef/video/1');
 });

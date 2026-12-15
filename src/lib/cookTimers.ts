@@ -12,8 +12,12 @@ export type CookTimer = {
   id: string;
   /** "18 minutes", as written in the step. */
   label: string;
-  /** Full length in seconds. */
+  /** Which timer of its step this is ("0", "1", "oven"): with the recipe and step, what makes it unique. */
+  slot?: string;
+  /** Length in seconds now: "+1 min" makes it longer. */
   total: number;
+  /** The step's own length in seconds. Never changes, so the label ("1 min timer") and Reset stay right. */
+  base?: number;
   status: TimerStatus;
   /** When it reaches 0:00 (ms). Set while running. */
   endsAt: number | null;
@@ -46,8 +50,15 @@ export const secondsLeft = (t: CookTimer, now: number) =>
       ? Math.min(t.total, t.remaining)
       : 0;
 
+/** The step's own length (older saves only have `total`). */
+export const baseOf = (t: CookTimer) => t.base ?? t.total;
+
+/** The timer for one spot: this recipe, this step, this timer of the step, with the length the step says. */
+export const findTimer = (list: CookTimer[], at: { recipeId: string; step: number; slot: string; seconds: number }) =>
+  list.find((t) => t.recipeId === at.recipeId && t.step === at.step && t.slot === at.slot && baseOf(t) === at.seconds);
+
 /** True for a timer that was reset: back to its full length and waiting for Play. */
-export const isReady = (t: CookTimer) => t.status === 'paused' && (t.remainingMs ?? t.remaining * 1000) >= t.total * 1000;
+export const isReady = (t: CookTimer) => t.status === 'paused' && t.total === baseOf(t) && (t.remainingMs ?? t.remaining * 1000) >= t.total * 1000;
 
 /** "4:05", "1:02:03". */
 export function clock(seconds: number) {
@@ -58,18 +69,18 @@ export function clock(seconds: number) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-export type StartInput = Pick<CookTimer, 'label' | 'total' | 'recipeId' | 'recipeTitle' | 'step' | 'stepText'>;
+export type StartInput = Pick<CookTimer, 'label' | 'total' | 'recipeId' | 'recipeTitle' | 'step' | 'stepText' | 'slot'>;
 
 const newId = () => `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /**
- * Starts a timer. The same timer (same recipe, step and label) restarts instead of duplicating.
+ * Starts a timer. The same timer (same recipe, step and slot) restarts instead of duplicating.
  * At MAX_TIMERS, the oldest finished one is replaced, else the oldest overall.
  */
 export function start(list: CookTimer[], input: StartInput, now: number, id: string = newId()): CookTimer[] {
   // The end time is fixed right here, from the moment Play was pressed.
-  const fresh: CookTimer = { ...input, id, status: 'running', endsAt: now + input.total * 1000, remaining: input.total, finishedAt: null };
-  const same = list.find((t) => t.recipeId === input.recipeId && t.step === input.step && t.label === input.label);
+  const fresh: CookTimer = { ...input, base: input.total, id, status: 'running', endsAt: now + input.total * 1000, remaining: input.total, finishedAt: null };
+  const same = list.find((t) => t.recipeId === input.recipeId && t.step === input.step && (t.slot ?? t.label) === (input.slot ?? input.label));
   if (same) return list.map((t) => (t === same ? { ...fresh, id: same.id } : t));
   let next = [...list];
   if (next.length >= MAX_TIMERS) {
@@ -96,10 +107,10 @@ export const resume = (list: CookTimer[], id: string, now: number) =>
 
 /** Back to the full length, not running (Play starts it again). */
 export const reset = (list: CookTimer[], id: string) =>
-  update(list, id, (t) => ({ ...t, status: 'paused', endsAt: null, remaining: t.total, remainingMs: t.total * 1000, finishedAt: null }));
+  update(list, id, (t) => ({ ...t, status: 'paused', endsAt: null, total: baseOf(t), remaining: baseOf(t), remainingMs: baseOf(t) * 1000, finishedAt: null }));
 
 export const restart = (list: CookTimer[], id: string, now: number) =>
-  update(list, id, (t) => ({ ...t, status: 'running', endsAt: now + t.total * 1000, remaining: t.total, remainingMs: undefined, finishedAt: null }));
+  update(list, id, (t) => ({ ...t, status: 'running', endsAt: now + baseOf(t) * 1000, total: baseOf(t), remaining: baseOf(t), remainingMs: undefined, finishedAt: null }));
 
 /**
  * "+1 min": adds time to a timer. Running or paused, it simply gets longer; one that already rang
@@ -117,6 +128,15 @@ export const addTime = (list: CookTimer[], id: string, seconds: number, now: num
 
 /** Stop a ringing timer, or cancel a running/paused one. Either way it's removed. */
 export const stop = (list: CookTimer[], id: string) => list.filter((t) => t.id !== id);
+
+/**
+ * Leaving Cook mode: this recipe's timers that aren't counting (paused, reset, done) are forgotten, so
+ * the next cook starts every step at its own time. Running and ringing ones carry on.
+ */
+export const clearIdle = (list: CookTimer[], recipeId: string) => {
+  const next = list.filter((t) => t.recipeId !== recipeId || t.status === 'running' || t.status === 'ringing');
+  return next.length === list.length ? list : next;
+};
 
 /** Silence a ringing timer but keep it listed as done (e.g. the alarm timed out). */
 export const silence = (list: CookTimer[], id: string) => update(list, id, (t) => (t.status === 'ringing' ? { ...t, status: 'done' } : t));

@@ -155,7 +155,7 @@ export default function ProfileScreen() {
         <Card style={styles.streakCard}>
           <View style={styles.streakHead} accessible accessibilityLabel={`${streak > 0 ? `${streak}-day streak` : 'No streak yet'}${streak > 0 && freezesLeft > 0 ? `, ${freezesLeft} freeze ready` : ''}. ${streakLine}`} testID="streak-card">
             <Icon name="flameFill" size={24} color={streak > 0 ? night.saffron : night.tertiary} />
-            <Text style={[t.type.title3, { color: t.colors.label, flex: 1 }]} numberOfLines={1} testID="streak-count">
+            <Text style={[t.type.title3, styles.streakCount, { color: t.colors.label }]} testID="streak-count">
               {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
             </Text>
             {streak > 0 && freezesLeft > 0 && (
@@ -493,7 +493,9 @@ const styles = StyleSheet.create({
   avatar: { width: 76, height: 76, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 },
   streakCard: { marginTop: 22, padding: 18 },
-  streakHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // The streak always shows in full: when there's no room beside it, the freeze pill drops to the next line.
+  streakHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  streakCount: { flexGrow: 1, flexShrink: 0 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.chip, borderWidth: 1 },
   calRow: { flexDirection: 'row' },
   calLetter: { ...typography.eyebrow, color: night.tertiary, textAlign: 'center' },

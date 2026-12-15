@@ -5,7 +5,8 @@
  * - The same ingredient from different recipes adds up ("2 onions" + "3 onions" = 5). Items match
  *   by name (each word singular); amounts are converted to one unit of the same kind (g, ml, tsp or
  *   the count) and added at full precision, then rounded once, when shown (src/lib/scale.ts).
- *   Different kinds stay separate lines ("200 g flour" and "2 cups flour"), and a pinch or "to taste"
+ *   Dry goods in ml or cups add onto grams ("200 g flour" + "1 cup flour"). Other different kinds stay
+ *   separate lines ("200 g butter" and "2 tbsp butter"), and a pinch or "to taste"
  *   never adds onto a number.
  * - The same ingredient twice in one recipe ("salt for the chicken", "salt for the flour") becomes
  *   one line named without the "for…" part. The list shows "total" only when 2+ recipes were added up.
@@ -55,15 +56,15 @@ export function mergeSameIngredients<T extends Line>(list: T[]): { key: string; 
   const out: { key: string; item: T; parts: number; lines: string[] }[] = [];
   list.forEach((ing, i) => {
     const same = sameIngredientKey(ing.name);
-    const noAmount = (x: Line) => x.quantity == null;
+    const noAmount = (x: Line) => x.quantity == null || unitInfo(x.unit).family === 'none';
     const hit = out.find(
-      (o) => sameIngredientKey(o.item.name) === same && (noAmount(o.item) && noAmount(ing) ? true : combine(o.item, ing) != null),
+      (o) => sameIngredientKey(o.item.name) === same && (noAmount(o.item) && noAmount(ing) ? true : combine(o.item, ing, same) != null),
     );
     if (!hit) {
       out.push({ key: `${ing.id}-${i}`, item: ing, parts: 1, lines: [`${ing.id}-${i}`] });
       return;
     }
-    const sum = noAmount(hit.item) ? null : combine(hit.item, ing);
+    const sum = noAmount(hit.item) ? null : combine(hit.item, ing, same);
     hit.item = { ...hit.item, name: baseIngredientName(hit.item.name), ...(sum ? { quantity: sum.quantity, unit: sum.unit } : {}) };
     hit.parts += 1;
     hit.lines.push(`${ing.id}-${i}`);
@@ -83,10 +84,10 @@ export function mergeIngredients<T extends ListItem>(list: T[], recipeId: string
     const unit = noAmount ? (ing.quantity == null ? 'pinch' : ing.unit) : ing.unit;
     const same = sameIngredientKey(ing.name);
     const isPinch = (i: ListItem) => !(i.quantity > 0) && unitInfo(i.unit).family === 'none';
-    const idx = next.findIndex((i) => sameIngredientKey(i.name) === same && (noAmount ? isPinch(i) : !isPinch(i) && combine({ quantity: i.quantity, unit: i.unit }, { quantity: qty, unit }) != null));
+    const idx = next.findIndex((i) => sameIngredientKey(i.name) === same && (noAmount ? isPinch(i) : !isPinch(i) && combine({ quantity: i.quantity, unit: i.unit }, { quantity: qty, unit }, same) != null));
     if (idx >= 0) {
       const existing = next[idx];
-      const sum = noAmount ? { quantity: 0, unit: existing.unit } : combine({ quantity: existing.quantity, unit: existing.unit }, { quantity: qty, unit })!;
+      const sum = noAmount ? { quantity: 0, unit: existing.unit } : combine({ quantity: existing.quantity, unit: existing.unit }, { quantity: qty, unit }, same)!;
       const twice = touched.has(idx);
       next[idx] = {
         ...existing,

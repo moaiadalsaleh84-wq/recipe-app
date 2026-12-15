@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
 import Animated, {
@@ -38,6 +38,7 @@ import {
   type ImportPreview,
   type ImportSuccess,
 } from '../lib/importApi';
+import { asLink, canImportText } from '../lib/sourceLink';
 import { saveImportedPicture } from '../lib/photos';
 import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
@@ -52,7 +53,7 @@ type Phase = { name: 'input' } | { name: 'loading' } | { name: 'failed'; failure
 /** How long one line takes to be crossed off before the next one starts (strike 300 ms + a beat). */
 const LINE_MS = 450;
 
-const isLinkText = (value: string) => /^(https?:\/\/|www\.)\S+$/i.test(value) || (/https?:\/\//i.test(value) && value.length < 400);
+const isLinkText = (value: string) => !!asLink(value) || (/https?:\/\//i.test(value) && value.length < 400);
 
 /** "Import this TikTok?" / "Import this YouTube video?" / "Import this recipe from bbcgoodfood.com?" */
 function offerFor(text: string | null) {
@@ -203,9 +204,15 @@ export default function ImportScreen() {
   };
 
   const run = async (override?: string) => {
-    const value = (override ?? input).trim();
-    if (!value) return;
+    const typed = (override ?? input).trim();
+    if (!typed) return;
+    // A bare address ("tiktok.com/…") gets its https://.
+    const value = asLink(typed) ?? typed;
     if (override !== undefined) setInput(value);
+    // "gh" isn't a link or a recipe: stay here (the hint says what to paste), nothing is sent.
+    if (!canImportText(value)) return;
+    // The keyboard would cover the steps on the loading screen.
+    Keyboard.dismiss();
     // The built-in example is free: it never counts towards the free imports.
     const isExample = value === EXAMPLE_URL;
     const already = isLinkText(value) ? findBySource(value) : undefined;
@@ -393,6 +400,11 @@ export default function ImportScreen() {
               </View>
             </View>
             <View style={styles.helpRow}>
+              {!!input.trim() && !canImportText(input) && (
+                <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, flexShrink: 1 }]} testID="import-hint">
+                  Paste a link or the full recipe text
+                </Text>
+              )}
               {/* (Was "We read the caption or the page, never the video itself": TikToks are now read from the video when the caption has no recipe.) */}
               <View style={{ flex: 1 }} />
               <NightTextButton small label={helpOpen ? 'Less' : 'What works?'} onPress={() => setHelpOpen((v) => !v)} style={{ paddingHorizontal: 0 }} />
@@ -404,7 +416,7 @@ export default function ImportScreen() {
                 </Text>
               </Animated.View>
             )}
-            <Button label="Import recipe" onPress={() => run()} disabled={!input.trim()} style={{ marginTop: 18 }} testID="import-run" />
+            <Button label="Import recipe" onPress={() => run()} disabled={!canImportText(input)} style={{ marginTop: 18 }} testID="import-run" />
             {importsLeft !== null && importsUsed > 0 && (
               <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 10 }]} testID="imports-left">
                 {importsLeft > 0 ? `${importsLeft} of ${FREE_LIMITS.imports} free imports left` : `You’ve used your ${FREE_LIMITS.imports} free imports. Pro imports without limits.`}

@@ -42,6 +42,8 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   trailing?: string;
   /** large = 56 tall (main actions), medium = 44 tall ('small' is the older name). */
   size?: 'large' | 'medium' | 'small';
+  /** False: the label always stays at its full 17pt (two buttons side by side keep the same text size). */
+  fit?: boolean;
   /** Shows three bouncing dots in place of the label; the width stays the same. Not tappable. */
   loading?: boolean;
   /** Corner radius (default 16). */
@@ -119,6 +121,7 @@ export function Button({
   trailing,
   size = 'large',
   loading = false,
+  fit = true,
   radius: r = radii.button,
   depth: depthProp,
   style,
@@ -203,7 +206,7 @@ export function Button({
               <View style={styles.main}>
                 {icon && <Icon name={icon} size={large ? 20 : 18} color={inactive ? labelColor : (iconColor ?? labelColor)} weight="semibold" />}
                 {label ? (
-                  <Text style={[typeScale.headline, { color: labelColor, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  <Text style={[typeScale.headline, { color: labelColor, textAlign: 'center', flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
                     {label}
                   </Text>
                 ) : null}

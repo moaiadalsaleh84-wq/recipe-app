@@ -15,6 +15,8 @@
  *            (tortillas, buns, wraps, pita, slices, cloves, green onions…) → whole, minimum 1.
  *            Units read "1 clove", "2 cloves"; "piece" isn't shown.
  *   pinch / to taste (quantity null, or unit "pinch"): never scaled, no number.
+ * Dry goods given by volume (240 ml flour, 1 cup rice): weighed in metric (125 g), cups in US. Under
+ *            60 ml they're spoons. Nobody measures flour in ml.
  * US display (from the precise metric value, then rounded)
  *   1 cup = 240 ml · 1 tbsp = 15 ml · 1 tsp = 5 ml · 1 oz = 28.35 g · 1 lb = 453.6 g.
  *   Under 60 ml → spoons (the tsp/tbsp rule) · 60 ml and up → cups. Under 1 lb → oz · else lb.
@@ -181,6 +183,30 @@ export function spoonsForWeighed(grams: number, name: string): number | null {
   return match ? grams / match[1] : null;
 }
 
+/** Grams in one cup (240 ml) of dry goods. First match wins. */
+const GRAMS_PER_CUP: [RegExp, number][] = [
+  [/\b(almond|coconut|oat) flour\b|\bground almonds\b/, 100],
+  [/\bflour\b|\b(corn\s?starch|corn\s?flour|potato starch|tapioca starch|starch)\b/, 125],
+  [/\b(powdered|icing|confectioners'?) sugar\b/, 120],
+  [/\bsugar\b/, 200],
+  [/\bcocoa\b/, 90],
+  [/\boats?\b|\boatmeal\b/, 90],
+  [/\bpanko\b/, 55],
+  [/\bbread\s?crumbs?\b/, 110],
+  [/\b(semolina|polenta|cornmeal|couscous|bulgur)\b/, 165],
+  [/\b(rice|quinoa|lentils?)\b/, 185],
+];
+/** Words that make it something else: rice vinegar, oat milk, flour tortillas, cooked rice. */
+const NOT_DRY = /\b(milk|vinegar|wine|syrup|oil|water|tortillas?|noodles?|paper|wraps?|snap|butter|cream|sauce|drink|extract|cooked|batter|dough)\b/;
+
+/** Grams in 1 ml of a dry ingredient, or null when it isn't one. */
+export function dryGramsPerMl(name: string): number | null {
+  const n = name.toLowerCase();
+  if (NOT_DRY.test(n)) return null;
+  const match = GRAMS_PER_CUP.find(([re]) => re.test(n));
+  return match ? match[1] / 240 : null;
+}
+
 /**
  * How an (already scaled, unrounded) amount is shown. This is the only place amounts are rounded.
  */
@@ -208,6 +234,15 @@ export function showAmount(value: number | null, unit: string, name: string, uni
       const c = kitchenFraction(base / 240);
       return join(c.text, c.value > 1 ? 'cups' : 'cup');
     }
+    const dry = dryGramsPerMl(name);
+    if (dry != null) {
+      if (base < 60) {
+        const s = spoons(base / 5);
+        return join(s.qty, s.unit);
+      }
+      const g = metricMass(base * dry, 'g', 'kg');
+      return join(g.qty, g.unit);
+    }
     const m = metricMass(base, 'ml', 'l');
     return join(m.qty, m.unit);
   }
@@ -233,13 +268,19 @@ export function amountFor(ing: Amount, servings: number, baseServings: number, u
 /**
  * Adds an amount onto another of the same ingredient: both are converted to the family's base unit
  * (g, ml, tsp, or the count unit), added at full precision, and rounded once, when shown.
+ * With the ingredient's `name`, dry goods in ml and in grams add up too (both show in grams).
  * Returns null when they can't be combined (different kinds, or a pinch with a number).
  */
-export function combine(a: { quantity: number | null; unit: string }, b: { quantity: number | null; unit: string }): { quantity: number; unit: string } | null {
+export function combine(a: { quantity: number | null; unit: string }, b: { quantity: number | null; unit: string }, name = ''): { quantity: number; unit: string } | null {
   if (a.quantity == null || b.quantity == null) return null;
   const ia = unitInfo(a.unit);
   const ib = unitInfo(b.unit);
   if (ia.family === 'none' || ib.family === 'none') return null;
+  const dry = name && new Set([ia.family, ib.family]).size === 2 && [ia, ib].every((i) => i.family === 'mass' || i.family === 'volume') ? dryGramsPerMl(name) : null;
+  if (dry != null) {
+    const grams = (q: number, i: typeof ia) => q * i.factor * (i.family === 'volume' ? dry : 1);
+    return { quantity: grams(a.quantity, ia) + grams(b.quantity, ib), unit: 'g' };
+  }
   // Spoons and ml are both volume: tsp go into ml (1 tsp = 5 ml) when mixed.
   const vol = (i: ReturnType<typeof unitInfo>) => (i.family === 'spoon' ? { family: 'volume' as Family, factor: i.factor * 5, base: 'ml' } : i);
   const [x, y] = ia.family !== ib.family && (ia.family === 'spoon' || ib.family === 'spoon') ? [vol(ia), vol(ib)] : [ia, ib];

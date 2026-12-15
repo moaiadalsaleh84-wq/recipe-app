@@ -15,7 +15,7 @@ import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { EmptyState, Section, Separator } from '../components/ui';
 import { meals, type Ingredient, type Recipe } from '../data/mock';
-import { rowsFor, slotKey, weekId } from '../lib/groceries';
+import { mergeSameIngredients, rowsFor, slotKey, weekId } from '../lib/groceries';
 import { haptics } from '../lib/haptics';
 import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
@@ -24,10 +24,13 @@ import { useTheme, radii } from '../theme';
 import { Button } from '../components/ui/Button';
 import { Checkbox } from '../components/ui/Checkbox';
 
-/** One recipe's part of the sheet: which recipe, how many servings, and its ingredients. */
-type Group = { recipe: Recipe; servings: number };
+/** One row: an ingredient, with every line of the recipe it stands for (salt for the chicken + salt for the flour). */
+type Row = { key: string; item: Ingredient; lines: Ingredient[] };
+/** One recipe's part of the sheet: which recipe, how many servings, and its rows. */
+type Group = { recipe: Recipe; servings: number; rows: Row[] };
 
-const keyOf = (recipeId: string, ingredientId: string) => `${recipeId}|${ingredientId}`;
+/** The same rules as the grocery list: an ingredient listed twice is one row with the total. */
+const rowsOf = (r: Recipe): Row[] => mergeSameIngredients(r.ingredients).map((m) => ({ key: `${r.id}|${m.key}`, item: m.item, lines: r.ingredients.filter((i, n) => m.lines.includes(`${i.id}-${n}`)) }));
 
 export default function AddToList() {
   const t = useTheme();
@@ -41,7 +44,7 @@ export default function AddToList() {
   const groups = useMemo<Group[]>(() => {
     if (!week) {
       const r = params.recipe ? getRecipe(params.recipe) : undefined;
-      return r ? [{ recipe: r, servings: Math.max(1, Number(params.servings) || r.servings) }] : [];
+      return r ? [{ recipe: r, servings: Math.max(1, Number(params.servings) || r.servings), rows: rowsOf(r) }] : [];
     }
     const done = new Set(planAdded ?? []);
     const id = weekId();
@@ -51,7 +54,7 @@ export default function AddToList() {
         const rid = slots?.[meal];
         if (!rid || done.has(slotKey(id, day, meal, rid))) continue;
         const r = getRecipe(rid);
-        if (r && !out.some((g) => g.recipe.id === r.id)) out.push({ recipe: r, servings: r.servings });
+        if (r && !out.some((g) => g.recipe.id === r.id)) out.push({ recipe: r, servings: r.servings, rows: rowsOf(r) });
       }
     }
     return out;
@@ -60,8 +63,8 @@ export default function AddToList() {
   }, []);
 
   // Everything starts ticked: untick what you already have.
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set(groups.flatMap((g) => g.recipe.ingredients.map((i) => keyOf(g.recipe.id, i.id)))));
-  const total = groups.reduce((n, g) => n + g.recipe.ingredients.length, 0);
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set(groups.flatMap((g) => g.rows.map((r) => r.key))));
+  const total = groups.reduce((n, g) => n + g.rows.length, 0);
   const count = ticked.size;
 
   const toggle = (k: string) =>
@@ -72,7 +75,7 @@ export default function AddToList() {
       return next;
     });
   const allOn = count === total;
-  const setAll = (on: boolean) => setTicked(on ? new Set(groups.flatMap((g) => g.recipe.ingredients.map((i) => keyOf(g.recipe.id, i.id)))) : new Set());
+  const setAll = (on: boolean) => setTicked(on ? new Set(groups.flatMap((g) => g.rows.map((r) => r.key))) : new Set());
 
   // One recipe: "Butter Chicken · 4 servings". The week: "This week · 3 meals".
   const subtitle = week
@@ -88,14 +91,15 @@ export default function AddToList() {
   // What really lands on the list: the same ingredient twice is one row (it said 20, the list showed 18).
   // The button and the toast both use this number.
   const chosen = useMemo(
-    () => groups.map((g) => ({ recipeId: g.recipe.id, ingredients: g.recipe.ingredients.filter((i) => ticked.has(keyOf(g.recipe.id, i.id))), scale: week ? 1 : g.servings / g.recipe.servings })),
+    () => groups.map((g) => ({ recipeId: g.recipe.id, ingredients: g.rows.filter((r) => ticked.has(r.key)).flatMap((r) => r.lines), scale: week ? 1 : g.servings / g.recipe.servings })),
     [groups, ticked, week],
   );
   const rows = useMemo(() => rowsFor(chosen), [chosen]);
 
   const add = () => {
     if (week) {
-      addWeekToGroceries((recipeId, ing) => ticked.has(keyOf(recipeId, ing.id)));
+      const picked = new Set(chosen.flatMap((c) => c.ingredients.map((i) => `${c.recipeId}|${i.id}`)));
+      addWeekToGroceries((recipeId, ing) => picked.has(`${recipeId}|${ing.id}`));
     } else {
       for (const c of chosen) if (c.ingredients.length) addIngredients(c.recipeId, c.ingredients, c.scale);
     }
@@ -104,8 +108,7 @@ export default function AddToList() {
     toast({ message: `Added ${rows} ${rows === 1 ? 'item' : 'items'} to your list`, icon: 'cart', action: { label: 'View', onPress: () => router.navigate('/groceries') } });
   };
 
-  const row = (g: Group, i: Ingredient, index: number) => {
-    const k = keyOf(g.recipe.id, i.id);
+  const row = (g: Group, { key: k, item: i }: Row, index: number) => {
     const on = ticked.has(k);
     const shown = amountFor(i, g.servings, g.recipe.servings, units);
     return (
@@ -180,7 +183,7 @@ export default function AddToList() {
           </Text>
           {groups.map((g) => (
             <Section key={g.recipe.id} title={week ? g.recipe.title : undefined}>
-              {g.recipe.ingredients.map((i, index) => row(g, i, index))}
+              {g.rows.map((r, index) => row(g, r, index))}
             </Section>
           ))}
         </ScrollView>

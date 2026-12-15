@@ -100,12 +100,15 @@ export default function ReminderScreen() {
             const on = o.id === tone;
             return (
               <Button key={o.id} kind={on ? 'selected' : 'secondary'} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.label}, ${o.detail}`} onPress={() => setTone(o.id)} haptic="select" style={{ flex: 1 }} faceStyle={styles.optionFace} testID={`tone-${o.id}`}>
+                {/* One column: the button lays its content out in a row, which ran the two texts into each other. */}
+                <View style={styles.optionText}>
                 <Text style={[styles.optionLabel, { color: on ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                   {o.label}
                 </Text>
                 <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
                   {o.detail}
                 </Text>
+                </View>
               </Button>
             );
           })}
@@ -154,6 +157,7 @@ const styles = StyleSheet.create({
   off: { marginTop: 18, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
+  optionText: { alignItems: 'center', flexShrink: 1 },
   optionLabel: { ...typography.headline },
   notif: { ...cardLook, flexDirection: 'row', gap: 14, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
   appIcon: { width: 38, height: 38, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center' },

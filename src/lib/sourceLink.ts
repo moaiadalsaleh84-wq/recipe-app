@@ -49,6 +49,25 @@ export function normalizeSourceUrl(raw: string | null | undefined): string | nul
   return `https://${host}${path}${query}`;
 }
 
+/** Recipe text shorter than this can't be a whole recipe. */
+export const MIN_RECIPE_TEXT = 80;
+
+/** A web address on its own, with or without https:// ("tiktok.com/@chef/video/1"), as a full link; else null. */
+export function asLink(raw: string): string | null {
+  const v = raw.trim();
+  if (!v || /\s/.test(v)) return null;
+  const full = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+  return /^https?:\/\/([\w-]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(full) ? full : null;
+}
+
+/** Worth sending to the server? A link (alone or inside a shared text), or enough text to be a recipe. */
+export function canImportText(raw: string): boolean {
+  const v = raw.trim();
+  if (v.length >= MIN_RECIPE_TEXT || asLink(v)) return true;
+  const inside = v.match(/https?:\/\/\S+/i);
+  return !!inside && !!asLink(inside[0].replace(/[).,;!?]+$/, ''));
+}
+
 /** Do two links point to the same recipe? */
 export const sameSource = (a: string | null | undefined, b: string | null | undefined) => {
   const x = normalizeSourceUrl(a);

@@ -44,6 +44,8 @@ type TimersApi = {
   reset: (id: string) => void;
   /** Stops a ringing timer or cancels a running one. */
   stop: (id: string) => void;
+  /** Leaving Cook mode: forgets this recipe's timers that aren't counting. */
+  clearIdle: (recipeId: string) => void;
 };
 
 const TimersContext = createContext<TimersApi | null>(null);
@@ -192,6 +194,7 @@ export function TimersProvider({ children }: { children: ReactNode }) {
     [alarm],
   );
   const stop = useCallback((id: string) => setTimers((l) => engine.stop(l, id)), []);
+  const clearIdle = useCallback((recipeId: string) => setTimers((l) => engine.clearIdle(l, recipeId)), []);
 
   // Notification taps open Cook Mode; Lock Screen buttons pause, resume or stop.
   const controls = useRef({ pause, resume, stop });
@@ -213,7 +216,7 @@ export function TimersProvider({ children }: { children: ReactNode }) {
     if (allow) await requestNotificationPermission();
   };
 
-  const value = useMemo<TimersApi>(() => ({ timers, now, support, start, pause, resume, restart, addTime, reset, stop }), [timers, now, support, start, pause, resume, restart, addTime, reset, stop]);
+  const value = useMemo<TimersApi>(() => ({ timers, now, support, start, pause, resume, restart, addTime, reset, stop, clearIdle }), [timers, now, support, start, pause, resume, restart, addTime, reset, stop, clearIdle]);
 
   return (
     <TimersContext.Provider value={value}>

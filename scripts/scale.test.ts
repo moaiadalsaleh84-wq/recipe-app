@@ -97,3 +97,19 @@ test('small weighed salt, sugar, yeast and spices show in spoons (both units)', 
   assert.equal(showAmount(100, 'g', 'sugar').text, '100\u00A0g');
   assert.equal(showAmount(20, 'g', 'red bell pepper').text, '20\u00A0g');
 });
+
+test('dry goods in ml show in grams (metric) or cups (US), never ml', () => {
+  const show = (quantity: number, name: string, units: 'metric' | 'us' = 'metric', unit = 'ml') => showAmount(quantity, unit, name, units).text.replace(/\u00A0/g, ' ');
+  assert.equal(show(240, 'All-purpose flour'), '125 g');
+  assert.equal(show(240, 'All-purpose flour', 'us'), '1 cup');
+  assert.equal(show(240, 'Cornstarch'), '125 g');
+  assert.equal(show(1, 'Sugar', 'metric', 'cup'), '200 g');
+  // Small amounts are spoons.
+  assert.equal(show(15, 'Cornstarch'), '1 tbsp');
+  // Liquids, and things that only sound dry, stay as they are.
+  for (const n of ['Milk', 'Rice vinegar', 'Oat milk', 'Sugar syrup', 'Water']) assert.equal(show(240, n), '240 ml');
+  // Grams and ml of the same dry ingredient add up; butter in g and oil in ml don't.
+  const sum = combine({ quantity: 200, unit: 'g' }, { quantity: 240, unit: 'ml' }, 'flour');
+  assert.deepEqual(sum, { quantity: 325, unit: 'g' });
+  assert.equal(combine({ quantity: 200, unit: 'g' }, { quantity: 240, unit: 'ml' }, 'milk'), null);
+});

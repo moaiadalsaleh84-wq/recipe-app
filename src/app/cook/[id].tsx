@@ -34,7 +34,7 @@ import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
 import type { Ingredient, Rating, Recipe } from '../../data/mock';
-import { clock, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimers';
+import { clock, findTimer, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimers';
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
 import { playSound, playSuccess } from '../../lib/sounds';
@@ -101,7 +101,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // The cooking-history entry made when you finish, and your XP and level just before it.
   const [entry, setEntry] = useState<FinishEntry | null>(null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
-  const { timers, now, support, start, pause, resume, reset, stop, addTime } = useTimers();
+  const { timers, now, support, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
+  // Closing Cook mode forgets paused and finished timers, so they never turn up in the next cook.
+  useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
   // A timer just finished: the fox cheers.
   const ringing = timers.filter((tm) => tm.status === 'ringing').length;
   const wasRinging = useRef(ringing);
@@ -190,8 +192,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
     setPage(next);
   };
 
-  const startTimer = (label: string, seconds: number) => {
-    start({ label, total: seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: page, stepText: shortStep(steps[page - 1] ?? '') });
+  const startTimer = (label: string, seconds: number, slot: string) => {
+    start({ label, slot, total: seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: page, stepText: shortStep(steps[page - 1] ?? '') });
     haptics.success();
     // Said once, the first time: where timers can and can't ring.
     if (support.reason) {
@@ -249,11 +251,12 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // The step that turns the oven on doesn't get a second, different preheat timer: the one from
   // Get ready is the preheat (it floats here once started).
   const stepTimers = preheat && page === preheat.step && /preheat|oven/i.test(stepText) ? baseTimers.filter((x) => x.seconds !== preheat.seconds) : baseTimers;
-  const timerFor = (label: string) => timers.find((tm) => tm.recipeId === recipe.id && tm.step === page && tm.label === label);
+  // Each timer has its own state: this recipe + this step + which timer of the step.
+  const timerAt = (slot: number) => findTimer(timers, { recipeId: recipe.id, step: page, slot: String(slot), seconds: stepTimers[slot].seconds });
   // A step shows cards for its own timers only. This recipe's timers that are going (or ringing)
   // anywhere else float as small pills at the top ("Step 2 · 2:41"); tap one to go to its step.
   // Timers from other recipes don't show here.
-  const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !(tm.step === page && stepTimers.some((s) => s.label === tm.label))) : [];
+  const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !stepTimers.some((_, i) => timerAt(i)?.id === tm.id)) : [];
 
   useEffect(() => {
     swipeTo.current = (dir) => {
@@ -267,17 +270,17 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
   // action: "pat chicken dry" on the step that fries the chicken, never on a sauce step).
   const fitted = useMemo(() => fittingTip(recipe, steps), [recipe, steps]);
   const chefTip = tip ?? (onStep && fitted?.step === page ? fitted.tip : null);
-  const timerCard = (tm: CookTimer | undefined, seconds: number, label: string, key: string, first: boolean, here: boolean) => (
+  const timerCard = (tm: CookTimer | undefined, seconds: number, label: string, slot: number, first: boolean) => (
     <NightTimer
-      key={key}
+      key={`${page}-${slot}`}
       label={label}
       seconds={seconds}
       timer={tm}
-      here={here}
+      here
       step={page}
       now={now}
       first={first}
-      onStart={() => startTimer(label, seconds)}
+      onStart={() => startTimer(label, seconds, String(slot))}
       onPause={() => tm && pause(tm.id)}
       onResume={() => tm && resume(tm.id)}
       onReset={() => tm && reset(tm.id)}
@@ -393,7 +396,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                                 ? preheatTimer.status === 'running'
                                   ? pause(preheatTimer.id)
                                   : resume(preheatTimer.id)
-                                : start({ label: PREHEAT_LABEL, total: preheat.seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: preheat.step, stepText: shortStep(steps[preheat.step - 1] ?? '') })
+                                : start({ label: PREHEAT_LABEL, slot: 'oven', total: preheat.seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: preheat.step, stepText: shortStep(steps[preheat.step - 1] ?? '') })
                             }
                             accessibilityRole="button"
                             accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
@@ -467,9 +470,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
 
                   {chefTip && <ChefTip tip={chefTip} />}
 
-                  <View style={{ gap: 12, marginTop: 24 }}>
-                    {stepTimers.map((st, i) => timerCard(timerFor(st.label), st.seconds, st.label, st.label, i === 0, true))}
-                  </View>
+                  {/* The step's first timer is pinned under the scroll view; any others follow the text. */}
+                  {stepTimers.length > 1 && <View style={{ gap: 12, marginTop: 24 }}>{stepTimers.map((st, i) => (i > 0 ? timerCard(timerAt(i), st.seconds, st.label, i, false) : null))}</View>}
                 </Animated.View>
               )}
             </ScrollView>
@@ -478,6 +480,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
             <LinearGradient pointerEvents="none" colors={[night.bg, alpha(roles.bg, 0)]} style={styles.fadeTop} />
             <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fadeBottom} />
           </View>
+
+          {/* The step's timer, pinned just above the buttons: always in view without scrolling. */}
+          {stepTimers.length > 0 && <View style={ns.pinnedTimer}>{timerCard(timerAt(0), stepTimers[0].seconds, stepTimers[0].label, 0, true)}</View>}
 
           {/* Footer: back + the one big button. */}
           <BottomBar color={night.bg}>
@@ -981,7 +986,9 @@ const ns = StyleSheet.create({
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 6 },
   segment: { height: 4, borderRadius: radii.chip, backgroundColor: night.track, overflow: 'hidden' },
-  content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 32 },
+  // The buttons sit below the scroll view (not on top of it): 24 plus the 28pt fade, so the last item scrolls fully clear.
+  content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 52 },
+  pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
   readyTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },

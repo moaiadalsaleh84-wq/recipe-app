@@ -23,7 +23,7 @@ const get = (id: string) => recipes[id];
 const WEEK = '2026-11-16';
 const manual: ListItem = { key: 'item-1|', name: 'Coffee beans', quantity: 1, unit: '', aisle: 'Other', recipeIds: [], checked: false };
 
-test('the same ingredient from two recipes adds up; different units stay separate', () => {
+test('the same ingredient from two recipes adds up, also dry goods in g and in cups', () => {
   let list = mergeIngredients([] as ListItem[], 'curry', recipes.curry);
   list = mergeIngredients(list, 'stew', recipes.stew);
   const onions = list.filter((i) => groceryName(i.name) === 'onion');
@@ -31,7 +31,8 @@ test('the same ingredient from two recipes adds up; different units stay separat
   assert.equal(onions[0].quantity, 5);
   assert.deepEqual(onions[0].recipeIds, ['curry', 'stew']);
   const rice = list.filter((i) => groceryName(i.name) === 'rice');
-  assert.equal(rice.length, 2, '300 g rice and 1 cup rice are not converted into each other');
+  assert.equal(rice.length, 1, '300 g rice + 1 cup (185 g) rice: both show in grams, so one row');
+  assert.deepEqual([Math.round(rice[0].quantity), rice[0].unit], [485, 'g']);
 });
 
 test('pressing "Add this week" twice adds nothing the second time', () => {
@@ -151,7 +152,15 @@ test('rowsFor counts list rows, not lines: the same ingredient twice is one row'
     { id: 'g2', name: 'Garlic', quantity: 1, unit: 'clove', aisle: 'Produce' },
   ];
   assert.equal(rowsFor([{ recipeId: 'tacos', ingredients: garlicTwice }]), 2);
-  // Onion(s) in two recipes: one row; rice in g and cups: two rows (different units).
-  assert.equal(rowsFor([{ recipeId: 'curry', ingredients: recipes.curry }, { recipeId: 'stew', ingredients: recipes.stew }]), 3);
+  // Onion(s) in two recipes: one row; rice in g and cups: one row too.
+  assert.equal(rowsFor([{ recipeId: 'curry', ingredients: recipes.curry }, { recipeId: 'stew', ingredients: recipes.stew }]), 2);
   assert.equal(rowsFor([]), 0);
+});
+
+test('the sheet merges like the list: a pinch stays apart from a number, flour in g and ml adds up', () => {
+  const line = (id: string, name: string, quantity: number | null, unit: string) => ({ id, name, quantity, unit, aisle: 'Pantry' });
+  const lines = [line('a', 'Salt', 1, 'tsp'), line('b', 'Salt', 1, 'tsp'), line('c', 'Salt', 1, 'pinch'), line('d', 'All-purpose flour', 200, 'g'), line('e', 'All-purpose flour', 240, 'ml')];
+  const sheet = mergeSameIngredients(lines);
+  assert.deepEqual(sheet.map((m) => [m.item.name, m.item.quantity, m.item.unit]), [['Salt', 2, 'tsp'], ['Salt', 1, 'pinch'], ['All-purpose flour', 325, 'g']]);
+  assert.equal(sheet.length, rowsFor([{ recipeId: 'r', ingredients: lines }]));
 });

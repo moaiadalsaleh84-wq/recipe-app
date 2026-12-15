@@ -30,7 +30,6 @@ import { pickPhoto } from '../../lib/photos';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { isStaple, pantryHas } from '../../lib/pantry';
-import { XP } from '../../lib/progress';
 import { recipeChips } from '../../lib/tonight';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
@@ -48,8 +47,6 @@ type Tab = 'ingredients' | 'steps' | 'nutrition';
 // The top bar's see-through starting colors, made here once: the bar's animation runs on the UI
 // thread on iPhone, where calling alpha() (a plain JS function) crashes the app the moment the
 // page opens.
-/** Width "Start cooking" needs to show its full-size label and the XP badge with room to spare. */
-const COOK_BADGE_ROOM = 260;
 const BAR_CLEAR = alpha(roles.bg, 0);
 const LINE_CLEAR = alpha(roles.line, 0);
 
@@ -76,7 +73,6 @@ function RecipeScreen() {
   const [servings, setServings] = useState(profile.household ?? recipe?.servings ?? 2);
   const [tab, setTab] = useState<Tab>('ingredients');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [cookW, setCookW] = useState(0);
   const admin = useAdminMode();
   // The top (photo, title, stats) renders at once; the rest a frame later, interruptibly.
   const [rest, setRest] = useState(false);
@@ -329,7 +325,8 @@ function RecipeScreen() {
                 const shown = amountFor(ing, servings, recipe.servings, units);
                 const label = ingredientLabel(ing.name, shown);
                 const staple = isStaple(ing.name);
-                const home = !staple && atHome(ing.name);
+                // Salt, pepper and water are always at home: ticked, with the same circle as every row.
+                const home = staple || atHome(ing.name);
                 return (
                   <View key={`${ing.id}-${i}`}>
                     <Divider />
@@ -344,7 +341,7 @@ function RecipeScreen() {
                       style={styles.ingredient}
                       testID={`ing-row-${ing.id}`}
                     >
-                      {staple ? <View style={{ width: 28 }} /> : <Checkbox checked={home} />}
+                      <Checkbox checked={home} />
                       {/* Line 1: the name (full width, wraps between words) and the amount on the right.
                           Line 2: the note in grey. The green check already says "at home". */}
                       <View style={{ flex: 1, minWidth: 0 }}>
@@ -425,22 +422,19 @@ function RecipeScreen() {
       {/* The two actions, over a soft fade so the list slides under them. */}
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
         <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fade} />
-        {/* Secondary: a smaller button, same label size as "Start cooking". */}
+        {/* 1 : 1.4, both labels at the full 17pt (never shrunk to fit). */}
         <Button
           kind="secondary"
-          size="small"
           icon="cart"
-          label={missing > 0 ? `Add ${missing} to list` : 'Add to list'}
+          label={missing > 0 ? `Add ${missing}` : 'Add'}
+          fit={false}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
-          faceStyle={{ paddingHorizontal: 12, gap: 6, minHeight: 56 }}
+          style={{ flex: 1 }}
+          faceStyle={{ paddingHorizontal: 12 }}
           testID="add-missing"
         />
-        {/* The XP badge only with plenty of room next to the full label (it depends on the "Add" button too):
-            squeezed in, it shrank "Start cooking" smaller than "Add to list" on the iPhone. Both labels stay the same size. */}
-        <View style={{ flex: 1 }} onLayout={(e) => setCookW(e.nativeEvent.layout.width)}>
-          <Button label="Start cooking" badge={cookW >= COOK_BADGE_ROOM ? `+${XP.cooked} XP` : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} faceStyle={{ paddingHorizontal: 14 }} testID="cook-now" />
-        </View>
+        <Button label="Start cooking" fit={false} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1.4 }} faceStyle={{ paddingHorizontal: 12 }} testID="cook-now" />
       </View>
     </View>
   );
