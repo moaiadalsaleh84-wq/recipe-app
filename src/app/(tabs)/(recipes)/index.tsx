@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { Bar, Divider, MonoLabel, RoundButton, TextButton } from '../../../components/night';
+import { Bar, CountUp, Divider, MonoLabel, RoundButton, TextButton } from '../../../components/night';
 import { YourRecipes } from '../../../components/home/YourRecipes';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
@@ -19,6 +19,7 @@ import { useToast } from '../../../components/ui/Toast';
 import type { Recipe } from '../../../data/mock';
 import { timeLabel } from '../../../data/onboarding';
 import { askReminderPermission } from '../../../lib/dinnerReminders';
+import { useFocusedValue } from '../../../lib/useFocusedValue';
 import { useCopiedLink } from '../../../lib/copiedLink';
 import { withProfiler } from '../../../lib/devProfiler';
 import { haptics } from '../../../lib/haptics';
@@ -30,7 +31,7 @@ import { AT_RISK_HOUR, lastNightsDinner, rescueDinners, rescueNote } from '../..
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore } from '../../../state/store';
-import { card as cardLook, useTheme, typography, radii, tabular } from '../../../theme';
+import { card as cardLook, useTheme, typography, radii } from '../../../theme';
 import { Chip } from '../../../components/ui/Chip';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
@@ -121,6 +122,7 @@ function HomeTop() {
   const t = useTheme();
   const { profile } = useStore();
   const { streak } = useStats();
+  const shownStreak = useFocusedValue(streak);
   const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
   return (
       <View style={styles.topRow}>
@@ -131,7 +133,7 @@ function HomeTop() {
         {streak >= 1 && (
           <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={`${streak} day streak. Open your profile`} style={styles.streak} hitSlop={6} testID="home-streak">
             <Icon name="flameFill" size={17} color={t.night.saffron} />
-            <Text style={[typography.headline, tabular, { color: t.night.text }]}>{streak}</Text>
+            <CountUp to={shownStreak} delay={350} style={[typography.headline, { color: t.night.text }]} />
           </PressableScale>
         )}
       </View>
@@ -184,7 +186,7 @@ function TonightCard({ recipe, onAnother }: { recipe: Recipe; onAnother: () => v
   const morning = new Date().getHours() < 11;
   return (
     <View style={styles.tonight} testID="home-tonight">
-      <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`${recipe.title}. Open the recipe`}>
+      <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${recipe.title}. Open the recipe`}>
         <PhotoFrame radius={0} recipe={recipe} style={styles.tonightPhoto} />
         <View style={styles.tonightText}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -282,6 +284,8 @@ function ReminderAsk() {
 /** The weekly challenge, small: "5 dinners this week" with its bar. With a reward to claim: tap to claim it. */
 function ChallengeRow({ done, goal, claim = false }: { done: number; goal: number; claim?: boolean }) {
   const t = useTheme();
+  // It rolls and grows once you're back on Home to see it.
+  const shownDone = useFocusedValue(done);
   const row = (
     <View style={[styles.challenge, { marginTop: claim ? 14 : 32 }, claim && { backgroundColor: t.night.tint, shadowOpacity: 0, elevation: 0 }]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
       <Icon name="trophy" size={20} color={claim ? t.night.saffron : t.colors.secondaryLabel} />
@@ -292,8 +296,8 @@ function ChallengeRow({ done, goal, claim = false }: { done: number; goal: numbe
         <Icon name="chevronRight" size={14} color={t.colors.label} />
       ) : (
         <>
-          <Bar value={Math.min(1, done / goal)} color={t.c.ink} height={6} delay={300} style={{ width: 56 }} />
-          <Text style={[t.type.subhead, tabular, { color: t.colors.secondaryLabel }]}>{`${Math.min(done, goal)}/${goal}`}</Text>
+          <Bar value={Math.min(1, shownDone / goal)} color={t.c.ink} height={6} delay={300} style={{ width: 56 }} />
+          <CountUp to={Math.min(shownDone, goal)} delay={350} format={(n) => `${n}/${goal}`} style={[t.type.subhead, { color: t.colors.secondaryLabel }]} />
         </>
       )}
     </View>

@@ -5,10 +5,10 @@
  * Everything ticked: "All done. Time to cook.", what you covered, and one button to start tonight's dinner.
  */
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Share, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { useCelebrating } from '../../../components/Celebration';
 import { Icon, type IconName } from '../../../components/Icon';
@@ -24,9 +24,9 @@ import { haptics } from '../../../lib/haptics';
 import { showAmount } from '../../../lib/scale';
 import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
-import { enter, leave, listLayout, rowIn } from '../../../motion';
+import { EASE_OUT, enter, leave, listLayout, reducedFade, rowDownOut, rowIn, rowLeftOut } from '../../../motion';
 import { useStore } from '../../../state/store';
-import { card as cardLook, night, useTheme, typography, radii } from '../../../theme';
+import { card as cardLook, night, useTheme, radii } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
@@ -48,6 +48,9 @@ export default function GroceriesScreen() {
   // The last item ticked: a small confetti burst from that row's check.
   const [party, setParty] = useState<{ n: number; x: number; y: number } | null>(null);
   const [showBought, setShowBought] = useState(false);
+  // The row being deleted, and the whole list being cleared: how their rows leave.
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
   // One celebration, not two: when finishing the list brings a full-screen one (a new badge), that's
   // the celebration, and the list then shows as finished (no "All done" card after it).
   const celebrating = useCelebrating();
@@ -94,19 +97,32 @@ export default function GroceriesScreen() {
   };
   const remove = (item: GroceryItem) => {
     haptics.warning();
-    removeGrocery(item.key);
-    toast({ message: `Removed ${shortName(item.name, 14)}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
+    // It leaves to the left (like the swipe); a ticked one goes down instead, so the row is told first.
+    setLeaving(item.key);
+    requestAnimationFrame(() => removeGrocery(item.key));
+    toast({ message: `Removed ${shortName(item.name, 14)}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: () => (setLeaving(null), undoGroceries()) } });
   };
   const clearDone = () => {
+    // Rows you can see sweep out to the left one after another, then the list is empty.
+    const shownRows = showBought || quietDone ? groceries.filter((g) => g.checked).length : 0;
+    if (!shownRows || clearing) return clearNow();
+    haptics.warning();
+    setClearing(true);
+    setTimeout(clearNow, SWEEP_MS + Math.min(shownRows - 1, SWEEP_ROWS) * 30);
+  };
+  const clearNow = () => {
     const n = clearCompleted();
+    setClearing(false);
     setShowBought(false);
     toast({ message: `${n} ${n === 1 ? 'item' : 'items'} cleared`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
   };
 
-  const row = (item: GroceryItem) => (
-    <Animated.View key={item.key} entering={rowIn(reduceMotion)} exiting={leave(reduceMotion)} layout={listLayout(reduceMotion)}>
-      <Divider />
-      <GroceryRow item={item} hideRecipe={!!onlyRecipe} onToggle={(quiet, from) => toggle(item, quiet, from)} onDelete={() => remove(item)} />
+  const row = (item: GroceryItem, i: number) => (
+    <Animated.View key={item.key} entering={item.checked ? rowIn(reduceMotion) : enter(0, reduceMotion)} exiting={clearing ? undefined : leaving === item.key ? rowLeftOut(reduceMotion) : rowDownOut(reduceMotion)} layout={listLayout(reduceMotion)}>
+      <SweepOut on={clearing} index={i}>
+        <Divider />
+        <GroceryRow item={item} hideRecipe={!!onlyRecipe} onToggle={(quiet, from) => toggle(item, quiet, from)} onDelete={() => remove(item)} />
+      </SweepOut>
     </Animated.View>
   );
   // Aisles show what's left to buy; ticked items move down into "Got it".
@@ -126,7 +142,7 @@ export default function GroceriesScreen() {
 
   const list = toBuy.map((g, gi) => {
     return (
-      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} style={{ marginTop: 24 }}>
+      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} exiting={leave(reduceMotion)} layout={listLayout(reduceMotion)} style={{ marginTop: 24 }}>
         <View style={styles.aisleHead}>
           <MonoLabel style={{ flex: 1 }}>{g.aisle}</MonoLabel>
         </View>
@@ -144,14 +160,7 @@ export default function GroceriesScreen() {
             <Bar value={done / total} color={night.green} height={7} style={{ flex: 1 }} />
             <View testID="grocery-progress">
               {/* "8 items"; once you start ticking, "3 of 8" (the count rolls). */}
-              {done === 0 ? (
-                <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`${total} ${total === 1 ? 'item' : 'items'}`}</Text>
-              ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end' }} accessibilityElementsHidden>
-                  <CountUp to={done} ms={350} style={[t.type.label, { color: t.colors.secondaryLabel, ...typography.callout }]} />
-                  <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{` of ${total}`}</Text>
-                </View>
-              )}
+              <CountUp to={done} format={(n) => (n === 0 ? `${total} ${total === 1 ? 'item' : 'items'}` : `${n} of ${total}`)} style={[t.type.subhead, { color: t.colors.secondaryLabel }]} />
             </View>
           </View>
         )}
@@ -339,6 +348,21 @@ function GroceryRow({ item, hideRecipe, onToggle, onDelete }: { item: GroceryIte
       />
     </ReanimatedSwipeable>
   );
+}
+
+const SWEEP_MS = 220;
+/** Later rows leave together, so a long list never takes long to clear. */
+const SWEEP_ROWS = 10;
+
+/** Clearing the list: this row fades out to the left, 30 ms after the one above it. Reduce Motion: a fade. */
+function SweepOut({ on, index, children }: { on: boolean; index: number; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.set(on ? (reduce ? withTiming(1, reducedFade) : withDelay(Math.min(index, SWEEP_ROWS) * 30, withTiming(1, { duration: SWEEP_MS, easing: EASE_OUT }))) : 0);
+  }, [on, index, reduce, v]);
+  const style = useAnimatedStyle(() => ({ opacity: 1 - v.get(), transform: [{ translateX: reduce ? 0 : -60 * v.get() }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /** The colored panel under a swiped row: green with a check (tick), pink with a bin (delete). */

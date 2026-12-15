@@ -8,26 +8,31 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { EmptyFox } from '../../../components/mascot/EmptyFox';
-import { Divider, MonoLabel } from '../../../components/night';
+import { CountUp, Divider, MonoLabel } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import { useToast } from '../../../components/ui/Toast';
 import { meals, type Meal, type Recipe } from '../../../data/mock';
 import { haptics } from '../../../lib/haptics';
+import { useFocusedValue } from '../../../lib/useFocusedValue';
 import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
 import { night, useTheme, typography, radii } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
-import { EASE_OUT, duration, springs } from '../../../motion';
+import { EASE_OUT, dropIn, duration, reducedFade, springs } from '../../../motion';
 import { Button } from '../../../components/ui/Button';
 
+/** How long the "Add dinner" sheet takes to slide away: what changed behind it moves after that. */
+const ARRIVE_MS = 300;
+
 export default function PlanScreen() {
+  const reduce = useReducedMotion();
   const t = useTheme();
   const toast = useToast();
   const now = useNow();
@@ -44,9 +49,12 @@ export default function PlanScreen() {
   // A day counts as planned when it has a dinner, planned or cooked.
   const plannedCount = days.filter((d) => planned[d.index] || cookedOn[d.index]).length;
 
+  const shownCount = useFocusedValue(plannedCount);
+
   const addDinner = (day: number) => router.push({ pathname: '/plan-picker', params: { day: String(day), meal: 'Dinner' } });
   const remove = (day: number, meal: Meal, recipeId: string) => {
     setMeal(day, meal, null);
+    haptics.warning();
     toast({ message: 'Removed from the plan', tone: 'info', icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, meal, recipeId) } });
   };
   const options = (day: number, meal: Meal, recipe: Recipe) => {
@@ -112,9 +120,7 @@ export default function PlanScreen() {
         <View style={[styles.legendDot, { backgroundColor: night.cream, marginLeft: 12 }]} />
         <Text style={[t.type.subhead, styles.legendWord, { color: t.colors.secondaryLabel }]} numberOfLines={1}>Planned</Text>
         <View style={{ flex: 1 }} />
-        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, flexShrink: 1 }]} numberOfLines={1} testID="plan-count">
-          {plannedCount} of 7 planned
-        </Text>
+        <CountUp to={shownCount} delay={ARRIVE_MS} format={(n) => `${n} of 7 planned`} style={[t.type.subhead, { color: t.colors.secondaryLabel }]} testID="plan-count" />
       </View>
 
       {weekEmpty && (
@@ -126,6 +132,7 @@ export default function PlanScreen() {
       )}
 
       {/* Tonight and the rest of the week. */}
+      <LayoutAnimationConfig skipEntering>
       {!weekEmpty && days
         .filter((d) => d.index >= today)
         .map((d) => {
@@ -144,7 +151,10 @@ export default function PlanScreen() {
                 </MonoLabel>
               </View>
               {dinner ? (
+                // A dinner you just picked drops in once the sheet is away.
+                <Animated.View key={dinner.id} entering={dropIn(ARRIVE_MS, reduce)}>
                 <DinnerRow recipe={dinner} meta={`${dinner.minutes} min · ${servings(dinner)} servings`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: dinner.id } })} onLongPress={() => options(d.index, 'Dinner', dinner)} testID={`plan-dinner-${d.index}`} />
+                </Animated.View>
               ) : (
                 <PressableScale onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={[styles.addRow]} testID={`add-dinner-${d.index}`}>
                   <View style={[styles.addIcon, { borderColor: night.edge }]}>
@@ -159,6 +169,7 @@ export default function PlanScreen() {
             </View>
           );
         })}
+      </LayoutAnimationConfig>
 
       {anyPlanned && <Button label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} to buy` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
     </TabScreen>
@@ -196,7 +207,7 @@ function DayDot({ color }: { color: string }) {
   if (on && ink !== color) setInk(color);
   const v = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    v.set(on ? (reduce ? withTiming(1, { duration: duration.fast }) : withSpring(1, springs.pop)) : withTiming(0, { duration: duration.fast, easing: EASE_OUT }));
+    v.set(on ? (reduce ? withTiming(1, reducedFade) : withDelay(ARRIVE_MS + 120, withSpring(1, springs.pop))) : withTiming(0, { duration: duration.fast, easing: EASE_OUT }));
   }, [on, reduce, v]);
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 1.5), transform: [{ scale: reduce ? 1 : Math.max(0, v.get()) }] }));
   return <Animated.View style={[styles.dot, { backgroundColor: ink }, style]} />;

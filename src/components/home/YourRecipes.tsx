@@ -6,6 +6,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import type { Recipe } from '../../data/mock';
 import { useBackgroundImport } from '../../lib/importStatus';
 import { usePrefetchPhotos } from '../../lib/prefetch';
@@ -19,7 +20,7 @@ import { TextButton } from '../night';
 import { Text } from '../Text';
 import { Chip } from '../ui/Chip';
 import { PressableScale } from '../ui/PressableScale';
-import { RecipeCard, RecipeCardSkeleton } from '../ui/RecipeCard';
+import { GridItem, RecipeCard, RecipeCardSkeleton } from '../ui/RecipeCard';
 
 type Filter = 'all' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
 const GAP = 12;
@@ -136,15 +137,21 @@ export function YourRecipes() {
             {words.length ? `No recipe of yours matches “${q.trim()}”.` : book ? 'Nothing in this cookbook yet.' : EMPTY[active]}
           </Text>
         ) : (
+          <LayoutAnimationConfig skipEntering skipExiting>
           <View style={styles.grid} testID="home-grid">
             {importing && active === 'all' && !words.length && <RecipeCardSkeleton width={col} aspect={ASPECT} label="Importing…" />}
             <StagedList
               items={shown}
               first={4}
               placeholder={(i) => <RecipeCardSkeleton key={`s${i}`} width={col} aspect={ASPECT} />}
-              render={(r) => <RecipeCard key={r.id} recipe={r} width={col} aspect={ASPECT} meta={meta(r)} heart={false} />}
+              render={(r) => (
+                <GridItem key={r.id}>
+                  <RecipeCard recipe={r} width={col} aspect={ASPECT} meta={meta(r)} heart={false} />
+                </GridItem>
+              )}
             />
           </View>
+          </LayoutAnimationConfig>
         )}
       </View>
     </View>

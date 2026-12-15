@@ -19,7 +19,6 @@ import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import type { Recipe } from '../../../data/mock';
 import { discoverList, type DiscoverCardData } from '../../../lib/discoverApi';
-import { haptics } from '../../../lib/haptics';
 import { isQuick } from '../../../lib/moods';
 import { recipeMatches, searchWords } from '../../../lib/recipeSearch';
 import { showPaywall, useProGate } from '../../../lib/pro';
@@ -27,6 +26,8 @@ import { useTonightPick } from '../../../lib/tonightPick';
 import { useStore } from '../../../state/store';
 import { card as cardLook, night, useTheme, radii } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
+import { useToast } from '../../../components/ui/Toast';
+import { enter } from '../../../motion';
 import { usePrefetchPhotos } from '../../../lib/prefetch';
 import { Chip } from '../../../components/ui/Chip';
 import { RecipeCard, DiscoverCard, RecipeCardSkeleton, CardGrid } from '../../../components/ui/RecipeCard';
@@ -61,6 +62,7 @@ function cardFits(c: DiscoverCardData, chip: ChipId) {
 export default function ExploreScreen() {
   const t = useTheme();
   const reduceMotion = useReducedMotion();
+  const toast = useToast();
   const { width } = useWindowDimensions();
   const contentWidth = Math.min(width, 700) - t.layout.screen * 2;
   const { allRecipes } = useStore();
@@ -121,13 +123,24 @@ export default function ExploreScreen() {
   usePrefetchPhotos([...shownTrending.map((c) => ({ image: c.imageUrl ? { uri: c.imageUrl } : null })), ...own]);
   const nothing = !!words.length && own.length === 0 && trending.length === 0 && published !== null;
 
+  // Pull down: what creators published, fetched again (the recipes stay while it loads).
+  const refresh = async () => {
+    const n = ++seq.current;
+    const [res] = await Promise.all([discoverList({ q: q.trim() || undefined }), new Promise((r) => setTimeout(r, 700))]);
+    if (n !== seq.current) return;
+    if (res.ok) {
+      setPublished(res.items);
+      setOffline(false);
+    } else toast({ message: 'Couldn’t refresh. Try again.', tone: 'warning' });
+  };
+
   const search = (text: string) => {
     setQ(text);
     setChip('for-you');
   };
 
   return (
-    <TabScreen title="Discover" scrollToTopTab="explore" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+    <TabScreen title="Discover" scrollToTopTab="explore" onRefresh={refresh} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
       <View style={[styles.search, { borderColor: focused || q ? night.pinkLine : 'transparent' }]}>
         <Icon name="search" size={20} color={t.colors.secondaryLabel} />
         <TextInput
@@ -183,10 +196,7 @@ export default function ExploreScreen() {
                 key={c.id}
                 label={c.label}
                 selected={chip === c.id}
-                onPress={() => {
-                  haptics.select();
-                  setChip(c.id);
-                }}
+                onPress={() => setChip(c.id)}
               />
             ))}
           </ScrollView>
@@ -202,7 +212,7 @@ export default function ExploreScreen() {
           )}
 
           {shownTrending.length > 0 && (
-            <View style={{ marginTop: 22 }} testID="explore-trending">
+            <Animated.View entering={enter(0, reduceMotion)} style={{ marginTop: 22 }} testID="explore-trending">
               <View style={styles.sectionHead}>
                 <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{q ? 'From creators' : 'Trending this week'}</Text>
                 {trending.length > 4 && (
@@ -212,17 +222,18 @@ export default function ExploreScreen() {
                 )}
               </View>
               <CardGrid items={shownTrending} width={contentWidth} title={(c) => c.title} render={(c, w, aspect) => <DiscoverCard key={c.id} card={c} width={w} aspect={aspect} />} />
-            </View>
+            </Animated.View>
           )}
 
           {own.length > 0 && (
-            <View style={{ marginTop: 26 }} testID="explore-own">
+            // With and without the creators' recipes above it, it sits somewhere else on the page: it fades in there.
+            <Animated.View key={shownTrending.length ? 'under' : 'alone'} entering={enter(0, reduceMotion)} style={{ marginTop: 26 }} testID="explore-own">
               <View style={styles.sectionHead}>
                 <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
                 <MonoLabel>{`${own.length}`}</MonoLabel>
               </View>
               <CardGrid items={own} width={contentWidth} title={(r) => r.title} render={(r, w, aspect) => <RecipeCard key={r.id} recipe={r} width={w} aspect={aspect} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
-            </View>
+            </Animated.View>
           )}
 
           {/* No internet: one quiet line under the recipes, with a retry. */}

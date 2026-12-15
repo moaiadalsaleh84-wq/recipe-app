@@ -13,8 +13,8 @@ import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-na
 import { router } from 'expo-router';
 import { RoundButton } from './night';
 import { Text } from './Text';
-import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
-import { enter, MAX_STAGGERED } from '../motion';
+import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, type SharedValue } from 'react-native-reanimated';
+import { enter, MAX_STAGGERED, springs } from '../motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { onTabReselect, useTabBarSpace } from '../navigation/tabs';
@@ -44,7 +44,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   scrollToTopTab?: string;
   /** Floats above the page and stays put while it scrolls (e.g. a round + button). */
   overlay?: ReactNode;
-  /** Pull to refresh, with the phone's own spinner. */
+  /** Pull to refresh: three dots spring out as you pull and hop while it loads. */
   onRefresh?: () => Promise<void>;
   /** Sits under the title and, once scrolled up to the small bar, stays pinned under it (e.g. Plan's week). */
   sticky?: ReactNode;
@@ -110,7 +110,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         scrollEventThrottle={16}
         // Only a screen with pull to refresh bounces at the top.
         bounces={!!refresh}
-        refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.colors.secondaryLabel} colors={[t.colors.secondaryLabel]} progressViewOffset={insets.top} /> : undefined}
+        refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" progressViewOffset={insets.top} /> : undefined}
         overScrollMode="never"
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
@@ -163,6 +163,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         )}
       </Animated.ScrollView>
 
+      {refresh ? <PullDots y={y} top={insets.top} refreshing={refreshing} /> : null}
       {overlay}
       {/* Behind the clock: solid, then a short fade (no separate header bar: the big title simply scrolls away). */}
       <Animated.View pointerEvents="none" style={[styles.status, { height: insets.top + 18 }, statusStyle]} testID="screen-status">
@@ -182,7 +183,42 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
   );
 }
 
+/**
+ * Pull to refresh: the phone's own pull (its spinner is invisible), with three dots in the gap that grow
+ * as you pull and hop while it loads. Reduce Motion: they only fade in.
+ */
+function PullDots({ y, top, refreshing }: { y: SharedValue<number>; top: number; refreshing: boolean }) {
+  const place = useAnimatedStyle(() => {
+    const pull = Math.max(0, -y.get());
+    return { opacity: interpolate(pull, [12, 44], [0, 1], Extrapolation.CLAMP), transform: [{ translateY: top + pull / 2 }] };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[styles.pull, place]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {[0, 1, 2].map((i) => (
+        <PullDot key={i} index={i} y={y} refreshing={refreshing} />
+      ))}
+    </Animated.View>
+  );
+}
+function PullDot({ index, y, refreshing }: { index: number; y: SharedValue<number>; refreshing: boolean }) {
+  const t = useTheme();
+  const reduce = useReducedMotion();
+  const hop = useSharedValue(0);
+  useEffect(() => {
+    if (refreshing && !reduce) hop.set(withDelay(index * 110, withRepeat(withSequence(withSpring(1, springs.snappy), withSpring(0, springs.snappy)), -1, false)));
+    else hop.set(withSpring(0, springs.settle));
+  }, [refreshing, reduce, index, hop]);
+  const style = useAnimatedStyle(() => {
+    // One after another as you pull.
+    const grown = reduce ? 1 : interpolate(-y.get(), [16 + index * 12, 46 + index * 12], [0.2, 1], Extrapolation.CLAMP);
+    return { transform: [{ translateY: -7 * hop.get() }, { scale: refreshing ? 1 : grown }] };
+  });
+  return <Animated.View style={[styles.pullDot, { backgroundColor: t.colors.secondaryLabel }, style]} />;
+}
+
 const styles = StyleSheet.create({
+  pull: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 7 },
+  pullDot: { width: 8, height: 8, borderRadius: 4 },
   back: { flexDirection: 'row', marginBottom: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
