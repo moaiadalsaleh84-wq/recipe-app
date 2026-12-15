@@ -19,10 +19,16 @@ const face = (fontSize: number, lineHeight: number, fontFamily: string, extra: T
 const balanced = (Platform.OS === 'web' ? { textWrap: 'balance' } : {}) as TextStyle;
 const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
+/**
+ * The line height for a number: 1.28 × its size. Nunito's digits sit low in a tall line, and iOS cuts
+ * a shorter one from the top, so anything under 1.25 clips the tops of the digits.
+ */
+export const numberLine = (fontSize: number) => Math.ceil(fontSize * 1.28);
+
 /** The scale from the redesign brief, plus `display` for the few big numbers (step number, stats). */
 export const typography = {
-  /** 72 / 76 900: big numbers (the cook step number, celebration counts). */
-  display: face(72, 76, nunito.black, { ...tabular, letterSpacing: -1 }),
+  /** 72 / 92 900: big numbers (the cook step number, celebration counts). See numberLine. */
+  display: face(72, 92, nunito.black, { ...tabular, letterSpacing: -1 }),
   /** 34 / 40 800 (titles are 800, never 900) */
   largeTitle: face(34, 40, nunito.extrabold, balanced),
   /** 28 / 34 800 */
@@ -43,8 +49,8 @@ export const typography = {
   footnote: face(13, 18, nunito.bold),
   /** 12 / 16 800, uppercase, letterSpacing 0.6 (color inkSoft, set where it's used). */
   eyebrow: face(12, 16, nunito.extrabold, { textTransform: 'uppercase', letterSpacing: 0.6 }),
-  /** 48 / 52 900, tabular digits. */
-  timer: face(48, 52, nunito.black, tabular),
+  /** 48 / 62 900, tabular digits. */
+  timer: face(48, 62, nunito.black, tabular),
 } as const satisfies Record<string, TextStyle>;
 
 export type TypeStyle = keyof typeof typography;

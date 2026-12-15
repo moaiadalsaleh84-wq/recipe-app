@@ -1,8 +1,11 @@
 import type { ComponentProps } from 'react';
-import { Text as RNText } from 'react-native';
+import { Text as RNText, useWindowDimensions } from 'react-native';
 
 /** Largest the iOS text size setting may make any text, so bigger text never breaks a layout. */
 export const MAX_FONT_SCALE = 1.3;
+
+/** The iOS text size setting, capped the same way: for boxes that must grow with the text inside them. */
+export const useFontScale = () => Math.min(useWindowDimensions().fontScale || 1, MAX_FONT_SCALE);
 
 /**
  * The app's Text: React Native's Text with the text size capped at 1.3x the normal size.

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
-import { Text } from '../Text';
+import { Text, useFontScale } from '../Text';
 import { noWidow, num } from '../../lib/text';
 import { EASE_CUBIC, imageFade } from '../../motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -14,6 +14,7 @@ import Animated, {
   Easing,
   FadeIn,
   useAnimatedProps,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -24,6 +25,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { HapticKind } from '../../lib/haptics';
 import { alpha, useTheme, pop, roles, typography, radii } from '../../theme';
+import { numberLine } from '../../theme/typography';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Mascot, MASCOT_ON } from '../mascot/Mascot';
 import type { Mood } from '../mascot/moods';
@@ -149,7 +151,8 @@ export function RollingNumber({ value, style, format = num, testID }: { value: n
   }, [roll, reduceMotion, y, fade]);
   const rollStyle = useAnimatedStyle(() => ({ opacity: fade.get(), transform: [{ translateY: y.get() }] }));
   return (
-    <View style={{ overflow: 'hidden' }}>
+    // Never clipped: the number only moves 10pt, and it's faded while it does.
+    <View>
       <Animated.View style={rollStyle}>
         <Text style={style} testID={testID}>
           {format(value)}
@@ -168,13 +171,15 @@ export function RollingNumber({ value, style, format = num, testID }: { value: n
  */
 export function Odometer({ value, style, testID }: { value: number; style?: StyleProp<TextStyle>; testID?: string }) {
   const flat: TextStyle = StyleSheet.flatten([{ fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }, style]) ?? {};
-  const lh = flat.lineHeight ?? Math.round((flat.fontSize ?? 17) * 1.25);
+  // The wheels have a fixed height, so they're sized for the text setting here (see CountUp).
+  const size = (flat.fontSize ?? 17) * useFontScale();
+  const lh = Math.max(numberLine(size), Math.ceil(((flat.lineHeight ?? 0) / (flat.fontSize ?? 17)) * size));
   const digits = String(Math.max(0, Math.round(value))).split('').map(Number);
   return (
     <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={String(value)} testID={testID}>
       {digits.map((d, i) => (
         // Keyed by place (ones, tens…), so each wheel keeps its own position.
-        <OdometerWheel key={digits.length - i} digit={d} lineHeight={lh} style={flat} />
+        <OdometerWheel key={digits.length - i} digit={d} lineHeight={lh} style={{ ...flat, fontSize: size }} />
       ))}
     </View>
   );
@@ -206,7 +211,7 @@ function OdometerWheel({ digit, lineHeight, style }: { digit: number; lineHeight
     <View style={{ height: lineHeight, overflow: 'hidden' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Animated.View style={wheel}>
         {WHEEL.map((n, i) => (
-          <Text key={i} style={[style, { height: lineHeight, lineHeight }]}>
+          <Text key={i} allowFontScaling={false} style={[style, { height: lineHeight, lineHeight }]}>
             {n}
           </Text>
         ))}
@@ -448,7 +453,6 @@ export function Ring({ value, size = 56, stroke = 6, color, track, children, lab
 }
 
 /** A number that counts up to its value (quickly, with an ease-out). Shows the value at once with Reduce Motion. */
-const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
 /**
  * A number that counts up or down to its new value (400ms, eased) on the UI thread: the text is a
@@ -458,38 +462,29 @@ const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 export function AnimatedNumber({ value, style, duration = 500, prefix = '', suffix = '', testID }: { value: number; style?: StyleProp<TextStyle>; duration?: number; prefix?: string; suffix?: string; testID?: string }) {
   const reduceMotion = useReducedMotion();
   const shown = useSharedValue(reduceMotion ? value : 0);
+  const [n, setN] = useState(reduceMotion ? value : 0);
   useEffect(() => {
     shown.set(reduceMotion ? value : withTiming(value, { duration, easing: Easing.out(Easing.cubic) }));
   }, [value, reduceMotion, duration, shown]);
-  // Re-made when the words around the number change (e.g. "of 195 g" after editing a goal), not
-  // only when the number moves: otherwise the old goal stayed on screen.
-  const props = useAnimatedProps(
-    () => {
-      const n = String(Math.round(shown.get())).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      return { text: prefix + n + suffix, defaultValue: prefix + n + suffix } as object;
+  useAnimatedReaction(
+    () => Math.round(shown.get()),
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setN, now);
     },
-    [prefix, suffix],
   );
-  const flat = StyleSheet.flatten([{ fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }, style]);
+  const flat = StyleSheet.flatten([{ fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }, style]) ?? {};
+  const roomy: TextStyle = { ...flat, lineHeight: Math.max(flat.lineHeight ?? 0, numberLine(flat.fontSize ?? 16)) };
   const finalText = `${prefix}${num(value)}${suffix}`;
   return (
-    // An invisible copy of the final text gives the size; the counting field sits exactly on top.
+    // An invisible copy of the final text gives the size; the counting text sits exactly on top. Plain
+    // text, not a text field: iOS cut the tops of the digits off in a field.
     <View accessible accessibilityLabel={finalText} testID={testID ? `${testID}-box` : undefined}>
-      <Text style={[flat, { opacity: 0 }]} numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden>
+      <Text style={[roomy, { opacity: 0 }]} numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden>
         {finalText}
       </Text>
-      <AnimatedTextInput
-        editable={false}
-        underlineColorAndroid="transparent"
-        pointerEvents="none"
-        maxFontSizeMultiplier={1.3}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        defaultValue={`${prefix}${num(reduceMotion ? value : 0)}${suffix}`}
-        testID={testID}
-        animatedProps={props}
-        style={[flat, StyleSheet.absoluteFill, { padding: 0, margin: 0, borderWidth: 0 }]}
-      />
+      <Text style={[roomy, styles.counting]} numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden testID={testID}>
+        {`${prefix}${num(n)}${suffix}`}
+      </Text>
     </View>
   );
 }
@@ -684,6 +679,7 @@ const styles = StyleSheet.create({
   // Every stepper is the same width (150), so stacked ones line up.
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minWidth: 150, borderRadius: radii.chip, borderCurve: 'continuous', paddingHorizontal: 2 },
   stepperDivider: { width: StyleSheet.hairlineWidth, height: 18 },
+  counting: { position: 'absolute', top: 0, left: 0, right: 0 },
   stepperValue: { minWidth: 36, textAlign: 'center', fontVariant: ['tabular-nums'] },
   stepperInput: { minWidth: 64, paddingVertical: 4, paddingHorizontal: 6, borderBottomWidth: 2 },
   // Rounded squares: the tick pops in on a basil fill.

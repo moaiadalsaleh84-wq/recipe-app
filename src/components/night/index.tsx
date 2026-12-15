@@ -10,8 +10,9 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
 import { card as cardLook, night, roles, shade, type as typeScale, typography, radii } from '../../theme';
+import { numberLine } from '../../theme/typography';
 import { Icon, type IconName } from '../Icon';
-import { Text } from '../Text';
+import { Text, useFontScale } from '../Text';
 
 /* ------------------------------------------------------------------ */
 /* Text                                                                 */
@@ -37,7 +38,11 @@ export function MonoLabel({ children, color = night.secondary, style, numberOfLi
  */
 export function CountUp({ to, from, ms = 700, delay = 0, style, format = (n: number) => String(n) }: { to: number; from?: number; ms?: number; delay?: number; style?: StyleProp<TextStyle>; format?: (n: number) => string }) {
   const flat = StyleSheet.flatten(style) ?? {};
-  const h = flat.lineHeight ?? Math.round((flat.fontSize ?? 16) * 1.2);
+  // The digit boxes have a fixed height, so they're sized for the text setting here and the digits
+  // don't scale again inside them (that cut their tops off).
+  const size = (flat.fontSize ?? 16) * useFontScale();
+  const h = Math.max(numberLine(size), Math.ceil(((flat.lineHeight ?? 0) / (flat.fontSize ?? 16)) * size));
+  const face: StyleProp<TextStyle> = [style, { fontSize: size, lineHeight: h }];
   const now = format(to);
   const start = format(from ?? to);
   const chars = now.split('');
@@ -47,13 +52,13 @@ export function CountUp({ to, from, ms = 700, delay = 0, style, format = (n: num
         const fromRight = chars.length - 1 - i;
         if (!/[0-9]/.test(c)) {
           return (
-            <Text key={`s${fromRight}`} style={[style, { lineHeight: h }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Text key={`s${fromRight}`} style={face} allowFontScaling={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
               {c}
             </Text>
           );
         }
         const prev = start[start.length - 1 - fromRight];
-        return <RollDigit key={`d${fromRight}`} digit={+c} from={prev && /[0-9]/.test(prev) ? +prev : 0} h={h} ms={ms} delay={delay} style={style} />;
+        return <RollDigit key={`d${fromRight}`} digit={+c} from={prev && /[0-9]/.test(prev) ? +prev : 0} h={h} ms={ms} delay={delay} style={face} />;
       })}
     </View>
   );
@@ -70,7 +75,7 @@ function RollDigit({ digit, from, h, ms, delay, style }: { digit: number; from: 
     <View style={{ height: h, overflow: 'hidden' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Animated.View style={roll}>
         {DIGITS.map((n) => (
-          <Text key={n} style={[style, { lineHeight: h, height: h, textAlign: 'center' }]}>
+          <Text key={n} allowFontScaling={false} style={[style, { height: h, textAlign: 'center' }]}>
             {n}
           </Text>
         ))}
