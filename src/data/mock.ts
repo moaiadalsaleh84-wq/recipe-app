@@ -484,8 +484,6 @@ export const initialGroceries: GroceryItem[] = [
   { key: 'custom-coffee|', name: 'Coffee beans', quantity: 1, unit: '', aisle: 'Other', recipeIds: [], checked: false },
 ];
 
-export const aisleOrder: Aisle[] = ['Produce', 'Bakery', 'Meat & Fish', 'Dairy & Eggs', 'Pantry', 'Other'];
-
 export const meals = ['Breakfast', 'Lunch', 'Dinner'] as const;
 export type Meal = (typeof meals)[number];
 export type DayPlan = Partial<Record<Meal, string>>;

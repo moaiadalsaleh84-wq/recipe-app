@@ -1,8 +1,7 @@
 /**
  * Plan (redesign 11): "This week". A week strip (today in a pink circle; a green dot = cooked, a
  * cream dot = planned), "N of 7 planned", then tonight and the rest of the week as dinner rows,
- * "Shop the week" with what's left to buy, and the fox peeking out of the fridge to say what's
- * already at home for tonight.
+ * and "Shop the week" with what's left to buy. Nothing planned: a small fox, one line, one button.
  *
  * Tap a day (or "+ Add dinner") to plan it; tap a dinner to open it; press and hold one to change or
  * remove it. Breakfast or lunch planned earlier still show, under their day.
@@ -13,14 +12,13 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { Mascot } from '../../../components/mascot/Fox';
-import { Divider, MonoLabel, SpeechBubble } from '../../../components/night';
+import { Divider, MonoLabel } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import { useToast } from '../../../components/ui/Toast';
 import { meals, type Meal, type Recipe } from '../../../data/mock';
 import { haptics } from '../../../lib/haptics';
-import { pantryMatch } from '../../../lib/moods';
 import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
@@ -33,7 +31,7 @@ export default function PlanScreen() {
   const t = useTheme();
   const toast = useToast();
   const now = useNow();
-  const { plan, setMeal, getRecipe, cooked, pantry, profile, leftToBuy, groceries } = useStore();
+  const { plan, setMeal, getRecipe, cooked, profile, leftToBuy, groceries } = useStore();
   const days = useMemo(() => weekDaysFor(now), [now]);
   const today = days.find((d) => d.isToday)?.index ?? 0;
 
@@ -64,8 +62,6 @@ export default function PlanScreen() {
 
   // Planned meals not on the list yet: "Shop the week" lets you pick what to buy first; once
   // everything is on the list, it opens the list.
-  const tonight = getRecipe(plan[today]?.Dinner);
-  const fridge = tonight ? pantryMatch(tonight, pantry) : null;
   const shop = () => (groceries.length > 0 && leftToBuy > 0 ? router.navigate('/groceries') : router.push({ pathname: '/add-to-list', params: { week: '1' } }));
   const anyPlanned = days.some((d) => meals.some((m) => plan[d.index]?.[m]));
   // Nothing planned from today on: one friendly start instead of a wall of empty "Add dinner" rows.
@@ -122,13 +118,10 @@ export default function PlanScreen() {
       </View>
 
       {weekEmpty && (
-        <View style={{ marginTop: 22 }} testID="plan-empty">
-          <Mascot pose="fridge" size={110} style={{ marginLeft: 10 }} says="empty" />
-          <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
-            {anyPlanned || plannedCount > 0 ? 'The rest of the week is wide open! Pick tonight’s dinner and I’ll write the shopping list.' : 'An empty week! Pick tonight’s dinner and I’ll write the shopping list.'}
-          </SpeechBubble>
-          <Button label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ marginTop: 22 }} testID="plan-empty-add" />
-          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 12 }]}>Or tap any day above.</Text>
+        <View style={styles.empty} testID="plan-empty">
+          <Mascot pose="fridge" size={110} talk={false} />
+          <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing planned yet.</Text>
+          <Button label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ alignSelf: 'stretch', marginTop: 20 }} testID="plan-empty-add" />
         </View>
       )}
 
@@ -168,24 +161,6 @@ export default function PlanScreen() {
         })}
 
       {anyPlanned && <Button label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} to buy` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
-
-      {/* The fox peeks out of the fridge, about tonight. */}
-      {!weekEmpty && (
-      <View style={{ marginTop: 22 }}>
-        <Mascot pose="fridge" size={86} style={{ marginLeft: 10 }} testID="plan-fox" />
-        <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }} aside={tonight && fridge && fridge.have > 0 && fridge.have < fridge.needed ? '(That old sauce in the back looks suspicious.)' : undefined}>
-          {!tonight
-            ? 'Plan tonight’s dinner and I’ll check the fridge for you.'
-            : !fridge || fridge.needed === 0
-              ? `Tonight’s ${tonight.title} is ready to go.`
-              : fridge.have === 0
-                ? `I peeked in your fridge: nothing for tonight’s ${tonight.title} yet. Shop the week?`
-                : fridge.have === fridge.needed
-                  ? `I peeked in your fridge: everything for tonight’s ${tonight.title} is here!`
-                  : `I peeked in your fridge: ${fridge.have} of ${fridge.needed} for tonight’s ${tonight.title} are here.`}
-        </SpeechBubble>
-      </View>
-      )}
     </TabScreen>
   );
 }
@@ -228,6 +203,7 @@ function DayDot({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
+  empty: { alignItems: 'center', marginTop: 48 },
   strip: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { flex: 1, alignItems: 'center', gap: 6 },
   dateCircle: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },

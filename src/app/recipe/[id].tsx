@@ -23,7 +23,7 @@ import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
-import { Bar, Divider, MonoLabel, RoundButton, StatsRow, Tag } from '../../components/night';
+import { Bar, Divider, MonoLabel, RoundButton } from '../../components/night';
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
@@ -31,7 +31,6 @@ import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { rowsFor } from '../../lib/groceries';
 import { isStaple, pantryHas } from '../../lib/pantry';
-import { recipeChips } from '../../lib/tonight';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
 import { alpha, card as cardLook, fonts, night, roles, shade, useTheme, typography, radii } from '../../theme';
@@ -210,6 +209,9 @@ function RecipeScreen() {
     ? `The original didn’t say exactly, so the app suggested ${estParts.join(' and ')}${estAmounts ? ' (the amounts in grey)' : ''}. Check them before cooking.`
     : null;
 
+  // The one row of facts. (No calories known: left out, never "0 kcal".)
+  const facts = [duration(recipe.minutes), recipe.calories > 0 ? nb(recipe.calories, 'kcal') : null, recipe.difficulty].filter((x): x is string => !!x);
+
   // Everything else lives in the ⋯ menu, which only shows when there's something in it.
   const menuRows = [
     ...(admin && imported && recipe.custom && recipe.sourceUrl ? [{ label: 'Publish to Discover (admin)', icon: 'crown' as const, onPress: () => router.push({ pathname: '/publish/[id]', params: { id: recipe.id } }) }] : []),
@@ -258,6 +260,11 @@ function RecipeScreen() {
         </View>
 
         <View style={styles.body}>
+          {/* Title → who made it → time, calories, level → "estimates" → tabs. The facts are in view without scrolling. */}
+          {/* At most 2 lines at 30pt: a longer title shrinks to fit rather than wrapping to a 3rd line. */}
+          <Text style={[t.type.hero, styles.recipeTitle, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
+            {recipe.title}
+          </Text>
           {imported && (
             <>
               {showHint && <ImportHint video={recipe.source !== 'web'} onClose={() => setShowHint(false)} />}
@@ -271,14 +278,10 @@ function RecipeScreen() {
             </>
           )}
           {!imported && !!recipe.sourceUrl && <SourceLink url={recipe.sourceUrl} onOpen={() => openLink(recipe.sourceUrl)} />}
-          {/* At most 2 lines at 30pt: a longer title shrinks to fit rather than wrapping to a 3rd line. */}
-          <Text style={[t.type.hero, styles.recipeTitle, t.noWidows.style, { color: t.colors.label, marginTop: 6 }]} {...t.noWidows.props} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
-            {recipe.title}
-          </Text>
-          <View style={styles.chips}>
-            {recipeChips(recipe).map((c) => (
-              <Tag key={c.label} label={c.label} accent={c.accent} />
-            ))}
+          <View style={styles.facts} accessible accessibilityLabel={facts.join(', ')} testID="recipe-facts">
+            <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {facts.join('  ·  ')}
+            </Text>
           </View>
           {estimatedLine && (
             <PressableScale onPress={() => setEstOpen((o) => !o)} haptic="select" scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${estimatedLine}. ${estOpen ? 'Hide' : 'Show'} why`} aria-expanded={estOpen} hitSlop={8} style={styles.estLine} testID="estimated-line">
@@ -292,20 +295,6 @@ function RecipeScreen() {
                 </Text>
               )}
             </PressableScale>
-          )}
-          <StatsRow
-            style={{ marginTop: 20 }}
-            items={[
-              // No "~" for an estimate: in this font it read as a minus ("-1 h 15 min"). The line above says it's estimated.
-              { label: 'Time', value: duration(recipe.minutes), color: night.sky },
-              { label: 'Calories', value: nb(recipe.calories, 'kcal'), color: night.pink },
-              { label: 'Level', value: recipe.difficulty, color: night.lilac },
-            ]}
-          />
-          {!!recipe.servingSize && (
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 8 }]} testID="serving-size">
-              {`1 serving ≈ ${keepTogether(recipe.servingSize)}`}
-            </Text>
           )}
 
           <Tabs value={tab} onChange={setTab} />
@@ -533,6 +522,11 @@ function Nutrition({ recipe, proteinGoal }: { recipe: Recipe; proteinGoal?: numb
         {nb(recipe.calories, 'kcal')}
         <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}> per serving</Text>
       </Text>
+      {!!recipe.servingSize && (
+        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: -10 }]} testID="serving-size">
+          {`1 serving ≈ ${keepTogether(recipe.servingSize)}`}
+        </Text>
+      )}
       {rows.map((r) => (
         <View key={r.label} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -613,7 +607,7 @@ const styles = StyleSheet.create({
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
   body: { paddingHorizontal: 20, paddingTop: 16 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, alignSelf: 'flex-start' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  facts: { marginTop: 8 },
   estLine: { marginTop: 10, alignSelf: 'flex-start' },
   estRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tabs: { flexDirection: 'row', gap: 24, marginTop: 22, borderBottomWidth: 1, borderBottomColor: night.divider },

@@ -1,4 +1,5 @@
 import type { Aisle, Ingredient } from '../data/mock';
+import { shopAisle, type ShopAisle } from './aisles';
 
 const UNITS: Record<string, { unit: string; factor: number }> = {
   g: { unit: 'g', factor: 1 },
@@ -29,14 +30,8 @@ const UNITS: Record<string, { unit: string; factor: number }> = {
   slices: { unit: 'slices', factor: 1 },
 };
 
-const AISLES: [Aisle, RegExp][] = [
-  ['Pantry', /coconut milk|coconut cream/i],
-  ['Meat & Fish', /chicken|beef|pork|lamb|mince|bacon|sausage|salmon|tuna|fish|prawn|shrimp|turkey/i],
-  ['Dairy & Eggs', /milk|cheese|butter|cream|yog(h)?urt|egg|feta|parmesan|mozzarella|cheddar/i],
-  ['Bakery', /bread|bun|bagel|tortilla|wrap|pita|flatbread|pastry|dough|croissant/i],
-  ['Produce', /onion|garlic|tomato|pepper|carrot|potato|lettuce|spinach|basil|parsley|coriander|cilantro|lemon|lime|apple|banana|berr|mushroom|courgette|zucchini|cucumber|avocado|ginger|herb|kale|broccoli|pea|bean sprout/i],
-  ['Pantry', /flour|sugar|salt|oil|rice|pasta|spaghetti|penne|noodle|stock|sauce|vinegar|spice|cumin|paprika|cinnamon|honey|oats|lentil|chickpea|bean|tin|can|cocoa|chocolate|vanilla|baking/i],
-];
+/** The store's aisles (lib/aisles, the one lookup table) as the names recipes are saved with. */
+const SAVED_AS: Record<ShopAisle, Aisle> = { 'Spices & pantry': 'Pantry', 'Meat & fish': 'Meat & Fish', Produce: 'Produce', 'Dairy & eggs': 'Dairy & Eggs', Bakery: 'Bakery', Frozen: 'Other', Other: 'Other' };
 
 const fraction = (s: string) => {
   const map: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
@@ -79,4 +74,4 @@ export function parseIngredient(line: string, index: number): Ingredient | null 
 }
 
 /** Which grocery aisle an ingredient belongs in. */
-export const aisleFor = (name: string): Aisle => AISLES.find(([, re]) => re.test(name))?.[0] ?? 'Other';
+export const aisleFor = (name: string): Aisle => SAVED_AS[shopAisle(name)];

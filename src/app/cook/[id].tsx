@@ -44,8 +44,8 @@ import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
 import { alpha, card as cardLook, night, pop, roles, useTheme, typography, radii } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
-import { FOX_SIZE, Mascot, MascotPerch, foxReact, mascotWidth } from '../../components/mascot/Fox';
-import { Divider, MonoLabel, RoundButton, Segments, SpeechBubble, TextButton } from '../../components/night';
+import { Mascot, foxReact } from '../../components/mascot/Fox';
+import { Divider, MonoLabel, RoundButton, Segments, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { chefTips } from '../../data/chefTips';
 import { streakSticker } from '../../data/stickers';
@@ -365,16 +365,9 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
             <ScrollView key={page} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
               {page === 0 && (
                 <Animated.View key="gather" entering={stepIn(forward, reduceMotion)}>
-                  {/* The title on its own line; the bubble and the fox under it, side by side (nothing overlaps). */}
                   <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
                     Before you start
                   </Text>
-                  <View style={ns.readyTop}>
-                    <SpeechBubble tail="right" tailAt={0.6} style={{ flex: 1 }}>
-                      {allOut ? 'All here. Let’s cook!' : 'Put it all on the counter first. Future you will say thanks.'}
-                    </SpeechBubble>
-                    <Mascot pose={allOut ? 'celebration' : 'cooking'} size={FOX_SIZE.perch + 16} shadow reacts says="cookingStep" sayVars={{ dish: recipe.title }} testID="gather-fox" />
-                  </View>
                   <View style={{ marginTop: 22 }}>
                     {preheat && (
                       <View>
@@ -429,15 +422,8 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
                           {String(page).padStart(2, '0')}
                         </Text>
                         <Text style={[ns.numberOf, { color: t.colors.secondaryLabel }]}>{`/ ${String(steps.length).padStart(2, '0')}`}</Text>
-                        {/* Without a chef's tip on this step, the fox cooks along here (and nods when you finish a step). */}
-                        {!chefTip && (
-                          <>
-                            <View style={{ flex: 1 }} />
-                            <Mascot pose="cooking" size={FOX_SIZE.small + 8} shadow reacts mood="calm" says="cookingStep" sayVars={{ dish: recipe.title, step: page, steps: steps.length }} testID="step-fox" />
-                          </>
-                        )}
                       </View>
-                      <Text style={[t.type.step, stepSize(main), t.noWidows.style, { color: t.colors.label, marginTop: 10 }]} {...t.noWidows.props} testID="cook-step" accessibilityRole="header">
+                      <Text style={[t.type.step, t.noWidows.style, { color: t.colors.label, marginTop: 10 }]} {...t.noWidows.props} testID="cook-step" accessibilityRole="header">
                         {keepTogether(main)}
                       </Text>
                     </Animated.View>
@@ -588,26 +574,21 @@ function StepSegment({ on }: { on: boolean }) {
   );
 }
 
-/** The chef's tip card, with the fox in his chef hat peeking out from behind its left edge. */
+/** The chef's tip: a light bulb, "Chef's tip" and the tip. */
 function ChefTip({ tip }: { tip: string }) {
   const t = useTheme();
-  // He's 104pt tall and sits 12pt below the card's top: his cut edge (7%–94% of his height, so 19.5pt
-  // to 110pt) stays on the straight part of the card's edge, clear of the 16pt rounded corners (the
-  // card is at least 128 tall).
-  const fox = 104;
-  const peek = Math.round(mascotWidth('chefpeek', fox) * (802 / 890));
   // "(I learned that the hard way.)": a closing aside in brackets reads quieter.
   const aside = tip.match(/^(.*?)\s*(\([^)]*\))\s*$/);
   return (
-    <View style={{ marginTop: 26, marginLeft: peek - 4 }} testID="chef-tip">
-      <MascotPerch pose="chefpeek" size={fox} side="left" inset={12} popIn={false} reacts />
-      <View style={[ns.tipCard, { backgroundColor: night.tint }]}>
-        <MonoLabel color={night.saffron}>Chef’s tip</MonoLabel>
-        <Text style={[t.type.body, { color: t.colors.label, marginTop: 8, ...typography.body }]}>
-          {aside ? aside[1] : tip}
-          {aside ? <Text style={{ color: t.colors.secondaryLabel }}>{` ${aside[2]}`}</Text> : null}
-        </Text>
+    <View style={[ns.tipCard, { backgroundColor: night.tint }]} testID="chef-tip">
+      <View style={ns.tipHead}>
+        <Icon name="bulb" size={16} color={night.saffron} />
+        <MonoLabel color={t.colors.label}>Chef’s tip</MonoLabel>
       </View>
+      <Text style={[t.type.body, { color: t.colors.label, marginTop: 6 }]}>
+        {aside ? aside[1] : tip}
+        {aside ? <Text style={{ color: t.colors.secondaryLabel }}>{` ${aside[2]}`}</Text> : null}
+      </Text>
     </View>
   );
 }
@@ -853,11 +834,8 @@ const shortStep = (step: string) => {
   return first.length > 48 ? `${first.slice(0, 46).trimEnd()}…` : first;
 };
 
-/** Step text size by length: up to 120 characters 28, up to 200 24, longer 21 (the page scrolls). */
-const stepSize = (text: string) => (text.length <= 120 ? null : typography.title2);
 
 /** First sentence of a step, short enough for the Lock Screen. */
-/** Step text size by length: under 80 characters 28, up to 160 22, longer 19 (the page scrolls). */
 
 const NOTE_KEY = 'pantry-pop-timer-note-seen';
 
@@ -935,7 +913,6 @@ const ns = StyleSheet.create({
   // The buttons sit below the scroll view (not on top of it): 24 plus the 28pt fade, so the last item scrolls fully clear.
   content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 52 },
   pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
-  readyTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 14 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },
   skyPill: { borderWidth: 1, borderColor: roles.border, height: 36, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
@@ -946,7 +923,8 @@ const ns = StyleSheet.create({
   number: { ...typography.display },
   numberOf: { ...typography.title1, marginBottom: 2 },
   inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
-  tipCard: { minHeight: 128, borderRadius: radii.card, borderCurve: 'continuous', padding: 18 },
+  tipCard: { marginTop: 26, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
+  tipHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   timer: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: radii.card, borderCurve: 'continuous', padding: 18, borderWidth: 2 },
   clock: { ...typography.timer, marginTop: 2 },
   clockLong: { fontSize: typography.largeTitle.fontSize },

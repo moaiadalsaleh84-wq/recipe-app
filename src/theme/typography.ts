@@ -29,6 +29,8 @@ export const typography = {
   title1: face(28, 34, nunito.extrabold, balanced),
   /** 22 / 28 800 */
   title2: face(22, 28, nunito.extrabold, balanced),
+  /** 24 / 32 700: the step you're cooking, readable from the counter. */
+  step: face(24, 32, nunito.bold),
   /** 17 / 22 800 */
   headline: face(17, 22, nunito.extrabold),
   /** 15 / 20 800: a recipe card's title (two full lines in a grid). */

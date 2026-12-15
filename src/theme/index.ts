@@ -286,7 +286,7 @@ export const type = {
   /** Speech bubbles. */
   bubble: typography.body,
   /** Cook step text. */
-  step: typography.title2,
+  step: typography.step,
   button: typography.headline,
   buttonLarge: typography.headline,
   /** List items (ingredients, groceries). */

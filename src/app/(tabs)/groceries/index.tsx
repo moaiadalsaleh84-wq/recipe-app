@@ -1,7 +1,7 @@
 /**
- * Groceries (redesign 12, 13). A green bar with "1 OF 8 · 7 LEFT", the fox under a pile of bags,
- * "+ Add an item", then the list by aisle (a colored dot, the aisle, "2 LEFT"). Ticked items stay in
- * place and dim. Swipe right to tick, left to delete (with Undo).
+ * Groceries. A green bar with "3 of 8", "+ Add an item", then the list by aisle (plain grey headers;
+ * which aisle: the table in lib/aisles). Everything from one recipe? Its name shows once, at the top.
+ * Ticked items move down into "Got it". Swipe right to tick, left to delete (with Undo).
  * Everything ticked: "We survived the store." with the tired fox sitting on the card, what you
  * covered, and one button to start tonight's dinner.
  */
@@ -15,11 +15,12 @@ import { useCelebrating } from '../../../components/Celebration';
 import { Icon, type IconName } from '../../../components/Icon';
 import { FOX_SIZE, Mascot, MascotPerch, foxReact } from '../../../components/mascot/Fox';
 import { foxLine } from '../../../components/mascot/lineBank';
-import { Bar, Card, CountUp, Divider, MonoLabel, SpeechBubble, Tag, TextButton, accentOf, type Accent } from '../../../components/night';
+import { Bar, Card, CountUp, Divider, MonoLabel, Tag, TextButton } from '../../../components/night';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import { useToast } from '../../../components/ui/Toast';
-import { aisleOrder, type GroceryItem } from '../../../data/mock';
+import type { GroceryItem } from '../../../data/mock';
+import { SHOP_AISLES, shopAisle } from '../../../lib/aisles';
 import { splitItems } from '../../../lib/groceries';
 import { haptics } from '../../../lib/haptics';
 import { showAmount } from '../../../lib/scale';
@@ -32,16 +33,6 @@ import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
 import { shortName } from '../../../lib/text';
-
-/** Each aisle's name on screen and its dot color. */
-const AISLES: Record<string, { name: string; accent: Accent }> = {
-  Produce: { name: 'Produce', accent: 'green' },
-  Bakery: { name: 'Bakery', accent: 'saffron' },
-  'Meat & Fish': { name: 'Meat & fish', accent: 'pink' },
-  'Dairy & Eggs': { name: 'Dairy & eggs', accent: 'sky' },
-  Pantry: { name: 'Pantry', accent: 'amber' },
-  Other: { name: 'Other', accent: 'lilac' },
-};
 
 /** "pizza" for a pizza, "curry" for a curry…, else "dinner". */
 function dishWord(title: string | undefined) {
@@ -68,17 +59,20 @@ export default function GroceriesScreen() {
   const done = groceries.filter((g) => g.checked).length;
   const left = total - done;
   const allDone = total > 0 && left === 0;
-  const groups = useMemo(() => aisleOrder.map((aisle) => ({ aisle, items: groceries.filter((g) => g.aisle === aisle) })).filter((g) => g.items.length), [groceries]);
+  const groups = useMemo(() => SHOP_AISLES.map((aisle) => ({ aisle, items: groceries.filter((g) => shopAisle(g.name, g.aisle) === aisle) })).filter((g) => g.items.length), [groceries]);
   // The dinners this list covers (each recipe once).
   const dinners = useMemo(() => new Set(groceries.flatMap((g) => g.recipeIds).filter((id) => getRecipe(id))).size, [groceries, getRecipe]);
+  // The whole list is for one recipe: its name shows once at the top, not under every item.
+  const sources = useMemo(() => [...new Set(groceries.flatMap((g) => g.recipeIds))], [groceries]);
+  const onlyRecipe = sources.length === 1 ? getRecipe(sources[0])?.title : undefined;
   const word = dishWord(tonight?.recipe.title);
   if (!allDone && quietDone) setQuietDone(false);
   if (allDone && celebrating && !quietDone) setQuietDone(true);
 
   const shareList = useCallback(async () => {
-    const lines = aisleOrder.flatMap((aisle) => {
-      const items = groceries.filter((g) => g.aisle === aisle && !g.checked);
-      return items.length ? [AISLES[aisle]?.name ?? aisle, ...items.map((g) => `• ${g.name} (${showAmount(g.quantity, g.unit, g.name, units, g.aisle).text})`), ''] : [];
+    const lines = groups.flatMap(({ aisle, items: all }) => {
+      const items = all.filter((g) => !g.checked);
+      return items.length ? [aisle as string, ...items.map((g) => `• ${g.name} (${showAmount(g.quantity, g.unit, g.name, units, g.aisle).text})`), ''] : [];
     });
     if (!lines.length) return toast({ message: 'Nothing left to share.', tone: 'info' });
     try {
@@ -86,7 +80,7 @@ export default function GroceriesScreen() {
     } catch {
       toast({ message: 'Sharing isn’t available here', tone: 'warning' });
     }
-  }, [groceries, toast, units]);
+  }, [groups, toast, units]);
 
   // `quiet`: the row already ticked and played the sound itself (a tap); a swipe hasn't.
   const toggle = (item: GroceryItem, quiet = false, from?: { x: number; y: number }) => {
@@ -114,7 +108,7 @@ export default function GroceriesScreen() {
   const row = (item: GroceryItem) => (
     <Animated.View key={item.key} entering={rowIn(reduceMotion)} exiting={leave(reduceMotion)} layout={listLayout(reduceMotion)}>
       <Divider />
-      <GroceryRow item={item} onToggle={(quiet, from) => toggle(item, quiet, from)} onDelete={() => remove(item)} />
+      <GroceryRow item={item} hideRecipe={!!onlyRecipe} onToggle={(quiet, from) => toggle(item, quiet, from)} onDelete={() => remove(item)} />
     </Animated.View>
   );
   // Aisles show what's left to buy; ticked items move down into "Got it".
@@ -123,8 +117,7 @@ export default function GroceriesScreen() {
   const gotItSection = gotIt.length ? (
     <Animated.View key="got-it" layout={listLayout(reduceMotion)} style={{ marginTop: 28 }} testID="got-it">
       <View style={styles.aisleHead}>
-        <View style={[styles.aisleDot, { backgroundColor: t.c.success }]} />
-        <MonoLabel color={t.colors.label} style={{ flex: 1 }}>
+        <MonoLabel style={{ flex: 1 }}>
           Got it
         </MonoLabel>
         <MonoLabel>{`${gotIt.length}`}</MonoLabel>
@@ -134,17 +127,10 @@ export default function GroceriesScreen() {
   ) : null;
 
   const list = toBuy.map((g, gi) => {
-    const look = AISLES[g.aisle] ?? AISLES.Other;
-    const a = accentOf(look.accent);
-    const n = g.items.length;
     return (
       <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} style={{ marginTop: 24 }}>
         <View style={styles.aisleHead}>
-          <View style={[styles.aisleDot, { backgroundColor: a.color }]} />
-          <MonoLabel color={t.colors.label} style={{ flex: 1 }}>
-            {look.name}
-          </MonoLabel>
-          <MonoLabel>{n ? `${n} left` : 'Done'}</MonoLabel>
+          <MonoLabel style={{ flex: 1 }}>{g.aisle}</MonoLabel>
         </View>
         {/* A removed row fades out while the rows below slide up into its place (no jumps). */}
         {g.items.map(row)}
@@ -159,15 +145,18 @@ export default function GroceriesScreen() {
           <View style={styles.progress} accessible accessibilityLabel={allDone ? `All ${total} items bought` : `${done} of ${total} bought, ${left} left`}>
             <Bar value={done / total} color={night.green} height={7} style={{ flex: 1 }} />
             <View testID="grocery-progress">
-              {/* The counts roll as you tick. */}
+              {/* The count rolls as you tick. */}
               <View style={{ flexDirection: 'row', alignItems: 'flex-end' }} accessibilityElementsHidden>
-                <CountUp to={done} ms={350} style={[t.type.label, { color: night.green, ...typography.footnote }]} />
-                <MonoLabel color={night.green}>{allDone ? ` of ${total} · Done` : ` of ${total} · `}</MonoLabel>
-                {!allDone && <CountUp to={left} ms={350} style={[t.type.label, { color: night.green, ...typography.footnote }]} />}
-                {!allDone && <MonoLabel color={night.green}>{' left'}</MonoLabel>}
+                <CountUp to={done} ms={350} style={[t.type.label, { color: t.colors.secondaryLabel, ...typography.callout }]} />
+                <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{` of ${total}`}</Text>
               </View>
             </View>
           </View>
+        )}
+        {onlyRecipe && (
+          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 10 }]} numberOfLines={1} testID="grocery-recipe">
+            {`For ${onlyRecipe}`}
+          </Text>
         )}
 
         {allDone && quietDone ? (
@@ -201,15 +190,6 @@ export default function GroceriesScreen() {
           </Animated.View>
         ) : (
           <>
-            {total > 0 && (
-              <View style={styles.foxRow}>
-                <SpeechBubble tail="right" tailAt={0.5} style={{ flex: 1 }}>
-                  {foxLine(left >= 8 ? 'longList' : 'shortList', { count: left, dinners, dish: tonight?.recipe.title }, `${new Date().toDateString()}:${left >= 8}`)}
-                </SpeechBubble>
-                {/* A long list overwhelms him; a short one makes him bounce. He hops when you tick. */}
-                <Mascot pose={left >= 8 ? 'overwhelmed' : left >= 4 ? 'shopping' : 'playful'} size={FOX_SIZE.perch} style={{ marginLeft: 8 }} reacts mood={left >= 8 ? 'lively' : 'calm'} says={left >= 8 ? 'longList' : 'shortList'} sayVars={{ count: left, dinners }} testID="groceries-fox" />
-              </View>
-            )}
             <AddItemField />
             {total === 0 ? (
               <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
@@ -284,7 +264,7 @@ function AddItemField() {
   );
 }
 
-function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle: (quiet?: boolean, from?: { x: number; y: number }) => void; onDelete: () => void }) {
+function GroceryRow({ item, hideRecipe, onToggle, onDelete }: { item: GroceryItem; /** The whole list is for one recipe (named at the top). */ hideRecipe: boolean; onToggle: (quiet?: boolean, from?: { x: number; y: number }) => void; onDelete: () => void }) {
   const { getRecipe, units } = useStore();
   const names = item.recipeIds.map((id) => getRecipe(id)?.title).filter((n): n is string => !!n);
   const combined = item.recipeIds.length > 1 && item.quantity > 0;
@@ -321,7 +301,7 @@ function GroceryRow({ item, onToggle, onDelete }: { item: GroceryItem; onToggle:
     }, 600);
   };
   const amount = showAmount(item.quantity, item.unit, item.name, units, item.aisle).text;
-  const sub = names.length > 1 ? `${names.length} recipes` : names[0];
+  const sub = hideRecipe ? undefined : names.length > 1 ? `${names.length} recipes` : names[0];
   return (
     <ReanimatedSwipeable
       ref={swipeable}
@@ -378,12 +358,10 @@ function SwipeAction({ progress, side, color, icon, label, onPress }: { progress
 
 const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
-  foxRow: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
   addField: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
   addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
   fieldButton: { paddingHorizontal: 10 },
   aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  aisleDot: { width: 9, height: 9, borderRadius: radii.chip },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 18 },
   empty: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 8 },
   doneCard: { paddingTop: 28, paddingBottom: 22, alignItems: 'stretch' },
