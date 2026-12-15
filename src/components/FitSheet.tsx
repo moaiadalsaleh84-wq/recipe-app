@@ -1,54 +1,89 @@
-/**
- * The inside of a native sheet that is exactly as tall as what's in it, so a button is never cut off
- * at the bottom (the sheet's screen uses `sheetAllowedDetents: 'fitToContents'`, see _layout).
- *
- *   <FitSheet header={<PageHeader … />} footer={<Button … />}>…</FitSheet>
- *
- * Too much for the phone (a long list, big text)? The sheet stops just under the status bar and the
- * middle part scrolls; the header and the footer always stay in view.
- *
- * Nothing in here may use flex: 1 up and down: the height comes from the content.
- */
-import type { ReactNode } from 'react';
-import { Platform, ScrollView, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, ScrollView, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 
-/** Room kept free above the tallest sheet. */
-const ABOVE = 32;
+/** A sheet is never taller than this much of the screen; past it, the middle scrolls. */
+const MAX_SHARE = 0.9;
+
+type Part = 'header' | 'body' | 'footer';
 
 type Props = {
   children: ReactNode;
-  /** Stays at the top. */
+  /** Stays put above the content (a title bar). */
   header?: ReactNode;
-  /** Stays at the bottom (the main button). */
+  /** Stays put below the content (the main button). */
   footer?: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   footerStyle?: StyleProp<ViewStyle>;
   testID?: string;
 };
 
+/**
+ * What goes inside a native sheet that is exactly as tall as its content (with `fitSheet` in
+ * app/_layout). Content that fits is plain views, with no scroll view at all; only content taller than
+ * 90% of the screen goes in one, with its height set in points.
+ *
+ * Why so careful: on iOS react-native-screens looks for a scroll view by following the FIRST native
+ * child all the way down, and moves and resizes the one it finds to the whole sheet. That left sheets
+ * blank, with the title at the bottom or the rows missing. (A header with a zIndex doesn't help: it is
+ * mounted last, which makes the scroll view first.) So the first child here is always an empty view.
+ */
 export function FitSheet({ children, header, footer, contentStyle, footerStyle, testID }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const ios = Platform.OS === 'ios';
   // iOS adds the home indicator's space under a sheet's own height; elsewhere we leave it ourselves.
-  const bottom = (Platform.OS === 'ios' ? 0 : insets.bottom) + 16;
+  const bottom = (ios ? 0 : insets.bottom) + 16;
+  const most = Math.floor(height * MAX_SHARE) - (ios ? insets.bottom : 0);
+
+  const [size, setSize] = useState({ header: 0, body: 0, footer: 0 });
+  const measured = useCallback((part: Part, h: number) => setSize((s) => (Math.abs(s[part] - h) < 0.5 ? s : { ...s, [part]: h })), []);
+  const onLayout = (part: Part) => (e: LayoutChangeEvent) => measured(part, e.nativeEvent.layout.height);
+  const headerRef = useRef<HostInstance>(null);
+  const bodyRef = useRef<HostInstance>(null);
+  const footerRef = useRef<HostInstance>(null);
+  // Measured before the first frame is shown, so the sheet opens at its real height.
+  useLayoutEffect(() => {
+    headerRef.current?.measure((_x, _y, _w, h) => measured('header', h));
+    bodyRef.current?.measure((_x, _y, _w, h) => measured('body', h));
+    footerRef.current?.measure((_x, _y, _w, h) => measured('footer', h));
+  }, [measured]);
+
+  const tooTall = size.header + size.body + size.footer > most;
+  // Once it scrolls it stays that way: swapping back would reset what you're typing.
+  const [scrolls, setScrolls] = useState(false);
+  if (tooTall && !scrolls) setScrolls(true);
+
+  const body = (
+    <View ref={bodyRef} onLayout={onLayout('body')} collapsable={false} style={[{ paddingHorizontal: 20, paddingBottom: footer ? 16 : bottom }, contentStyle]}>
+      {children}
+    </View>
+  );
   return (
-    <View style={{ maxHeight: height - insets.top - insets.bottom - ABOVE, backgroundColor: t.colors.groupedBackground }} testID={testID ?? 'fit-sheet'}>
-      {header}
-      {/* As tall as its content; it only shrinks (and scrolls) when the sheet can't get any taller. */}
-      <ScrollView
-        style={{ flexGrow: 0, flexShrink: 1 }}
-        contentInsetAdjustmentBehavior="never"
-        automaticallyAdjustContentInsets={false}
-        alwaysBounceVertical={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: footer ? 16 : bottom }, contentStyle]}
-      >
-        {children}
-      </ScrollView>
-      {footer ? <View style={[{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: bottom }, footerStyle]}>{footer}</View> : null}
+    <View collapsable={false} style={{ backgroundColor: t.colors.groupedBackground }} testID={testID ?? 'fit-sheet'}>
+      {/* Keep this first (see above). */}
+      <View collapsable={false} pointerEvents="none" style={{ height: 0 }} />
+      {header ? (
+        <View ref={headerRef} onLayout={onLayout('header')} collapsable={false}>
+          {header}
+        </View>
+      ) : null}
+      {scrolls ? (
+        <View collapsable={false} style={{ height: Math.min(size.body, Math.max(120, most - size.header - size.footer)) }}>
+          <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} alwaysBounceVertical={false} keyboardShouldPersistTaps="handled">
+            {body}
+          </ScrollView>
+        </View>
+      ) : (
+        body
+      )}
+      {footer ? (
+        <View ref={footerRef} onLayout={onLayout('footer')} collapsable={false} style={[{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: bottom }, footerStyle]}>
+          {footer}
+        </View>
+      ) : null}
     </View>
   );
 }
