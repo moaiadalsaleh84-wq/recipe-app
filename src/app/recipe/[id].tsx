@@ -108,7 +108,7 @@ function RecipeScreen() {
   if (!recipe) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.colors.background }}>
-        <EmptyState icon="fork" fox="oops" title="Oops, that recipe’s gone" message="It may have been removed." action={{ label: 'Back to recipes', onPress: goBack }} />
+        <EmptyState icon="fork" title="This recipe is gone" message="It may have been removed." action={{ label: 'Back to recipes', onPress: goBack }} />
       </View>
     );
   }
@@ -186,7 +186,7 @@ function RecipeScreen() {
         toast({ message: 'Your photo is on this recipe', icon: 'camera' });
       }
     } catch {
-      toast({ message: 'Oops, your photos wouldn’t open', tone: 'warning' });
+      toast({ message: 'Couldn’t open your photos', tone: 'warning' });
     }
   };
   const retryPhoto = async () => {

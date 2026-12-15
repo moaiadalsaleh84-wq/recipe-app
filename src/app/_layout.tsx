@@ -119,7 +119,6 @@ export default function RootLayout() {
                 <Stack.Screen name="add-to-list" options={{ ...fitSheet, sheetGrabberVisible: false }} />
                 <Stack.Screen name="add-items" options={fitSheet} />
                 <Stack.Screen name="save-to-cookbook" options={fitSheet} />
-                <Stack.Screen name="buddy-pick" options={{ ...sheet, sheetAllowedDetents: [0.85] }} />
                 <Stack.Screen name="cookbook-edit" options={fitSheet} />
                 <Stack.Screen name="goals" options={fitSheet} />
                 <Stack.Screen name="delete-recipe" options={fitSheet} />

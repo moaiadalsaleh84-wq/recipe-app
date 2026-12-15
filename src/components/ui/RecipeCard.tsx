@@ -24,7 +24,6 @@ import { radii, roles, shade, typography } from '../../theme';
 import { springTokens } from '../../theme/motion';
 import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import { Icon, type IconName } from '../Icon';
-import { foxReact } from '../mascot/foxReact';
 import { MonoLabel } from '../night';
 import { PhotoFrame } from '../PhotoFrame';
 import { Text } from '../Text';
@@ -115,7 +114,7 @@ function FavoriteHeart({ recipe }: { recipe: Recipe }) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const getStore = useStoreGetter();
   const toggle = () => {
-    if (getStore().toggleFavorite(recipe.id)) foxReact('playful');
+    getStore().toggleFavorite(recipe.id);
   };
   return <HeartButton on={fav} onPress={toggle} label={fav ? `Remove ${recipe.title} from favorites` : `Save ${recipe.title} to favorites`} />;
 }
@@ -138,9 +137,8 @@ function useCardActions(recipe: Recipe) {
       toast({ message: `Added to ${day === today ? 'tonight' : weekDaysFor()[day].long}`, icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, 'Dinner', before) } });
     },
     favorite: () => {
-      const now = getStore().toggleFavorite(recipe.id);
+      getStore().toggleFavorite(recipe.id);
       haptics.tap();
-      if (now) foxReact('playful');
     },
   };
 }

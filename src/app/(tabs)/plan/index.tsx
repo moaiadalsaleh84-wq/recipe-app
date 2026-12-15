@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { Mascot } from '../../../components/mascot/Fox';
+import { EmptyFox } from '../../../components/mascot/EmptyFox';
 import { Divider, MonoLabel } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
@@ -119,7 +119,7 @@ export default function PlanScreen() {
 
       {weekEmpty && (
         <View style={styles.empty} testID="plan-empty">
-          <Mascot pose="fridge" size={110} talk={false} />
+          <EmptyFox size={110} />
           <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing planned yet.</Text>
           <Button label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ alignSelf: 'stretch', marginTop: 20 }} testID="plan-empty-add" />
         </View>

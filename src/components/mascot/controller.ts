@@ -33,60 +33,6 @@ export type IdleAction = 'hop' | 'tilt' | 'swap';
 export type FoxReaction = 'hop' | 'nod' | 'cheer' | 'wow';
 
 /* ------------------------------------------------------------------ */
-/* Mood from the time of day and the streak                             */
-/* ------------------------------------------------------------------ */
-
-export type FoxContext = {
-  now: Date;
-  streak: number;
-  /** Dinner (or leftovers or a freeze) already counts for today. */
-  todaySafe: boolean;
-  cookedToday: boolean;
-  /** Your longest streak so far (a broken streak = had one, now 0). */
-  best?: number;
-  /** Days since you last cooked (0 = today). */
-  daysAway?: number;
-  /** Tonight's dish, for an excited line. */
-  dish?: string;
-};
-
-export type FoxMoodName = 'morning' | 'dinnertime' | 'atRisk' | 'done' | 'late' | 'broken' | 'welcomeBack';
-
-/** Which mood the fox is in right now (Duo-style: time of day and the streak). */
-export function foxMood(c: FoxContext): FoxMoodName {
-  const h = c.now.getHours();
-  if (c.cookedToday || c.todaySafe) return h >= 23 || h < 5 ? 'late' : 'done';
-  if ((c.daysAway ?? 0) >= 3) return 'welcomeBack';
-  if (c.streak === 0 && (c.best ?? 0) >= 2) return 'broken';
-  if (h >= 23 || h < 5) return 'late';
-  if (c.streak > 0 && h >= 20) return 'atRisk';
-  if (h >= 16) return 'dinnertime';
-  return 'morning';
-}
-
-/** The pose for each mood. */
-export const MOOD_POSE: Record<FoxMoodName, Pose> = {
-  morning: 'hello',
-  dinnertime: 'chef',
-  atRisk: 'jumping',
-  done: 'tasting',
-  late: 'doze',
-  broken: 'tired',
-  welcomeBack: 'hello',
-};
-
-/** How he moves in each mood: lively when excited or worried, calm when relaxed, still asleep. */
-export const MOOD_MOTION: Record<FoxMoodName, 'calm' | 'lively' | 'still'> = {
-  morning: 'calm',
-  dinnertime: 'lively',
-  atRisk: 'lively',
-  done: 'calm',
-  late: 'calm',
-  broken: 'calm',
-  welcomeBack: 'lively',
-};
-
-/* ------------------------------------------------------------------ */
 /* Taps                                                                 */
 /* ------------------------------------------------------------------ */
 

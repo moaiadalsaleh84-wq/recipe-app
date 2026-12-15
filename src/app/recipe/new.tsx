@@ -2,8 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { Text } from '../../components/Text';
-import { MascotSays } from '../../components/mascot/MascotSays';
-import { say } from '../../components/mascot/lines';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -204,9 +202,7 @@ export default function NewRecipe() {
             <Icon name="info" size={18} color={t.colors.warning} />
             <Text style={[t.type.subhead, { color: t.colors.label, flex: 1 }]}>{draft.notice}</Text>
           </View>
-        ) : editing ? null : (
-          <MascotSays line={say('newRecipe')} size={86} style={{ marginBottom: 16 }} />
-        )}
+        ) : null}
 
         <Lift radius={20}>
           <PressableScale

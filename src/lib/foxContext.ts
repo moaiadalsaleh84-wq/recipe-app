@@ -1,8 +1,4 @@
-/**
- * What the fox knows right now (the FoxController's input): the time, the streak, whether tonight
- * counts, your longest streak and how long since you last cooked.
- */
-import type { FoxContext } from '../components/mascot/controller';
+/** What the fox remembers about you, for his lines in celebrations. */
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { foxNameOf } from '../data/onboarding';
@@ -17,19 +13,6 @@ export function daysSince(dates: string[], now: Date) {
   if (!dates.length) return undefined;
   const last = dates.reduce((a, b) => (a > b ? a : b));
   return Math.round((startOfDay(now) - startOfDay(new Date(last))) / DAY);
-}
-
-export function useFoxContext(now: Date = new Date()): FoxContext {
-  const stats = useStats(now);
-  return {
-    now,
-    streak: stats.streak,
-    todaySafe: stats.todaySafe,
-    cookedToday: stats.cookedToday,
-    best: longestStreak(stats.streakDates),
-    // Leftovers count as showing up, like they do for the streak.
-    daysAway: daysSince(stats.streakDates, now),
-  };
 }
 
 /**

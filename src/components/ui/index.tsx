@@ -27,11 +27,9 @@ import type { HapticKind } from '../../lib/haptics';
 import { alpha, useTheme, pop, roles, typography, radii } from '../../theme';
 import { numberLine } from '../../theme/typography';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { Mascot, MASCOT_ON } from '../mascot/Mascot';
-import type { Mood } from '../mascot/moods';
+import { EmptyFox } from '../mascot/EmptyFox';
 import { Icon, type IconName } from '../Icon';
 import { PressableScale } from './PressableScale';
-import { Fox, type FoxPose } from '../mascot/Fox';
 import { Button } from './Button';
 import { PopIconButton } from '../pop/PopIconButton';
 import { Lift } from '../pop/Lift';
@@ -544,8 +542,7 @@ export function EmptyState({
   message,
   action,
   secondary,
-  cat,
-  fox,
+  fox = false,
 }: {
   icon: IconName;
   title: string;
@@ -554,18 +551,14 @@ export function EmptyState({
   action?: { label: string; onPress: () => void; icon?: IconName };
   /** A quieter alternative, as a text link under it. */
   secondary?: { label: string; onPress: () => void };
-  /** Show Biscuit acting out the empty state instead of an icon: pass the mood. */
-  cat?: Mood;
-  /** Show the fox instead of the icon circle: pass his pose (96pt). */
-  fox?: FoxPose;
+  /** The calm sleeping fox instead of the icon circle (a place with nothing in it yet; never an error). */
+  fox?: boolean;
 }) {
   const t = useTheme();
   return (
     <View style={styles.empty} accessibilityRole="summary">
       {fox ? (
-        <Fox pose={fox} size={96} />
-      ) : cat && MASCOT_ON ? (
-        <Mascot mood={cat} size={132} />
+        <EmptyFox size={96} />
       ) : (
         <View style={[styles.emptyIcon, { backgroundColor: t.colors.tintSoft }]}>
           <Icon name={icon} size={36} color={t.colors.tint} weight="semibold" />

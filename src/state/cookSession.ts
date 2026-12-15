@@ -6,7 +6,6 @@
 import { useSyncExternalStore } from 'react';
 import { haptics } from '../lib/haptics';
 import { playSound } from '../lib/sounds';
-import { foxReact } from '../components/mascot/foxReact';
 
 type Gathered = Record<string, boolean>;
 const EMPTY: Gathered = {};
@@ -49,7 +48,6 @@ export function toggleGathered(recipeId: string, key: string, all: string[]) {
     playSound('celebrate');
   } else {
     haptics.select();
-    foxReact('hop');
     playSound('tick');
   }
 }

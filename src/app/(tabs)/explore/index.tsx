@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../../../components/Icon';
-import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
+import { EmptyFox } from '../../../components/mascot/EmptyFox';
 import { MonoLabel, Tag, TextButton } from '../../../components/night';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -152,12 +152,12 @@ export default function ExploreScreen() {
 
       {nothing ? (
         <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} style={styles.none} testID="explore-none">
-          <Mascot pose="thinking" size={FOX_SIZE.hero} shadow says="empty" />
+          <EmptyFox />
           <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} {...t.noWidows.props}>
-            Hmm, nobody’s made that… yet.
+            No recipes found.
           </Text>
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
-            Try one of these, or import your own wild idea.
+            Try one of these, or import your own.
           </Text>
           <View style={styles.tryChips}>
             {words.slice(0, 2).map((w, i) => (

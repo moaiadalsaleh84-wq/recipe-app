@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
-import { Divider, MonoLabel, RoundButton, SpeechBubble, TextButton as NightTextButton } from '../components/night';
+import { Divider, MonoLabel, RoundButton, TextButton as NightTextButton } from '../components/night';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
 import { haptics } from '../lib/haptics';
@@ -290,7 +290,7 @@ export default function ImportScreen() {
     } else if (background.current) {
       setBackgroundImport(false);
       haptics.warning();
-      toast({ message: res.code === 'incomplete' ? 'I couldn’t get the full recipe' : 'Import didn’t work. Try again.', tone: 'warning' });
+      toast({ message: res.code === 'incomplete' ? 'Couldn’t get the full recipe' : 'Import didn’t work. Try again.', tone: 'warning' });
     } else {
       if (__DEV__) console.warn(`[import] failed: ${res.code}: ${res.message}`);
       haptics.warning();
@@ -355,14 +355,11 @@ export default function ImportScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
         {phase.name === 'input' && (
           <Animated.View entering={FadeIn.duration(200)}>
-            <View style={styles.inputTop}>
-              <Text style={[t.type.hero, { color: t.colors.label, flex: 1 }]} accessibilityRole="header">
-                {textMode ? 'Paste the recipe' : 'Paste a link'}
-              </Text>
-              <Mascot pose="studying" size={96} />
-            </View>
+            <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
+              {textMode ? 'Paste the recipe' : 'Paste a link'}
+            </Text>
             <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6, marginBottom: 16 }]}>
-              {textMode ? 'The ingredients and the steps, as text. I’ll tidy it up.' : fromOnboarding ? 'Got a recipe saved somewhere? A TikTok, a YouTube video or a food blog? It turns into a recipe you can cook from.' : 'TikTok, YouTube, Instagram or any recipe site.'}
+              {textMode ? 'The ingredients and the steps, as text.' : fromOnboarding ? 'Got a recipe saved somewhere? A TikTok, a YouTube video or a food blog? It turns into a recipe you can cook from.' : 'TikTok, YouTube, Instagram or any recipe site.'}
             </Text>
             {!importIsConfigured() && input.trim() !== EXAMPLE_URL && (
               <View style={[styles.notice, { backgroundColor: night.tint }]} testID="import-not-configured">
@@ -453,10 +450,10 @@ export default function ImportScreen() {
               <Divider />
             </View>
             <View style={{ marginTop: 26 }}>
-              <Mascot pose="studying" size={FOX_SIZE.perch} style={{ marginLeft: 10 }} says="importWorking" sayVars={{ source: fromLabel }} testID="import-fox" />
-              <SpeechBubble tail="up" tailAt={0.24} style={{ marginTop: 10 }}>
-                {handle ? `Squinting at ${handle}’s chaotic captions… almost got it! Go browse, I’ll come running the second it’s in your recipes.` : 'Reading every line… almost got it! Go browse, I’ll come running the second it’s in your recipes.'}
-              </SpeechBubble>
+              <Mascot pose="studying" size={FOX_SIZE.perch} style={{ alignSelf: 'center' }} testID="import-fox" />
+              <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 12 }, t.noWidows.style]} {...t.noWidows.props}>
+                You can keep browsing. We’ll tell you when it’s ready.
+              </Text>
             </View>
             <Button kind="secondary" label="Keep browsing" onPress={keepBrowsing} style={{ marginTop: 22 }} testID="keep-browsing" />
           </Animated.View>
@@ -464,7 +461,9 @@ export default function ImportScreen() {
 
         {failure && (
           <Animated.View entering={FadeIn.duration(200)} testID="import-failed">
-            <Mascot pose="clumsy" size={FOX_SIZE.hero} shadow says="importFailed" sayVars={{ source: fromLabel }} style={{ alignSelf: 'center', marginTop: 8 }} />
+            <View style={[styles.failIcon, { backgroundColor: night.tint }]}>
+              <Icon name="warning" size={36} color={night.amber} />
+            </View>
             <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 22 }]} accessibilityRole="header">
               {failureTitle(failure)}
             </Text>
@@ -526,25 +525,25 @@ function sourceKindOf(value: string): 'tiktok' | 'youtube' | 'instagram' | 'web'
 function failureTitle(f: ImportFailure) {
   switch (f.code) {
     case 'offline':
-      return 'No signal in the kitchen.';
+      return 'No internet connection.';
     case 'timeout':
     case 'server_error':
     case 'ai_unavailable':
-      return 'My oven timed out.';
+      return 'That didn’t go through.';
     case 'rate_limited':
     case 'daily_cap':
-      return 'Phew, that’s a lot.';
+      return 'That’s the limit for now.';
     case 'invalid_input':
-      return 'Hmm, check the link.';
+      return 'Check the link.';
     case 'incomplete':
       return 'Only part of it came through.';
     default:
-      return 'Oops. I burnt that one.';
+      return 'Couldn’t import this one.';
   }
 }
 
 /**
- * The fox's explanation, always in plain words. The server's own text is only used where it was
+ * The explanation, always in plain words. The server's own text is only used where it was
  * written for people (a bad link, how long to wait); anything technical ("The AI key on the server
  * is invalid") never reaches the screen. In development it goes to the console instead (see run).
  */
@@ -555,23 +554,23 @@ function failureMessage(f: ImportFailure, kind: string) {
     case 'rate_limited':
       return f.message;
     case 'daily_cap':
-      return 'So many recipes today! Try again tomorrow, or paste the recipe text.';
+      return 'You’ve imported a lot today. Try again tomorrow, or paste the recipe text.';
     case 'incomplete':
       return INCOMPLETE_MESSAGE;
     case 'offline':
-      return 'No internet right now. Check your connection and try again. Your saved recipes still work.';
+      return 'Check your connection and try again. Your saved recipes still work.';
     case 'timeout':
     case 'server_error':
     case 'ai_unavailable':
     case 'not_configured':
-      return 'I couldn’t read that recipe just now. Try again in a minute, or paste the recipe text.';
+      return 'We couldn’t read that recipe just now. Try again in a minute, or paste the recipe text.';
     case 'no_text':
-      return `This ${thing} doesn’t list its ingredients anywhere I can read. Paste the recipe text and I’ll handle the rest.`;
+      return `This ${thing} doesn’t list its ingredients. Paste the recipe text instead.`;
     case 'not_a_recipe':
-      return `I couldn’t find a recipe in that ${thing}. Paste the recipe text and I’ll handle the rest.`;
+      return `There’s no recipe in that ${thing}. Paste the recipe text instead.`;
     case 'blocked':
     case 'fetch_failed':
-      return `That ${thing} wouldn’t let me in. Paste the recipe text and I’ll handle the rest.`;
+      return `That ${thing} can’t be opened. Paste the recipe text instead.`;
     default:
       return 'Something went wrong. Try again, or paste the recipe text.';
   }
@@ -614,11 +613,11 @@ function StageLine({ label, index, state }: { label: string; index: number; stat
 }
 
 const styles = StyleSheet.create({
+  failIcon: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginTop: 24 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 10 },
   headerSide: { width: 56 },
   headerCenter: { flex: 1, alignItems: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  inputTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   helpRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
   help: { ...cardLook, borderRadius: radii.thumbnail, padding: 12, borderCurve: 'continuous' },
   inputWrap: { ...cardLook, borderRadius: radii.input, padding: 14, borderCurve: 'continuous' },

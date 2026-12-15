@@ -1,5 +1,5 @@
 /**
- * Reminder tone (redesign 21): "How pushy should I be?" Gentle, Cheeky (recommended) or Dramatic,
+ * Reminder tone (redesign 21): Gentle, Cheeky (recommended) or Dramatic,
  * three example notifications in that tone (with tonight's real dish, what's at home and your
  * streak), the time, and Save. Saving turns the dinner reminder on (asking for permission).
  */
@@ -8,7 +8,6 @@ import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Divider, MonoLabel, RoundButton, TextButton } from '../components/night';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
@@ -78,12 +77,9 @@ export default function ReminderScreen() {
     <View style={{ flex: 1, backgroundColor: night.bg }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 24 }}>
         <RoundButton icon="back" label="Back" onPress={close} size={40} />
-        <View style={styles.top}>
-          <Text style={[t.type.hero, { color: t.colors.label, flex: 1, marginTop: 40 }]} accessibilityRole="header">
-            {'How pushy\nshould I be?'}
-          </Text>
-          <Mascot pose="giggle" size={FOX_SIZE.side} shadow style={{ marginRight: -12 }} />
-        </View>
+        <Text style={[t.type.hero, { color: t.colors.label, marginTop: 20 }]} accessibilityRole="header">
+          Dinner reminder
+        </Text>
         {/* Notifications switched off in the phone's Settings: nothing can reach you, so say so first. */}
         {perm === 'denied' && (
           <View style={[styles.off, { backgroundColor: night.tint }]} testID="notifications-off">
@@ -152,7 +148,6 @@ export default function ReminderScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'flex-end' },
   options: { flexDirection: 'row', gap: 10, marginTop: 18 },
   off: { marginTop: 18, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

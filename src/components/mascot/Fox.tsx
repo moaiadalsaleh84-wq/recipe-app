@@ -10,8 +10,9 @@
  * - idle: breathes (1 → 1.02 over 3 s, from his feet), sways a little, and every 6–10 s does a tiny
  *   thing: a hop, a head tilt (±4°), or a quick pose swap and back
  * - tap: squash and stretch (1.1×0.9, 0.92×1.1, spring back), a hop, a light haptic, a cross-fade to
- *   a happy pose and a speech bubble with a short line (never the same twice in a row). Five quick
- *   taps: he gets dizzy (wobble + thinking pose) and says something funny
+ *   a happy pose. Five quick taps: he gets dizzy (wobble + thinking pose)
+ * - where he may appear: onboarding, import in progress and success, Dinner's served, streak, badge and
+ *   challenge celebrations, the weekly recap, the paywall, and empty states (EmptyFox). Nowhere else
  * - reacts to what you do (foxReact): hop, nod, cheer, or a pose for a moment
  * - pose changes cross-fade (160 ms), never blink
  *
@@ -69,7 +70,7 @@ type MascotProps = {
   reacts?: boolean;
   /** A speech bubble with a short line when tapped (default on). */
   talk?: boolean;
-  /** What kind of line he says when tapped (default: tapped), and the facts for it. */
+  /** What kind of line he says when tapped (default: nothing), and the facts for it. */
   says?: Situation;
   sayVars?: LineVars;
   /** A soft floor shadow under his feet, for a fox standing on the page itself (no card under him). */
@@ -104,7 +105,7 @@ const POP = { duration: 560, dampingRatio: 0.55 } as const;
 /** Off: tap bubbles floated over the page and covered cards and other bubbles (Phase 0 fix). */
 const FLOATING_TAP_BUBBLES = false;
 
-export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, talk = true, says = 'tapped', sayVars, shadow = false, style, testID }: MascotProps) {
+export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, talk = true, says, sayVars, shadow = false, style, testID }: MascotProps) {
   const reduceMotion = useReducedMotion();
   const box = useRef<ComponentRef<typeof View>>(null);
   // A pose shown for a moment (a tap, a reaction, an idle swap), then back to his own.
@@ -246,7 +247,6 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
         tilt.set(withSequence(withTiming(-10, { duration: 90 }), withTiming(10, { duration: 140 }), withTiming(-8, { duration: 140 }), withTiming(6, { duration: 140 }), withTiming(-4, { duration: 140 }), withSpring(0, springs.pop)));
         squash();
       }
-      say(foxLineNow('dizzy', sayVars));
       return;
     }
     if (!reduceMotion) {
@@ -254,7 +254,7 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
       doHop(12);
     }
     showFor(happyPose(basePose), 1400);
-    say(foxLineNow(says, sayVars));
+    if (says) say(foxLineNow(says, sayVars));
   };
 
   const anim = useAnimatedStyle(() => {

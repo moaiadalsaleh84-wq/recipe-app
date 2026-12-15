@@ -9,13 +9,8 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../../../components/Icon';
-import { FOX_SIZE, Mascot } from '../../../components/mascot/Fox';
-import { MOOD_POSE, foxMood } from '../../../components/mascot/controller';
-import { useFoxContext, useFoxMemory } from '../../../lib/foxContext';
-import { foxLine } from '../../../components/mascot/lineBank';
-import { Bar, Divider, MonoLabel, RoundButton, SpeechBubble, TextButton } from '../../../components/night';
+import { Bar, Divider, MonoLabel, RoundButton, TextButton } from '../../../components/night';
 import { YourRecipes } from '../../../components/home/YourRecipes';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
@@ -54,44 +49,7 @@ function HomeScreen() {
   return (
     <View style={{ flex: 1 }}>
       {inLeftovers ? <LeftoversView now={now} onBack={() => setLeftovers(false)} /> : <HomeView now={now} atRisk={atRisk} onLeftovers={() => setLeftovers(true)} />}
-      <DailyGreeting />
     </View>
-  );
-}
-
-/**
- * The first time you open the app each day, the fox pops in to say hello (about 1.6 s; tap to
- * skip): a line for the time of day that remembers you (your streak, your last dish, your name).
- */
-function DailyGreeting() {
-  const t = useTheme();
-  const { fun, markGreeted } = useStore();
-  const memory = useFoxMemory();
-  const reduce = useReducedMotion();
-  const today = new Date().toDateString();
-  const [show, setShow] = useState(fun.greetedDay !== today);
-  const [line] = useState(() => foxLine('greeting', { ...memory, hour: new Date().getHours() }, today));
-  useEffect(() => {
-    if (show) markGreeted(today);
-    // Only on the first render of the day.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (!show) return;
-    const id = setTimeout(() => setShow(false), 1700);
-    return () => clearTimeout(id);
-  }, [show]);
-  if (!show) return null;
-  return (
-    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(220)} style={[StyleSheet.absoluteFill, { backgroundColor: t.night.bg }]} testID="daily-greeting">
-      <PressableScale onPress={() => setShow(false)} scaleTo={1} accessibilityLabel={`${line} Tap to continue`} style={styles.greet}>
-        <SpeechBubble tail="down" center style={{ maxWidth: 300, marginBottom: 14 }}>
-          {line}
-        </SpeechBubble>
-        <Mascot pose="hello" size={FOX_SIZE.hero} entrance={reduce ? 'pop' : 'drop'} mood="lively" shadow talk={false} />
-        <Text style={[t.type.footnote, { color: t.colors.tertiaryLabel, marginTop: 24 }]}>Tap to skip</Text>
-      </PressableScale>
-    </Animated.View>
   );
 }
 
@@ -108,12 +66,12 @@ function useWeeklyRecap() {
     const key = isoWeek(monday).key;
     if (fun.recapsSeen?.includes(key)) return;
     if (recapFor(cooked, monday, false).dinners === 0) return;
-    // A moment after Home appears (after the fox's daily hello), so it doesn't fight it. (Marked as asked only
+    // A moment after Home appears so you see where you are first. (Marked as asked only
     // when it opens: if the data changes before that, the timer restarts instead of being lost.)
     const id = setTimeout(() => {
       asked.current = true;
       router.push('/recap');
-    }, 2000);
+    }, 800);
     return () => clearTimeout(id);
   }, [cooked, fun.recapsSeen]);
 }
@@ -222,7 +180,6 @@ function ImportBar() {
 function TonightCard({ recipe, onAnother }: { recipe: Recipe; onAnother: () => void }) {
   const t = useTheme();
   const { pantry } = useStore();
-  const mood = foxMood(useFoxContext());
   const { have, needed } = pantryMatch(recipe, pantry);
   const morning = new Date().getHours() < 11;
   return (
@@ -240,7 +197,6 @@ function TonightCard({ recipe, onAnother }: { recipe: Recipe; onAnother: () => v
               {[`${recipe.minutes} min`, recipe.difficulty, have > 0 ? `${have} of ${needed} at home` : null].filter(Boolean).join(' · ')}
             </Text>
           </View>
-          <Mascot pose={MOOD_POSE[mood]} size={84} mood="calm" talk={false} testID="home-fox" />
         </View>
       </PressableScale>
       <RoundButton icon="shuffle" label="Another idea" onPhoto onPress={onAnother} style={styles.another} />
@@ -369,7 +325,6 @@ function TonightAtRisk({ now, onLeftovers }: { now: Date; onLeftovers: () => voi
           <Text style={[t.type.title2, { color: t.colors.label }]}>{`Keep your ${streak}-day streak`}</Text>
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 4 }]}>Cook something quick before midnight. Leftovers count too.</Text>
         </View>
-        <Mascot pose={MOOD_POSE.atRisk} size={84} mood="calm" talk={false} testID="home-risk-fox" />
       </View>
 
       <MonoLabel color={t.colors.label} style={{ marginTop: 20, marginBottom: 10 }}>{`Quick dinners · Under ${rescue.limit} min`}</MonoLabel>
@@ -414,10 +369,9 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
   return (
     <TabScreen title="Tonight" scrollToTopTab="(recipes)" contentContainerStyle={{ alignItems: 'stretch' }}>
       <View style={{ alignItems: 'center', marginTop: 8 }}>
-        <Mascot pose="tasting" size={FOX_SIZE.hero} shadow />
-        <Text style={[t.type.display, { color: t.colors.label, marginTop: 28, textAlign: 'center' }]}>Leftovers count!</Text>
+        <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>Leftovers count.</Text>
         <Text style={[t.type.body, styles.centerBody, { color: t.colors.secondaryLabel }, t.noWidows.style]} {...t.noWidows.props}>
-          {last ? `${last.label} keeps your ${next}-day streak alive. Honestly, it’s better the next day.` : `Leftovers keep your ${next}-day streak alive. Honestly, they’re better the next day.`}
+          {last ? `${last.label} keeps your ${next}-day streak going.` : `Leftovers keep your ${next}-day streak going.`}
         </Text>
       </View>
       <Button
@@ -463,7 +417,6 @@ const styles = StyleSheet.create({
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },
   tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   challenge: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
-  greet: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   askCard: { ...cardLook, marginTop: 14, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 14 },
   askButtons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   riskCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },

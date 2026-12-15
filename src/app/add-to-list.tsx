@@ -189,7 +189,7 @@ export default function AddToList() {
       }
     >
       {groups.length === 0 ? (
-        <EmptyState icon="cart" fox="happy" title="Nothing new to add" message={week ? 'This week’s meals are already on your list.' : 'This recipe has no ingredients yet.'} action={{ label: 'Close', onPress: close }} />
+        <EmptyState icon="cart" title="Nothing new to add" message={week ? 'This week’s meals are already on your list.' : 'This recipe has no ingredients yet.'} action={{ label: 'Close', onPress: close }} />
       ) : (
         <View style={{ gap: 8 }} testID="add-to-list-rows">
           {/* The hint, above the list. */}

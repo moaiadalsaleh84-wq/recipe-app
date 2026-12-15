@@ -10,7 +10,6 @@
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
-import { Mascot } from './mascot/Fox';
 import { router } from 'expo-router';
 import { RoundButton } from './night';
 import { Text } from './Text';
@@ -20,9 +19,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { onTabReselect, useTabBarSpace } from '../navigation/tabs';
 import { TopFade } from './TopFade';
-
-/** The pull-to-refresh fox's height. */
-const PULL_FOX = 60;
 
 /** Height of the small bar under the status bar. */
 export const BAR = 44;
@@ -48,7 +44,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   scrollToTopTab?: string;
   /** Floats above the page and stays put while it scrolls (e.g. a round + button). */
   overlay?: ReactNode;
-  /** Pull to refresh: the fox peeks down from the top while you pull, and stays while it works. */
+  /** Pull to refresh, with the phone's own spinner. */
   onRefresh?: () => Promise<void>;
   /** Sits under the title and, once scrolled up to the small bar, stays pinned under it (e.g. Plan's week). */
   sticky?: ReactNode;
@@ -93,8 +89,6 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
   // (it never slides under the bar's title).
   const stickyTop = useSharedValue(0);
   const stickyStyle = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, y.get() - (stickyTop.get() - insets.top - BAR)) }] }));
-  // Pull to refresh: the fox peeks down from under the clock as the gap opens, standing on the page's
-  // top edge, and waves (a little wiggle that follows your pull). Refreshing: he cheers.
   const [refreshing, setRefreshing] = useState(false);
   const refresh = onRefresh
     ? async () => {
@@ -106,11 +100,6 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         }
       }
     : undefined;
-  const foxStyle = useAnimatedStyle(() => {
-    const pull = Math.min(PULL_FOX + 24, Math.max(0, -y.get()));
-    const wave = Math.sin(pull / 9) * 7 * Math.min(1, pull / 30);
-    return { opacity: pull > 4 ? 1 : 0, transform: [{ translateY: Math.min(pull, PULL_FOX + 8) - PULL_FOX }, { rotate: `${wave}deg` }] };
-  });
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
@@ -119,9 +108,9 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         ref={scrollRef}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        // Only a screen with pull to refresh bounces at the top (the fox fills that space).
+        // Only a screen with pull to refresh bounces at the top.
         bounces={!!refresh}
-        refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" /> : undefined}
+        refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.colors.secondaryLabel} colors={[t.colors.secondaryLabel]} progressViewOffset={insets.top} /> : undefined}
         overScrollMode="never"
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
@@ -174,11 +163,6 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         )}
       </Animated.ScrollView>
 
-      {refresh && (
-        <Animated.View pointerEvents="none" style={[styles.pullFox, { top: insets.top }, foxStyle]}>
-          <Mascot pose={refreshing ? 'fistpump' : 'hello'} size={PULL_FOX} mood={refreshing ? 'lively' : 'still'} popIn={false} talk={false} />
-        </Animated.View>
-      )}
       {overlay}
       {/* Behind the clock: solid, then a short fade (no separate header bar: the big title simply scrolls away). */}
       <Animated.View pointerEvents="none" style={[styles.status, { height: insets.top + 18 }, statusStyle]} testID="screen-status">
@@ -200,7 +184,6 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
 
 const styles = StyleSheet.create({
   back: { flexDirection: 'row', marginBottom: 8 },
-  pullFox: { position: 'absolute', alignSelf: 'center', transformOrigin: 'bottom' },
   titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },

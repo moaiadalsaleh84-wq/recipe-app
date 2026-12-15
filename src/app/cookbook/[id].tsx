@@ -5,7 +5,6 @@ import { PageHeader } from '../../components/PageHeader';
 import { RecipeRow } from '../../components/RecipeRow';
 import { useToast } from '../../components/ui/Toast';
 import { EmptyState, IconButton, Section, Separator } from '../../components/ui';
-import { say } from '../../components/mascot/lines';
 import { FAVORITES_ID, type Recipe } from '../../data/mock';
 import { useStore } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -25,7 +24,7 @@ export default function CookbookScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
         <PageHeader title="Cookbook" />
-        <EmptyState icon="book" fox="oops" title="Oops, that cookbook’s gone" message="It may have been deleted." action={{ label: 'Back to recipes', onPress: () => router.dismissTo('/') }} />
+        <EmptyState icon="book" title="This cookbook is gone" message="It may have been deleted." action={{ label: 'Back to recipes', onPress: () => router.dismissTo('/') }} />
       </View>
     );
   }
@@ -64,9 +63,9 @@ export default function CookbookScreen() {
         {recipes.length === 0 ? (
           <EmptyState
             icon="book"
-            fox="sleepy"
+            fox
             title={isFavorites ? 'No favorites yet' : 'Nothing in here yet'}
-            message={isFavorites ? say('savedEmpty').text : 'Open a recipe, tap ⋯ and save it here.'}
+            message={isFavorites ? 'Tap the heart on a recipe to save it here.' : 'Open a recipe, tap ⋯ and save it here.'}
             action={{ label: 'Browse recipes', icon: 'book', onPress: () => router.dismissTo('/') }}
           />
         ) : (

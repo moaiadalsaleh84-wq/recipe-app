@@ -14,7 +14,6 @@ import { Text } from '../components/Text';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MASCOT_NAME } from '../components/mascot/Mascot';
-import { MascotSays } from '../components/mascot/MascotSays';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui';
@@ -256,16 +255,18 @@ function RingingBanner({ timers, onStop }: { timers: engine.CookTimer[]; onStop:
   );
 }
 
-/** Biscuit explains why notifications help, before iOS asks. */
+/** Why notifications help, before iOS asks. */
 export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: (allow: boolean) => void }) {
   const t = useTheme();
-  const line = { text: 'Can I ring you when it’s done?', more: 'Allow notifications and I’ll ring when a timer finishes, even if your phone is locked. I only use them for timers.', mood: 'wave' as const };
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => onAnswer(false)}>
       <View style={[styles.scrim, { backgroundColor: t.colors.scrim }]}>
         <Lift radius={26} style={styles.sheetLift}>
           <View style={[styles.sheet, { backgroundColor: t.colors.background, ...t.chunky.card }]} testID="ask-notifications">
-            <MascotSays line={line} size={100} layout="column" />
+            <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center' }]} accessibilityRole="header">
+              Ring when the timer’s done?
+            </Text>
+            <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center' }]}>You’ll hear it even when your phone is locked. Only used for timers.</Text>
             <Button label="Allow notifications" icon="timer" onPress={() => { haptics.select(); onAnswer(true); }} style={{ marginTop: 16 }} />
             <Button label="Not now" variant="plain" onPress={() => onAnswer(false)} accessibilityLabel="Not now, keep the timer in the app" />
             <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, textAlign: 'center' }]}>You can change this anytime in Settings → Notifications.</Text>

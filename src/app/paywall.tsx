@@ -17,8 +17,6 @@ import { Text } from '../components/Text';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MascotSays } from '../components/mascot/MascotSays';
-import type { Line } from '../components/mascot/lines';
 import { Icon, type IconName } from '../components/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
 import { BottomBar } from '../components/BottomBar';
@@ -130,7 +128,6 @@ function PaywallScreen() {
   const trial = selected.trialDays;
 
   const copy = headline(source, goalPhrase(profile), profile.name.trim().split(/\s+/)[0] ?? '', profile.goals[0]);
-  const line = mascotLine(source);
   const benefits = benefitsFor(profile);
 
   const buy = async () => {
@@ -189,8 +186,6 @@ function PaywallScreen() {
         scrollEventThrottle={32}
         contentContainerStyle={[styles.content, { paddingTop: 16, paddingBottom: 24 }]}
       >
-        <MascotSays line={line} size={104} />
-
         <Animated.Text entering={FadeInDown.duration(320)} style={[t.type.largeTitle, { color: t.colors.label, marginTop: 14 }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
           {noWidow(copy.title)}
         </Animated.Text>
@@ -311,11 +306,6 @@ function headline(source: Source, goal: string, name: string, goalId?: Goal): { 
     default:
       return { title: 'Cook with everything unlocked', subtitle: 'Unlimited recipe imports from TikTok, YouTube, Instagram and any website, with step-by-step Cook Mode and meal planning.' };
   }
-}
-
-function mascotLine(source: Source): Line {
-  if (source === 'recipes' || source === 'imports') return { text: 'Our recipe box is full!', mood: 'oops' };
-  return { text: 'Pro is the big kitchen!', mood: 'happy' };
 }
 
 /**

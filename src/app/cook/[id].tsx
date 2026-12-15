@@ -48,7 +48,7 @@ import { useTimers } from '../../state/timers';
 import { alpha, card as cardLook, night, pop, roles, useTheme, typography, radii } from '../../theme';
 import { numberLine } from '../../theme/typography';
 import { PhotoFrame } from '../../components/PhotoFrame';
-import { Mascot, foxReact } from '../../components/mascot/Fox';
+import { Mascot } from '../../components/mascot/Fox';
 import { Divider, MonoLabel, PopIn, RoundButton, Segments, TextButton } from '../../components/night';
 import { useStats } from '../../state/stats';
 import { streakSticker } from '../../data/stickers';
@@ -67,7 +67,7 @@ function CookMode() {
   if (!recipe) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.colors.background }}>
-        <EmptyState icon="fork" fox="oops" title="Oops, that recipe’s gone" message="It may have been removed." action={{ label: 'Close', onPress: () => router.back() }} />
+        <EmptyState icon="fork" title="This recipe is gone" message="It may have been removed." action={{ label: 'Close', onPress: () => router.back() }} />
       </View>
     );
   }
@@ -100,13 +100,6 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const { timers, now, support, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
   // Closing Cook mode forgets paused and finished timers, so they never turn up in the next cook.
   useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
-  // A timer just finished: the fox cheers.
-  const ringing = timers.filter((tm) => tm.status === 'ringing').length;
-  const wasRinging = useRef(ringing);
-  useEffect(() => {
-    if (ringing > wasRinging.current) foxReact('cheer');
-    wasRinging.current = ringing;
-  }, [ringing]);
 
   const steps = recipe.steps;
   const last = steps.length + 1;
@@ -169,8 +162,6 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     // A finished step lands with a medium tap; going back is a light selection.
     if (next > page) {
       haptics.medium();
-      // A step done: the fox nods along.
-      if (page >= 1) foxReact('nod');
     } else haptics.select();
     setForward(next >= page);
     // A finished timer doesn't follow you to the next step. Running ones keep counting.
@@ -707,7 +698,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         toast({ message: 'Photo saved', icon: 'camera' });
       }
     } catch {
-      toast({ message: 'Oops, the camera wouldn’t open', tone: 'warning' });
+      toast({ message: 'Couldn’t open the camera', tone: 'warning' });
     }
     void forgetFinish();
     if (!here.current && entry) {

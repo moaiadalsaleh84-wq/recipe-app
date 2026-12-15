@@ -1,9 +1,8 @@
 /**
- * Groceries. A green bar with "3 of 8", "+ Add an item", then the list by aisle (plain grey headers;
+ * Groceries. A green bar with "8 items" (then "3 of 8"), "+ Add an item", then the list by aisle (plain grey headers;
  * which aisle: the table in lib/aisles). Everything from one recipe? Its name shows once, at the top.
  * Ticked items move down into "Got it". Swipe right to tick, left to delete (with Undo).
- * Everything ticked: "We survived the store." with the tired fox sitting on the card, what you
- * covered, and one button to start tonight's dinner.
+ * Everything ticked: "All done. Time to cook.", what you covered, and one button to start tonight's dinner.
  */
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,8 +12,7 @@ import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, type SharedValue 
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { useCelebrating } from '../../../components/Celebration';
 import { Icon, type IconName } from '../../../components/Icon';
-import { FOX_SIZE, Mascot, MascotPerch, foxReact } from '../../../components/mascot/Fox';
-import { foxLine } from '../../../components/mascot/lineBank';
+import { EmptyFox } from '../../../components/mascot/EmptyFox';
 import { Bar, Card, CountUp, Divider, MonoLabel, Tag, TextButton } from '../../../components/night';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -51,7 +49,7 @@ export default function GroceriesScreen() {
   const [party, setParty] = useState<{ n: number; x: number; y: number } | null>(null);
   const [showBought, setShowBought] = useState(false);
   // One celebration, not two: when finishing the list brings a full-screen one (a new badge), that's
-  // the celebration, and the list then shows as finished (no "We survived the store." card after it).
+  // the celebration, and the list then shows as finished (no "All done" card after it).
   const celebrating = useCelebrating();
   const [quietDone, setQuietDone] = useState(false);
 
@@ -145,11 +143,15 @@ export default function GroceriesScreen() {
           <View style={styles.progress} accessible accessibilityLabel={allDone ? `All ${total} items bought` : `${done} of ${total} bought, ${left} left`}>
             <Bar value={done / total} color={night.green} height={7} style={{ flex: 1 }} />
             <View testID="grocery-progress">
-              {/* The count rolls as you tick. */}
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end' }} accessibilityElementsHidden>
-                <CountUp to={done} ms={350} style={[t.type.label, { color: t.colors.secondaryLabel, ...typography.callout }]} />
-                <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{` of ${total}`}</Text>
-              </View>
+              {/* "8 items"; once you start ticking, "3 of 8" (the count rolls). */}
+              {done === 0 ? (
+                <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`${total} ${total === 1 ? 'item' : 'items'}`}</Text>
+              ) : (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end' }} accessibilityElementsHidden>
+                  <CountUp to={done} ms={350} style={[t.type.label, { color: t.colors.secondaryLabel, ...typography.callout }]} />
+                  <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{` of ${total}`}</Text>
+                </View>
+              )}
             </View>
           </View>
         )}
@@ -167,12 +169,9 @@ export default function GroceriesScreen() {
           </Animated.View>
         ) : allDone ? (
           <Animated.View entering={enter(0, reduceMotion)} testID="list-done">
-            {/* The tired fox sits on the card's top edge, next to his bag. */}
-            <View style={{ marginTop: 148 }}>
-              <MascotPerch pose="tired" size={FOX_SIZE.side} side="top" center sink={4} says="listDone" sayVars={{ count: total, dinners }} />
+            <View style={{ marginTop: 18 }}>
               <Card bordered style={styles.doneCard}>
-                <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>We survived the store.</Text>
-                <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>{foxLine('listDone', { count: total, dinners }, new Date().toDateString())}</Text>
+                <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>All done. Time to cook.</Text>
                 <View style={styles.doneChips}>
                   <Tag label={`${total} ${total === 1 ? 'item' : 'items'}`} accent="green" />
                   {dinners > 0 && <Tag label={`${dinners} ${dinners === 1 ? 'dinner' : 'dinners'} covered`} accent="sky" />}
@@ -193,7 +192,7 @@ export default function GroceriesScreen() {
             <AddItemField />
             {total === 0 ? (
               <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
-                <Mascot pose="doze" size={FOX_SIZE.side} shadow says="empty" />
+                <EmptyFox />
                 <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing to buy yet.</Text>
                 <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
                 {tonight && (
@@ -287,7 +286,6 @@ function GroceryRow({ item, hideRecipe, onToggle, onDelete }: { item: GroceryIte
     if (swiping.current || ticking) return;
     haptics.select();
     if (item.checked) return toggleNow();
-    foxReact('hop');
     setTicking(true);
     playSound('tick');
     tickTimer.current = setTimeout(() => {

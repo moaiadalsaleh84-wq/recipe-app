@@ -76,7 +76,7 @@ export type ImportResponse = ImportSuccess | ImportFailure;
 export const MIN_INGREDIENTS = 3;
 export const MIN_STEPS = 2;
 /** What the import screen says when only part of a recipe came through. */
-export const INCOMPLETE_MESSAGE = 'I couldn’t get the full recipe from this video. Paste the recipe text or try another link.';
+export const INCOMPLETE_MESSAGE = 'We couldn’t get the full recipe from this video. Paste the recipe text or try another link.';
 
 /** Too little came through to cook from: fewer than 3 ingredients or fewer than 2 steps. */
 export function isIncompleteRecipe(r: { ingredients: readonly unknown[]; steps: readonly unknown[] }) {

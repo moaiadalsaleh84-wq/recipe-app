@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
-import { Mascot } from '../components/mascot/Fox';
+import { EmptyFox } from '../components/mascot/EmptyFox';
 import { Card, MonoLabel, RoundButton } from '../components/night';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PopCard, PopIconButton } from '../components/pop';
@@ -204,7 +204,7 @@ export default function ProfileScreen() {
             style={styles.emptyHistory}
             testID="history-empty"
           >
-            <Mascot pose="doze" size={44} mood="still" popIn={false} />
+            <EmptyFox size={44} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={2}>
                 Your first dish shows up here

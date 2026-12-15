@@ -6,25 +6,6 @@ import type { CookedEntry, Recipe } from '../data/mock';
 import { pantryMatch } from './moods';
 import { fitsDiet } from './onboardingPicks';
 
-const NIGHTS: [RegExp, string][] = [
-  [/pizza/i, 'Pizza'],
-  [/pasta|penne|spaghetti|gnocchi|noodle/i, 'Pasta'],
-  [/taco|quesadilla|burrito/i, 'Taco'],
-  [/curry|masala|biryani|butter chicken/i, 'Curry'],
-  [/burger/i, 'Burger'],
-  [/fried rice|rice bowl|bowl/i, 'Bowl'],
-];
-
-/** "Pizza night! You already have 2 of 5 at home." */
-export function foxLineFor(r: Recipe, have: number, needed: number): string {
-  const word = NIGHTS.find(([re]) => re.test(r.title))?.[1] ?? r.cuisine ?? 'Dinner';
-  const night = `${word} night!`;
-  if (needed === 0) return `${night} Everything’s ready to go.`;
-  if (have === 0) return `${night} I’ll write the shopping list.`;
-  if (have === needed) return `${night} You have all ${needed} at home.`;
-  return `${night} You already have ${have} of ${needed} at home.`;
-}
-
 const isMain = (r: Recipe) => r.category === 'Dinner' || r.category === 'Lunch';
 
 /**

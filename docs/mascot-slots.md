@@ -20,20 +20,6 @@ A pose without a PNG uses the drawn fox (`FoxArt.tsx`), so every spot works befo
 
 ## Where he is
 
-| Screen | Pose | What he says / does |
-| --- | --- | --- |
-| Recipes (Home), under the greeting | changes | One bubble: the streak, today's cooking, tonight's plan or the day's idea. Tap: opens it |
-| Empty shopping list | `sleepy` | |
-| Plan, when the week is empty | `idle` | "Plan one dinner and I'll write the shopping list." |
-| You, empty cooking history | `sleepy` | |
-| Search with no results (Recipes, Discover, recipe picker) | `oops` | |
-| Empty mood, cookbook, Discover | `sleepy` | |
-| Recipe or cookbook not found | `oops` | |
-| Import: loading | `reading` | |
-| Import: error | `oops` | |
-| Get ready (Cook mode) | `chef`, then `cheer` | "Let's gather everything first." → "Everything's here. Let's cook!" |
-| Cook mode step card | `chef` / `happy` / `alert` | Happy for a moment after each step; alert while a timer rings |
-| Finish screen | `cheer` | |
-| Full-screen celebrations (streak, level, badge) | `cheer` | On the card's top edge |
-| Welcome (first screen) | `wave` | |
-| "Setting up your kitchen" | `reading` | |
+Emotion only: onboarding, import in progress and success, Dinner's served, celebrations (streak,
+challenge, badge, level, weekly recap), the paywall, and empty states (`EmptyFox`, asleep). Nowhere else.
+Speech bubbles only in onboarding and celebrations.

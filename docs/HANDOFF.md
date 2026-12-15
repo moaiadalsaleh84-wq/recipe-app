@@ -142,8 +142,8 @@ Where things live:
 - **Tabs:** Home, Discover, Import, Plan, Groceries. Profile opens from the avatar on Home; Settings is
   the gear on Profile.
 - **Home (Round 2, Part D):** avatar left, streak right; the import bar (and "Import the link you
-  copied?" when there's a link on the clipboard); the Tonight card (16:10 photo, one button, one small
-  calm fox); **Your recipes** (search, All · TikTok · Instagram · Favorites · Cooked, then your own
+  copied?" when there's a link on the clipboard); the Tonight card (16:10 photo, one button, no
+  fox); **Your recipes** (search, All · TikTok · Instagram · Favorites · Cooked, then your own
   cookbooks). There is no Cookbook screen any more. The weekly challenge is a small row at the bottom;
   with a reward to claim it moves up, right under the import bar. After cooking: "Tonight's done" and
   tomorrow's recipe as a normal row.
@@ -190,16 +190,18 @@ Where things live:
 - **Level rewards:** every level from 2 up brings its title and a sticker (`levelStickers` in
   `src/data/stickers.ts`); the found ones show on the badges screen.
 - **Recipe ⋯ menu:** Delete (with a confirm sheet), Change photo and Use my own photo live there.
-- **The fox is a friend** (Part 3 of the Duo pass): you name him in onboarding (default "Pip";
-  Settings → Your fox's name). His lines live in `src/components/mascot/lineBank.ts` (15+ per
-  situation, specific to the dish, the pantry, the streak, days away; "we", never guilt). He
-  remembers your last dish, your "Loved it" dish, days away and your best streak
-  (`useFoxMemory`). He greets you once a day on Home (tap to skip). Streak milestones (3, 7, 14,
-  30, 50, 100) get a bigger celebration, their own line and a sticker. (One missed night is
-  already covered by the week's automatic freeze, so a streak only breaks without one.) His celebration pose matches the dish
-  (`servePoseFor`). Notifications carry his name as the title.
-- **Dinner reminder:** off by default; onboarding no longer asks. After your first dinner the fox
-  asks once on Home. Set in one place, the Reminder screen (time, tone, and "Turn off reminders").
+- **Fox and copy rules (Round 2, Part E):** the fox appears only in onboarding, import in progress and
+  success, Dinner's served, the streak, challenge, badge and level celebrations, the weekly recap, the
+  paywall, and empty states (always `EmptyFox`: asleep, still). Never on errors or everyday screens.
+  Speech bubbles and jokes: only onboarding and celebrations. Everything else is short, warm and plain
+  ("8 items", "All done. Time to cook."). No daily greeting on Home; pull to refresh uses the normal spinner.
+- **His name and lines:** you name him in onboarding (Settings → Your fox's name); notifications carry his
+  name. Celebration lines are in `src/components/mascot/lineBank.ts`. Streak milestones (3, 7, 14, 30, 50, 100)
+  get their own line and a sticker. Reminder wording keeps its Gentle / Cheeky / Dramatic choice.
+- **Cook mode is a `transparentModal`**, and Dinner's served removes the recipe page under it, so Done goes
+  straight to Home. As a `fullScreenModal`, iOS showed a blank white page in between.
+- **Dinner reminder:** off by default; onboarding no longer asks. After your first dinner Home
+  asks once. Set in one place, the Reminder screen (time, tone, and "Turn off reminders").
   The Settings row just opens it.
 
 ---
@@ -281,7 +283,7 @@ Where things live:
   spring and breathing, bottom sheets, the photo zoom, the press-and-hold menu, cook step swipes,
   notifications in each reminder tone. Since the Duo pass also: press feel and the haptics map,
   the tab square sliding, Import's slide up and swipe down, the fox's idle actions, taps, dizzy and
-  drop-in, the pull-to-refresh fox, the bubble typing, the step number rolling, 120 fps.
+  drop-in, pull to refresh, the bubble typing, the step number rolling, 120 fps.
 
 ---
 
