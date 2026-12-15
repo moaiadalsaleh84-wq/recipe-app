@@ -6,6 +6,9 @@
  *   toast({ message: 'Saved' })
  *   toast({ message: 'Removed', action: { label: 'Undo', onPress: undo } })
  *
+ * Keep the text to ONE line on a small phone: about 34 characters, or 23 next to a button; put names
+ * through shortName() (lib/text).
+ *
  * A card (surface, line border, soft shadow) with an icon, one line and its button on the same row, at the top just under the
  * status bar (never over the tab bar or a screen's main button), gone after 2 s; swipe it up to
  * dismiss sooner. Light or dark follows the app. One at a time: a new toast replaces the one

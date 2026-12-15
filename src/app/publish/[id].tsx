@@ -96,9 +96,9 @@ export default function PublishScreen() {
   const incomplete = isIncompleteRecipe(recipe);
   const incompleteNote = `It needs at least ${MIN_INGREDIENTS} ingredients and ${MIN_STEPS} steps to go on Discover. Edit the recipe first.`;
   const publish = async () => {
-    if (!recipe.sourceUrl) return toast({ message: 'This recipe has no link to its original.', tone: 'warning' });
+    if (!recipe.sourceUrl) return toast({ message: 'This recipe has no original link', tone: 'warning' });
     if (!creator.trim()) return toast({ message: 'Add the creator’s @name first.', tone: 'warning' });
-    if (incomplete) return toast({ message: incompleteNote, tone: 'warning' });
+    if (incomplete) return toast({ message: `Needs ${MIN_INGREDIENTS} ingredients and ${MIN_STEPS} steps`, tone: 'warning' });
     setBusy(true);
     const photo = src ? await photoAsBase64(src) : null;
     const res = await adminPublish({

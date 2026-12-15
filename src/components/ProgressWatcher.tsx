@@ -77,8 +77,8 @@ export function ProgressWatcher() {
       const b = newlyEarned[0];
       celebrate(
         newlyEarned.length === 1
-          ? { kind: 'badge', title: 'New badge!', message: `${b.title}: ${b.hint.charAt(0).toLowerCase()}${b.hint.slice(1)}. +${XP.badge} XP`, icon: b.icon, color: pop.leaf, also }
-          : { kind: 'badge', title: `${newlyEarned.length} new badges!`, message: `${newlyEarned.map((x) => x.title).join(', ')}. +${newlyEarned.length * XP.badge} XP`, icon: b.icon, color: pop.leaf, also },
+          ? { kind: 'badge', title: 'New badge!', message: `${b.title}: ${b.hint.charAt(0).toLowerCase()}${b.hint.slice(1)}.`, icon: b.icon, color: pop.leaf, also }
+          : { kind: 'badge', title: `${newlyEarned.length} new badges!`, message: `${newlyEarned.map((x) => x.title).join(', ')}.`, icon: b.icon, color: pop.leaf, also },
       );
       return;
     }

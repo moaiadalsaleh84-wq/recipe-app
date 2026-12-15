@@ -196,7 +196,7 @@ function CookSession({ recipe, servings, startStep = 0 }: { recipe: Recipe; serv
         .then((seen) => {
           if (seen) return;
           AsyncStorage.setItem(NOTE_KEY, '1').catch(() => {});
-          toast({ message: support.reason === 'expo-go' ? 'In Expo Go, timers only ring while the app is open.' : 'On the web, timers only ring while this page is open.', icon: 'info', tone: 'info' });
+          toast({ message: support.reason === 'expo-go' ? 'Keep the app open to hear timers' : 'Keep the page open to hear timers', icon: 'info', tone: 'info' });
         })
         .catch(() => {});
     }
@@ -734,7 +734,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
       haptics.success();
       toast({ message: 'Looking good! Photo saved.', icon: 'camera' });
     } catch {
-      toast({ message: 'Oops, the camera wouldn’t open. Try again?', tone: 'warning' });
+      toast({ message: 'Oops, the camera wouldn’t open', tone: 'warning' });
     }
   };
   const next = () => {

@@ -57,8 +57,6 @@ export const night = {
   pinkEdge: c.line,
   pinkTrack: c.surfaceAlt,
   /** XP badge on a brand button. */
-  xpBadge: alpha(c.onBrand, 0.22),
-  xpBadgeText: c.onBrand,
   pink: c.ink,
   saffron: c.streak,
   green: c.success,

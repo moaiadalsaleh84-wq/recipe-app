@@ -115,7 +115,7 @@ export default function NewRecipe() {
     // An import from a link that's already in your recipes: open that one, never a second copy.
     const already = fromImport && !editing ? findBySource(sourceUrl) : undefined;
     if (already) {
-      toast({ message: 'You already saved this one. Here it is.', icon: 'bookmarkFill' });
+      toast({ message: 'You already saved this one', icon: 'bookmarkFill' });
       router.replace({ pathname: '/recipe/[id]', params: { id: already.id } });
       return;
     }
@@ -182,7 +182,7 @@ export default function NewRecipe() {
       ...(picture ? { importedImage: picture } : {}),
     });
     setDraft(null);
-    toast({ message: `${title.trim()} saved to your recipes`, icon: 'book' });
+    toast({ message: 'Saved to your recipes', icon: 'book' });
     if (params.next === 'onboarding') router.replace({ pathname: '/paywall', params: { source: 'onboarding' } });
     else router.replace({ pathname: '/recipe/[id]', params: { id } });
   };

@@ -22,12 +22,12 @@ import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import { useToast } from '../../../components/ui/Toast';
 import type { Recipe } from '../../../data/mock';
-import { foxNameOf, timeLabel } from '../../../data/onboarding';
+import { timeLabel } from '../../../data/onboarding';
 import { askReminderPermission } from '../../../lib/dinnerReminders';
 import { withProfiler } from '../../../lib/devProfiler';
 import { haptics } from '../../../lib/haptics';
 import { pantryMatch } from '../../../lib/moods';
-import { XP, isoWeek } from '../../../lib/progress';
+import { isoWeek } from '../../../lib/progress';
 import { recapFor, recapWeek } from '../../../lib/recap';
 import { AT_RISK_HOUR, clockTime, lastNightsDinner, recipeChips, rescueDinners, rescueNote } from '../../../lib/tonight';
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
@@ -149,7 +149,7 @@ function TonightView() {
         <>
           <PickCard recipe={recipe} label={morning ? 'Today’s pick' : 'Tonight’s pick'} have={match.have} needed={match.needed} />
           <View style={styles.actions}>
-            <Button label="Cook tonight" badge={`+${XP.cooked} XP`} style={{ flex: 1 }} onPress={() => startCooking(recipe.id)} testID="home-cook" />
+            <Button label="Cook tonight" style={{ flex: 1 }} onPress={() => startCooking(recipe.id)} testID="home-cook" />
             <Button kind="secondary" icon="shuffle" accessibilityLabel="Another idea" onPress={another} style={{ width: 54 }} faceStyle={{ paddingHorizontal: 0 }} haptic={null} testID="home-shuffle" />
           </View>
         </>
@@ -272,15 +272,14 @@ function ReminderAsk() {
   const { mealsCooked } = useStats();
   if (fun.askedReminder || profile.reminder?.enabled || mealsCooked < 1) return null;
   const time = profile.reminder?.time ?? profile.dinnerTime ?? '17:00';
-  const fox = foxNameOf(profile);
   const yes = async () => {
     const granted = (await askReminderPermission()) || Platform.OS === 'web';
     setProfile({ reminder: { enabled: granted, time, tone: profile.reminder?.tone ?? 'cheeky' } });
     markReminderAsked();
     if (granted) {
       haptics.success();
-      toast({ message: `${fox} will nudge you at ${timeLabel(time)}`, icon: 'bell' });
-    } else toast({ message: 'Notifications are off for Pantry Pop. You can turn them on in Settings.', tone: 'warning' });
+      toast({ message: `Reminder set for ${timeLabel(time)}`, icon: 'bell' });
+    } else toast({ message: 'Turn on notifications in Settings', tone: 'warning' });
   };
   return (
     <View style={styles.askCard} testID="reminder-ask">
@@ -458,7 +457,7 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
         testID="use-freeze"
         onPress={() => {
           spendFreeze();
-          toast({ message: `Freeze used. Your ${streak}-day streak is safe.`, icon: 'snowflake', tone: 'info' });
+          toast({ message: `Freeze used. ${streak}-day streak safe.`, icon: 'snowflake', tone: 'info' });
         }}
       />
       <TextButton label="Actually, let’s cook" onPress={onBack} style={{ marginTop: 14 }} />

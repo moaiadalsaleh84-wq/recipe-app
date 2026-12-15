@@ -119,10 +119,10 @@ export default function Onboarding() {
         toast({ message: 'Welcome back! Pro is restored.', icon: 'crown' });
         router.replace('/');
       } else {
-        toast({ message: 'No account found. Let’s set you up!', tone: 'info' });
+        toast({ message: 'No account found. Let’s set up!', tone: 'info' });
       }
     } catch {
-      toast({ message: 'Couldn’t reach the App Store. Check your connection.', tone: 'warning' });
+      toast({ message: 'Can’t reach the App Store', tone: 'warning' });
     } finally {
       setRestoring(false);
     }

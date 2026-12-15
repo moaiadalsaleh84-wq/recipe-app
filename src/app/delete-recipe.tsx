@@ -5,6 +5,7 @@ import { Button } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { useStore } from '../state/store';
 import { useTheme } from '../theme';
+import { shortName } from '../lib/text';
 
 /** "Delete this recipe?" (a native iOS sheet from a recipe you wrote or imported). */
 export default function DeleteRecipe() {
@@ -19,7 +20,7 @@ export default function DeleteRecipe() {
     deleteRecipe(recipe.id);
     // Closes this sheet and the recipe page underneath it.
     router.dismissTo('/');
-    toast({ message: `Deleted ${recipe.title}`, icon: 'trash', tone: 'info' });
+    toast({ message: `Deleted ${shortName(recipe.title)}`, icon: 'trash', tone: 'info' });
   };
   return (
     <View style={[styles.body, { backgroundColor: t.colors.groupedBackground }]} accessibilityLabel="Delete this recipe?">

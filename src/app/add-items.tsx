@@ -15,6 +15,7 @@ import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { useTheme, radii } from '../theme';
 import { Button } from '../components/ui/Button';
+import { shortName } from '../lib/text';
 
 export default function AddItems() {
   const t = useTheme();
@@ -31,7 +32,7 @@ export default function AddItems() {
     items.forEach((n) => addCustomItem(n));
     haptics.success();
     close();
-    toast({ message: items.length === 1 ? `Added ${items[0]}` : `Added ${items.length} items`, icon: 'cart' });
+    toast({ message: items.length === 1 ? `Added ${shortName(items[0])}` : `${items.length} items added`, icon: 'cart' });
   };
 
   return (

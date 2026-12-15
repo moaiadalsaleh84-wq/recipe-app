@@ -31,6 +31,8 @@ export const typography = {
   title2: face(22, 28, nunito.extrabold, balanced),
   /** 17 / 22 800 */
   headline: face(17, 22, nunito.extrabold),
+  /** 15 / 20 800: a recipe card's title (two full lines in a grid). */
+  cardTitle: face(15, 20, nunito.extrabold),
   /** 16 / 22 600 */
   body: face(16, 22, nunito.semibold),
   /** 15 / 20 600 */

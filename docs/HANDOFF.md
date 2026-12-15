@@ -142,8 +142,10 @@ Where things live:
 - **Tabs:** Home, Explore, Cookbook, Plan, Groceries. Profile opens from the avatar on Home.
 - **Cookbook** holds only your own recipes (imported, written, favorites, cooked). The built-in
   recipes live in **Explore**.
-- **Explore:** a small heart on each recipe card (saves to Favorites with a pop and a haptic);
-  Cookbook cards have none. "Trending this week" is hidden when nothing is published.
+- **Recipe cards (Round 3):** title 15pt on 2 lines, then only time · difficulty; no creator name. The
+  heart shows only on saved recipes; press and hold a card to save it. XP is shown as a reward only on
+  Dinner's served. Toasts stay on one line (about 34 characters, 23 with a button; `shortName()`).
+- **Explore:** "Trending this week" is hidden when nothing is published.
 - **Welcome:** "I already have an account" is hidden.
 - **Levels:** Kitchen Cub (a baby fox is a cub; was Kitten), Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
   Chef, Head Chef, Master Chef, Legendary Chef. XP rules unchanged.

@@ -224,7 +224,7 @@ export default function ProfileScreen() {
             return (
               <PressableScale
                 key={b.id}
-                onPress={() => toast({ message: got ? `${b.title}: ${b.hint}. Done!` : `${b.title}: ${b.hint} to earn it.`, icon: got ? b.icon : 'lock', tone: 'info' })}
+                onPress={() => toast({ message: b.hint, icon: got ? b.icon : 'lock', tone: 'info' })}
                 accessibilityRole="button"
                 accessibilityLabel={got ? `${b.title}, earned` : `${b.title}, not earned yet. ${Math.min(done, needed)} of ${needed}. ${b.hint}.`}
                 style={styles.badgeCell}

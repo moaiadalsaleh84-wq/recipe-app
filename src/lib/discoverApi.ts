@@ -66,7 +66,7 @@ async function call<T>(action: string, body: Record<string, unknown> = {}, admin
     const json = (await res.json().catch(() => null)) as Result<T> | null;
     return json ?? { ok: false, code: 'server_error', message: 'Something went wrong. Try again.' };
   } catch {
-    return { ok: false, code: 'offline', message: 'You’re offline. Try again when you’re connected.' };
+    return { ok: false, code: 'offline', message: 'You’re offline. Try again later.' };
   }
 }
 

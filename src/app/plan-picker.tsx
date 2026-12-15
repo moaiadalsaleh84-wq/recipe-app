@@ -39,7 +39,7 @@ export default function PlanPicker() {
   const choose = (r: Recipe) => {
     setMeal(day, meal, r.id);
     close();
-    toast({ message: `${r.title} added to ${weekDaysFor()[day].long}`, icon: 'calendar' });
+    toast({ message: `Added to ${weekDaysFor()[day].long}`, icon: 'calendar' });
   };
 
   // One recycled list (FlashList): a title row, then that group's recipes.

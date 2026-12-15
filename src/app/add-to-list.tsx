@@ -107,7 +107,7 @@ export default function AddToList() {
     }
     haptics.success();
     close();
-    toast({ message: `Added ${rows} ${rows === 1 ? 'item' : 'items'} to your list`, icon: 'cart', action: { label: 'View', onPress: () => router.navigate('/groceries') } });
+    toast({ message: `${rows} ${rows === 1 ? 'item' : 'items'} added`, icon: 'cart', action: { label: 'View', onPress: () => router.navigate('/groceries') } });
   };
 
   const row = (g: Group, { key: k, item: i }: Row, index: number) => {

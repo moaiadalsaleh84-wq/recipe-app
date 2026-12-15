@@ -143,7 +143,7 @@ function PaywallScreen() {
       haptics.success();
       setWelcome(true);
     } catch (e) {
-      if (!(e instanceof PurchaseCancelled)) toast({ message: 'The purchase didn’t go through. You weren’t charged.', tone: 'warning' });
+      if (!(e instanceof PurchaseCancelled)) toast({ message: 'Purchase failed. No charge.', tone: 'warning' });
     } finally {
       setBusy(null);
     }
@@ -156,7 +156,7 @@ function PaywallScreen() {
       ent = await restore(pro);
     } catch {
       setBusy(null);
-      toast({ message: 'Couldn’t reach the App Store. Check your connection.', tone: 'warning' });
+      toast({ message: 'Can’t reach the App Store', tone: 'warning' });
       return;
     }
     setBusy(null);
@@ -165,7 +165,7 @@ function PaywallScreen() {
       toast({ message: 'Pro restored. Welcome back!', icon: 'crown' });
       close();
     } else {
-      toast({ message: 'No previous purchase found on this account', tone: 'info' });
+      toast({ message: 'No previous purchase found', tone: 'info' });
     }
   };
 

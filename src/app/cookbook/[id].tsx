@@ -9,6 +9,7 @@ import { say } from '../../components/mascot/lines';
 import { FAVORITES_ID, type Recipe } from '../../data/mock';
 import { useStore } from '../../state/store';
 import { useTheme } from '../../theme';
+import { shortName } from '../../lib/text';
 
 export default function CookbookScreen() {
   const t = useTheme();
@@ -32,7 +33,7 @@ export default function CookbookScreen() {
   const remove = (r: Recipe) => {
     toggleInCookbook(book.id, r.id);
     toast({
-      message: `Removed from ${book.name}`,
+      message: isFavorites ? 'Removed from Favorites' : 'Removed from cookbook',
       tone: 'info',
       icon: 'book',
       action: { label: 'Undo', onPress: () => toggleInCookbook(book.id, r.id) },
@@ -50,7 +51,7 @@ export default function CookbookScreen() {
         onPress={() => {
           const removed = deleteCookbook(book.id);
           router.back();
-          if (removed) toast({ message: `Deleted ${removed.name}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: () => restoreCookbook(removed) } });
+          if (removed) toast({ message: `Deleted ${shortName(removed.name, 14)}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: () => restoreCookbook(removed) } });
         }}
       />
     </>

@@ -164,7 +164,7 @@ export default function Settings() {
                 if (!on) return setProfile({ streakSaver: false });
                 const granted = (await askReminderPermission()) || Platform.OS === 'web';
                 if (granted) setProfile({ streakSaver: true });
-                else toast({ message: 'Notifications are off for Pantry Pop. Turn them on in iOS Settings.', tone: 'warning' });
+                else toast({ message: 'Turn on notifications in Settings', tone: 'warning' });
               }}
               trackColor={{ true: pop.leaf, false: pop.lilacTint }}
               thumbColor={pop.white}

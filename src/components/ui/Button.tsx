@@ -36,8 +36,6 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   color?: string;
   /** Label color. Default: ink on light faces, white on bright ones. */
   textColor?: string;
-  /** A small badge after the label, e.g. "+50 XP". */
-  badge?: string;
   /** Text on the right end, e.g. "7 to buy" (the label moves to the left). */
   trailing?: string;
   /** large = 56 tall (main actions), medium = 44 tall ('small' is the older name). */
@@ -117,7 +115,6 @@ export function Button({
   kind,
   color,
   textColor: textColorProp,
-  badge,
   trailing,
   size = 'large',
   loading = false,
@@ -148,7 +145,6 @@ export function Button({
   const face = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.face;
   const border = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.border;
   const labelColor = inactive ? roles.inkFaint : (textColorProp ?? look.text);
-  const badgeOnLight = onFace(face === 'transparent' ? roles.bg : face) === roles.ink;
 
   // Loading: the content fades out (it keeps its width) and three dots fade in.
   const reduce = useReducedMotion();
@@ -163,7 +159,7 @@ export function Button({
     <AnimatedPressable
       {...rest}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
-      accessibilityLabel={accessibilityLabel ?? [label, badge, trailing].filter(Boolean).join(', ')}
+      accessibilityLabel={accessibilityLabel ?? [label, trailing].filter(Boolean).join(', ')}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive || loading}
       aria-disabled={inactive}
@@ -210,13 +206,6 @@ export function Button({
                     {label}
                   </Text>
                 ) : null}
-                {badge ? (
-                  <View style={[styles.badge, { backgroundColor: badgeOnLight ? roles.surfaceAlt : night.xpBadge }]}>
-                    <Text style={[typography.footnote, typeScale.mono, { color: badgeOnLight ? roles.ink : night.xpBadgeText }]} numberOfLines={1}>
-                      {badge}
-                    </Text>
-                  </View>
-                ) : null}
                 {iconRight && <Icon name={iconRight} size={large ? 22 : 18} color={labelColor} weight="semibold" />}
               </View>
               {trailing ? (
@@ -255,7 +244,6 @@ const styles = StyleSheet.create({
   face: { flexDirection: 'row', alignItems: 'center', borderCurve: 'continuous' },
   content: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexShrink: 1 },
-  badge: { borderRadius: radii.small, paddingHorizontal: 7, paddingVertical: 4 },
   ghost: { alignSelf: 'center' },
   dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: radii.chip },

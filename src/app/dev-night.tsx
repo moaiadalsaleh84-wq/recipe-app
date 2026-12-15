@@ -26,7 +26,7 @@ export default function DevNight() {
         <Tag label="Kids love it" accent="sky" />
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Button label="Cook this tonight" badge="+50 XP" style={{ flex: 1 }} />
+        <Button label="Cook this tonight" style={{ flex: 1 }} />
         <Button kind="secondary" icon="shuffle" accessibilityLabel="Another idea" style={{ width: 62 }} faceStyle={{ paddingHorizontal: 0 }} />
       </View>
       <Button kind="secondary" label="I already have an account" />

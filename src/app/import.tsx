@@ -80,7 +80,7 @@ export default function ImportScreen() {
   const toast = useToast();
   const params = useLocalSearchParams<{ url?: string; from?: string; auto?: string }>();
   const fromOnboarding = params.from === 'onboarding';
-  const { addRecipe, countImport, setDraft, importsUsed, findBySource, profile, getRecipe } = useStore();
+  const { addRecipe, countImport, setDraft, importsUsed, findBySource, profile } = useStore();
   const insets = useSafeAreaInsets();
   const { canImport, importsLeft } = useProGate();
   const [input, setInput] = useState(typeof params.url === 'string' ? params.url : '');
@@ -145,13 +145,11 @@ export default function ImportScreen() {
   }, []);
 
   /** Where to go when this flow is over. */
-  const finish = (recipeId?: string, title?: string) => {
-    // Imported in the background: a toast instead of leaving whatever screen you're on. (The title
-    // is passed in: this screen's own copy of the store is from before the recipe was saved.)
+  const finish = (recipeId?: string) => {
+    // Imported in the background: a toast instead of leaving whatever screen you're on.
     if (background.current) {
       setBackgroundImport(false);
-      const name = title ?? (recipeId ? getRecipe(recipeId)?.title : undefined);
-      if (recipeId) toast({ message: name ? `${name} is in your Cookbook` : 'Your recipe is in your Cookbook', icon: 'bookClosed', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/[id]', params: { id: recipeId } }) } });
+      if (recipeId) toast({ message: 'Saved to your Cookbook', icon: 'bookClosed', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/[id]', params: { id: recipeId } }) } });
       return;
     }
     if (fromOnboarding) router.replace({ pathname: '/paywall', params: { source: 'onboarding' } });
@@ -164,7 +162,7 @@ export default function ImportScreen() {
   const openExisting = (id: string) => {
     abort.current?.abort();
     if (background.current) return finish(id);
-    toast({ message: 'You already saved this one. Here it is.', icon: 'bookmarkFill' });
+    toast({ message: 'You already saved this one', icon: 'bookmarkFill' });
     router.replace({ pathname: '/recipe/[id]', params: { id } });
   };
 
@@ -172,7 +170,7 @@ export default function ImportScreen() {
     setDraft(draft);
     if (background.current) {
       setBackgroundImport(false);
-      toast({ message: 'Almost there: a few details to fill in', icon: 'edit', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/new', params: { draft: '1' } }) } });
+      toast({ message: 'Needs a few details', icon: 'edit', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/new', params: { draft: '1' } }) } });
       return;
     }
     router.replace({ pathname: '/recipe/new', params: { draft: '1', ...(fromOnboarding ? { next: 'onboarding' } : {}) } });
@@ -186,7 +184,7 @@ export default function ImportScreen() {
         haptics.select();
       } else toast({ message: 'Your clipboard is empty', tone: 'info' });
     } catch {
-      toast({ message: 'Couldn’t read the clipboard. Long-press the box to paste.', tone: 'warning' });
+      toast({ message: 'Long-press the box to paste', tone: 'warning' });
     }
   };
 
@@ -200,7 +198,7 @@ export default function ImportScreen() {
     if (picture) recipe.importedImage = picture;
     const id = addRecipe(recipe);
     haptics.success();
-    finish(id, recipe.title);
+    finish(id);
   };
 
   const run = async (override?: string) => {
@@ -289,7 +287,7 @@ export default function ImportScreen() {
     } else if (background.current) {
       setBackgroundImport(false);
       haptics.warning();
-      toast({ message: res.code === 'incomplete' ? INCOMPLETE_MESSAGE : 'That import didn’t work. Try the link again from Cookbook.', tone: 'warning' });
+      toast({ message: res.code === 'incomplete' ? 'I couldn’t get the full recipe' : 'Import didn’t work. Try again.', tone: 'warning' });
     } else {
       if (__DEV__) console.warn(`[import] failed: ${res.code}: ${res.message}`);
       haptics.warning();
@@ -315,7 +313,7 @@ export default function ImportScreen() {
       else setOffer(null);
     } catch {
       setOffer(null);
-      toast({ message: 'Couldn’t read the clipboard. Long-press the box to paste.', tone: 'warning' });
+      toast({ message: 'Long-press the box to paste', tone: 'warning' });
     }
   };
 

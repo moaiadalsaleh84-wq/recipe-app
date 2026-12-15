@@ -22,7 +22,6 @@ import { useToast } from '../../../components/ui/Toast';
 import { aisleOrder, type GroceryItem } from '../../../data/mock';
 import { splitItems } from '../../../lib/groceries';
 import { haptics } from '../../../lib/haptics';
-import { XP } from '../../../lib/progress';
 import { showAmount } from '../../../lib/scale';
 import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
@@ -32,6 +31,7 @@ import { card as cardLook, night, useTheme, typography, radii } from '../../../t
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
+import { shortName } from '../../../lib/text';
 
 /** Each aisle's name on screen and its dot color. */
 const AISLES: Record<string, { name: string; accent: Accent }> = {
@@ -84,7 +84,7 @@ export default function GroceriesScreen() {
     try {
       await Share.share({ title: 'Grocery list', message: ['Grocery list', '', ...lines].join('\n').trim() });
     } catch {
-      toast({ message: 'Sharing isn’t available on this device', tone: 'warning' });
+      toast({ message: 'Sharing isn’t available here', tone: 'warning' });
     }
   }, [groceries, toast, units]);
 
@@ -103,12 +103,12 @@ export default function GroceriesScreen() {
   const remove = (item: GroceryItem) => {
     haptics.warning();
     removeGrocery(item.key);
-    toast({ message: `Removed ${item.name}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
+    toast({ message: `Removed ${shortName(item.name, 14)}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
   };
   const clearDone = () => {
     const n = clearCompleted();
     setShowBought(false);
-    toast({ message: `Cleared ${n} bought ${n === 1 ? 'item' : 'items'}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
+    toast({ message: `${n} ${n === 1 ? 'item' : 'items'} cleared`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
   };
 
   const row = (item: GroceryItem) => (
@@ -187,7 +187,6 @@ export default function GroceriesScreen() {
                 <View style={styles.doneChips}>
                   <Tag label={`${total} ${total === 1 ? 'item' : 'items'}`} accent="green" />
                   {dinners > 0 && <Tag label={`${dinners} ${dinners === 1 ? 'dinner' : 'dinners'} covered`} accent="sky" />}
-                  <Tag label={`+${XP.listDone} XP`} accent="lilac" />
                 </View>
               </Card>
             </View>

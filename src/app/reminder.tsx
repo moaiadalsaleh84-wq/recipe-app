@@ -65,7 +65,7 @@ export default function ReminderScreen() {
     const granted = (await askReminderPermission()) || Platform.OS === 'web';
     setProfile({ reminder: { enabled: granted, time, tone } });
     haptics.success();
-    toast(granted ? { message: `${label} reminders at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Notifications are off for Pantry Pop. Turn them on in Settings.', tone: 'warning' });
+    toast(granted ? { message: `${label} reminders at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Turn on notifications in Settings', tone: 'warning' });
     close();
   };
   const turnOff = () => {

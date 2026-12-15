@@ -161,7 +161,7 @@ function RecipeScreen() {
     try {
       await Share.share({ title: recipe.title, message: shareText(recipe, servings, units) });
     } catch {
-      toast({ message: 'Sharing isn’t available on this device', tone: 'warning' });
+      toast({ message: 'Sharing isn’t available here', tone: 'warning' });
     }
   };
   // Your own (written) recipe: add or change its photo.
@@ -194,8 +194,8 @@ function RecipeScreen() {
     const patch = await retryImportDetails(recipe);
     if (patch) {
       updateRecipe(recipe.id, patch);
-      toast({ message: patch.importedImage ? 'Got the photo.' : 'Found the creator. Still no photo.', icon: 'check' });
-    } else toast({ message: 'Still no photo. Try again in a bit.', tone: 'warning' });
+      toast({ message: patch.importedImage ? 'Got the photo.' : 'Got the creator, but no photo', icon: 'check' });
+    } else toast({ message: 'Still no photo. Try again later.', tone: 'warning' });
   };
   const usingOwnPhoto = !!recipe.image && !(recipe.importedImage && typeof recipe.image === 'object' && recipe.image.uri === recipe.importedImage.card);
 

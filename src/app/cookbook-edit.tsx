@@ -8,6 +8,7 @@ import { Button } from '../components/ui';
 import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';
 import { useTheme, typography, radii } from '../theme';
+import { shortName } from '../lib/text';
 
 /**
  * Sheet to create a cookbook (no id) or rename one (?id=).
@@ -27,7 +28,7 @@ export default function CookbookEdit() {
     if (!valid) return;
     if (existing) {
       renameCookbook(existing.id, name);
-      toast({ message: `Renamed to ${name.trim()}`, icon: 'edit' });
+      toast({ message: `Renamed to ${shortName(name)}`, icon: 'edit' });
     } else {
       if (!canAddCookbook) {
         if (router.canGoBack()) router.back();
@@ -37,7 +38,7 @@ export default function CookbookEdit() {
       }
       const newId = addCookbook(name);
       if (addRecipe) toggleInCookbook(newId, addRecipe);
-      toast({ message: `Created ${name.trim()}`, icon: 'book' });
+      toast({ message: `Created ${shortName(name)}`, icon: 'book' });
     }
     if (router.canGoBack()) router.back();
     else router.replace('/');

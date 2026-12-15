@@ -49,7 +49,7 @@ export default function PlanScreen() {
   const addDinner = (day: number) => router.push({ pathname: '/plan-picker', params: { day: String(day), meal: 'Dinner' } });
   const remove = (day: number, meal: Meal, recipeId: string) => {
     setMeal(day, meal, null);
-    toast({ message: `Removed from ${days[day].long}`, tone: 'info', icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, meal, recipeId) } });
+    toast({ message: 'Removed from the plan', tone: 'info', icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, meal, recipeId) } });
   };
   const options = (day: number, meal: Meal, recipe: Recipe) => {
     haptics.select();

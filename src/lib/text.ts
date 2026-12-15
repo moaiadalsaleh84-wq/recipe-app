@@ -46,3 +46,13 @@ const UNIT_AFTER_NUMBER = /(\d[\d.,/½¼¾⅓⅔]*) (minutes?|mins?|seconds?|sec
 export function keepTogether(text: string) {
   return noWidow(text.replace(UNIT_AFTER_NUMBER, `$1${NBSP}$2`));
 }
+
+/** A name cut short at a word, so a toast stays on one line: "Butter Chicken and…". */
+export function shortName(name: string, max = 22) {
+  const clean = name.trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  // A first word longer than the room is cut inside the word.
+  return `${(space > max * 0.4 ? cut.slice(0, space) : cut).replace(/[\s,.&(-]+$/, '')}…`;
+}
