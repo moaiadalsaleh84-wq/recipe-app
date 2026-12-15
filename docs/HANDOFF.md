@@ -137,6 +137,20 @@ Where things live:
   the weekly challenge. Every screen reads these, so they always agree.
 - Reminder wording: `src/lib/reminderTone.ts` (Gentle, Cheeky, Dramatic).
 
+### Motion (Round 4, Part 3)
+- **Every number that changes rolls:** `CountUp` (`components/night`): digits spring one after another, the last
+  first; `format` adds words ("3 of 8"), `from` rolls it once on arrival. Never put a changing number in plain Text.
+- On tabs that stay mounted, pass the number through `useFocusedValue` so it rolls once you're back to see it.
+- Small pieces in `components/Feel.tsx`: `FadeUp`, `HeartPop` (pop + 6 dots), `SelectPop`, `FloatHeart`.
+- `StruckText` (`ui/Checkbox`) draws the strike-through left to right; the browser just shows a struck line.
+- Grids you can filter: `GridItem` inside `<LayoutAnimationConfig skipEntering skipExiting>`.
+- Cook mode: the step number stays put and rolls; only the page under it slides (280 ms). A leaving page
+  can't get new props, so it reads its direction from a shared value.
+- Reduce Motion: `fadeInReduced` / `fadeOutReduced` / `reducedFade` (150 ms). Reanimated skips animations when the
+  setting is on, so these opt out of that.
+- Haptics: selection for tabs, chips, checkboxes, steppers and Next step; light on button press; success for done
+  things (import, timer, recipe, last grocery, photo, heart saved); warning for deletes and errors.
+
 ### Decisions the owner made (keep them)
 
 - **Tabs:** Home, Discover, Import, Plan, Groceries. Profile opens from the avatar on Home; Settings is
@@ -194,10 +208,11 @@ Where things live:
   success, Dinner's served, the streak, challenge, badge and level celebrations, the weekly recap, the
   paywall, and empty states (always `EmptyFox`: asleep, still). Never on errors or everyday screens.
   Speech bubbles and jokes: only onboarding and celebrations. Everything else is short, warm and plain
-  ("8 items", "All done. Time to cook."). No daily greeting on Home; pull to refresh uses the normal spinner.
+  ("8 items", "All done. Time to cook."). No daily greeting on Home; pull to refresh shows three small dots (no fox).
 - **His name and lines:** you name him in onboarding (Settings → Your fox's name); notifications carry his
   name. Celebration lines are in `src/components/mascot/lineBank.ts`. Streak milestones (3, 7, 14, 30, 50, 100)
-  get their own line and a sticker. Reminder wording keeps its Gentle / Cheeky / Dramatic choice.
+  get their own line and a sticker. Reminder wording keeps its Gentle / Cheeky / Dramatic choice;
+  Cheeky stays the default, and the fox stays in the weekly recap (owner's decision, Round 4).
 - **Cook mode is a `transparentModal`**, and Dinner's served removes the recipe page under it, so Done goes
   straight to Home. As a `fullScreenModal`, iOS showed a blank white page in between.
 - **Dinner reminder:** off by default; onboarding no longer asks. After your first dinner Home

@@ -44,7 +44,7 @@ export default function ReportScreen() {
           {REASONS.map((r, i) => (
             <View key={r}>
               {i > 0 && <Separator inset={56} />}
-              <PressableScale onPress={() => setReason(r)} haptic="select" scaleTo={0.99} accessibilityRole="radio" aria-checked={reason === r} accessibilityLabel={REPORT_LABELS[r]} style={styles.row} testID={`report-${r}`}>
+              <PressableScale onPress={() => setReason(r)} haptic="select" scaleTo={0.98} accessibilityRole="radio" aria-checked={reason === r} accessibilityLabel={REPORT_LABELS[r]} style={styles.row} testID={`report-${r}`}>
                 <Checkbox checked={reason === r} color={t.colors.success} />
                 <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>{REPORT_LABELS[r]}</Text>
               </PressableScale>

@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { scheduleOnRN } from 'react-native-worklets';
 import { startTransition, useEffect, useState } from 'react';
-import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
 import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Popover } from '../../components/Menu';
@@ -23,7 +23,8 @@ import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
-import { Bar, Divider, MonoLabel, RoundButton } from '../../components/night';
+import { FadeUp, HeartPop } from '../../components/Feel';
+import { Bar, CountUp, Divider, MonoLabel, RoundButton } from '../../components/night';
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
@@ -140,14 +141,9 @@ function RecipeScreen() {
   // Counted like the sheet it opens: the same ingredient twice is one thing to buy.
   const missing = rowsFor([{ recipeId: recipe.id, ingredients: listed.filter((i) => !atHome(i.name)) }]);
   const toggleHome = (name: string) => {
-    // Ticking something at home: a medium tap. Unticking: a light one.
-    if (atHome(name)) {
-      haptics.tap();
-      pantry.filter((p) => pantryHas([p], name)).forEach(removePantry);
-    } else {
-      haptics.medium();
-      addPantry(name);
-    }
+    haptics.select();
+    if (atHome(name)) pantry.filter((p) => pantryHas([p], name)).forEach(removePantry);
+    else addPantry(name);
   };
 
   const onFavorite = () => {
@@ -235,13 +231,15 @@ function RecipeScreen() {
         <RoundButton icon="back" label="Back" onPhoto={!barSolid} onPress={goBack} />
         <View style={styles.controlsRight}>
           <RoundButton icon="share" label="Share recipe" onPhoto={!barSolid} onPress={() => void onShare()} />
-          <RoundButton
-            icon={fav ? 'heartFill' : 'heart'}
-            color={fav ? night.pink : night.text}
-            label={fromDiscover ? 'Save to your recipes' : fav ? 'Remove from favorites' : 'Save to favorites'}
-            onPhoto={!barSolid}
-            onPress={onFavorite}
-          />
+          <HeartPop on={fav} reach={30}>
+            <RoundButton
+              icon={fav ? 'heartFill' : 'heart'}
+              color={fav ? night.pink : night.text}
+              label={fromDiscover ? 'Save to your recipes' : fav ? 'Remove from favorites' : 'Save to favorites'}
+              onPhoto={!barSolid}
+              onPress={onFavorite}
+            />
+          </HeartPop>
           {recipe.custom || discoverId || admin ? <RoundButton icon="more" label="More" onPhoto={!barSolid} onPress={() => setMenuOpen(true)} /> : null}
         </View>
       </Animated.View>
@@ -259,7 +257,8 @@ function RecipeScreen() {
           {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
         </View>
 
-        <View style={styles.body}>
+        {/* The text follows the photo: it fades up 60 ms after the photo has landed. */}
+        <FadeUp delay={PHOTO_LANDS + 60} style={styles.body}>
           {/* Title → who made it → time, calories, level → "estimates" → tabs. The facts are in view without scrolling. */}
           {/* At most 2 lines at 30pt: a longer title shrinks to fit rather than wrapping to a 3rd line. */}
           <Text style={[t.type.hero, styles.recipeTitle, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
@@ -307,10 +306,14 @@ function RecipeScreen() {
                 <Stepper value={servings} onChange={setServings} />
               </View>
               {listed.length > 0 && (
-                <Text style={[t.type.subhead, { color: have > 0 && have >= listed.length ? night.green : t.colors.secondaryLabel, marginBottom: 8 }]} testID="at-home-count">
+                <View style={{ marginBottom: 8 }} testID="at-home-count">
                   {/* Nothing ticked yet: say what the circles are for, instead of a bare "0 of 6". */}
-                  {have > 0 ? `${have} of ${listed.length} at home` : 'Tap the circles for what you have at home'}
-                </Text>
+                  {have > 0 ? (
+                    <CountUp to={have} format={(n) => `${n} of ${listed.length} at home`} style={[t.type.subhead, { color: have >= listed.length ? night.green : t.colors.secondaryLabel }]} />
+                  ) : (
+                    <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>Tap the circles for what you have at home</Text>
+                  )}
+                </View>
               )}
               {recipe.ingredients.map((ing, i) => {
                 const shown = amountFor(ing, servings, recipe.servings, units);
@@ -405,7 +408,7 @@ function RecipeScreen() {
               )}
             </>
           )}
-        </View>
+        </FadeUp>
       </Animated.ScrollView>
 
       <MoreMenu visible={menuOpen} onClose={() => setMenuOpen(false)} top={insets.top + 60} rows={menuRows} />
@@ -418,7 +421,7 @@ function RecipeScreen() {
         <Button
           kind="secondary"
           icon="cart"
-          label={missing > 0 ? `Add ${missing}` : 'List'}
+          label={missing > 0 ? <CountUp to={missing} format={addLabel} style={[t.type.headline, { color: t.colors.label }]} /> : 'List'}
           fit={false}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
@@ -463,6 +466,11 @@ function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
+const addLabel = (n: number) => `Add ${n}`;
+const servingsLabel = (n: number) => `${n} ${n === 1 ? 'serving' : 'servings'}`;
+/** How long the photo takes to fly up from its card (iPhone only). */
+const PHOTO_LANDS = Platform.OS === 'ios' ? 300 : 0;
+
 /** "−  4 servings  +" with round dark buttons. */
 function Stepper({ value, onChange, min = 1, max = 24 }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {
   const t = useTheme();
@@ -485,9 +493,9 @@ function Stepper({ value, onChange, min = 1, max = 24 }: { value: number; onChan
       testID="servings-stepper"
     >
       <RoundButton icon="minus" label="Fewer servings" onPress={() => step(-1)} size={40} color={value <= min ? t.colors.tertiaryLabel : t.colors.label} />
-      <Text style={[t.type.mono, styles.stepperText, { color: t.colors.label }]} testID="servings-label">
-        {value} {value === 1 ? 'serving' : 'servings'}
-      </Text>
+      <View style={styles.stepperText} testID="servings-label">
+        <CountUp to={value} ms={300} format={servingsLabel} style={[t.type.mono, typography.body, { color: t.colors.label }]} />
+      </View>
       <RoundButton icon="plus" label="More servings" onPress={() => step(1)} size={40} color={value >= max ? t.colors.tertiaryLabel : t.colors.label} />
     </View>
   );
@@ -616,7 +624,7 @@ const styles = StyleSheet.create({
   tabLine: { height: 3, borderRadius: radii.chip, marginTop: 10, marginBottom: -1 },
   servingsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepperText: { minWidth: 92, textAlign: 'center', ...typography.body },
+  stepperText: { minWidth: 92, alignItems: 'center' },
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 },
   ingLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   amount: { minWidth: 48, maxWidth: 110, ...typography.body, textAlign: 'right' },

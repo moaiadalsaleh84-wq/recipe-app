@@ -10,7 +10,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { EmptyFox } from '../components/mascot/EmptyFox';
-import { Card, MonoLabel, RoundButton } from '../components/night';
+import { Card, CountUp, MonoLabel, RoundButton } from '../components/night';
+import { useFocusedValue } from '../lib/useFocusedValue';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PopCard, PopIconButton } from '../components/pop';
 import { PressableScale } from '../components/ui/PressableScale';
@@ -35,6 +36,7 @@ export default function ProfileScreen() {
   const toast = useToast();
   const { cooked, getRecipe, goals, customRecipes, plan, favorites, fun, profile } = useStore();
   const { streak, freezesLeft, todaySafe } = useStats();
+  const shownStreak = useFocusedValue(streak);
   const { tonight } = useTonightPick();
   const { isPro, offerPro } = useProGate();
   const [allHistory, setAllHistory] = useState(false);
@@ -116,9 +118,9 @@ export default function ProfileScreen() {
         <Card style={styles.streakCard}>
           <View style={styles.streakHead} accessible accessibilityLabel={`${streak > 0 ? `${streak}-day streak` : 'No streak yet'}${streak > 0 && freezesLeft > 0 ? `, ${freezesLeft} freeze ready` : ''}. ${streakLine}`} testID="streak-card">
             <Icon name="flameFill" size={24} color={streak > 0 ? night.saffron : night.tertiary} />
-            <Text style={[t.type.title3, styles.streakCount, { color: t.colors.label }]} testID="streak-count">
-              {streak > 0 ? `${streak}-day streak` : 'No streak yet'}
-            </Text>
+            <View style={styles.streakCount} testID="streak-count">
+              <CountUp to={shownStreak} format={(n) => (n > 0 ? `${n}-day streak` : 'No streak yet')} style={[t.type.title3, { color: t.colors.label }]} />
+            </View>
             {streak > 0 && freezesLeft > 0 && (
               <View style={[styles.pill, { backgroundColor: night.card, borderColor: roles.border }]} testID="streak-freeze">
                 <Icon name="snowflake" size={14} color={night.sky} />

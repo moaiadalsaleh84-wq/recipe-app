@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
-import { Divider, MonoLabel, RoundButton, TextButton as NightTextButton } from '../components/night';
+import { Divider, MonoLabel, PopIn, RoundButton, TextButton as NightTextButton } from '../components/night';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
 import { haptics } from '../lib/haptics';
@@ -105,6 +105,7 @@ export default function ImportScreen() {
     const id = setTimeout(
       () => {
         lastLineAt.current = Date.now();
+        haptics.select();
         setShown((s) => Math.min(stage, s + 1));
       },
       Math.max(0, lastLineAt.current + LINE_MS - Date.now()),
@@ -599,9 +600,9 @@ function StageLine({ label, index, state }: { label: string; index: number; stat
       <Text style={[t.type.mono, { color: numColor, width: 34, ...typography.callout }]}>{String(index + 1).padStart(2, '0')}</Text>
       <Text style={[t.type.item, { flex: 1, color: state === 'todo' ? t.colors.tertiaryLabel : state === 'active' ? t.colors.label : t.colors.secondaryLabel, fontFamily: state === 'active' ? t.fonts.interSemi : t.fonts.inter }]}>{label}</Text>
       {state === 'done' && (
-        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(180)} testID={`stage-${index}-check`}>
+        <PopIn>
           <Icon name="check" size={18} color={night.green} />
-        </Animated.View>
+        </PopIn>
       )}
       {state === 'active' && (
         <View style={[styles.activeRing, { backgroundColor: night.pinkTint }]}>
