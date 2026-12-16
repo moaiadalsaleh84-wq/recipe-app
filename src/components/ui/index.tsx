@@ -14,7 +14,6 @@ import Animated, {
   Easing,
   FadeIn,
   useAnimatedProps,
-  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -365,26 +364,39 @@ export function Ring({ value, size = 56, stroke = 6, color, track, children, lab
   );
 }
 
-/** A number that counts up to its value (quickly, with an ease-out). Shows the value at once with Reduce Motion. */
-
 /**
- * A number that counts up or down to its new value (400ms, eased) on the UI thread: the text is a
- * read-only field Reanimated updates every frame, so React doesn't re-render 60 times a second.
- * With Reduce Motion it just shows the new number. 1,000+ get a thousands separator.
+ * A number that counts up or down to its new value (500ms, eased). The counting is only a show: a timer
+ * always puts the real number there at the end, so it can never stay at 0 if frames are missed while the
+ * app is starting. With Reduce Motion it just shows the new number. 1,000+ get a thousands separator.
  */
 export function AnimatedNumber({ value, style, duration = 500, prefix = '', suffix = '', testID }: { value: number; style?: StyleProp<TextStyle>; duration?: number; prefix?: string; suffix?: string; testID?: string }) {
   const reduceMotion = useReducedMotion();
-  const shown = useSharedValue(reduceMotion ? value : 0);
-  const [n, setN] = useState(reduceMotion ? value : 0);
+  const [counting, setCounting] = useState(0);
+  const at = useRef(0);
   useEffect(() => {
-    shown.set(reduceMotion ? value : withTiming(value, { duration, easing: Easing.out(Easing.cubic) }));
-  }, [value, reduceMotion, duration, shown]);
-  useAnimatedReaction(
-    () => Math.round(shown.get()),
-    (now, before) => {
-      if (now !== before) scheduleOnRN(setN, now);
-    },
-  );
+    const from = at.current;
+    const start = Date.now();
+    let frame = 0;
+    const show = (v: number) => {
+      at.current = v;
+      setCounting(v);
+    };
+    const tick = () => {
+      const p = Math.min(1, (Date.now() - start) / duration);
+      show(Math.round(from + (value - from) * (1 - (1 - p) ** 3)));
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    const end = setTimeout(() => {
+      cancelAnimationFrame(frame);
+      show(value);
+    }, duration + 100);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(end);
+    };
+  }, [value, duration]);
+  const n = reduceMotion ? value : counting;
   const flat = StyleSheet.flatten([{ fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }, style]) ?? {};
   const roomy: TextStyle = { ...flat, lineHeight: Math.max(flat.lineHeight ?? 0, numberLine(flat.fontSize ?? 16)) };
   const finalText = `${prefix}${num(value)}${suffix}`;

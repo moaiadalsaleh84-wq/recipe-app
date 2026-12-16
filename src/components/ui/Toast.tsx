@@ -15,6 +15,7 @@
  * showing (and starts its 2 s again), so tapping fast never piles them up.
  */
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../../lib/haptics';
 import { card, isDarkScheme, night, radii, roles, typography } from '../../theme';
@@ -60,11 +61,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function AppToaster() {
-  // sonner adds the status bar's height itself; 8pt more below it.
+  // sonner's offset replaces the safe area instead of adding to it, so the status bar's height is added here.
+  const insets = useSafeAreaInsets();
   return (
     <Toaster
       position="top-center"
-      offset={8}
+      offset={insets.top + 8}
       duration={2000}
       theme={isDarkScheme ? 'dark' : 'light'}
       swipeToDismissDirection="up"
