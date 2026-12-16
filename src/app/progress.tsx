@@ -21,7 +21,8 @@ import { AnimatedNumber, Button, IconButton, ProgressBar, Section, SectionHeader
 import { goalsOn } from '../data/mock';
 import { showPaywall, useProGate } from '../lib/pro';
 import { BADGES, type Badge } from '../lib/progress';
-import { badgeColor } from '../components/badgeColor';
+import { Medallion } from '../components/Medallion';
+import { LinearGradient } from 'expo-linear-gradient';
 import { nb, noWidow } from '../lib/text';
 import { useTonightPick } from '../lib/tonightPick';
 import { useStats } from '../state/stats';
@@ -115,11 +116,13 @@ export default function ProfileScreen() {
           </PressableScale>
         )}
 
+        {/* Counting: warm orange to amber, the one bold card here. Not started: a plain card. */}
         <Card style={styles.streakCard}>
+          {streak > 0 && <LinearGradient colors={[roles.brandLip, roles.brand, roles.streak]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }} style={[StyleSheet.absoluteFill, styles.streakFill]} />}
           <View style={styles.streakHead} accessible accessibilityLabel={`${streak > 0 ? `${streak}-day streak` : 'No streak yet'}${streak > 0 && freezesLeft > 0 ? `, ${freezesLeft} freeze ready` : ''}. ${streakLine}`} testID="streak-card">
-            <Icon name="flameFill" size={24} color={streak > 0 ? night.saffron : night.tertiary} />
+            <Icon name="flame" filled={streak > 0} size={streak > 0 ? 30 : 24} color={streak > 0 ? night.onBright : night.tertiary} />
             <View style={styles.streakCount} testID="streak-count">
-              <CountUp to={shownStreak} format={(n) => (n > 0 ? `${n}-day streak` : 'No streak yet')} style={[t.type.title3, { color: t.colors.label }]} />
+              <CountUp to={shownStreak} format={(n) => (n > 0 ? `${n}-day streak` : 'No streak yet')} style={[streak > 0 ? t.type.title2 : t.type.title3, { color: streak > 0 ? night.onBright : t.colors.label }]} />
             </View>
             {streak > 0 && freezesLeft > 0 && (
               <View style={[styles.pill, { backgroundColor: night.card, borderColor: roles.border }]} testID="streak-freeze">
@@ -128,7 +131,7 @@ export default function ProfileScreen() {
               </View>
             )}
           </View>
-          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 6 }, t.noWidows.style]} {...t.noWidows.props}>
+          <Text style={[t.type.headline, { color: streak > 0 ? night.onBright : t.colors.label, marginTop: 6 }, t.noWidows.style]} {...t.noWidows.props}>
             {noWidow(streakLine)}
           </Text>
 
@@ -170,17 +173,7 @@ export default function ProfileScreen() {
                 accessibilityLabel={got ? `${b.title}, earned` : `${b.title}, not earned yet. ${Math.min(done, needed)} of ${needed}. ${b.hint}.`}
                 style={styles.badgeCell}
               >
-                {/* Locked: the real badge, greyed out, with a small lock (so you want to earn it). */}
-                <View>
-                  <View style={[styles.badgeCoin, { backgroundColor: got ? badgeColor(b.id) : night.raised }, !got && { opacity: 0.55 }, got && b.icon === 'crown' && styles.crownCoin]}>
-                    <Icon name={b.icon} size={26} color={!got ? night.secondary : b.icon === 'crown' ? roles.brand : night.onBright} weight="bold" />
-                  </View>
-                  {!got && (
-                    <View style={[styles.badgeLock, { backgroundColor: night.card, borderColor: night.bg }]}>
-                      <Icon name="lock" size={11} color={night.text} weight="bold" />
-                    </View>
-                  )}
-                </View>
+                <Medallion icon={b.icon} id={b.id} size={64} locked={!got} />
                 <View>
                   <Text style={[styles.badgeName, { color: got ? t.colors.label : t.colors.secondaryLabel }]} numberOfLines={2}>
                     {b.title}
@@ -305,6 +298,7 @@ const styles = StyleSheet.create({
   avatar: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   proCard: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   streakCard: { marginTop: 14, padding: 18 },
+  streakFill: { borderRadius: radii.card, borderCurve: 'continuous' },
   // The streak always shows in full: when there's no room beside it, the freeze pill drops to the next line.
   streakHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   streakCount: { flexGrow: 1, flexShrink: 0 },
@@ -313,9 +307,7 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
   badgeCell: { width: '25%', paddingHorizontal: 4, alignItems: 'center', gap: 8, minHeight: 44 },
   badgeName: { ...typography.footnote, textAlign: 'center' },
-  badgeCount: { fontSize: 12, lineHeight: 16, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  badgeLock: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  badgeCoin: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  badgeCount: { fontSize: 13, lineHeight: 17, textAlign: 'center', fontVariant: ['tabular-nums'] },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).
   goalLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: -6 },
   kitchen: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 16, paddingHorizontal: 12 },
@@ -330,8 +322,6 @@ const styles = StyleSheet.create({
   historyThumb: { width: 56, height: 56 },
   // A white circle on a white card: the thin border keeps the circle visible.
   replay: { borderWidth: 1, borderColor: roles.border, borderRadius: radii.chip },
-  // A crown is never a heavy dark circle: white, with an orange crown.
-  crownCoin: { backgroundColor: roles.surface, borderWidth: 1, borderColor: roles.border },
   crown: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   goal: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
 });

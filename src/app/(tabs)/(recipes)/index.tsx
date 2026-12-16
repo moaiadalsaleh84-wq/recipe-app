@@ -7,6 +7,7 @@
  * The weekly challenge is a small row at the bottom; once there's a reward to claim it moves to the top.
  */
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
@@ -23,7 +24,6 @@ import { useFocusedValue } from '../../../lib/useFocusedValue';
 import { useCopiedLink } from '../../../lib/copiedLink';
 import { withProfiler } from '../../../lib/devProfiler';
 import { haptics } from '../../../lib/haptics';
-import { pantryMatch } from '../../../lib/moods';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { isoWeek } from '../../../lib/progress';
 import { recapFor, recapWeek } from '../../../lib/recap';
@@ -31,7 +31,7 @@ import { AT_RISK_HOUR, lastNightsDinner, rescueDinners, rescueNote } from '../..
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore } from '../../../state/store';
-import { card as cardLook, useTheme, typography, radii } from '../../../theme';
+import { card as cardLook, shade, useTheme, typography, radii } from '../../../theme';
 import { Chip } from '../../../components/ui/Chip';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
@@ -143,7 +143,7 @@ function HomeTop() {
 function HomeTitle({ title }: { title: string }) {
   const t = useTheme();
   return (
-    <Text style={[t.type.title1, { color: t.colors.label, marginTop: 14, marginBottom: 14 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+    <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 14, marginBottom: 14 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
       {title}
     </Text>
   );
@@ -178,31 +178,28 @@ function ImportBar() {
 /* Tonight                                                              */
 /* ------------------------------------------------------------------ */
 
-/** Tonight's pick: a big photo, the title and one button. The round button on the photo (or pulling down) gives another idea. */
+/** Tonight's pick: one big photo with the title on it and one button. The round button (or pulling down) gives another idea. */
 function TonightCard({ recipe, onAnother }: { recipe: Recipe; onAnother: () => void }) {
   const t = useTheme();
-  const { pantry } = useStore();
-  const { have, needed } = pantryMatch(recipe, pantry);
-  const morning = new Date().getHours() < 11;
+  const white = t.night.onBright;
   return (
     <View style={styles.tonight} testID="home-tonight">
-      <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${recipe.title}. Open the recipe`}>
-        <PhotoFrame radius={0} recipe={recipe} style={styles.tonightPhoto} />
+      <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Tonight’s pick: ${recipe.title}, ${recipe.minutes} min, ${recipe.difficulty}. Open the recipe`} style={StyleSheet.absoluteFill}>
+        <PhotoFrame radius={0} recipe={recipe} style={StyleSheet.absoluteFill} />
+        <LinearGradient pointerEvents="none" colors={[shade(0), shade(0.5), shade(0.86)]} locations={[0, 0.45, 1]} style={styles.tonightShade} />
         <View style={styles.tonightText}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {/* Home's one UPPERCASE eyebrow. */}
-            <MonoLabel caps>{morning ? 'Today’s pick' : 'Tonight’s pick'}</MonoLabel>
-            <Text style={[t.type.title2, { color: t.colors.label, marginTop: 2 }]} numberOfLines={2}>
-              {recipe.title}
-            </Text>
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 4 }]} numberOfLines={2}>
-              {[`${recipe.minutes} min`, recipe.difficulty, have > 0 ? `${have} of ${needed} at home` : null].filter(Boolean).join(' · ')}
-            </Text>
-          </View>
+          <Text style={[t.type.title2, { color: white }, t.noWidows.balanced]} numberOfLines={2} {...t.noWidows.props}>
+            {recipe.title}
+          </Text>
         </View>
       </PressableScale>
+      <View style={styles.tonightRow} pointerEvents="box-none">
+        <Text style={[t.type.headline, { color: white, flexShrink: 1 }]} numberOfLines={1} pointerEvents="none">
+          {`${recipe.minutes} min · ${recipe.difficulty}`}
+        </Text>
+        <Button label="Cook tonight" onPress={() => startCooking(recipe.id)} fit={false} testID="home-cook" />
+      </View>
       <RoundButton icon="shuffle" label="Another idea" onPhoto onPress={onAnother} style={styles.another} />
-      <Button label="Cook tonight" onPress={() => startCooking(recipe.id)} style={{ marginHorizontal: 16, marginBottom: 16 }} testID="home-cook" />
     </View>
   );
 }
@@ -288,7 +285,7 @@ function ChallengeRow({ done, goal, claim = false }: { done: number; goal: numbe
   const shownDone = useFocusedValue(done);
   const row = (
     <View style={[styles.challenge, { marginTop: claim ? 14 : 32 }, claim && { backgroundColor: t.night.tint, shadowOpacity: 0, elevation: 0 }]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
-      <Icon name="trophy" size={20} color={claim ? t.night.saffron : t.colors.secondaryLabel} />
+      <Icon name="trophy" filled={claim} size={20} color={claim ? t.night.saffron : t.colors.secondaryLabel} />
       <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {claim ? 'Challenge done! Claim it' : `${goal} dinners this week`}
       </Text>
@@ -327,7 +324,7 @@ function TonightAtRisk({ now, onLeftovers }: { now: Date; onLeftovers: () => voi
       <View style={[styles.riskCard, { backgroundColor: t.night.tint }]} testID="streak-at-risk">
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[t.type.title2, { color: t.colors.label }]}>{`Keep your ${streak}-day streak`}</Text>
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 4 }]}>Cook something quick before midnight. Leftovers count too.</Text>
+          <Text style={[t.type.body, { color: t.colors.label, marginTop: 4 }]}>Cook something quick before midnight. Leftovers count too.</Text>
         </View>
       </View>
 
@@ -374,7 +371,7 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
     <TabScreen title="Tonight" scrollToTopTab="(recipes)" contentContainerStyle={{ alignItems: 'stretch' }}>
       <View style={{ alignItems: 'center', marginTop: 8 }}>
         <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>Leftovers count.</Text>
-        <Text style={[t.type.body, styles.centerBody, { color: t.colors.secondaryLabel }, t.noWidows.style]} {...t.noWidows.props}>
+        <Text style={[t.type.body, styles.centerBody, { color: t.colors.label }, t.noWidows.style]} {...t.noWidows.props}>
           {last ? `${last.label} keeps your ${next}-day streak going.` : `Leftovers keep your ${next}-day streak going.`}
         </Text>
       </View>
@@ -413,9 +410,11 @@ const styles = StyleSheet.create({
   importBar: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radii.input, borderCurve: 'continuous' },
   copied: { alignSelf: 'flex-start', marginTop: 10 },
   // The photo fills the card's top; the corners are the card's own.
-  tonight: { ...cardLook, marginTop: 18, borderRadius: radii.card, borderCurve: 'continuous' },
-  tonightPhoto: { aspectRatio: 1.6, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card, overflow: 'hidden' },
-  tonightText: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  tonight: { ...cardLook, marginTop: 18, height: 260, borderRadius: radii.card, borderCurve: 'continuous', overflow: 'hidden' },
+  tonightShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 200 },
+  // Over the photo: the title, then the facts with the button beside them.
+  tonightText: { position: 'absolute', left: 16, right: 16, bottom: 76 },
+  tonightRow: { position: 'absolute', left: 16, right: 16, bottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   another: { position: 'absolute', top: 10, right: 10 },
   doneCard: { ...cardLook, marginTop: 18, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },

@@ -69,7 +69,9 @@ export function RecipePhoto({
   // A picture too small to look sharp: the tinted placeholder with the fox instead (never blurry).
   const [tooSmall, setTooSmall] = useState<RecipeImage>(null);
   const image = recipe.image;
-  const lowQuality = !!recipe.importedImage?.lowQuality || (!!image && image === tooSmall);
+  // Only the imported picture itself: your own photo of the dish always shows.
+  const showsImported = !!recipe.importedImage && !!image && typeof image === 'object' && image.uri === recipe.importedImage.card;
+  const lowQuality = (showsImported && !!recipe.importedImage?.lowQuality) || (!!image && image === tooSmall);
   if (image && image !== failed && !lowQuality) {
     // The app's own photos have a 1:1 crop and a blurhash; a photo you picked yourself doesn't.
     const set = recipePhotos[recipe.id];

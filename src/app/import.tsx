@@ -359,7 +359,7 @@ export default function ImportScreen() {
             <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
               {textMode ? 'Paste the recipe' : 'Paste a link'}
             </Text>
-            <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6, marginBottom: 16 }]}>
+            <Text style={[t.type.body, { color: t.colors.label, marginTop: 6, marginBottom: 16 }]}>
               {textMode ? 'The ingredients and the steps, as text.' : fromOnboarding ? 'Got a recipe saved somewhere? A TikTok, a YouTube video or a food blog? It turns into a recipe you can cook from.' : 'TikTok, YouTube, Instagram or any recipe site.'}
             </Text>
             {!importIsConfigured() && input.trim() !== EXAMPLE_URL && (
@@ -452,7 +452,7 @@ export default function ImportScreen() {
             </View>
             <View style={{ marginTop: 26 }}>
               <Mascot pose="studying" size={FOX_SIZE.perch} style={{ alignSelf: 'center' }} testID="import-fox" />
-              <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 12 }, t.noWidows.style]} {...t.noWidows.props}>
+              <Text style={[t.type.body, { color: t.colors.label, textAlign: 'center', marginTop: 12 }, t.noWidows.style]} {...t.noWidows.props}>
                 You can keep browsing. We’ll tell you when it’s ready.
               </Text>
             </View>
@@ -468,7 +468,7 @@ export default function ImportScreen() {
             <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 22 }]} accessibilityRole="header">
               {failureTitle(failure)}
             </Text>
-            <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8, paddingHorizontal: 8 }, t.noWidows.style]} {...t.noWidows.props} testID="import-error">
+            <Text style={[t.type.body, { color: t.colors.label, textAlign: 'center', marginTop: 8, paddingHorizontal: 8 }, t.noWidows.style]} {...t.noWidows.props} testID="import-error">
               {failureMessage(failure, kind)}
             </Text>
             <View style={{ gap: 12, marginTop: 28 }}>

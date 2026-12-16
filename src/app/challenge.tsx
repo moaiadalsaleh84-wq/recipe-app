@@ -4,7 +4,9 @@
  * Hero badge and (often) a new level, all shown right here (so no extra pop-ups follow).
  * Opened from Finished / Streak right after the 5th dinner, or from the challenge card on Home.
  */
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +19,7 @@ import { BADGES, XP, levelFor } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { night, useTheme, typography } from '../theme';
+import { night, roles, useTheme, typography } from '../theme';
 import { Button } from '../components/ui/Button';
 
 const HERO = 'weeknight-hero';
@@ -59,22 +61,24 @@ export default function ChallengeScreen() {
 
   const fox = Math.round(Math.min(230, height * 0.27));
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
+    <View style={{ flex: 1, backgroundColor: roles.brand, paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
+      <StatusBar style="light" animated />
+      <LinearGradient colors={[roles.brand, roles.brandLip]} style={StyleSheet.absoluteFill} />
       <ConfettiBurst count={40} />
       {claimedNow && <ConfettiBurst count={28} />}
       <RoundButton icon="close" label="Close" onPress={home} size={40} />
       <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
-        <Glow size={fox * 1.8} color={night.pink} opacity={0.12} />
+        <Glow size={fox * 1.5} color={roles.brandSoft} opacity={0.9} />
         <Mascot pose="champion" size={fox} mood="lively" entrance="drop" delay={120} shadow testID="challenge-fox" />
       </View>
-      <MonoLabel style={{ textAlign: 'center', marginTop: 18 }}>{`Week ${stats.week} · Challenge complete`}</MonoLabel>
-      <Text style={[t.type.hero, styles.center, { color: t.colors.label, marginTop: 10, ...typography.largeTitle }]} accessibilityRole="header">
+      <MonoLabel color={night.onBright} style={{ textAlign: 'center', marginTop: 18 }}>{`Week ${stats.week} · Challenge complete`}</MonoLabel>
+      <Text style={[t.type.hero, styles.center, { color: night.onBright, marginTop: 10, ...typography.largeTitle }]} accessibilityRole="header">
         {`${stats.challenge.goal} of ${stats.challenge.goal} dinners.\nKitchen legend.`}
       </Text>
-      <Text style={[t.type.body, styles.center, { color: t.colors.secondaryLabel, marginTop: 10, paddingHorizontal: 8 }, t.noWidows.style]} {...t.noWidows.props}>
+      <Text style={[t.type.headline, styles.center, { color: night.onBright, marginTop: 10, paddingHorizontal: 8 }, t.noWidows.style]} {...t.noWidows.props}>
         That’s five nights you didn’t order takeout. I’m framing this.
       </Text>
-      <Bar value={1} color={night.pink} height={12} delay={250} style={{ marginTop: 26 }} />
+      <Bar value={1} color={night.onBright} track={roles.brandLip} height={12} delay={250} style={{ marginTop: 26 }} />
       <View style={styles.chips}>
         <PopIn delay={500}>
           <Tag label={`+${XP.challenge} XP`} accent="lilac" />
@@ -87,7 +91,7 @@ export default function ChallengeScreen() {
         </PopIn>
       </View>
       <View style={{ flex: 1 }} />
-      {claimed && !claimedNow ? <Button label="Done" onPress={home} /> : <Button label={claimedNow ? 'Claimed!' : 'Claim reward'} onPress={claim} disabled={claimedNow} testID="claim-reward" />}
+      {claimed && !claimedNow ? <Button kind="secondary" label="Done" onPress={home} /> : <Button kind="secondary" label={claimedNow ? 'Claimed!' : 'Claim reward'} onPress={claim} disabled={claimedNow} testID="claim-reward" />}
     </View>
   );
 }

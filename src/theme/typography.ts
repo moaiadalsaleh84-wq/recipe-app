@@ -29,8 +29,8 @@ export const numberLine = (fontSize: number) => Math.ceil(fontSize * 1.28);
 export const typography = {
   /** 72 / 92 900: big numbers (the cook step number, celebration counts). See numberLine. */
   display: face(72, 92, nunito.black, { ...tabular, letterSpacing: -1 }),
-  /** 34 / 40 800 (titles are 800, never 900) */
-  largeTitle: face(34, 40, nunito.extrabold, balanced),
+  /** 34 / 40 900: screen titles, and only those. */
+  largeTitle: face(34, 40, nunito.black, balanced),
   /** 28 / 34 800 */
   title1: face(28, 34, nunito.extrabold, balanced),
   /** 22 / 28 800 */
@@ -41,14 +41,14 @@ export const typography = {
   headline: face(17, 22, nunito.extrabold),
   /** 15 / 20 800: a recipe card's title (two full lines in a grid). */
   cardTitle: face(15, 20, nunito.extrabold),
-  /** 16 / 22 600 */
-  body: face(16, 22, nunito.semibold),
+  /** 17 / 24 600 */
+  body: face(17, 24, nunito.semibold),
   /** 15 / 20 600 */
   callout: face(15, 20, nunito.semibold),
-  /** 13 / 18 700 */
-  footnote: face(13, 18, nunito.bold),
-  /** 12 / 16 800, uppercase, letterSpacing 0.6 (color inkSoft, set where it's used). */
-  eyebrow: face(12, 16, nunito.extrabold, { textTransform: 'uppercase', letterSpacing: 0.6 }),
+  /** 14 / 19 700: the smallest reading text (times, hints). */
+  footnote: face(14, 19, nunito.bold),
+  /** 13 / 17 800, uppercase, letterSpacing 0.6 (color inkSoft, set where it's used). */
+  eyebrow: face(13, 17, nunito.extrabold, { textTransform: 'uppercase', letterSpacing: 0.6 }),
   /** 48 / 62 900, tabular digits. */
   timer: face(48, 62, nunito.black, tabular),
 } as const satisfies Record<string, TextStyle>;

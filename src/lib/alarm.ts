@@ -10,7 +10,7 @@ const BUZZ_EVERY_MS = 1900;
 
 /**
  * Kitchen-timer alarm: a looping chime plus repeated vibration until stopped.
- * Plays in silent mode (like the Clock app) and lowers other audio instead of cutting it off.
+ * Quiet when the phone is on silent (the owner's choice): it still vibrates. Lowers other audio instead of cutting it off.
  */
 export function useAlarm() {
   const player = useRef<AudioPlayer | null>(null);
@@ -53,7 +53,7 @@ export function useAlarm() {
     const p = player.current;
     if (p && soundsEnabled()) {
       markAlarmRinging(true);
-      setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {});
+      setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'duckOthers' }).catch(() => {});
       try {
         p.loop = true;
         p.seekTo(0).catch(() => {});

@@ -4,7 +4,7 @@
  */
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { badgeColor } from '../components/badgeColor';
+import { Medallion } from '../components/Medallion';
 import { Icon } from '../components/Icon';
 import { Bar } from '../components/night';
 import { PageHeader } from '../components/PageHeader';
@@ -45,11 +45,9 @@ export default function BadgesScreen() {
             const count = `${Math.min(done, needed)} of ${needed}`;
             return (
               <View key={b.id}>
-                {i > 0 && <Separator inset={64} />}
+                {i > 0 && <Separator inset={72} />}
                 <View style={styles.row} accessible accessibilityLabel={`${b.title}. ${b.hint}. ${got ? 'Earned' : count}.`}>
-                  <View style={[styles.coin, { backgroundColor: got ? badgeColor(b.id) : night.raised }]}>
-                    <Icon name={b.icon} size={18} color={got ? night.onBright : night.tertiary} />
-                  </View>
+                  <Medallion icon={b.icon} id={b.id} size={44} locked={!got} />
                   <View style={{ flex: 1 }}>
                     <Text style={[t.type.headline, { color: t.colors.label }]}>{b.title}</Text>
                     <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{b.hint}</Text>
@@ -68,7 +66,7 @@ export default function BadgesScreen() {
               {found.map((s) => (
                 <View key={s.id} style={styles.sticker} accessible accessibilityLabel={`${s.name} sticker`}>
                   <View style={[styles.disc, { backgroundColor: t.pop[s.color] }]}>
-                    <Icon name={s.icon} size={22} color={night.onBright} />
+                    <Icon name={s.icon} filled size={22} color={night.onBright} />
                   </View>
                   <Text style={[t.type.footnote, { color: t.colors.label, textAlign: 'center' }]} numberOfLines={2}>
                     {s.name}
@@ -86,7 +84,6 @@ export default function BadgesScreen() {
 const styles = StyleSheet.create({
   levelRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 60 },
-  coin: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   stickers: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
   sticker: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   disc: { width: 52, height: 52, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },

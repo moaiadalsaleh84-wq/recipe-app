@@ -59,6 +59,8 @@ type Saved = {
   leftovers: { date: string; recipeId?: string }[];
   /** Days you used a streak freeze yourself ("Night out? Use a freeze"). */
   freezes: string[];
+  /** Your own photo of a dish, shown as that recipe's cover (recipe id → photo). Taken after cooking; the recipe keeps its own picture. */
+  covers: Record<string, string>;
 };
 
 const STORAGE_KEY = 'recipe-app-state-v1';
@@ -86,6 +88,7 @@ const initialSaved: Saved = {
   planAdded: [],
   leftovers: [],
   freezes: [],
+  covers: {},
 };
 
 /** What the free version includes. `customRecipes` counts recipes written by hand, not imports. */
@@ -144,6 +147,8 @@ type Store = Saved & {
   deleteRecipe: (id: string) => void;
   /** Your own recipes only. */
   setRecipeImage: (id: string, image: Recipe['image']) => void;
+  /** Your photo of the dish as the cover, or null for the recipe's own picture again. */
+  setCover: (recipeId: string, photo: string | null) => void;
   setNote: (id: string, text: string) => void;
   setUnits: (u: Units) => void;
   setGoals: (g: Goals) => void;
@@ -206,6 +211,8 @@ type StoreHandle = { get: () => Store; subscribe: (listener: () => void) => () =
 const StoreHandleContext = createContext<StoreHandle | null>(null);
 
 export { formatQty, nameFor, roundQty } from '../lib/qty';
+
+const without = (covers: Record<string, string>, id: string) => (covers[id] ? Object.fromEntries(Object.entries(covers).filter(([k]) => k !== id)) : covers);
 
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -282,8 +289,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // whose title is already used is skipped: the existing one wins.
   const allRecipes = useMemo(() => {
     const existing = [...saved.customRecipes, ...builtInRecipes];
-    return [...existing, ...withoutDuplicates(pantryPopRecipes, existing).kept];
-  }, [saved.customRecipes]);
+    const all = [...existing, ...withoutDuplicates(pantryPopRecipes, existing).kept];
+    // A dish you photographed after cooking wears your photo; its own picture is kept for switching back.
+    return all.map((r) => (saved.covers[r.id] ? { ...r, image: { uri: saved.covers[r.id] }, photoCrop: undefined, coverReplaced: { image: r.image } } : r));
+  }, [saved.customRecipes, saved.covers]);
   // Discover recipes opened but not saved: kept in memory only (never saved to the phone), so the
   // recipe page and Cook Mode can show them like any other recipe.
   const [discovered, setDiscovered] = useState<Record<string, Recipe>>({});
@@ -332,6 +341,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         return {
           customRecipes: s.customRecipes.filter((r) => r.id !== id),
+          covers: without(s.covers, id),
           favorites: s.favorites.filter((x) => x !== id),
           cookbooks: s.cookbooks.map((c) => ({ ...c, recipeIds: c.recipeIds.filter((x) => x !== id) })),
           plan,
@@ -342,11 +352,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Saves edits to one of your own recipes (imported or written). */
   const updateRecipe = useCallback(
-    (id: string, patch: Partial<Omit<Recipe, 'id' | 'custom'>>) => update((s) => ({ customRecipes: s.customRecipes.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
+    (id: string, patch: Partial<Omit<Recipe, 'id' | 'custom'>>) =>
+      // A new picture picked in the edit form replaces your photo of the dish too.
+      update((s) => ({ customRecipes: s.customRecipes.map((r) => (r.id === id ? { ...r, ...patch } : r)), ...(patch.image && !patch.importedImage ? { covers: without(s.covers, id) } : {}) })),
     [update],
   );
   const setRecipeImage = useCallback(
-    (id: string, image: Recipe['image']) => update((s) => ({ customRecipes: s.customRecipes.map((r) => (r.id === id ? { ...r, image } : r)) })),
+    (id: string, image: Recipe['image']) => update((s) => ({ customRecipes: s.customRecipes.map((r) => (r.id === id ? { ...r, image } : r)), covers: without(s.covers, id) })),
+    [update],
+  );
+  const setCover = useCallback(
+    (recipeId: string, photo: string | null) => update((s) => ({ covers: photo ? { ...s.covers, [recipeId]: photo } : without(s.covers, recipeId) })),
     [update],
   );
 
@@ -412,7 +428,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [update],
   );
   const setCookedPhoto = useCallback(
-    (date: string, photo: string) => update((s) => ({ cooked: s.cooked.map((c) => (c.date === date ? { ...c, photo } : c)) })),
+    (date: string, photo: string) =>
+      update((s) => {
+        // Your photo of the dish becomes the recipe's cover (⋯ on the recipe switches back).
+        const id = s.cooked.find((c) => c.date === date)?.recipeId;
+        return { cooked: s.cooked.map((c) => (c.date === date ? { ...c, photo } : c)), ...(id ? { covers: { ...s.covers, [id]: photo } } : {}) };
+      }),
     [update],
   );
 
@@ -585,6 +606,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       manualRecipeCount,
       deleteRecipe,
       setRecipeImage,
+      setCover,
       setNote,
       setUnits,
       setGoals,
@@ -618,7 +640,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       undoGroceries,
     }),
     [
-      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
+      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, restoreCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted, undoGroceries,

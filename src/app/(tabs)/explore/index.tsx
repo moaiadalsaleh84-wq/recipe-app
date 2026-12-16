@@ -169,7 +169,7 @@ export default function ExploreScreen() {
           <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} {...t.noWidows.props}>
             No recipes found.
           </Text>
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
+          <Text style={[t.type.body, { color: t.colors.label, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
             Try one of these, or import your own.
           </Text>
           <View style={styles.tryChips}>

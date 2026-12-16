@@ -23,6 +23,7 @@ import { BottomBar } from '../../components/BottomBar';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
 import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, springs } from '../../motion';
 import { mainIngredient, rollBonus } from '../../lib/bonus';
+import { Medallion } from '../../components/Medallion';
 import { Icon, type IconName } from '../../components/Icon';
 import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
@@ -632,7 +633,9 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const stats = useStats();
-  const { fun, cooked } = useStore();
+  const { fun, cooked, setCover } = useStore();
+  // The recipe's picture as it was: your photo pops in over it, even though it's the recipe's cover now.
+  const [before] = useState(recipe);
   const [rating, setRating] = useState<Rating | null>(null);
   // From the cooking history, so it's still here if this screen had to open again.
   const photo = cooked.find((c) => c.date === entry?.date)?.photo ?? null;
@@ -671,7 +674,8 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         setTaken(true);
         onPhoto(uri);
         haptics.success();
-        toast({ message: 'Photo saved', icon: 'camera' });
+        if (recipe.discover) toast({ message: 'Photo saved', icon: 'camera' });
+        else toast({ message: 'Set as recipe photo', icon: 'camera', action: { label: 'Undo', onPress: () => setCover(recipe.id, null) } });
       }
     } catch {
       toast({ message: 'Couldn’t open the camera', tone: 'warning' });
@@ -702,7 +706,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const news = [
     stats.streak > 0 && <FinishLine key="streak" icon="flameFill" color={night.saffron} text={<CountUp to={stats.streak} from={entry?.streakBefore} delay={LINES_AT + 400} format={(n) => `${n}-day streak`} style={[t.type.headline, { color: t.colors.label }]} />} testID="finish-streak" />,
     newLevel && <FinishLine key="level" icon="star" color={roles.brand} text={`Level ${newLevel.level}: ${newLevel.title}`} testID="finish-level" />,
-    newBadges.length > 0 && <FinishLine key="badge" icon={newBadges[0].icon} color={night.green} text={`New ${newBadges.length === 1 ? 'badge' : 'badges'}: ${newBadges.map((b) => b.title).join(', ')}`} testID="finish-badge" />,
+    newBadges.length > 0 && <FinishLine key="badge" lead={<Medallion icon={newBadges[0].icon} id={newBadges[0].id} size={32} unlock delay={LINES_AT + 400} />} text={`New ${newBadges.length === 1 ? 'badge' : 'badges'}: ${newBadges.map((b) => b.title).join(', ')}`} testID="finish-badge" />,
     bonus?.kind === 'lucky' && <FinishLine key="lucky" icon="bolt" color={roles.brand} text={`Lucky pan: ${bonus.xp} XP extra`} testID="bonus-lucky" />,
     bonus?.kind === 'sticker' && <FinishLine key="sticker" icon="gift" color={roles.brand} text={`New sticker: ${bonus.name}`} testID="bonus-sticker" />,
   ].filter(Boolean);
@@ -715,7 +719,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
       <View style={[photoStyle, { overflow: 'hidden' }]}>
         {/* The photo settles from a touch too big. */}
         <Animated.View style={settle}>
-          <PhotoFrame recipe={recipe} hero radius={0} iconSize={56} style={photoStyle} />
+          <PhotoFrame recipe={before} hero radius={0} iconSize={56} style={photoStyle} />
         </Animated.View>
         {/* Your photo pops in over the recipe's, once the camera has slid away. */}
         {photo && (
@@ -726,20 +730,24 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
       </View>
       {/* Fits without scrolling; it can only scroll with very large text. */}
       <ScrollView style={styles2.finishScroll} contentContainerStyle={styles2.finishContent} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} testID="finish-content">
-        {/* The fox has his own column, so he never covers the recipe's name. */}
+        {/* The bold part: the app's orange, edge to edge. The fox has his own column, so he never covers the recipe's name. */}
         <View style={styles2.finishHead}>
+          <LinearGradient colors={[roles.brand, roles.brandLip]} style={StyleSheet.absoluteFill} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <MonoLabel numberOfLines={1}>{`${recipe.title} · For ${servings}`}</MonoLabel>
+            <Text style={[t.type.headline, { color: night.onBright }]} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</Text>
             <Animated.View entering={celebrateIn(60, reduceMotion)}>
-              <Text style={[t.type.title1, { color: t.colors.label, marginTop: 2 }]} numberOfLines={2} accessibilityRole="header" testID="finish-title">
+              <Text style={[t.type.largeTitle, { color: night.onBright, marginTop: 2 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} accessibilityRole="header" testID="finish-title">
                 {servedTitle(recipe)}
               </Text>
             </Animated.View>
           </View>
-          <Mascot pose="celebration" size={96} entrance="drop" delay={700} testID="finish-fox" />
+          {/* A pale circle behind the orange fox, so he stands out on orange. */}
+          <View style={styles2.foxSpot}>
+            <Mascot pose="celebration" size={84} entrance="drop" delay={700} testID="finish-fox" />
+          </View>
         </View>
 
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 12 }]}>How was it?</Text>
+        <Text style={[t.type.headline, { color: t.colors.label, marginTop: 14 }]}>How was it?</Text>
         <View style={styles2.ratings} accessibilityRole="radiogroup" accessibilityLabel="How it was">
           {RATINGS.map((r) => (
             <SelectPop key={r.value} on={rating === r.value} style={{ flex: 1 }}>
@@ -796,11 +804,11 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
 const LINES_AT = 260;
 
 /** One piece of news on the Dinner's served screen: a small icon and a line. */
-function FinishLine({ icon, color, text, testID }: { icon: IconName; color: string; text: ReactNode; testID?: string }) {
+function FinishLine({ icon, color, lead, text, testID }: { icon?: IconName; color?: string; /** In place of the icon (a new badge's medal). */ lead?: ReactNode; text: ReactNode; testID?: string }) {
   const t = useTheme();
   return (
     <View style={styles2.line} testID={testID}>
-      <Icon name={icon} size={18} color={color} weight="bold" />
+      {lead ?? (icon ? <Icon name={icon} filled size={18} color={color ?? t.colors.label} weight="bold" /> : null)}
       {typeof text === 'string' ? (
         <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {text}
@@ -814,8 +822,9 @@ function FinishLine({ icon, color, text, testID }: { icon: IconName; color: stri
 
 const styles2 = StyleSheet.create({
   finishScroll: { flex: 1 },
-  finishContent: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 8 },
-  finishHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  finishContent: { paddingHorizontal: 20, paddingBottom: 8 },
+  finishHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -20, paddingHorizontal: 20, paddingVertical: 12 },
+  foxSpot: { width: 96, height: 96, borderRadius: 48, backgroundColor: roles.brandSoft, alignItems: 'center', justifyContent: 'center' },
   ratings: { flexDirection: 'row', gap: 10, marginTop: 8 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 },
   challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },

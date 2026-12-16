@@ -96,6 +96,8 @@ export type Recipe = {
   imageCreditText?: string;
   /** The imported picture, downloaded once (links expire): kept so the user can switch back to it. */
   importedImage?: ImportedPicture;
+  /** Set while your own photo of the dish is the cover (store `covers`): the picture it replaced. Never saved. */
+  coverReplaced?: { image: RecipeImage };
   /** What one serving is, when the source says it ("3 tenders"): shown under the stats. */
   servingSize?: string;
   /** Parts of the calories worth seeing (dips, sauces, absorbed frying oil), per serving. Already in `calories`. */

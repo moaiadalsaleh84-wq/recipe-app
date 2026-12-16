@@ -63,16 +63,16 @@ const icons = {
   lock: { ios: 'lock.fill', md: 'lock' },
   crown: { ios: 'crown.fill', md: 'workspace_premium' },
   flag: { ios: 'flag', md: 'flag' },
-  trophy: { ios: 'trophy.fill', md: 'emoji_events' },
+  trophy: { ios: 'trophy', md: 'emoji_events' },
   flameFill: { ios: 'flame.fill', md: 'local_fire_department' },
   more: { ios: 'ellipsis', md: 'more_horiz' },
-  gear: { ios: 'gearshape.fill', md: 'settings' },
+  gear: { ios: 'gearshape', md: 'settings' },
   fridge: { ios: 'refrigerator', md: 'kitchen' },
   sun: { ios: 'sun.max.fill', md: 'light_mode' },
   moon: { ios: 'moon.fill', md: 'dark_mode' },
   sort: { ios: 'arrow.up.arrow.down', md: 'swap_vert' },
   sliders: { ios: 'slider.horizontal.3', md: 'tune' },
-  sound: { ios: 'speaker.wave.2.fill', md: 'volume_up' },
+  sound: { ios: 'speaker.wave.2', md: 'volume_up' },
   chevronDown: { ios: 'chevron.down', md: 'expand_more' },
   paste: { ios: 'doc.on.clipboard', md: 'content_paste' },
   /* Tab bar (redesign) */
@@ -89,10 +89,40 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 
+/** The solid version of an outlined icon, for something switched on, earned or selected (`filled`). */
+const FILLED: Partial<Record<IconName, SFSymbol>> = {
+  heart: 'heart.fill',
+  flame: 'flame.fill',
+  pot: 'frying.pan.fill',
+  cart: 'cart.fill',
+  star: 'star.fill',
+  trophy: 'trophy.fill',
+  book: 'book.fill',
+  bookClosed: 'book.closed.fill',
+  bag: 'bag.fill',
+  house: 'house.fill',
+  compass: 'safari.fill',
+  bookmark: 'bookmark.fill',
+  camera: 'camera.fill',
+  clock: 'clock.fill',
+  chart: 'chart.bar.fill',
+  people: 'person.2.fill',
+  leaf: 'leaf.fill',
+  bell: 'bell.fill',
+  dumbbell: 'dumbbell.fill',
+  fridge: 'refrigerator.fill',
+  chat: 'bubble.left.fill',
+  flag: 'flag.fill',
+  gear: 'gearshape.fill',
+  coin: 'dollarsign.circle.fill',
+};
+
 type Props = {
   name: IconName;
   size?: number;
   color: ColorValue;
+  /** On, earned or selected: the solid version (where the symbol has one). */
+  filled?: boolean;
   /** @deprecated Every icon uses the same stroke weight (semibold); this is ignored. */
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   style?: StyleProp<ViewStyle>;
@@ -101,12 +131,12 @@ type Props = {
 /** One stroke weight for every icon in the app. */
 const WEIGHT = 'semibold';
 
-export function Icon({ name, size = 20, color, style }: Props) {
+export function Icon({ name, size = 20, color, filled = false, style }: Props) {
   const i = icons[name];
   return (
     <SymbolView
       // Material names are typed narrowly by expo-symbols; ours are verified against its symbol list.
-      name={{ ios: i.ios, android: i.md as never, web: i.md as never }}
+      name={{ ios: (filled && FILLED[name]) || i.ios, android: i.md as never, web: i.md as never }}
       size={size}
       tintColor={color}
       weight={WEIGHT}

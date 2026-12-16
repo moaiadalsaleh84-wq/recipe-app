@@ -96,7 +96,7 @@ function Stat({ value, label, color, prefix = '', suffix = '', delay }: { value:
   return (
     <PopIn delay={delay} style={styles.stat}>
       <CountUp to={value} delay={delay + 100} format={(n) => `${prefix}${n}${suffix}`} style={[styles.statValue, { color }]} />
-      <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>{label}</Text>
+      <Text style={[t.type.body, { color: t.colors.label }]}>{label}</Text>
     </PopIn>
   );
 }

@@ -52,7 +52,7 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
   const ink = selected ? roles.onBrand : color ? onFace(color) : roles.inkSoft;
   const content = (
     <Animated.View style={[styles.face, small && styles.small, { backgroundColor: face, borderColor: border }, popStyle]}>
-      {leading ?? (icon ? <Icon name={icon} size={small ? 13 : 15} color={ink} weight="bold" /> : null)}
+      {leading ?? (icon ? <Icon name={icon} filled={selected} size={small ? 13 : 15} color={ink} weight="bold" /> : null)}
       <Text style={[small ? typography.footnote : typography.callout, { color: ink }]} numberOfLines={1}>
         {label}
       </Text>

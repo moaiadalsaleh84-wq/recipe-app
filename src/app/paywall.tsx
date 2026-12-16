@@ -186,10 +186,10 @@ function PaywallScreen() {
         scrollEventThrottle={32}
         contentContainerStyle={[styles.content, { paddingTop: 16, paddingBottom: 24 }]}
       >
-        <Animated.Text entering={FadeInDown.duration(320)} style={[t.type.largeTitle, { color: t.colors.label, marginTop: 14 }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+        <Animated.Text entering={FadeInDown.duration(320)} style={[t.type.title1, { color: t.colors.label, marginTop: 4 }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
           {noWidow(copy.title)}
         </Animated.Text>
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }]}>{copy.subtitle}</Text>
+        <Text style={[t.type.callout, { color: t.colors.secondaryLabel, marginTop: 6 }]}>{copy.subtitle}</Text>
 
         {/* Benefits, most relevant first */}
         <Lift radius={22} style={styles.cardLift}>

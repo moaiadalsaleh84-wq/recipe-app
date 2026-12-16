@@ -53,7 +53,7 @@ export default function Privacy() {
               {s.title}
             </Text>
             {s.body.map((p, i) => (
-              <Text key={i} style={[t.type.body, { color: t.colors.secondaryLabel, lineHeight: 23 }]}>
+              <Text key={i} style={[t.type.body, { color: t.colors.label }]}>
                 {p}
               </Text>
             ))}

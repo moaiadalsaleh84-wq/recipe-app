@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 /**
- * Soft app sounds: a tick when you check something off, a chime when you finish a recipe, a short
+ * Soft app sounds: a pop when you check something off, a chime when you finish a recipe, a short
  * arpeggio for celebrations (streak, level up, badge). They follow the phone's silent switch and
  * mix with your music (unlike the timer alarm). Settings → Sounds turns them off (on by default).
  * If sound isn't available (e.g. a browser blocking autoplay), nothing happens.
@@ -26,7 +26,7 @@ export function setSoundsEnabled(on: boolean) {
 /** Settings → Sounds is on (the timer chime follows it too). */
 export const soundsEnabled = () => enabled;
 
-/** The timer alarm plays through the silent switch; while it rings, app sounds leave its audio mode alone. */
+/** The timer alarm lowers your music; while it rings, app sounds leave its audio mode alone. */
 export function markAlarmRinging(on: boolean) {
   alarmRinging = on;
   if (!on) modeReady = false;

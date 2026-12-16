@@ -19,6 +19,7 @@ import { playSound } from '../lib/sounds';
 import { alpha, card as cardLook, edge, night, roles, useTheme, typography, radii } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
+import { Medallion } from './Medallion';
 import { MascotPerch, type MascotPose } from './mascot/Fox';
 import { useTabBarHeight } from '../navigation/tabs';
 import { Text } from './Text';
@@ -34,6 +35,8 @@ export type CelebrationInfo = {
   icon: IconName;
   /** The circle's color. */
   color: string;
+  /** The badge's id: shown as its medal, flipping in. */
+  badgeId?: string;
   /** The streak: shown big on odometer wheels. */
   number?: number;
   /** A second piece of news on the same card (a badge that also brought a new level). */
@@ -108,19 +111,25 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
           <ConfettiBurst count={48} />
         </View>
       )}
-      <Animated.View style={[styles.card, { width: Math.min(340, width - 48), backgroundColor: night.card }, card]} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID={`celebration-${info.kind}`}>
+      <Animated.View style={[styles.card, { width: Math.min(340, width - 48), backgroundColor: roles.brand }, card]} accessibilityRole="alert" accessibilityLiveRegion="assertive" testID={`celebration-${info.kind}`}>
         {/* The fox lands on the card's top edge (feet on the border, never floating). */}
         <MascotPerch side="top" center pose={POSE[info.kind]} size={96} entrance="drop" delay={140} mood="lively" />
-        {/* A level: a white circle with an orange crown. The rest: their color with a white icon. */}
+        {info.badgeId ? (
+          <View style={styles.medal}>
+            <Medallion icon={info.icon} id={info.badgeId} size={104} unlock delay={260} />
+          </View>
+        ) : (
+        /* A level: a white circle with an orange crown. The rest: their color with a white icon. */
         <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }, info.kind === 'level' && styles.levelCircle]}>
           {info.number != null ? <CountUp to={info.number} from={Math.max(0, info.number - 1)} delay={350} style={styles.big} /> : <Icon name={info.icon} size={52} color={info.kind === 'level' ? roles.brand : night.onBright} weight="bold" />}
         </View>
-        <Text style={[t.type.hero, styles.center, { color: t.colors.label }]} accessibilityRole="header">
+        )}
+        <Text style={[t.type.hero, styles.center, { color: night.onBright }]} accessibilityRole="header">
           {info.title}
         </Text>
-        <Text style={[t.type.body, styles.center, { color: t.colors.secondaryLabel }]}>{info.message}</Text>
-        {info.also ? <Text style={[t.type.body, styles.center, { color: t.colors.label, fontFamily: t.fonts.semibold }]}>{info.also}</Text> : null}
-        <Button label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
+        <Text style={[t.type.headline, styles.center, { color: night.onBright }]}>{info.message}</Text>
+        {info.also ? <Text style={[t.type.headline, styles.center, { color: night.onBright }]}>{info.also}</Text> : null}
+        <Button kind="secondary" label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
       </Animated.View>
     </Animated.View>
   );
@@ -130,6 +139,8 @@ const styles = StyleSheet.create({
   backdrop: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   card: { ...cardLook, alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: radii.card, borderCurve: 'continuous' },
   circle: { width: 112, height: 112, borderRadius: radii.chip, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  // A pale ring, so an orange medal stands out on the orange card.
+  medal: { width: 124, height: 128, borderRadius: radii.chip, backgroundColor: roles.brandSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   levelCircle: { borderWidth: 1, borderBottomWidth: 1, borderColor: roles.border, borderBottomColor: roles.border },
   big: { ...typography.largeTitle, color: night.onBright },
   center: { textAlign: 'center' },

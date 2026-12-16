@@ -161,7 +161,7 @@ Where things live:
 - **Tabs:** Home, Discover, Import, Plan, Groceries. Profile opens from the avatar on Home; Settings is
   the gear on Profile.
 - **Home (Round 2, Part D):** avatar left, streak right; the import bar (and "Import the link you
-  copied?" when there's a link on the clipboard); the Tonight card (16:10 photo, one button, no
+  copied?" when there's a link on the clipboard); the Tonight card (a 260pt photo, one button, no
   fox); **Your recipes** (search, All · TikTok · Instagram · Favorites · Cooked, then your own
   cookbooks). There is no Cookbook screen any more. The weekly challenge is a small row at the bottom;
   with a reward to claim it moves up, right under the import bar. After cooking: "Tonight's done" and
@@ -194,6 +194,13 @@ Where things live:
   scrolling) → estimates → tabs. The serving size is on the Nutrition tab.
 - **Ingredients under headings** ("Marinade", "Glaze"; Round 5, Part 2): `src/lib/ingredientSections.ts` works them out from the
   notes and steps a recipe already has. Recipe page, Before you start and the ingredients sheet; groceries still merge.
+- **Round 5, Part 3 (identity):** screen titles 34pt 900, sections 22pt 800, body 17, small text 14 (13 at the least). Real
+  sentences are ink; grey only for secondary info. Home's Tonight card is one 260pt photo with the title and the button on
+  it. Badges are medals (`components/Medallion.tsx`; a new one flips in with a shine). `Icon` takes `filled` for things that
+  are on or earned. Bold orange only on: the streak card (once there's a streak), Dinner's served, celebrations, the streak and
+  challenge screens. `EmptyFox` sits on a tinted circle. The timer sound follows the silent switch (it still vibrates).
+- **Your photo after cooking** becomes the recipe's cover (store `covers`; the recipe keeps its own picture). Undo in the
+  toast, or ⋯ on the recipe. Publishing to Discover never uses it.
 - **Cook mode:** no fox on Get ready, the steps or the chef's tip (a light bulb instead). Step text 24pt, 700.
 - **Groceries:** aisles come from one table, `src/lib/aisles.ts` (tests: `scripts/aisles.test.ts`). A list
   from one recipe names it once, at the top. Plain grey headers.
@@ -292,7 +299,10 @@ Where things live:
 
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
-- **Waiting for the owner's yes:** cleaner photos for imports, see `docs/photo-cleanup-options.md`.
+- **Waiting for the owner's yes:** cleaner photos for imports (`docs/photo-cleanup-options.md`, option b). Built, switched off
+  (`COVER_CHECK` in `src/config.ts`), not deployed. Compare first: `node scripts/test-covers.ts out.html` (needs
+  `GEMINI_API_KEY` in `.env`). After the yes: deploy the function, update the Privacy screen (covers go to Google's Gemini),
+  set `COVER_CHECK` to true.
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.
 - **Server changes waiting for a deploy** (supabase/functions/import-recipe): an import with steps

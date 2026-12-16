@@ -1,5 +1,19 @@
-import { night } from '../theme';
+import { mix, roles } from '../theme';
 
-/** Each badge's color once earned (Profile and the badges screen). */
-const BADGE_COLORS: Record<string, string> = { 'first-dish': night.sky, 'on-a-roll': night.saffron, explorer: night.green, 'ten-club': night.lilac, 'fifty-club': night.amber, writer: night.pink, planner: night.sky, shopper: night.green, collector: night.pink, 'weeknight-hero': night.amber, 'best-friends': night.lilac };
-export const badgeColor = (id: string) => BADGE_COLORS[id] ?? night.saffron;
+/** A warm bronze, mixed from the streak amber and the ink. */
+const bronze = mix(roles.streak, 0.5, roles.ink);
+/** Each badge's metal once earned: orange, amber, green or bronze (the app's own colors). */
+const BADGE_COLORS: Record<string, string> = {
+  'first-dish': roles.brand,
+  'on-a-roll': roles.streak,
+  explorer: roles.success,
+  'ten-club': roles.streak,
+  'fifty-club': roles.brand,
+  writer: bronze,
+  planner: roles.success,
+  shopper: bronze,
+  collector: roles.brand,
+  'weeknight-hero': roles.streak,
+  'best-friends': bronze,
+};
+export const badgeColor = (id: string) => BADGE_COLORS[id] ?? roles.streak;

@@ -27,14 +27,16 @@ const TAGS = ['Quick', 'Crispy', 'Spicy', 'Cheesy', 'Healthy', 'High protein', '
 
 /** The photo to publish: the full imported picture when that's what shows, else what shows. */
 function photoSource(r: Recipe): string | null {
-  if (!r.image || typeof r.image !== 'object') return null;
-  if (r.importedImage && r.image.uri === r.importedImage.card) return r.importedImage.original;
-  return r.image.uri;
+  // Never your private photo of the dish: the picture it stands in for.
+  const { image } = r.coverReplaced ?? r;
+  if (!image || typeof image !== 'object') return null;
+  if (r.importedImage && image.uri === r.importedImage.card) return r.importedImage.original;
+  return image.uri;
 }
 
 /** What goes to Discover: the recipe, without anything that only belongs on this phone. */
 function payload(r: Recipe, title: string) {
-  const { id: _i, custom: _c, image: _im, importedImage: _ii, addedAt: _a, origin: _o, discoverId: _d, discover: _ds, photoCrop: _pc, imageCreditText: _ic, ...rest } = r;
+  const { id: _i, custom: _c, image: _im, importedImage: _ii, coverReplaced: _cr, addedAt: _a, origin: _o, discoverId: _d, discover: _ds, photoCrop: _pc, imageCreditText: _ic, ...rest } = r;
   return { ...rest, title };
 }
 

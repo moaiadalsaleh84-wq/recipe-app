@@ -5,10 +5,11 @@
  * one, and "Keep it going" heads home.
  * Reduce Motion: no confetti, no bounce; things simply fade in.
  */
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { TopFade } from '../components/TopFade';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
@@ -26,7 +27,7 @@ import { longestStreak, weekStart } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useTomorrowDinner } from '../lib/tonightPick';
-import { fonts, night, useTheme, typography, radii } from '../theme';
+import { fonts, night, roles, useTheme, typography, radii } from '../theme';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui/Button';
 
@@ -74,25 +75,28 @@ export default function StreakScreen() {
   const fox = Math.round(Math.min(214, height * 0.25));
 
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg }}>
+    <View style={{ flex: 1, backgroundColor: roles.brand }}>
+      <StatusBar style="light" animated />
+      {/* The whole screen glows: orange to amber. */}
+      <LinearGradient colors={[roles.brandLip, roles.brand, roles.streak]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       {/* The content scrolls on short phones; the buttons stay pinned and fully visible. */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
       <SpeechBubble tail="down" center style={{ alignSelf: 'center', maxWidth: 330 }}>
         {line}
       </SpeechBubble>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 18 }}>
-        <Glow size={fox * 1.7} />
+        <Glow size={fox * 1.7} color={roles.brandSoft} opacity={0.9} />
         <Mascot pose={milestone ? 'champion' : 'celebration'} size={fox} mood="lively" entrance="drop" delay={120} shadow says="streakExtended" testID="streak-fox" />
       </View>
       <Animated.View entering={celebrateIn(200, reduceMotion)} style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
-        <CountUp to={streak} from={Math.max(0, streak - 1)} delay={350} style={[styles.number, { color: night.saffron }]} />
-        <Text style={[styles.label, { color: night.saffron }]}>day streak</Text>
+        <CountUp to={streak} from={Math.max(0, streak - 1)} delay={350} style={[styles.number, { color: night.onBright }]} />
+        <Text style={[styles.label, { color: night.onBright }]}>day streak</Text>
         {milestone && (
           <PopIn delay={650} style={{ marginTop: 10 }}>
             <Tag label={newSticker ? `${streak}-day milestone · New sticker: ${milestone.name}` : `${streak}-day milestone`} accent="saffron" />
           </PopIn>
         )}
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 8, textAlign: 'center' }]}>
+        <Text style={[t.type.headline, { color: t.colors.label, marginTop: 8, textAlign: 'center' }]}>
           {streak > 1 && streak >= best ? 'Your longest yet. Leftovers count too.' : 'Leftovers count too.'}
         </Text>
       </Animated.View>
@@ -105,9 +109,8 @@ export default function StreakScreen() {
       </ScrollView>
       <View style={[styles.buttons, { paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
         <Button kind="secondary" icon="share" iconColor={night.sky} accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
-        <Button label="Keep it going" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
+        <Button kind="secondary" label="Keep it going" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
       </View>
-      <TopFade />
       {/* Confetti over everything, once. */}
       <ConfettiBurst count={milestone ? 64 : 36} />
     </View>
@@ -133,12 +136,12 @@ function TomorrowLine() {
     >
       <View style={{ flexShrink: 1, alignItems: 'center' }}>
         <Text style={[t.type.body, { color: t.colors.label, fontFamily: fonts.interSemi, textAlign: 'center' }]} numberOfLines={1}>
-          <Text style={{ color: t.colors.secondaryLabel, fontFamily: fonts.inter }}>{'Tomorrow: '}</Text>
+          <Text style={{ color: t.colors.label, fontFamily: fonts.inter }}>{'Tomorrow: '}</Text>
           {recipe.title}
         </Text>
-        {have > 0 && <Text style={[t.type.subhead, { color: have >= needed ? night.green : t.colors.secondaryLabel, marginTop: 2 }]}>{`${have} of ${needed} at home`}</Text>}
+        {have > 0 && <Text style={[t.type.subhead, { color: t.colors.label, marginTop: 2 }]}>{`${have} of ${needed} at home`}</Text>}
       </View>
-      <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
+      <Icon name="chevronRight" size={13} color={t.colors.label} />
     </PressableScale>
   );
 }
@@ -165,7 +168,7 @@ function DayCircle({ letter, done, today, index }: { letter: string; done: boole
           )}
         </View>
       </View>
-      <Text style={[t.type.label, { color: today ? t.colors.label : t.colors.secondaryLabel, ...typography.footnote, marginTop: 8, fontFamily: today ? fonts.monoSemi : fonts.mono }]}>{letter}</Text>
+      <Text style={[t.type.label, { color: t.colors.label, ...typography.footnote, marginTop: 8, fontFamily: today ? fonts.monoSemi : fonts.mono }]}>{letter}</Text>
     </View>
   );
 }

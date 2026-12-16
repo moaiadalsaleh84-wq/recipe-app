@@ -42,7 +42,7 @@ export async function retryImportDetails(recipe: Recipe): Promise<Partial<Recipe
     if (picture) {
       patch.importedImage = picture;
       // The tinted placeholder is replaced; a photo the user chose stays.
-      if (!recipe.image) patch.image = { uri: picture.card };
+      if (!(recipe.coverReplaced ?? recipe).image) patch.image = { uri: picture.card };
     }
   }
   if (needsCreator(recipe) && handle?.trim()) {

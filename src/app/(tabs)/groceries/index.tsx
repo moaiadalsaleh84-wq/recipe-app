@@ -207,7 +207,7 @@ export default function GroceriesScreen() {
               <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
                 <EmptyFox />
                 <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing to buy yet.</Text>
-                <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
+                <Text style={[t.type.body, { color: t.colors.label, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
                 {tonight && (
                   <Button
                     label="Add tonight’s ingredients"

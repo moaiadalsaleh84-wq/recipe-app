@@ -27,6 +27,7 @@ import { FadeUp, HeartPop } from '../../components/Feel';
 import { Bar, Divider, IngredientHeading, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
+import { playSound } from '../../lib/sounds';
 import { pickPhoto } from '../../lib/photos';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
@@ -58,7 +59,7 @@ function RecipeScreen() {
   const { width } = useWindowDimensions();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getRecipe, isFavorite, toggleFavorite, units, notes, cookbooks, favorites, setRecipeImage, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
+  const { getRecipe, isFavorite, toggleFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
   const recipe = getRecipe(id);
   const openLink = useOpenLink();
   const { save: saveDiscover } = useDiscoverSave();
@@ -145,6 +146,7 @@ function RecipeScreen() {
   const missing = rowsFor([{ recipeId: recipe.id, ingredients: listed.filter((i) => !atHome(i.name)) }]);
   const toggleHome = (name: string) => {
     haptics.select();
+    if (!atHome(name)) playSound('tick');
     if (atHome(name)) pantry.filter((p) => pantryHas([p], name)).forEach(removePantry);
     else addPantry(name);
   };
@@ -195,6 +197,8 @@ function RecipeScreen() {
       toast({ message: patch.importedImage ? 'Got the photo.' : 'Got the creator, but no photo', icon: 'check' });
     } else toast({ message: 'Still no photo. Try again later.', tone: 'warning' });
   };
+  // Your photo of the dish, taken after cooking: the cover until you switch back here.
+  const dishPhoto = cooked.find((c) => c.recipeId === recipe.id && c.photo)?.photo;
   const usingOwnPhoto = !!recipe.image && !(recipe.importedImage && typeof recipe.image === 'object' && recipe.image.uri === recipe.importedImage.card);
 
   // Imported recipes: what the AI had to suggest. Only shown when something was.
@@ -218,7 +222,9 @@ function RecipeScreen() {
     ...(recipe.custom ? [{ label: 'Edit recipe', icon: 'edit' as const, onPress: () => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } }) }] : []),
     ...(imported && recipe.creatorUrl ? [{ label: 'Open creator’s profile', icon: 'people' as const, onPress: () => openLink(recipe.creatorUrl) }] : []),
     ...(needsPhotoRetry(recipe) ? [{ label: 'Retry photo', icon: 'camera' as const, onPress: () => void retryPhoto() }] : []),
-    ...(usingOwnPhoto && recipe.importedImage ? [{ label: 'Use imported photo', icon: 'undo' as const, onPress: () => setRecipeImage(recipe.id, { uri: recipe.importedImage!.card }) }] : []),
+    ...(recipe.coverReplaced ? [{ label: 'Use the original photo', icon: 'undo' as const, onPress: () => setCover(recipe.id, null) }] : []),
+    ...(!recipe.coverReplaced && dishPhoto && !fromDiscover ? [{ label: 'Use my photo of the dish', icon: 'camera' as const, onPress: () => setCover(recipe.id, dishPhoto) }] : []),
+    ...(usingOwnPhoto && !recipe.coverReplaced && recipe.importedImage ? [{ label: 'Use imported photo', icon: 'undo' as const, onPress: () => setRecipeImage(recipe.id, { uri: recipe.importedImage!.card }) }] : []),
     ...(recipe.custom && !imported && recipe.image ? [{ label: 'Change photo', icon: 'camera' as const, onPress: () => void pickOwnPhoto() }] : []),
     ...(imported && !recipe.discover ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
     ...(discoverId ? [{ label: 'Report', icon: 'flag' as const, onPress: () => router.push({ pathname: '/report/[id]', params: { id: discoverId } }) }] : []),
@@ -243,7 +249,7 @@ function RecipeScreen() {
               onPress={onFavorite}
             />
           </HeartPop>
-          {recipe.custom || discoverId || admin ? <RoundButton icon="more" label="More" onPhoto={!barSolid} onPress={() => setMenuOpen(true)} /> : null}
+          {recipe.custom || discoverId || admin || recipe.coverReplaced || dishPhoto ? <RoundButton icon="more" label="More" onPhoto={!barSolid} onPress={() => setMenuOpen(true)} /> : null}
         </View>
       </Animated.View>
 
@@ -263,8 +269,8 @@ function RecipeScreen() {
         {/* The text follows the photo: it fades up 60 ms after the photo has landed. */}
         <FadeUp delay={PHOTO_LANDS + 60} style={styles.body}>
           {/* Title → who made it → time, calories, level → "estimates" → tabs. The facts are in view without scrolling. */}
-          {/* At most 2 lines at 30pt: a longer title shrinks to fit rather than wrapping to a 3rd line. */}
-          <Text style={[t.type.hero, styles.recipeTitle, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
+          {/* At most 2 lines at 34pt: a longer title shrinks to fit rather than wrapping to a 3rd line. */}
+          <Text style={[t.type.largeTitle, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
             {recipe.title}
           </Text>
           {imported && (
@@ -638,7 +644,6 @@ const styles = StyleSheet.create({
   amount: { minWidth: 48, maxWidth: 110, ...typography.body, textAlign: 'right' },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   h2: { marginTop: 32, marginBottom: 12 },
-  recipeTitle: { fontSize: 30, lineHeight: 36 },
   notesRow: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 14, borderCurve: 'continuous' },
   controls: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1 },
   controlsRight: { flexDirection: 'row', gap: 10 },

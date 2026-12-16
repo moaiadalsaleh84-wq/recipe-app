@@ -302,7 +302,7 @@ export const type = {
   /** Amounts and times: tabular digits instead of monospace. */
   mono: { ...typography.callout, ...tabular },
   /** Tab bar labels. */
-  tab: { fontSize: 12, lineHeight: 16, fontFamily: nunito.bold, fontWeight: 'normal' },
+  tab: { fontSize: 13, lineHeight: 17, fontFamily: nunito.bold, fontWeight: 'normal' },
   /**
    * Text you type into a one-line field. No letterSpacing and no lineHeight on purpose: on iPhone
    * either one can cut off the last letter of the hint text or push the text off center.
