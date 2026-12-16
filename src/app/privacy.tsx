@@ -22,6 +22,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       'We send the link or text you pasted to the Pantry Pop import server.',
       'The server downloads that public page (or the public caption from TikTok, YouTube or Instagram) and sends the recipe text to Anthropic’s Claude API, which turns it into ingredients and steps. Anthropic processes it under its commercial terms and does not use it to train models.',
+      'A small copy of the imported recipe’s cover photo is sent through our server to Google’s Gemini, which finds the text and the dish in it so the app can crop the text out. Our server doesn’t keep the photo. If a TikTok’s caption has no recipe, Gemini also reads the public video. Photos you take or pick yourself are never sent.',
       'With each import the app also sends a random install ID made on your phone. It isn’t linked to your name, email or Apple ID. The server uses it, and your IP address, only to limit how many imports can be made in a row. Both are stored only as one-way scrambled codes (hashes), and deleted after 2 days.',
       'To avoid paying twice for the same page, the server keeps the result for a link for up to 7 days. Pasted text that isn’t a link is not kept.',
     ],

@@ -12,9 +12,9 @@ export const IMPORT_URL = process.env.EXPO_PUBLIC_IMPORT_URL ?? '';
 /**
  * Imported covers are looked at once (Gemini, on the server) so captions can be cropped out.
  * In the background, after the recipe is saved and showing (components/CoverCleaner).
- * Off until the owner has approved the before/after pictures and the server part is deployed.
+ * On since 16 Dec 2026 (the owner's yes). False turns it off: imports then keep their ordinary photo.
  */
-export const COVER_CHECK = false;
+export const COVER_CHECK = true;
 
 /**
  * Purchases: 'mock' (default, test mode, nothing is charged) or 'revenuecat' (real App Store

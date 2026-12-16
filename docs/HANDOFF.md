@@ -301,21 +301,16 @@ Where things live:
 
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
-- **Waiting for the owner's yes:** cleaner photos for imports (`docs/photo-cleanup-options.md`, option b). Built, switched off
-  (`COVER_CHECK` in `src/config.ts`), not deployed. Compare first: `node scripts/test-covers.ts out.html` (needs
-  `GEMINI_API_KEY` in `.env`; the owner doesn't want the key on this Mac). Tested with the real Gemini through a
-  separate, token-locked Supabase function (`cover-test`, not in this repo, safe to delete). It tries twice (`withRetry`), the
-  import never waits for it: the recipe is saved and shown with the ordinary photo (`importedImage.toCheck`), `CoverCleaner`
-  looks at the cover in the background (10 s at most, three app starts) and `SwapPhoto` fades the clean crop in over the old
-  one (0.4 s, nothing moves; your own photo is never replaced). It crops without a dish too, and keeps the ordinary crop when the new one is worse (`NOT_WORSE` in
-  `src/lib/crop.ts`). Of 17 covers with text, 11 came out fully clean. Weak spot: Gemini itself, which was overloaded (503)
-  for long stretches on 16 Dec 2026, and allows only about 15 requests a minute on the owner's key. After the yes: deploy the function, update the Privacy screen (covers go to Google's Gemini),
-  set `COVER_CHECK` to true.
+- **Cleaner import photos: live since 16 Dec 2026** (import function version 17, `COVER_CHECK` true; false turns it off). The
+  recipe is saved and shown with the ordinary photo (`importedImage.toCheck`), `CoverCleaner` asks the server in the
+  background (10 s at most, three app starts) and `SwapPhoto` fades the clean crop in (0.4 s, nothing moves; the user's own
+  photo is never replaced). `cleanCrop` keeps the ordinary crop when the new one is worse (`NOT_WORSE`). Weak spot: Gemini is
+  sometimes overloaded, and allows about 15 requests a minute on the owner's key. The test function `cover-test` can go.
+- **Roll the import back to version 16:** `~/pantry-pop-rollback-v16/rollback.sh` on the owner's Mac (tested).
+- **Daily import limit:** the `IMPORT_DAILY_CAP` secret is low (about 20 a day for the whole app, resets at 00:00 UTC). Test
+  imports count too. At the limit a website is read without AI, and that rougher copy is kept in shared_recipes for that link.
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.
-- **Server changes waiting for a deploy** (supabase/functions/import-recipe): an import with steps
-  but fewer than 3 ingredients now counts as incomplete (asks for the rest), and Explore cards
-  send their time and level. Until it's deployed, cards fall back to the saves count.
 - **"saves" counts** on Explore are real only for published recipes.
 - **Photos to replace** (`docs/photo-report.md`): cottage cheese flatbread, strawberry cream
   squares, garlic parmesan smashed potatoes, baked feta pasta, protein baked oats, crispy samosas,
