@@ -303,9 +303,11 @@ Where things live:
   tip per step. Cook Mode shows tips only where a recipe has them.
 - **Waiting for the owner's yes:** cleaner photos for imports (`docs/photo-cleanup-options.md`, option b). Built, switched off
   (`COVER_CHECK` in `src/config.ts`), not deployed. Compare first: `node scripts/test-covers.ts out.html` (needs
-  `GEMINI_API_KEY` in `.env`; the owner doesn't want the key on this Mac). Tested on 20 covers with the real Gemini through a
-  separate, token-locked Supabase function (`cover-test`, not in this repo, safe to delete): 13 of 17 covers with text came
-  out clean; 4 of 20 got no answer on the first try, so it needs a retry; no dish found means no crop (a burger kept its text). After the yes: deploy the function, update the Privacy screen (covers go to Google's Gemini),
+  `GEMINI_API_KEY` in `.env`; the owner doesn't want the key on this Mac). Tested with the real Gemini through a
+  separate, token-locked Supabase function (`cover-test`, not in this repo, safe to delete). It tries twice (`withRetry`), the
+  phone waits 10 s, it crops without a dish too, and keeps the ordinary crop when the new one is worse (`NOT_WORSE` in
+  `src/lib/crop.ts`). Of 17 covers with text, 11 came out fully clean. Weak spot: Gemini itself, which was overloaded (503)
+  for long stretches on 16 Dec 2026, and allows only about 15 requests a minute on the owner's key. After the yes: deploy the function, update the Privacy screen (covers go to Google's Gemini),
   set `COVER_CHECK` to true.
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.

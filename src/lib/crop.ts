@@ -43,32 +43,53 @@ const shown = (a: CropFrac, b: CropFrac) => {
 /** A little air around text: the boxes are never exact. */
 const padded = (b: CropFrac, by = 0.015): CropFrac => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by });
 
+/** A new crop is only used when it isn't worse than the ordinary one: */
+const NOT_WORSE = {
+  /** not zoomed in further than this (its width against the ordinary crop's), */
+  zoom: 0.6,
+  /** not blurry: at least this many pixels on its short side, */
+  pixels: 400,
+  /** at least this much of the dish you saw before (no dish found: of the whole ordinary crop), */
+  dish: 0.45,
+  /** and the dish not pushed to the edge (0 = in the middle, 1 = at the edge). */
+  off: 0.45,
+};
+/** How much of the picture hands, gloves or faces may take up, when they took up `was` before: none may appear, and more only if they hold the food. */
+const peopleAllowed = (was: number) => (was < 0.01 ? 0.01 : was + (was > 0.5 ? 0.2 : 0.08));
+
 /**
  * The best crop of this shape with no added text in it, as much of the dish as possible and no faces.
- * Null when the ordinary crop (`usual`) is already fine, or when nothing clean is worth showing (text
- * right across the dish): the ordinary crop is used then. Never smaller than 360px on its short side.
+ * When no dish was found: the text-free crop closest to the ordinary one. Null when the ordinary crop
+ * (`usual`) is already fine, or when every clean crop would look worse (NOT_WORSE): it's used as it is then.
  */
 export function cleanCrop(width: number, height: number, aspect: number, look: CoverLook, usual: Rect): Rect | null {
   const { food } = look;
-  if (!food) return null;
   const text = look.text.map((b) => padded(b));
+  const frac = (r: Rect): CropFrac => ({ x: r.originX / width, y: r.originY / height, w: r.width / width, h: r.height / height });
+  const before = frac(usual);
+  /** How much of the crop these boxes fill. */
+  const share = (c: CropFrac, boxes: CropFrac[]) => boxes.reduce((n, b) => n + shown(b, c), 0);
+  const was = { hands: share(before, look.hands), faces: share(before, look.faces), dish: food ? shown(before, food) : 1 };
   const judge = (c: CropFrac) => {
     if (text.some((b) => shown(c, b) > 0)) return null;
-    const dish = shown(c, food);
-    const fills = shown(food, c);
     const faces = look.faces.reduce((n, b) => n + shown(c, b), 0);
     const hands = look.hands.reduce((n, b) => n + shown(c, b), 0);
+    // No dish to aim for: stay as close as possible to what the ordinary crop shows.
+    if (!food) return { dish: shown(c, before), fills: 1, off: 0, faces, score: shown(c, before) + shown(before, c) - 1.5 * faces - 0.15 * hands };
+    const dish = shown(c, food);
+    const fills = shown(food, c);
     // How far the part of the dish you see sits from the middle of the crop (0 to 1).
     const mid = (from: number, to: number, start: number, size: number) => Math.abs(((Math.max(from, start) + Math.min(to, start + size)) / 2 - (start + size / 2)) / (size / 2));
-    const off = mid(food.x, food.x + food.w, c.x, c.w) + mid(food.y, food.y + food.h, c.y, c.h);
-    return { dish, fills, faces, score: dish + 0.5 * fills - 0.9 * off - 1.5 * faces - 0.15 * hands + 0.25 * c.w };
+    const offX = mid(food.x, food.x + food.w, c.x, c.w);
+    const offY = mid(food.y, food.y + food.h, c.y, c.h);
+    return { dish, fills, faces, off: Math.max(offX, offY), score: dish + 0.5 * fills - 0.9 * (offX + offY) - 1.5 * faces - 0.15 * hands + 0.25 * c.w };
   };
-  const frac = (r: Rect): CropFrac => ({ x: r.originX / width, y: r.originY / height, w: r.width / width, h: r.height / height });
-  const now = judge(frac(usual));
-  if (now && now.faces < 0.1 && now.dish > 0.6) return null;
+  const now = judge(before);
+  // No text in it: without a dish to aim for there's nothing to improve.
+  if (now && (!food || (now.faces < 0.1 && now.dish > 0.6))) return null;
 
   const full = centerCrop(width, height, aspect);
-  const smallest = Math.min(1, 360 / Math.min(full.width, full.height));
+  const smallest = Math.max((usual.width * NOT_WORSE.zoom) / full.width, NOT_WORSE.pixels / Math.min(full.width, full.height));
   let best: { rect: Rect; score: number } | null = null;
   const STEPS = 24;
   for (let z = 1; z >= smallest - 0.001; z -= 0.04) {
@@ -77,9 +98,11 @@ export function cleanCrop(width: number, height: number, aspect: number, look: C
     for (let i = 0; i <= STEPS; i++) {
       for (let j = 0; j <= STEPS; j++) {
         const rect = { originX: Math.round(((width - w) * i) / STEPS), originY: Math.round(((height - h) * j) / STEPS), width: w, height: h };
-        const s = judge(frac(rect));
+        const c = frac(rect);
+        const s = judge(c);
         // Enough of the dish, and enough food in the frame (never just the pan).
-        if (s && s.dish >= 0.3 && s.fills >= 0.35 && (!best || s.score > best.score)) best = { rect, score: s.score };
+        const good = s && s.dish >= 0.3 && s.fills >= 0.35 && s.dish >= was.dish * NOT_WORSE.dish && s.off <= NOT_WORSE.off;
+        if (good && (!best || s.score > best.score) && share(c, look.hands) <= peopleAllowed(was.hands) && share(c, look.faces) <= peopleAllowed(was.faces)) best = { rect, score: s.score };
         if (h === height) break;
       }
       if (w === width) break;

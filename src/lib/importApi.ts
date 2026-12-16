@@ -512,11 +512,11 @@ export function draftFromFailure(f: ImportFailure, input: string): RecipeDraft {
   };
 }
 
-/** Where the captions, the dish, faces and hands are in a cover (a JPEG in base64). Null after 6 seconds, or when the server can't say. */
+/** Where the captions, the dish, faces and hands are in a cover (a JPEG in base64). Null after 10 seconds (the import's loading screen is showing), or when the server can't say. */
 export async function lookAtCover(jpegBase64: string): Promise<CoverLook | null> {
   if (!IMPORT_URL) return null;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6000);
+  const timer = setTimeout(() => controller.abort(), 10_000);
   try {
     const res = await fetch(IMPORT_URL, { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json', 'x-install-id': await getInstallId() }, body: JSON.stringify({ cover: jpegBase64 }) });
     const json = (await res.json()) as { ok?: boolean; look?: CoverLook };

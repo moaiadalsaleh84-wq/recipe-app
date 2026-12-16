@@ -18,7 +18,7 @@ import { SupabaseShared } from './lib/shared.ts';
 import { handle } from './lib/handler.ts';
 import { SupabaseCache, SupabaseLimiter, pickServerKey } from './lib/limits.ts';
 import { geminiVideoReader } from './lib/video.ts';
-import { geminiCoverReader } from './lib/cover.ts';
+import { geminiCoverReader, withRetry } from './lib/cover.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (req: Request) => Response | Promise<Response>): void };
 
@@ -44,7 +44,7 @@ const deps = {
   // TikToks whose caption has no recipe: Gemini reads the video (speech + on-screen text).
   videoReader: gemini ? geminiVideoReader(gemini, env('VIDEO_MODEL') || undefined) : null,
   // Cover pictures: Gemini finds the text and the dish, the phone does the cropping.
-  coverReader: gemini ? geminiCoverReader(gemini, env('VIDEO_MODEL') || undefined) : null,
+  coverReader: gemini ? withRetry(geminiCoverReader(gemini, env('VIDEO_MODEL') || undefined)) : null,
   stepWriter: key ? claudeStepWriter(key, env('IMPORT_MODEL') || undefined) : null,
   salt: salt || 'unset-salt',
   dailyAiCap: Number(env('IMPORT_DAILY_CAP')) || undefined,

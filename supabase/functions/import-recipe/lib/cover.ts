@@ -20,7 +20,7 @@ const PROMPT = `This is the cover picture of a cooking video. Find these things 
 - text: every piece of text ADDED on top of the picture (titles, captions, stickers, usernames, logos), however small or faint. One box per block, covering its background, outline and emoji too. Leave out text printed on real things in the scene (packaging, clothes, newspaper).
 - food: one tight box around the food of the main finished dish itself, without the plate, pan or table around it. If there is no finished dish, the main food. Leave it empty if there is no food.
 - faces: every person's whole head.
-- hands: every hand.
+- hands: every hand, with the oven glove, mitt or cloth on it or in it.
 Empty lists for what isn't there.`;
 
 const BOX = { type: 'array', items: { type: 'integer' }, minItems: 4, maxItems: 4 };
@@ -42,6 +42,50 @@ export function readLook(raw: unknown): CoverLook {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, 20).map(toBox).filter((b): b is CoverBox => !!b) : []);
   return { text: list(o.text), food: toBox(o.food), faces: list(o.faces), hands: list(o.hands) };
+}
+
+/**
+ * A second try when there's no answer: a moment after the first one fails (Gemini is busy), or after `again` ms of silence
+ * (the first keeps going; whichever answers first wins). Never more than two tries, and never longer than
+ * `total` ms, so the phone (10 s) always hears back.
+ */
+export function withRetry(read: CoverReader, again = 4_000, total = 9_000, pause = 800): CoverReader {
+  return (data) =>
+    new Promise((resolve, reject) => {
+      let tries = 0;
+      let failed = 0;
+      const done = () => {
+        clearTimeout(second);
+        clearTimeout(end);
+      };
+      const go = () => {
+        if (tries === 2) return;
+        tries += 1;
+        read(data).then(
+          (look) => {
+            done();
+            resolve(look);
+          },
+          (e) => {
+            failed += 1;
+            if (failed === 2) {
+              done();
+              reject(e);
+            } else if (tries < 2) {
+              clearTimeout(second);
+              second = setTimeout(go, pause);
+            }
+          },
+        );
+      };
+      let second = setTimeout(go, again);
+      const end = setTimeout(() => {
+        tries = 2;
+        done();
+        reject(new Error('No answer in time'));
+      }, total);
+      go();
+    });
 }
 
 export function geminiCoverReader(apiKey: string, model = DEFAULT_VIDEO_MODEL, fetchImpl: typeof fetch = fetch): CoverReader {

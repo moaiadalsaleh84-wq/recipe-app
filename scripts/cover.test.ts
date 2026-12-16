@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanCrop, foodCrop, type CoverLook, type Rect } from '../src/lib/crop.ts';
 import { handle, type Deps } from '../supabase/functions/import-recipe/lib/handler.ts';
-import { readLook, toBox } from '../supabase/functions/import-recipe/lib/cover.ts';
+import { readLook, toBox, withRetry } from '../supabase/functions/import-recipe/lib/cover.ts';
 
 const W = 720;
 const H = 1280;
@@ -33,9 +33,50 @@ test('text under the dish is cropped out, the dish stays', () => {
   assert.ok(cleanCrop(W, H, 4 / 5, look({ text: [text] }), foodCrop(W, H)));
 });
 
-test('text right across the dish, or no dish: the ordinary crop', () => {
+test('text right across the dish: the ordinary crop', () => {
   assert.equal(cleanCrop(W, H, 4 / 5, look({ text: [{ x: 0, y: 0.4, w: 1, h: 0.2 }] }), foodCrop(W, H)), null);
   assert.equal(cleanCrop(W, H, 4 / 5, look({ food: null, text: [{ x: 0, y: 0.5, w: 1, h: 0.1 }] }), foodCrop(W, H)), null);
+});
+
+test('no dish found: still cropped past the text, close to the ordinary crop; no text means no change', () => {
+  const text = { x: 0.2, y: 0.18, w: 0.6, h: 0.08 };
+  const usual = foodCrop(W, H);
+  assert.ok(overlaps(usual, text));
+  const r = cleanCrop(W, H, 4 / 5, look({ food: null, text: [text] }), usual);
+  assert.ok(r && !overlaps(r, text));
+  assert.ok(r.width >= usual.width * 0.6);
+  assert.equal(cleanCrop(W, H, 4 / 5, look({ food: null }), usual), null);
+});
+
+test('never worse: not too zoomed, not too few pixels, no extra hands', () => {
+  const usual = foodCrop(W, H);
+  // Text through the lower half of the dish: what's left would be a tight close-up.
+  assert.equal(cleanCrop(W, H, 4 / 5, look({ food: { x: 0.2, y: 0.35, w: 0.6, h: 0.3 }, text: [{ x: 0.1, y: 0.2, w: 0.8, h: 0.1 }, { x: 0.1, y: 0.5, w: 0.8, h: 0.1 }] }), usual), null);
+  // The same picture, with and without a hand just outside the ordinary crop.
+  const text = { x: 0.2, y: 0.72, w: 0.6, h: 0.08 };
+  const hand = { x: 0, y: 0, w: 1, h: 0.25 };
+  const r = cleanCrop(W, H, 4 / 5, look({ text: [text], hands: [hand] }), usual);
+  if (r) assert.ok(Math.max(0, 0.25 * H - r.originY) / r.height <= Math.max(0, 0.25 * H - usual.originY) / usual.height + 0.09);
+});
+
+test('Gemini: one more try when it fails or stays silent, then it gives up', async () => {
+  const answer = look({});
+  const run = (tries: (() => Promise<CoverLook>)[], again = 20, total = 80) => {
+    let n = 0;
+    const p = withRetry(() => tries[n++]?.() ?? Promise.reject(new Error('a third try')), again, total, 5)('x');
+    return { p, count: () => n };
+  };
+  const fail = () => Promise.reject(new Error('503'));
+  const silent = () => new Promise<CoverLook>(() => {});
+  const ok = () => Promise.resolve(answer);
+  const first = run([ok]);
+  assert.equal(await first.p, answer);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(first.count(), 1);
+  assert.equal(await run([fail, ok]).p, answer);
+  assert.equal(await run([silent, ok]).p, answer);
+  await assert.rejects(run([fail, fail]).p, /503/);
+  await assert.rejects(run([silent, silent]).p, /in time/);
 });
 
 const deps = (extra: Partial<Deps> = {}): Deps => ({ ai: null, salt: 's', cache: null, limiter: { hit: async () => ({ allowed: true, count: 1, resetIn: 60 }) }, coverReader: async () => look({}), ...extra }) as Deps;
