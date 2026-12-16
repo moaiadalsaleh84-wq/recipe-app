@@ -123,6 +123,8 @@ type Props = {
   color: ColorValue;
   /** On, earned or selected: the solid version (where the symbol has one). */
   filled?: boolean;
+  /** The thickest strokes: only for the white icons on badges. */
+  heavy?: boolean;
   /** @deprecated Every icon uses the same stroke weight (semibold); this is ignored. */
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   style?: StyleProp<ViewStyle>;
@@ -131,7 +133,7 @@ type Props = {
 /** One stroke weight for every icon in the app. */
 const WEIGHT = 'semibold';
 
-export function Icon({ name, size = 20, color, filled = false, style }: Props) {
+export function Icon({ name, size = 20, color, filled = false, heavy = false, style }: Props) {
   const i = icons[name];
   return (
     <SymbolView
@@ -139,7 +141,7 @@ export function Icon({ name, size = 20, color, filled = false, style }: Props) {
       name={{ ios: (filled && FILLED[name]) || i.ios, android: i.md as never, web: i.md as never }}
       size={size}
       tintColor={color}
-      weight={WEIGHT}
+      weight={heavy ? 'black' : WEIGHT}
       // The share symbol is taller than it is wide: give it a taller frame so its arrow is never cut off.
       style={[name === 'share' ? { width: size, height: size * 1.3 } : null, style]}
       accessibilityElementsHidden

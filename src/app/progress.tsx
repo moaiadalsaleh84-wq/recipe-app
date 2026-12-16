@@ -304,8 +304,9 @@ const styles = StyleSheet.create({
   streakCount: { flexGrow: 1, flexShrink: 0 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.chip, borderWidth: 1 },
   // Four in a row.
-  badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
-  badgeCell: { width: '25%', paddingHorizontal: 4, alignItems: 'center', gap: 8, minHeight: 44 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 20 },
+  // Three a row, so the names never touch or break inside a word.
+  badgeCell: { width: '33.33%', paddingHorizontal: 10, alignItems: 'center', gap: 8, minHeight: 44 },
   badgeName: { ...typography.footnote, textAlign: 'center' },
   badgeCount: { fontSize: 13, lineHeight: 17, textAlign: 'center', fontVariant: ['tabular-nums'] },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).

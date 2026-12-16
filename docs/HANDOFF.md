@@ -196,7 +196,9 @@ Where things live:
   notes and steps a recipe already has. Recipe page, Before you start and the ingredients sheet; groceries still merge.
 - **Round 5, Part 3 (identity):** screen titles 34pt 900, sections 22pt 800, body 17, small text 14 (13 at the least). Real
   sentences are ink; grey only for secondary info. Home's Tonight card is one 260pt photo with the title and the button on
-  it. Badges are medals (`components/Medallion.tsx`; a new one flips in with a shine). `Icon` takes `filled` for things that
+  it. Badges are flat hexagons (`components/Medallion.tsx`): each its own
+  bright colour (`badgeColor.ts`), one darker edge like the buttons, a bold white icon; a new one pops in. The owner chose
+  this over 3D medals: no gradients, gloss or bevels on badges. `Icon` takes `filled` for things that
   are on or earned. Bold orange only on: the streak card (once there's a streak), Dinner's served, celebrations, the streak and
   challenge screens. `EmptyFox` sits on a tinted circle. The timer sound follows the silent switch (it still vibrates).
 - **Your photo after cooking** becomes the recipe's cover (store `covers`; the recipe keeps its own picture). Undo in the

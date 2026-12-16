@@ -804,7 +804,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
 const LINES_AT = 260;
 
 /** One piece of news on the Dinner's served screen: a small icon and a line. */
-function FinishLine({ icon, color, lead, text, testID }: { icon?: IconName; color?: string; /** In place of the icon (a new badge's medal). */ lead?: ReactNode; text: ReactNode; testID?: string }) {
+function FinishLine({ icon, color, lead, text, testID }: { icon?: IconName; color?: string; /** In place of the icon (a new badge). */ lead?: ReactNode; text: ReactNode; testID?: string }) {
   const t = useTheme();
   return (
     <View style={styles2.line} testID={testID}>

@@ -35,7 +35,7 @@ export type CelebrationInfo = {
   icon: IconName;
   /** The circle's color. */
   color: string;
-  /** The badge's id: shown as its medal, flipping in. */
+  /** The badge's id: shown as the badge itself, popping in. */
   badgeId?: string;
   /** The streak: shown big on odometer wheels. */
   number?: number;
@@ -91,12 +91,12 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
   const grow = useSharedValue(reduceMotion ? 1 : 0.9);
 
   useEffect(() => {
-    // The chime and the haptic land with the card.
-    haptics.success();
+    // The chime and the haptic land with the card (a badge plays its own haptic as it pops in).
+    if (!info.badgeId) haptics.success();
     playSound('celebrate');
     fade.set(withTiming(1, { duration: reduceMotion ? 180 : 220, easing: EASE_OUT }));
     if (!reduceMotion) grow.set(withDelay(40, withSpring(1, springs.bouncy)));
-  }, [fade, grow, reduceMotion]);
+  }, [fade, grow, reduceMotion, info.badgeId]);
 
   const card = useAnimatedStyle(() => ({ opacity: fade.get(), transform: [{ scale: grow.get() }] }));
 
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   backdrop: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   card: { ...cardLook, alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: radii.card, borderCurve: 'continuous' },
   circle: { width: 112, height: 112, borderRadius: radii.chip, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  // A pale ring, so an orange medal stands out on the orange card.
+  // A pale ring, so an orange badge stands out on the orange card.
   medal: { width: 124, height: 128, borderRadius: radii.chip, backgroundColor: roles.brandSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   levelCircle: { borderWidth: 1, borderBottomWidth: 1, borderColor: roles.border, borderBottomColor: roles.border },
   big: { ...typography.largeTitle, color: night.onBright },

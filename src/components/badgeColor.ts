@@ -1,19 +1,23 @@
-import { mix, roles } from '../theme';
+import { edge, roles } from '../theme';
 
-/** A warm bronze, mixed from the streak amber and the ink. */
-const bronze = mix(roles.streak, 0.5, roles.ink);
-/** Each badge's metal once earned: orange, amber, green or bronze (the app's own colors). */
+/**
+ * Each badge's own flat colour: all bright, no two alike. The theme's orange, amber and green, plus a few
+ * that are only for badges. `edge()` gives the darker side under each one, like the buttons.
+ */
 const BADGE_COLORS: Record<string, string> = {
   'first-dish': roles.brand,
   'on-a-roll': roles.streak,
-  explorer: roles.success,
-  'ten-club': roles.streak,
-  'fifty-club': roles.brand,
-  writer: bronze,
-  planner: roles.success,
-  shopper: bronze,
-  collector: roles.brand,
-  'weeknight-hero': roles.streak,
-  'best-friends': bronze,
+  'ten-club': '#8B45F5', // purple
+  'fifty-club': '#1E86F0', // blue
+  explorer: '#00B2BF', // teal
+  writer: '#76C21A', // lime
+  planner: '#E8323F', // red
+  shopper: roles.success,
+  collector: '#FF5FB0', // pink
+  'weeknight-hero': '#4650E0', // indigo
+  'best-friends': '#C42BD6', // magenta (hidden while the fox can't be petted)
 };
 export const badgeColor = (id: string) => BADGE_COLORS[id] ?? roles.streak;
+/** Amber gets its own edge: simply darkened, it turns brown. */
+const AMBER_EDGE = '#E07F00';
+export const badgeEdge = (id: string) => (badgeColor(id) === roles.streak ? AMBER_EDGE : edge(badgeColor(id)));
