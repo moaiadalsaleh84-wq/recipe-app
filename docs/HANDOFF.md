@@ -301,6 +301,10 @@ Where things live:
 
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
+- **Discover is a full-screen feed (a try, Dec 2026):** `src/components/discover/DiscoverReels.tsx` and `Reel.tsx`; order and
+  "Cheap" (a guess from the ingredients, recipes have no prices) in `src/lib/reels.ts`. The older grid is untouched in
+  `DiscoverGrid.tsx`: Settings → Discover → Grid (`profile.discover`). Photos only, never TikTok videos. The plain View
+  that comes first in the feed must stay first: it keeps iOS from adding tab bar insets, which would break the snapping.
 - **Cleaner import photos: live since 16 Dec 2026** (since import function version 17, `COVER_CHECK` true; false turns it off). The
   recipe is saved and shown with the ordinary photo (`importedImage.toCheck`), `CoverCleaner` asks the server in the
   background (10 s at most, three app starts) and `SwapPhoto` fades the clean crop in (0.4 s, nothing moves; the user's own

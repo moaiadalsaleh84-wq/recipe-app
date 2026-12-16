@@ -235,6 +235,9 @@ export const imageFade = duration.imageFade;
 /** An imported photo's cleaner crop fading in over the old one: soft and slow enough not to notice. Also with Reduce Motion (it's only a fade). */
 export const coverFade = { duration: duration.slow, easing: EASE_FADE, reduceMotion: ReduceMotion.Never } as const;
 
+/** A still photo coming alive in Discover's feed: 12% closer and 2% sideways over 12 seconds, then back. Off with Reduce Motion. */
+export const kenBurns = { zoom: 0.12, drift: 2, ms: 12000, easing: Easing.inOut(Easing.sin) } as const;
+
 /**
  * A one-time entrance (the welcome screen): rises `distance` pt while fading in, `ms` long, after
  * `delay`. Strong ease-out, no overshoot. Reduce Motion: a plain short fade.

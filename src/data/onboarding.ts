@@ -25,6 +25,8 @@ export type Profile = {
   streakSaver?: boolean;
   /** Soft app sounds (ticks, celebrations). On unless turned off in Settings. */
   sounds?: boolean;
+  /** How Discover looks: the full-screen feed (the default) or the older grid of cards. */
+  discover?: 'feed' | 'grid';
   /** What you named the fox (onboarding, or Settings). Empty = the suggested name. */
   foxName?: string;
 };

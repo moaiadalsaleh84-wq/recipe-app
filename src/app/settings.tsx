@@ -63,6 +63,13 @@ export default function Settings() {
             <Segmented label="Units" value={units} onChange={(u: Units) => setUnits(u)} options={[{ label: 'Metric', value: 'metric' }, { label: 'US', value: 'us' }]} />
           </View>
         </Section>
+        {/* Discover's two looks: the full-screen feed, or the older page with a grid of cards. */}
+        <Section>
+          <View style={styles.row}>
+            <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Discover</Text>
+            <Segmented label="Discover" value={profile.discover ?? 'feed'} onChange={(discover: 'feed' | 'grid') => setProfile({ discover })} options={[{ label: 'Feed', value: 'feed' }, { label: 'Grid', value: 'grid' }]} />
+          </View>
+        </Section>
         {/* The fox's name (set in onboarding): used in his lines and your notifications. */}
         <Section>
           <View style={styles.row}>

@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from 're
 import { Text } from '../Text';
 import { Icon, type IconName } from '../Icon';
 import { popTo, PRESS } from '../../motion';
-import { radii, roles, typography } from '../../theme';
+import { radii, roles, shade, typography } from '../../theme';
 import { onFace } from './Button';
 import { PressableScale } from './PressableScale';
 
@@ -26,6 +26,8 @@ type Props = {
   color?: string;
   /** 30 tall instead of 36. */
   small?: boolean;
+  /** Floating on a photo: see-through dark with white text; selected is white with ink text. */
+  onPhoto?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -36,7 +38,7 @@ type Props = {
  * text and a quick scale pop. Tappable chips spring to 96% under the finger with a
  * selection haptic (44pt to tap).
  */
-export function Chip({ label, selected = false, onPress, icon, leading, trailing, toggle = true, color, small, accessibilityLabel, style, testID }: Props) {
+export function Chip({ label, selected = false, onPress, icon, leading, trailing, toggle = true, color, small, onPhoto, accessibilityLabel, style, testID }: Props) {
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const was = useRef(selected);
@@ -47,9 +49,9 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   // Selected: ink with white text (neutral; orange is for primary buttons and the active tab).
-  const face = selected ? roles.ink : (color ?? roles.surface);
-  const border = selected || color ? face : roles.border;
-  const ink = selected ? roles.onBrand : color ? onFace(color) : roles.inkSoft;
+  const face = onPhoto ? (selected ? roles.surface : shade(0.45)) : selected ? roles.ink : (color ?? roles.surface);
+  const border = onPhoto ? (selected ? face : 'transparent') : selected || color ? face : roles.border;
+  const ink = onPhoto ? (selected ? roles.ink : roles.onBrand) : selected ? roles.onBrand : color ? onFace(color) : roles.inkSoft;
   const content = (
     <Animated.View style={[styles.face, small && styles.small, { backgroundColor: face, borderColor: border }, popStyle]}>
       {leading ?? (icon ? <Icon name={icon} filled={selected} size={small ? 13 : 15} color={ink} weight="bold" /> : null)}

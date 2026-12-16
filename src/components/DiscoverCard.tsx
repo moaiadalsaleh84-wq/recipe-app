@@ -18,7 +18,8 @@ export function useDiscoverSave() {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const saved = (sourceUrl: string) => findBySource(sourceUrl);
-  const save = async (id: string, sourceUrl: string): Promise<string | null> => {
+  /** `quiet`: no message, for when something else says what happened (added to the plan). */
+  const save = async (id: string, sourceUrl: string, quiet = false): Promise<string | null> => {
     const already = findBySource(sourceUrl);
     if (already) return already.id;
     setBusy(id);
@@ -29,6 +30,7 @@ export function useDiscoverSave() {
       return null;
     }
     const newId = addRecipe(savedCopy(res.item));
+    if (quiet) return newId;
     haptics.success();
     toast({ message: 'Saved to your recipes', icon: 'bookmarkFill', tone: 'success', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/[id]', params: { id: newId } }) } });
     return newId;
@@ -36,19 +38,31 @@ export function useDiscoverSave() {
   return { save, saved, busy };
 }
 
-/** Opens a Discover recipe on the recipe page (your saved copy, if you have one). */
-export function useOpenDiscover() {
+/** Gets a Discover recipe ready to show or cook: the id of your saved copy, or of the fetched recipe. Null when it can't be loaded. */
+export function useLoadDiscover() {
   // Read at tap time: opening a card doesn't need the card to re-render on every store change.
   const getStore = useStoreGetter();
   const toast = useToast();
-  return async (card: DiscoverCardData) => {
+  return async (card: DiscoverCardData): Promise<string | null> => {
     const { findBySource, rememberDiscover } = getStore();
     const mine = findBySource(card.sourceUrl);
-    if (mine) return router.push({ pathname: '/recipe/[id]', params: { id: mine.id } });
+    if (mine) return mine.id;
     const res = await discoverGet(card.id);
-    if (!res.ok) return toast({ message: res.message, tone: 'warning' });
+    if (!res.ok) {
+      toast({ message: res.message, tone: 'warning' });
+      return null;
+    }
     const recipe = discoverToRecipe(res.item);
     rememberDiscover(recipe);
-    router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } });
+    return recipe.id;
+  };
+}
+
+/** Opens a Discover recipe on the recipe page (your saved copy, if you have one). */
+export function useOpenDiscover() {
+  const load = useLoadDiscover();
+  return async (card: DiscoverCardData) => {
+    const id = await load(card);
+    if (id) router.push({ pathname: '/recipe/[id]', params: { id } });
   };
 }

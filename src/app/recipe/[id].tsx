@@ -25,10 +25,11 @@ import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImport
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
 import { FadeUp, HeartPop } from '../../components/Feel';
 import { Bar, Divider, IngredientHeading, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
-import { goalsOn, type Recipe, type Units } from '../../data/mock';
+import { goalsOn, type Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { playSound } from '../../lib/sounds';
 import { pickPhoto } from '../../lib/photos';
+import { shareText } from '../../lib/shareText';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { rowsFor } from '../../lib/groceries';
@@ -613,16 +614,6 @@ const hostOf = (url: string) => {
   const m = url.match(/^https?:\/\/(?:www\.)?([^/]+)/i);
   return m ? m[1] : url;
 };
-
-function shareText(r: Recipe, servings: number, units: Units) {
-  const ingredients = r.ingredients.map((i) => {
-    const shown = amountFor(i, servings, r.servings, units);
-    return `• ${shown.text} ${ingredientLabel(i.name, shown)}`.replace('•  ', '• ');
-  });
-  // Checked recipe text already gives °C and °F: left exactly as written.
-  const steps = r.steps.map((s, i) => `${i + 1}. ${r.source === 'pantry-pop' ? s : convertStepText(s, units)}`);
-  return [`${r.title} (serves ${servings})`, '', 'Ingredients', ...ingredients, '', 'Method', ...steps].join('\n');
-}
 
 const styles = StyleSheet.create({
   heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
