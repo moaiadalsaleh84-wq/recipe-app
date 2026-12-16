@@ -13,6 +13,7 @@ import { ReminderSync } from '../components/ReminderSync';
 import { SoundSync } from '../components/SoundSync';
 import { NotificationTaps } from '../components/NotificationTaps';
 import { ToastProvider } from '../components/ui/Toast';
+import { CoverCleaner } from '../components/CoverCleaner';
 import { ImportUpkeep } from '../components/ImportUpkeep';
 import { StoreProvider, useStore } from '../state/store';
 import { TimersProvider } from '../state/timers';
@@ -99,6 +100,7 @@ export default function RootLayout() {
               <NotificationTaps />
               <EntitlementSync />
               <ImportUpkeep />
+              <CoverCleaner />
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.background } }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />

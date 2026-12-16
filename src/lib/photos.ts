@@ -15,6 +15,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 import type { ImportedPicture } from '../data/mock';
 import { COVER_CHECK } from '../config';
+import { COVER_TRIES } from './coverSwap';
 import { lookAtCover } from './importApi';
 import { MAX_PICTURE_BYTES, WEBP_QUALITIES, centerCrop, cleanCrop, foodCrop, isLowResolution, sharperFrameUrl, type CoverLook, type Rect } from './crop';
 
@@ -119,12 +120,11 @@ export async function saveImportedPicture(url: string | null | undefined): Promi
     const source = await ImageManipulator.manipulate(original).renderAsync();
     const { width, height } = source;
     if (isLowResolution(width, height)) picture.lowQuality = true;
-    // Where the captions and the dish are, if the server can tell (a second or two); else the ordinary crops.
-    const look = COVER_CHECK ? await lookAt(original, width) : null;
-    const crop = (aspect: number, usual: Rect) => (look && cleanCrop(width, height, aspect, look, usual)) || usual;
-    picture.card = (await cropToWebp(original, crop(4 / 5, foodCrop(width, height, 4 / 5)), 1200)) ?? original;
-    picture.hero = (await cropToWebp(original, crop(4 / 3, centerCrop(width, height, 4 / 3)), 1600)) ?? original;
-    picture.square = (await cropToWebp(original, crop(1, foodCrop(width, height, 1)), 800)) ?? original;
+    // Captions are looked for later, in the background: the import never waits for it.
+    else if (COVER_CHECK) picture.toCheck = COVER_TRIES;
+    picture.card = (await cropToWebp(original, foodCrop(width, height, 4 / 5), 1200)) ?? original;
+    picture.hero = (await cropToWebp(original, centerCrop(width, height, 4 / 3), 1600)) ?? original;
+    picture.square = (await cropToWebp(original, foodCrop(width, height, 1), 800)) ?? original;
   } catch {
     // Not an image we can read: keep the original as it is.
   }
@@ -136,7 +136,30 @@ export async function saveImportedPicture(url: string | null | undefined): Promi
   return picture;
 }
 
-/** Asks the server what's in the picture, with a small copy of it. Null when it can't say: never holds up an import. */
+/**
+ * The same picture, cropped past added text where that looks better (lib/crop.ts, cleanCrop). Shapes that
+ * were fine keep their file. Null when the server can't say. The old crops stay on the phone: a screen may
+ * still be showing them.
+ */
+export async function cleanPicture(picture: ImportedPicture): Promise<ImportedPicture | null> {
+  if (!native) return null;
+  const original = photoUri(picture.original);
+  const { width, height } = await ImageManipulator.manipulate(original).renderAsync();
+  const look = await lookAt(original, width);
+  if (!look) return null;
+  const clean = async (aspect: number, usual: Rect, maxWidth: number) => {
+    const rect = cleanCrop(width, height, aspect, look, usual);
+    return rect ? cropToWebp(original, rect, maxWidth) : null;
+  };
+  const card = await clean(4 / 5, foodCrop(width, height, 4 / 5), 1200);
+  const hero = await clean(4 / 3, centerCrop(width, height, 4 / 3), 1600);
+  const square = await clean(1, foodCrop(width, height, 1), 800);
+  const next: ImportedPicture = { ...picture, ...(card ? { card } : {}), ...(hero ? { hero } : {}), ...(square ? { square } : {}) };
+  if (card) next.blurhash = (await Image.generateBlurhashAsync(card, [4, 5]).catch(() => null)) ?? picture.blurhash;
+  return next;
+}
+
+/** Asks the server what's in the picture, with a small copy of it. Null when it can't say. */
 async function lookAt(uri: string, width: number): Promise<CoverLook | null> {
   try {
     const ctx = ImageManipulator.manipulate(uri);

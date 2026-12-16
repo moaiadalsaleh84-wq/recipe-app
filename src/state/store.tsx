@@ -23,7 +23,9 @@ import {
   type Recipe,
   type Units,
   type WeekPlan,
+  type ImportedPicture,
 } from '../data/mock';
+import { swapPicture } from '../lib/coverSwap';
 import { pantryPopRecipes } from '../data/pantryPop';
 import { withoutDuplicates } from '../lib/pantryPopImport';
 import { normalizeSourceUrl, removeDuplicateImports } from '../lib/sourceLink';
@@ -147,6 +149,8 @@ type Store = Saved & {
   deleteRecipe: (id: string) => void;
   /** Your own recipes only. */
   setRecipeImage: (id: string, image: Recipe['image']) => void;
+  /** An imported picture's cleaner version (or the same one, marked as looked at). A photo you chose stays. */
+  swapImportedPicture: (id: string, from: ImportedPicture, to: ImportedPicture) => void;
   /** Your photo of the dish as the cover, or null for the recipe's own picture again. */
   setCover: (recipeId: string, photo: string | null) => void;
   setNote: (id: string, text: string) => void;
@@ -359,6 +363,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const setRecipeImage = useCallback(
     (id: string, image: Recipe['image']) => update((s) => ({ customRecipes: s.customRecipes.map((r) => (r.id === id ? { ...r, image } : r)), covers: without(s.covers, id) })),
+    [update],
+  );
+  const swapImportedPicture = useCallback(
+    (id: string, from: ImportedPicture, to: ImportedPicture) => update((s) => ({ customRecipes: s.customRecipes.map((r) => (r.id === id ? swapPicture(r, from, to) : r)) })),
     [update],
   );
   const setCover = useCallback(
@@ -606,6 +614,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       manualRecipeCount,
       deleteRecipe,
       setRecipeImage,
+      swapImportedPicture,
       setCover,
       setNote,
       setUnits,
@@ -640,7 +649,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       undoGroceries,
     }),
     [
-      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
+      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, restoreCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted, undoGroceries,

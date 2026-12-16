@@ -305,7 +305,9 @@ Where things live:
   (`COVER_CHECK` in `src/config.ts`), not deployed. Compare first: `node scripts/test-covers.ts out.html` (needs
   `GEMINI_API_KEY` in `.env`; the owner doesn't want the key on this Mac). Tested with the real Gemini through a
   separate, token-locked Supabase function (`cover-test`, not in this repo, safe to delete). It tries twice (`withRetry`), the
-  phone waits 10 s, it crops without a dish too, and keeps the ordinary crop when the new one is worse (`NOT_WORSE` in
+  import never waits for it: the recipe is saved and shown with the ordinary photo (`importedImage.toCheck`), `CoverCleaner`
+  looks at the cover in the background (10 s at most, three app starts) and `SwapPhoto` fades the clean crop in over the old
+  one (0.4 s, nothing moves; your own photo is never replaced). It crops without a dish too, and keeps the ordinary crop when the new one is worse (`NOT_WORSE` in
   `src/lib/crop.ts`). Of 17 covers with text, 11 came out fully clean. Weak spot: Gemini itself, which was overloaded (503)
   for long stretches on 16 Dec 2026, and allows only about 15 requests a minute on the owner's key. After the yes: deploy the function, update the Privacy screen (covers go to Google's Gemini),
   set `COVER_CHECK` to true.

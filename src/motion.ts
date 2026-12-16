@@ -41,6 +41,8 @@ import {
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 /** For things moving on screen from one place to another. */
 export const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
+/** Cross-fades: even, gentle at both ends. */
+const EASE_FADE = Easing.inOut(Easing.quad);
 /** iOS sheet curve. */
 export const EASE_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
 /** Older name, kept for call sites: the same strong ease-out. */
@@ -229,6 +231,9 @@ export function dropIn(delay = 0, reduceMotion = false) {
 
 /** Images and skeletons: a 200 ms fade, never a pop. */
 export const imageFade = duration.imageFade;
+
+/** An imported photo's cleaner crop fading in over the old one: soft and slow enough not to notice. Also with Reduce Motion (it's only a fade). */
+export const coverFade = { duration: duration.slow, easing: EASE_FADE, reduceMotion: ReduceMotion.Never } as const;
 
 /**
  * A one-time entrance (the welcome screen): rises `distance` pt while fading in, `ms` long, after

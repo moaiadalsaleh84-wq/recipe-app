@@ -50,6 +50,8 @@ export default function NewRecipe() {
   const [title, setTitle] = useState(editing?.title ?? draft?.title ?? '');
   const [link, setLink] = useState(editing?.sourceUrl ?? draft?.link ?? '');
   const [photo, setPhoto] = useState<string | null>(editing ? (editing.image && typeof editing.image === 'object' ? editing.image.uri : null) : (draft?.photoUrl ?? null));
+  // What it was when the form opened: an import's photo may get its cleaner crop meanwhile, that's not a new pick.
+  const [startPhoto] = useState(photo);
   const [category, setCategory] = useState<Category>(editing?.category ?? draft?.category ?? 'Dinner');
   const [minutes, setMinutes] = useState(editing?.minutes ?? draft?.minutes ?? 30);
   const [servings, setServings] = useState(editing?.servings ?? draft?.servings ?? 2);
@@ -128,7 +130,7 @@ export default function NewRecipe() {
             return m ? { ...m, ingredientIds: m.ingredientIds.filter((id) => ids.has(id)) } : { ingredientIds: [], timerSeconds: null };
           })
         : undefined;
-      const picked = photo && photo !== (editing.image && typeof editing.image === 'object' ? editing.image.uri : null);
+      const picked = photo && photo !== startPhoto;
       updateRecipe(editing.id, {
         title: title.trim(),
         category,

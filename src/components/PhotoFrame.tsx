@@ -23,6 +23,7 @@ import { recipePhotos } from '../data/recipePhotos';
 import { photoUri } from '../lib/photos';
 import { alpha, nunito, pop, roles } from '../theme';
 import { isLowResolution } from '../lib/crop';
+import { SwapPhoto } from './SwapPhoto';
 import { Text } from './Text';
 import { Skeleton } from './ui';
 
@@ -108,6 +109,20 @@ export function RecipePhoto({
             accessibilityIgnoresInvertColors
           />
         </View>
+      );
+    }
+    if (imp && typeof source === 'object') {
+      return (
+        <SwapPhoto
+          key={recipe.id}
+          uri={source.uri}
+          blurhash={blurhash}
+          round={round}
+          onLoad={(e) => {
+            if (isLowResolution(e.source.width, e.source.height)) setTooSmall(image);
+          }}
+          onError={() => setFailed(image)}
+        />
       );
     }
     // While it loads: the blurred photo (or a shimmer for your own photos); then the photo fades in
