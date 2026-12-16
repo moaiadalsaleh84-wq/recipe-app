@@ -312,9 +312,9 @@ Where things live:
   imports count too. At the limit the app says "Lots of cooking today!" and when to come back; never a rough recipe.
 - **Rough copies** (AI failed, recipe copied straight from the page): only for that user, marked `rough`, never in
   shared_recipes or the 7-day cache. Importing the link again reads it with the AI and replaces it (`src/lib/roughImport.ts`).
-- **Development build (Round 5, part 4):** prepared, not built yet. The owner types the login and build commands (SETUP.md
-  section 3). Once it's on the iPhone, every test happens there, not in Expo Go. `eas init` adds a project ID to app.json:
-  commit that line.
+- **Development build (Round 5, part 4):** on hold until the owner has an Apple developer account. Prepared, and linked to
+  Expo (project ID in app.json); next is the build command in SETUP.md section 3. Until then the owner tests in **Expo Go**,
+  started with `npx expo start --go` (with expo-dev-client installed, plain `expo start` aims at a development build).
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.
 - **"saves" counts** on Explore are real only for published recipes.

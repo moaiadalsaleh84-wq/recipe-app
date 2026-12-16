@@ -74,6 +74,12 @@
       ],
       "expo-status-bar"
     ],
-    "scheme": "pantrypop"
+    "scheme": "pantrypop",
+    "extra": {
+      "eas": {
+        "projectId": "beb782d2-964a-428d-b4b6-255ee249a6ed"
+      }
+    },
+    "owner": "moaiad547"
   }
 }
