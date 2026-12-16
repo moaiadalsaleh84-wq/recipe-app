@@ -301,14 +301,17 @@ Where things live:
 
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
-- **Cleaner import photos: live since 16 Dec 2026** (import function version 17, `COVER_CHECK` true; false turns it off). The
+- **Cleaner import photos: live since 16 Dec 2026** (since import function version 17, `COVER_CHECK` true; false turns it off). The
   recipe is saved and shown with the ordinary photo (`importedImage.toCheck`), `CoverCleaner` asks the server in the
   background (10 s at most, three app starts) and `SwapPhoto` fades the clean crop in (0.4 s, nothing moves; the user's own
   photo is never replaced). `cleanCrop` keeps the ordinary crop when the new one is worse (`NOT_WORSE`). Weak spot: Gemini is
-  sometimes overloaded, and allows about 15 requests a minute on the owner's key. The test function `cover-test` can go.
-- **Roll the import back to version 16:** `~/pantry-pop-rollback-v16/rollback.sh` on the owner's Mac (tested).
+  sometimes overloaded, and allows about 15 requests a minute on the owner's key.
+- **Roll the import back to version 16:** `~/pantry-pop-rollback-v16/rollback.sh` on the owner's Mac (tested). That also
+  undoes the cleaner photos and the rough-copy fix below.
 - **Daily import limit:** the `IMPORT_DAILY_CAP` secret is low (about 20 a day for the whole app, resets at 00:00 UTC). Test
-  imports count too. At the limit a website is read without AI, and that rougher copy is kept in shared_recipes for that link.
+  imports count too. At the limit the app says "Lots of cooking today!" and when to come back; never a rough recipe.
+- **Rough copies** (AI failed, recipe copied straight from the page): only for that user, marked `rough`, never in
+  shared_recipes or the 7-day cache. Importing the link again reads it with the AI and replaces it (`src/lib/roughImport.ts`).
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.
 - **"saves" counts** on Explore are real only for published recipes.

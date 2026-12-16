@@ -646,3 +646,34 @@ test('an import with steps but only one ingredient is incomplete (asks for the r
   assert.equal(r.status, 'partial');
   assert.ok(r.missing.includes('ingredients'));
 });
+
+test('a rough copy (no AI) goes to that user only: never kept, marked, and the next import uses the AI', async () => {
+  const { MemoryShared } = await import('../supabase/functions/import-recipe/lib/shared.ts');
+  const shared = new MemoryShared();
+  const cache = new MemoryCache();
+  const url = 'https://blog.example.com/pasta';
+  const same = { shared, cache, fetchImpl: fakeFetch({ [url]: { body: WPRM } }) };
+  const rough = await post(deps({ ...same, ai: async () => { throw new Error('overloaded'); } }), { url });
+  assert.ok(rough.json.ok && rough.json.source.rough && !rough.json.source.usedAi);
+  assert.equal(shared.rows.size, 0);
+  const good = await post(deps({ ...same, ai: fakeAi() }), { url });
+  assert.ok(good.json.ok && good.json.source.usedAi && !good.json.source.rough && !good.json.source.reused);
+  assert.equal(shared.rows.size, 1);
+
+  // Rough copies kept by older versions are ignored.
+  const row = [...shared.rows.values()][0];
+  if (rough.json.ok) row.result = { ...rough.json, source: { ...rough.json.source, rough: undefined } };
+  const again = await post(deps({ ...same, cache: null, ai: fakeAi() }), { url });
+  assert.ok(again.json.ok && again.json.source.usedAi && !again.json.source.reused);
+});
+
+test('at the daily limit: a friendly message, never a rough recipe, even when the page lists it all', async () => {
+  const { MemoryShared } = await import('../supabase/functions/import-recipe/lib/shared.ts');
+  const shared = new MemoryShared();
+  const limiter = new MemoryLimiter();
+  await limiter.hit('global-ai-day', 86400, 1);
+  const { status, json } = await post(deps({ shared, limiter, dailyAiCap: 1, ai: fakeAi(), fetchImpl: fakeFetch({ 'https://blog.example.com/pasta': { body: WPRM } }) }), { url: 'https://blog.example.com/pasta' });
+  assert.equal(status, 503);
+  assert.ok(!json.ok && json.code === 'daily_cap' && /Lots of cooking today/.test(json.message) && json.retryAfter);
+  assert.equal(shared.rows.size, 0);
+});

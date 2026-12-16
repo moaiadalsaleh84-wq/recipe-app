@@ -61,7 +61,7 @@ export type ImportSuccess = {
   recipe: ImportedRecipe;
   missing: MissingField[];
   warnings: string[];
-  source: { kind: SourceKind; host: string | null; usedStructuredData: boolean; usedAi: boolean; credit?: SourceCredit | null };
+  source: { kind: SourceKind; host: string | null; usedStructuredData: boolean; usedAi: boolean; credit?: SourceCredit | null; /** Read without the AI (see roughImport.ts). */ rough?: boolean };
 };
 export type ImportFailure = {
   ok: false;

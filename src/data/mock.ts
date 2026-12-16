@@ -111,6 +111,8 @@ export type Recipe = {
   discoverId?: string;
   /** Imported recipes: servings / time the source didn't give, estimated (shown as "est."). */
   estimated?: { servings?: boolean; time?: boolean };
+  /** An import read without the AI: importing its link again replaces it (lib/roughImport.ts). Gone once you edit it. */
+  rough?: boolean;
   /** True for recipes the user created. */
   custom?: boolean;
   /** When a recipe of yours was saved (ISO). Older ones carry the time in their id. */

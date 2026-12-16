@@ -151,7 +151,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const typedLink = linkOnly ? normalizeSourceUrl(url) : null;
   if (deps.shared && typedLink && !isShortLink(url!)) {
     const hit = await deps.shared.get(typedLink).catch(() => null);
-    if (hit) return json(200, await reuse(hit, typedLink, deps, log));
+    if (hit?.source.usedAi) return json(200, await reuse(hit, typedLink, deps, log));
   }
 
   /* ---------- gather the source ---------- */
@@ -173,13 +173,13 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const sharedLink = linkOnly && material.url ? normalizeSourceUrl(material.url) : null;
   if (deps.shared && sharedLink && sharedLink !== typedLink) {
     const hit = await deps.shared.get(sharedLink).catch(() => null);
-    if (hit) return json(200, await reuse(hit, sharedLink, deps, log));
+    if (hit?.source.usedAi) return json(200, await reuse(hit, sharedLink, deps, log));
   }
 
   const cacheKey = material.url ? await sha256(`v4|${material.url}|${(text ?? '').trim()}`) : null;
   if (cacheKey && deps.cache) {
     const hit = (await deps.cache.get(cacheKey).catch(() => null)) as ImportSuccess | null;
-    if (hit?.ok) {
+    if (hit?.ok && hit.source.usedAi) {
       log({ event: 'cache_hit', kind: material.kind });
       return json(200, hit);
     }
@@ -191,12 +191,13 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   let recipe: ImportedRecipe | null = null;
   let usedAi = false;
 
+  const partial: ImportFailure['partial'] = { title: material.title ?? undefined, sourceUrl: material.url ?? undefined, text: material.text.slice(0, 4000), imageUrl: material.imageUrl ?? undefined, credit: material.credit ?? undefined };
   const fallbackOrFail = (reason: string): ImportedRecipe | ImportFailure => {
     if (structuredComplete) {
       warnings.push(`${reason} The recipe was read from the page’s structured data instead, and nutrition may be missing.`);
       return fromStructured(s!, material);
     }
-    return { ok: false, code: 'ai_unavailable', message: `${reason} Try again later, or type the recipe yourself.`, partial: { title: material.title ?? undefined, sourceUrl: material.url ?? undefined, text: material.text.slice(0, 4000), imageUrl: material.imageUrl ?? undefined, credit: material.credit ?? undefined } };
+    return { ok: false, code: 'ai_unavailable', message: `${reason} Try again later, or type the recipe yourself.`, partial };
   };
 
   if (!deps.ai) {
@@ -207,9 +208,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     const cap = await deps.limiter.hit('global-ai-day', 86400, deps.dailyAiCap ?? LIMITS.globalAiPerDay).catch(() => ({ allowed: false, count: 0, resetIn: 3600 }));
     if (!cap.allowed) {
       log({ event: 'daily_cap' });
-      const r = fallbackOrFail('Pantry Pop hit its daily import limit.');
-      if ('ok' in r) return fail({ ...r, code: 'daily_cap', retryAfter: cap.resetIn });
-      recipe = r;
+      // Never a rough recipe here: the link is read properly once the limit resets.
+      return fail({ ok: false, code: 'daily_cap', retryAfter: cap.resetIn, message: 'Lots of cooking today! Try again in a few hours.', partial });
     } else {
       try {
         const ai = await deps.ai(material);
@@ -243,9 +243,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const result = assemble(checked.recipe, material, warnings, usedAi);
   result.checks = checked.problems;
   log({ event: 'import', kind: material.kind, status: result.status, structured: !!s, usedAi, ingredients: result.recipe.ingredients.length });
-  if (cacheKey && deps.cache && result.status === 'complete') await deps.cache.set(cacheKey, result).catch(() => {});
+  // Only what the AI read is kept. A rough copy (straight from the page) is for this user alone.
+  if (usedAi && cacheKey && deps.cache && result.status === 'complete') await deps.cache.set(cacheKey, result).catch(() => {});
   // Kept for the next person who imports this link (the recipe only, nothing about this user).
-  if (deps.shared && sharedLink && result.status === 'complete' && (usedAi || structuredComplete)) await deps.shared.put(sharedLink, result).catch(() => {});
+  if (usedAi && deps.shared && sharedLink && result.status === 'complete') await deps.shared.put(sharedLink, result).catch(() => {});
   return json(200, result);
 }
 
@@ -350,6 +351,6 @@ export function assemble(recipe: ImportedRecipe, material: SourceMaterial, warni
     recipe,
     missing,
     warnings,
-    source: { kind: material.kind, host: material.host, usedStructuredData: !!material.structured, usedAi, credit: material.credit ?? null },
+    source: { kind: material.kind, host: material.host, usedStructuredData: !!material.structured, usedAi, credit: material.credit ?? null, ...(usedAi ? {} : { rough: true }) },
   };
 }

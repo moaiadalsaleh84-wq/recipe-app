@@ -141,6 +141,8 @@ export default function NewRecipe() {
         tags: [...tags, ...(editing.tags.includes('Quick') ? (['Quick'] as const) : [])],
         ingredients,
         steps,
+        // Put right by hand: importing the link again opens it, and never replaces your changes.
+        rough: undefined,
         ...(stepMeta ? { stepMeta } : {}),
         sourceUrl,
         ...(picked ? { image: { uri: photo! } } : {}),

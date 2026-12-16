@@ -18,6 +18,7 @@ import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { Divider, MonoLabel, PopIn, RoundButton, TextButton as NightTextButton } from '../components/night';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
+import type { Recipe } from '../data/mock';
 import { haptics } from '../lib/haptics';
 import {
   draftFromFailure,
@@ -38,6 +39,7 @@ import {
   type ImportPreview,
   type ImportSuccess,
 } from '../lib/importApi';
+import { DAILY_CAP_TITLE, dailyCapMessage, isFinished, replaceRough } from '../lib/roughImport';
 import { asLink, canImportText } from '../lib/sourceLink';
 import { saveImportedPicture } from '../lib/photos';
 import { useClipboardHasText } from '../lib/clipboardText';
@@ -81,7 +83,7 @@ export default function ImportScreen() {
   const toast = useToast();
   const params = useLocalSearchParams<{ url?: string; from?: string; auto?: string }>();
   const fromOnboarding = params.from === 'onboarding';
-  const { addRecipe, countImport, setDraft, importsUsed, findBySource, profile } = useStore();
+  const { addRecipe, updateRecipe, countImport, setDraft, importsUsed, findBySource, profile } = useStore();
   const insets = useSafeAreaInsets();
   const { canImport, importsLeft } = useProGate();
   const [input, setInput] = useState(typeof params.url === 'string' ? params.url : '');
@@ -192,15 +194,18 @@ export default function ImportScreen() {
     }
   };
 
-  const save = async (result: ImportSuccess) => {
+  /** `rough`: your copy of this link that was read without the AI. It's replaced, never saved twice. */
+  const save = async (result: ImportSuccess, rough?: Recipe) => {
     const recipe = toRecipe(result.recipe, result.source);
+    if (result.source.rough) recipe.rough = true;
     // Covers are web links that can expire (TikTok's do within hours): download once and keep the
     // original plus card and thumbnail crops. No picture (none, offline, broken): the recipe is
     // still saved, with the tinted placeholder.
-    const picture = await saveImportedPicture(result.recipe.imageUrl);
+    const picture = rough?.image ? null : await saveImportedPicture(result.recipe.imageUrl);
     recipe.image = picture ? { uri: picture.card } : null;
     if (picture) recipe.importedImage = picture;
-    const id = addRecipe(recipe);
+    if (rough) updateRecipe(rough.id, replaceRough(rough, recipe));
+    const id = rough?.id ?? addRecipe(recipe);
     haptics.success();
     finish(id);
   };
@@ -218,11 +223,12 @@ export default function ImportScreen() {
     // The built-in example is free: it never counts towards the free imports.
     const isExample = value === EXAMPLE_URL;
     const already = isLinkText(value) ? findBySource(value) : undefined;
-    if (already) {
+    if (already && isFinished(already)) {
       openExisting(already.id);
       return;
     }
-    if (!canImport && !isExample) {
+    // Reading a rough copy again is the same recipe: it never costs another free import.
+    if (!canImport && !isExample && !already) {
       showPaywall('imports');
       return;
     }
@@ -246,7 +252,7 @@ export default function ImportScreen() {
         if (signal.aborted) return;
         // A share link (vm.tiktok.com/…) is only known once resolved: same check again.
         const saved = p?.sourceUrl ? findBySource(p.sourceUrl) : undefined;
-        if (saved) {
+        if (saved && isFinished(saved)) {
           openExisting(saved.id);
           return;
         }
@@ -274,24 +280,25 @@ export default function ImportScreen() {
       res = withPhoneDetails(res, await askPhone(res.recipe.sourceUrl ?? value));
     }
     const savedAlready = res.ok ? findBySource(res.recipe.sourceUrl) : undefined;
-    if (savedAlready) {
+    // A rough copy that came back rough again: open the one you have.
+    if (savedAlready && (isFinished(savedAlready) || (res.ok && res.source.rough))) {
       openExisting(savedAlready.id);
       return;
     }
     // Fewer than 3 ingredients or 2 steps: a failed import. It isn't saved and doesn't use up a free import.
     if (res.ok && isIncompleteRecipe(res.recipe)) res = incompleteFailure(res);
     if (res.ok) {
-      if (!isExample) countImport();
+      if (!isExample && !savedAlready) countImport();
       // Cross off the remaining lines one by one, then open the finished recipe.
       setStage(4);
       await new Promise((r) => setTimeout(r, (4 - shownRef.current) * LINE_MS + 250));
-      await save(res);
+      await save(res, savedAlready);
     } else if (res.code === 'cancelled') {
       setPhase({ name: 'input' });
     } else if (background.current) {
       setBackgroundImport(false);
       haptics.warning();
-      toast({ message: res.code === 'incomplete' ? 'Couldn’t get the full recipe' : 'Import didn’t work. Try again.', tone: 'warning' });
+      toast({ message: res.code === 'daily_cap' ? `${DAILY_CAP_TITLE} ${dailyCapMessage(res.retryAfter)}` : res.code === 'incomplete' ? 'Couldn’t get the full recipe' : 'Import didn’t work. Try again.', tone: 'warning' });
     } else {
       if (__DEV__) console.warn(`[import] failed: ${res.code}: ${res.message}`);
       haptics.warning();
@@ -532,8 +539,9 @@ function failureTitle(f: ImportFailure) {
     case 'ai_unavailable':
       return 'That didn’t go through.';
     case 'rate_limited':
-    case 'daily_cap':
       return 'That’s the limit for now.';
+    case 'daily_cap':
+      return DAILY_CAP_TITLE;
     case 'invalid_input':
       return 'Check the link.';
     case 'incomplete':
@@ -555,7 +563,7 @@ function failureMessage(f: ImportFailure, kind: string) {
     case 'rate_limited':
       return f.message;
     case 'daily_cap':
-      return 'You’ve imported a lot today. Try again tomorrow, or paste the recipe text.';
+      return dailyCapMessage(f.retryAfter);
     case 'incomplete':
       return INCOMPLETE_MESSAGE;
     case 'offline':
