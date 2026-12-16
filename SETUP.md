@@ -276,7 +276,7 @@ different one: it can't be changed after the app is in the App Store.
 
 ### Commands (on your Mac, in the `recipe-app` folder)
 
-1. Log in to Expo:
+1. Log in to Expo (skip it if `npx eas-cli@latest whoami` shows your name):
 ```bash
 npx eas-cli@latest login
 ```
@@ -284,26 +284,22 @@ npx eas-cli@latest login
 ```bash
 npx eas-cli@latest init
 ```
-3. Register your iPhone. It shows a QR code: scan it with the iPhone camera and install the profile
-   it offers (Settings → General → VPN & Device Management):
-```bash
-npx eas-cli@latest device:create
-```
-4. Build. It asks to log in to your Apple account (answer **Y** to let EAS handle certificates,
-   provisioning profiles, the App Group and the widget extension). The build runs on Expo's
-   servers and takes about 15–25 minutes:
+3. Build. It asks for your Apple login, makes the certificates, and registers your iPhone with a QR
+   code ("Website"). The build runs on Expo's servers:
 ```bash
 npx eas-cli@latest build --profile development --platform ios
 ```
-5. When it's done, open the link or scan the QR code it shows **on your iPhone** and install.
-   The first time, iOS asks you to turn on **Developer Mode** (Settings → Privacy & Security →
-   Developer Mode, then restart).
-6. Start the app server as usual and open the **Pantry Pop** app you installed (not Expo Go):
+4. When it's done, scan the QR code it shows with your iPhone and install. The first time, turn on
+   **Developer Mode** (Settings → Privacy & Security → Developer Mode, then restart).
+5. Start the app server and open the **Pantry Pop** app you installed (not Expo Go):
 ```bash
-npx expo start
+npx expo start --dev-client
 ```
 
-You only rebuild (step 4) when native things change: new packages with native code, `app.json`
+A `preview` build runs without your Mac, so it needs the import address once (it's not a secret, but
+`.env` isn't uploaded): `npx eas-cli@latest env:push --environment preview --path .env`.
+
+You only rebuild (step 3) when native things change: new packages with native code, `app.json`
 plugins, the Live Activity layout, sounds or images in `assets/live-activity`. Everyday code
 changes load from `npx expo start` like before.
 
