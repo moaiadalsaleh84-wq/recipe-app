@@ -12,6 +12,7 @@ import { isShortLink, normalizeSourceUrl } from './links.ts';
 import type { SharedStore } from './shared.ts';
 import { SourceError, gatherSource, previewSource } from './sources.ts';
 import { validateRecipe } from './validate.ts';
+import { MAX_COVER_BASE64, type CoverReader } from './cover.ts';
 import type { ImportFailure, ImportResponse, ImportSuccess, ImportedRecipe, MissingField, SourceMaterial } from './types.ts';
 
 export type Deps = {
@@ -23,6 +24,8 @@ export type Deps = {
   cache: ResultCache | null;
   /** Reads a video's speech and on-screen text (Gemini) when a TikTok caption has no recipe. null: captions only. */
   videoReader?: VideoReader | null;
+  /** Finds text, the dish, faces and hands in a cover picture. null without a GEMINI_API_KEY. */
+  coverReader?: CoverReader | null;
   /** Imports already read for anyone (shared_recipes): reused instead of calling the AI again. */
   shared?: SharedStore | null;
   /** Discover: the owner's published recipes. */
@@ -75,8 +78,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const installId = req.headers.get('x-install-id') ?? '';
   if (!/^[A-Za-z0-9-]{16,64}$/.test(installId)) return fail({ ok: false, code: 'invalid_input', message: 'Please update the app and try again.' });
   const raw = await req.text();
-  if (raw.length > (req.headers.get('x-admin-token') ? MAX_ADMIN_BODY : MAX_BODY)) return fail({ ok: false, code: 'invalid_input', message: 'That’s too much text to import at once.' });
-  let body: { url?: unknown; text?: unknown; preview?: unknown; nutrition?: unknown; action?: unknown };
+  // A cover picture to look at is bigger than a link or a recipe's text.
+  const isCover = raw.startsWith('{"cover":');
+  if (raw.length > (req.headers.get('x-admin-token') ? MAX_ADMIN_BODY : isCover ? MAX_COVER_BASE64 + 100 : MAX_BODY)) return fail({ ok: false, code: 'invalid_input', message: 'That’s too much text to import at once.' });
+  let body: { url?: unknown; text?: unknown; preview?: unknown; nutrition?: unknown; action?: unknown; cover?: unknown };
   try {
     body = JSON.parse(raw) as typeof body;
   } catch {
@@ -97,6 +102,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   /* ---------- nutrition only: a saved import, counted again with the current rules ---------- */
   if (body.nutrition && typeof body.nutrition === 'object') return nutritionOnly(body.nutrition as Record<string, unknown>, installId, deps);
+
+  /* ---------- a cover picture: where the text and the dish are ---------- */
+  if (typeof body.cover === 'string') return coverOnly(body.cover, req, installId, deps);
 
   const url = typeof body.url === 'string' ? body.url.slice(0, 2048) : undefined;
   const text = typeof body.text === 'string' ? body.text : undefined;
@@ -274,6 +282,33 @@ async function nutritionOnly(raw: Record<string, unknown>, installId: string, de
   } catch (e) {
     deps.log?.({ event: 'ai_error', reason: e instanceof AiError ? e.reason : 'unknown', what: 'nutrition' });
     return fail({ ok: false, code: 'ai_unavailable', message: 'Couldn’t work out the nutrition right now.' });
+  }
+}
+
+/**
+ * POST { cover: <JPEG, base64> } → { ok: true, look }. About a tenth of a cent; limited per device and per
+ * address, and for the whole app. The picture is passed on to be looked at, never stored or logged.
+ */
+async function coverOnly(cover: string, req: Request, installId: string, deps: Deps): Promise<Response> {
+  if (!/^\/9j\/[A-Za-z0-9+/]+=*$/.test(cover)) return fail({ ok: false, code: 'invalid_input', message: 'That isn’t a picture we can read.' });
+  if (!deps.coverReader) return fail({ ok: false, code: 'ai_unavailable', message: 'Photo check isn’t set up.' });
+  const ip = (req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown').trim();
+  try {
+    const [device, ipKey] = await Promise.all([sha256(`${deps.salt}|device|${installId}`), sha256(`${deps.salt}|ip|${ip}`)]);
+    const checks = [await deps.limiter.hit(`covday:${device}`, 86400, LIMITS.coversPerDay), await deps.limiter.hit(`covip:${ipKey}`, 86400, LIMITS.coversPerIpDay)];
+    if (checks.every((c) => c.allowed)) checks.push(await deps.limiter.hit('global-cover-day', 86400, LIMITS.globalCoversPerDay));
+    const blocked = checks.find((c) => !c.allowed);
+    if (blocked) return fail({ ok: false, code: 'rate_limited', retryAfter: blocked.resetIn, message: 'Try again tomorrow.' });
+  } catch {
+    return fail({ ok: false, code: 'server_error', message: 'Try again soon.' });
+  }
+  try {
+    const look = await deps.coverReader(cover);
+    deps.log?.({ event: 'cover', text: look.text.length, food: !!look.food });
+    return new Response(JSON.stringify({ ok: true, look }), { status: 200, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  } catch (e) {
+    deps.log?.({ event: 'cover_error', error: String(e).slice(0, 80) });
+    return fail({ ok: false, code: 'ai_unavailable', message: 'Couldn’t look at the photo.' });
   }
 }
 

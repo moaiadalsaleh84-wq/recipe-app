@@ -14,7 +14,9 @@ import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 import type { ImportedPicture } from '../data/mock';
-import { MAX_PICTURE_BYTES, WEBP_QUALITIES, centerCrop, foodCrop, isLowResolution, sharperFrameUrl, type Rect } from './crop';
+import { COVER_CHECK } from '../config';
+import { lookAtCover } from './importApi';
+import { MAX_PICTURE_BYTES, WEBP_QUALITIES, centerCrop, cleanCrop, foodCrop, isLowResolution, sharperFrameUrl, type CoverLook, type Rect } from './crop';
 
 const FOLDER = 'photos';
 const native = Platform.OS !== 'web';
@@ -117,9 +119,12 @@ export async function saveImportedPicture(url: string | null | undefined): Promi
     const source = await ImageManipulator.manipulate(original).renderAsync();
     const { width, height } = source;
     if (isLowResolution(width, height)) picture.lowQuality = true;
-    picture.card = (await cropToWebp(original, foodCrop(width, height, 4 / 5), 1200)) ?? original;
-    picture.hero = (await cropToWebp(original, centerCrop(width, height, 4 / 3), 1600)) ?? original;
-    picture.square = (await cropToWebp(original, foodCrop(width, height, 1), 800)) ?? original;
+    // Where the captions and the dish are, if the server can tell (a second or two); else the ordinary crops.
+    const look = COVER_CHECK ? await lookAt(original, width) : null;
+    const crop = (aspect: number, usual: Rect) => (look && cleanCrop(width, height, aspect, look, usual)) || usual;
+    picture.card = (await cropToWebp(original, crop(4 / 5, foodCrop(width, height, 4 / 5)), 1200)) ?? original;
+    picture.hero = (await cropToWebp(original, crop(4 / 3, centerCrop(width, height, 4 / 3)), 1600)) ?? original;
+    picture.square = (await cropToWebp(original, crop(1, foodCrop(width, height, 1)), 800)) ?? original;
   } catch {
     // Not an image we can read: keep the original as it is.
   }
@@ -129,6 +134,18 @@ export async function saveImportedPicture(url: string | null | undefined): Promi
     // No blurhash: a shimmer shows while it loads instead.
   }
   return picture;
+}
+
+/** Asks the server what's in the picture, with a small copy of it. Null when it can't say: never holds up an import. */
+async function lookAt(uri: string, width: number): Promise<CoverLook | null> {
+  try {
+    const ctx = ImageManipulator.manipulate(uri);
+    const image = await (width > 768 ? ctx.resize({ width: 768 }) : ctx).renderAsync();
+    const { base64 } = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+    return base64 ? await lookAtCover(base64) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** One centered crop, at most `maxWidth` wide, saved as WebP in the photos folder and under 300 KB. */

@@ -10,6 +10,12 @@
 export const IMPORT_URL = process.env.EXPO_PUBLIC_IMPORT_URL ?? '';
 
 /**
+ * Imported covers are looked at once (Gemini, on the server) so captions can be cropped out.
+ * Off until the owner has approved the before/after pictures and the server part is deployed.
+ */
+export const COVER_CHECK = false;
+
+/**
  * Purchases: 'mock' (default, test mode, nothing is charged) or 'revenuecat' (real App Store
  * purchases through RevenueCat). Switch only after following SETUP.md.
  */

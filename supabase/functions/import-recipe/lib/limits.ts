@@ -28,6 +28,10 @@ export const LIMITS = {
   /** Nutrition counted again for saved imports (once after an update, or by hand). Very cheap. */
   nutritionPerDay: 60,
   ipPerDay: 60,
+  /** Cover pictures looked at (one per import). */
+  coversPerDay: 30,
+  coversPerIpDay: 100,
+  globalCoversPerDay: 1000,
   /** Override with the IMPORT_DAILY_CAP secret. */
   globalAiPerDay: 500,
   cacheDays: 7,

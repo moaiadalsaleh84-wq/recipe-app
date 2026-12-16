@@ -7,6 +7,7 @@
  *   IMPORT_DAILY_CAP    optional, default 500 AI imports per day for the whole app
  *   IMPORT_MODEL        optional, default claude-haiku-5-5 (claude-sonnet-5-5 for better steps)
  *   GEMINI_API_KEY      optional: reads a TikTok's video (speech + on-screen text) when its caption has no recipe
+ *                       also finds the text and the dish in cover pictures (lib/cover.ts)
  *   VIDEO_MODEL         optional, default gemini-3.5-flash-lite
  * SUPABASE_URL and the server key (SUPABASE_SECRET_KEYS, or the legacy SUPABASE_SERVICE_ROLE_KEY)
  * are provided by Supabase automatically.
@@ -17,6 +18,7 @@ import { SupabaseShared } from './lib/shared.ts';
 import { handle } from './lib/handler.ts';
 import { SupabaseCache, SupabaseLimiter, pickServerKey } from './lib/limits.ts';
 import { geminiVideoReader } from './lib/video.ts';
+import { geminiCoverReader } from './lib/cover.ts';
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (req: Request) => Response | Promise<Response>): void };
 
@@ -41,6 +43,8 @@ const deps = {
   adminToken: env('DISCOVER_ADMIN_TOKEN'),
   // TikToks whose caption has no recipe: Gemini reads the video (speech + on-screen text).
   videoReader: gemini ? geminiVideoReader(gemini, env('VIDEO_MODEL') || undefined) : null,
+  // Cover pictures: Gemini finds the text and the dish, the phone does the cropping.
+  coverReader: gemini ? geminiCoverReader(gemini, env('VIDEO_MODEL') || undefined) : null,
   stepWriter: key ? claudeStepWriter(key, env('IMPORT_MODEL') || undefined) : null,
   salt: salt || 'unset-salt',
   dailyAiCap: Number(env('IMPORT_DAILY_CAP')) || undefined,

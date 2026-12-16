@@ -1,0 +1,62 @@
+/**
+ * Looking at an imported recipe's cover picture: where text was added on top of it, where the dish is,
+ * and where faces and hands are. The phone then crops its own copy around the dish, past the text
+ * (src/lib/crop.ts, cleanCrop). The picture is never stored; only the boxes go back.
+ *
+ * Any failure means "no idea": the phone uses its ordinary crop. Runtime-neutral (Deno, Node in tests).
+ */
+import { DEFAULT_VIDEO_MODEL } from './video.ts';
+
+/** A part of the picture, as fractions from its top left corner (0 to 1). */
+export type CoverBox = { x: number; y: number; w: number; h: number };
+export type CoverLook = { text: CoverBox[]; food: CoverBox | null; faces: CoverBox[]; hands: CoverBox[] };
+/** A JPEG in base64 → what's where in it. */
+export type CoverReader = (jpegBase64: string) => Promise<CoverLook>;
+
+/** Enough for a 768px JPEG. */
+export const MAX_COVER_BASE64 = 600 * 1024;
+
+const PROMPT = `This is the cover picture of a cooking video. Find these things in it. Give every box as [ymin, xmin, ymax, xmax], whole numbers from 0 to 1000.
+- text: every piece of text ADDED on top of the picture (titles, captions, stickers, usernames, logos), however small or faint. One box per block, covering its background, outline and emoji too. Leave out text printed on real things in the scene (packaging, clothes, newspaper).
+- food: one tight box around the food of the main finished dish itself, without the plate, pan or table around it. If there is no finished dish, the main food. Leave it empty if there is no food.
+- faces: every person's whole head.
+- hands: every hand.
+Empty lists for what isn't there.`;
+
+const BOX = { type: 'array', items: { type: 'integer' }, minItems: 4, maxItems: 4 };
+const SCHEMA = {
+  type: 'object',
+  properties: { text: { type: 'array', items: BOX }, food: { type: 'array', items: { type: 'integer' } }, faces: { type: 'array', items: BOX }, hands: { type: 'array', items: BOX } },
+  required: ['text', 'food', 'faces', 'hands'],
+};
+
+/** [ymin, xmin, ymax, xmax] in thousandths → a box in fractions; null when it isn't a real box. */
+export function toBox(v: unknown): CoverBox | null {
+  if (!Array.isArray(v) || v.length !== 4 || !v.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+  const [y1, x1, y2, x2] = (v as number[]).map((n) => Math.min(1000, Math.max(0, n)) / 1000);
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  return x2 - x1 > 0.004 && y2 - y1 > 0.004 ? { x: r(x1), y: r(y1), w: r(x2 - x1), h: r(y2 - y1) } : null;
+}
+
+export function readLook(raw: unknown): CoverLook {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, 20).map(toBox).filter((b): b is CoverBox => !!b) : []);
+  return { text: list(o.text), food: toBox(o.food), faces: list(o.faces), hands: list(o.hands) };
+}
+
+export function geminiCoverReader(apiKey: string, model = DEFAULT_VIDEO_MODEL, fetchImpl: typeof fetch = fetch): CoverReader {
+  return async (data) => {
+    const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(8_000),
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ inlineData: { mimeType: 'image/jpeg', data } }, { text: PROMPT }] }],
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, temperature: 0 },
+      }),
+    });
+    if (!res.ok) throw new Error(`Gemini answered ${res.status}`);
+    const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    return readLook(JSON.parse((json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('')));
+  };
+}
