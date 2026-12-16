@@ -85,7 +85,7 @@ export default function StreakScreen() {
         <Mascot pose={milestone ? 'champion' : 'celebration'} size={fox} mood="lively" entrance="drop" delay={120} shadow says="streakExtended" testID="streak-fox" />
       </View>
       <Animated.View entering={celebrateIn(200, reduceMotion)} style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
-        <CountUp to={streak} from={Math.max(0, streak - 1)} ms={600} delay={350} style={[styles.number, { color: night.saffron }]} />
+        <CountUp to={streak} from={Math.max(0, streak - 1)} delay={350} style={[styles.number, { color: night.saffron }]} />
         <Text style={[styles.label, { color: night.saffron }]}>day streak</Text>
         {milestone && (
           <PopIn delay={650} style={{ marginTop: 10 }}>

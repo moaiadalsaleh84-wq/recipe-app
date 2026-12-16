@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { Bar, CountUp, Divider, MonoLabel, RoundButton, TextButton } from '../../../components/night';
+import { Bar, CountUp, Divider, MonoLabel, RoundButton, SwapNumber, TextButton } from '../../../components/night';
 import { YourRecipes } from '../../../components/home/YourRecipes';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
@@ -284,7 +284,7 @@ function ReminderAsk() {
 /** The weekly challenge, small: "5 dinners this week" with its bar. With a reward to claim: tap to claim it. */
 function ChallengeRow({ done, goal, claim = false }: { done: number; goal: number; claim?: boolean }) {
   const t = useTheme();
-  // It rolls and grows once you're back on Home to see it.
+  // It changes and grows once you're back on Home to see it.
   const shownDone = useFocusedValue(done);
   const row = (
     <View style={[styles.challenge, { marginTop: claim ? 14 : 32 }, claim && { backgroundColor: t.night.tint, shadowOpacity: 0, elevation: 0 }]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
@@ -297,7 +297,7 @@ function ChallengeRow({ done, goal, claim = false }: { done: number; goal: numbe
       ) : (
         <>
           <Bar value={Math.min(1, shownDone / goal)} color={t.c.ink} height={6} delay={300} style={{ width: 56 }} />
-          <CountUp to={Math.min(shownDone, goal)} delay={350} format={(n) => `${n}/${goal}`} style={[t.type.subhead, { color: t.colors.secondaryLabel }]} />
+          <SwapNumber style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`${Math.min(shownDone, goal)}/${goal}`}</SwapNumber>
         </>
       )}
     </View>

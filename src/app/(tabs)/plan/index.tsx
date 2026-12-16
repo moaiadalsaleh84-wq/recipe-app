@@ -12,7 +12,7 @@ import Animated, { LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, us
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { EmptyFox } from '../../../components/mascot/EmptyFox';
-import { CountUp, Divider, MonoLabel } from '../../../components/night';
+import { Divider, MonoLabel, SwapNumber } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -120,7 +120,7 @@ export default function PlanScreen() {
         <View style={[styles.legendDot, { backgroundColor: night.cream, marginLeft: 12 }]} />
         <Text style={[t.type.subhead, styles.legendWord, { color: t.colors.secondaryLabel }]} numberOfLines={1}>Planned</Text>
         <View style={{ flex: 1 }} />
-        <CountUp to={shownCount} delay={ARRIVE_MS} format={(n) => `${n} of 7 planned`} style={[t.type.subhead, { color: t.colors.secondaryLabel }]} testID="plan-count" />
+        <SwapNumber style={[t.type.subhead, { color: t.colors.secondaryLabel }]} testID="plan-count">{`${shownCount} of 7 planned`}</SwapNumber>
       </View>
 
       {weekEmpty && (

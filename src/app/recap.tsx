@@ -95,7 +95,7 @@ function Stat({ value, label, color, prefix = '', suffix = '', delay }: { value:
   const t = useTheme();
   return (
     <PopIn delay={delay} style={styles.stat}>
-      <CountUp to={value} ms={650} delay={delay + 100} format={(n) => `${prefix}${n}${suffix}`} style={[styles.statValue, { color }]} />
+      <CountUp to={value} delay={delay + 100} format={(n) => `${prefix}${n}${suffix}`} style={[styles.statValue, { color }]} />
       <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>{label}</Text>
     </PopIn>
   );

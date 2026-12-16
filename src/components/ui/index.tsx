@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
-import { Text, useFontScale } from '../Text';
+import { Text } from '../Text';
 import { noWidow, num } from '../../lib/text';
 import { EASE_CUBIC, imageFade, springs } from '../../motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -32,7 +32,7 @@ import { EmptyFox } from '../mascot/EmptyFox';
 import { Icon, type IconName } from '../Icon';
 import { PressableScale } from './PressableScale';
 import { Button } from './Button';
-import { CountUp } from '../night';
+import { SwapNumber } from '../night';
 import { PopIconButton } from '../pop/PopIconButton';
 import { Lift } from '../pop/Lift';
 
@@ -129,70 +129,12 @@ export function IconButton({
   );
 }
 
-/* ---------- Odometer (the streak) ---------- */
-
-/**
- * A number on odometer wheels: each digit rolls up to its value (600 ms, ease-out, no overshoot)
- * when it first shows and whenever it changes; 9 → 10 rolls the last wheel forward through to 0.
- * Reduce Motion: the digits just show.
- */
-export function Odometer({ value, style, testID }: { value: number; style?: StyleProp<TextStyle>; testID?: string }) {
-  const flat: TextStyle = StyleSheet.flatten([{ fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }, style]) ?? {};
-  // The wheels have a fixed height, so they're sized for the text setting here (see CountUp).
-  const size = (flat.fontSize ?? 17) * useFontScale();
-  const lh = Math.max(numberLine(size), Math.ceil(((flat.lineHeight ?? 0) / (flat.fontSize ?? 17)) * size));
-  const digits = String(Math.max(0, Math.round(value))).split('').map(Number);
-  return (
-    <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={String(value)} testID={testID}>
-      {digits.map((d, i) => (
-        // Keyed by place (ones, tens…), so each wheel keeps its own position.
-        <OdometerWheel key={digits.length - i} digit={d} lineHeight={lh} style={{ ...flat, fontSize: size }} />
-      ))}
-    </View>
-  );
-}
-
-const WHEEL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
-function OdometerWheel({ digit, lineHeight, style }: { digit: number; lineHeight: number; style: TextStyle }) {
-  const reduceMotion = useReducedMotion();
-  const y = useSharedValue(reduceMotion ? -digit * lineHeight : 0);
-  const prev = useRef(reduceMotion ? digit : 0);
-  useEffect(() => {
-    const from = prev.current;
-    prev.current = digit;
-    if (reduceMotion) {
-      y.set(-digit * lineHeight);
-      return;
-    }
-    // Always roll forward: a smaller digit (9 → 0) rolls on into the second set of 0–9, then snaps back.
-    const target = digit < from ? digit + 10 : digit;
-    y.set(
-      withTiming(-target * lineHeight, { duration: 600, easing: Easing.out(Easing.cubic) }, (done) => {
-        if (done && target !== digit) y.set(-digit * lineHeight);
-      }),
-    );
-  }, [digit, lineHeight, reduceMotion, y]);
-  const wheel = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
-  return (
-    <View style={{ height: lineHeight, overflow: 'hidden' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Animated.View style={wheel}>
-        {WHEEL.map((n, i) => (
-          <Text key={i} allowFontScaling={false} style={[style, { height: lineHeight, lineHeight }]}>
-            {n}
-          </Text>
-        ))}
-      </Animated.View>
-    </View>
-  );
-}
-
 /* ---------- Stepper (servings, goals) ---------- */
 
 /**
  * "− 300 +": tap to change by one step; hold + or − to keep going (faster the longer you hold).
  * With `editable`, tap the number (or set `editing` from outside) to type a value; it's kept within
- * min…max. The number rolls when it changes.
+ * min…max. The number fades to its new value.
  */
 export function Stepper({
   value,
@@ -299,12 +241,12 @@ export function Stepper({
       ) : editable ? (
         <PressableScale onPress={() => setEditing(true)} haptic={null} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${num(value)}. Tap to type your ${label}`} hitSlop={8}>
           <View style={styles.stepperNumber} testID="stepper-value">
-            <CountUp to={value} ms={300} format={num} style={[t.type.headline, { color: t.colors.label }]} />
+            <SwapNumber style={[t.type.headline, { color: t.colors.label }]}>{num(value)}</SwapNumber>
           </View>
         </PressableScale>
       ) : (
         <View style={styles.stepperNumber} testID="stepper-value">
-          <CountUp to={value} ms={300} format={num} style={[t.type.headline, { color: t.colors.label }]} />
+          <SwapNumber style={[t.type.headline, { color: t.colors.label }]}>{num(value)}</SwapNumber>
         </View>
       )}
       <IconButton

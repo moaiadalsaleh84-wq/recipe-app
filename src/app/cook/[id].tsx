@@ -4,32 +4,24 @@ import { withProfiler } from '../../lib/devProfiler';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions } from 'expo-router/react-navigation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, useFontScale } from '../../components/Text';
 import Animated, {
   FadeIn,
   FadeOut,
-  LayoutAnimationConfig,
-  SlideInLeft,
-  SlideInRight,
-  SlideOutLeft,
-  SlideOutRight,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   Easing,
   withSpring,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../../components/BottomBar';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
-import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, fadeInReduced, fadeOutReduced, listLayout, springs } from '../../motion';
-import { scheduleOnRN } from 'react-native-worklets';
+import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, springs } from '../../motion';
 import { mainIngredient, rollBonus } from '../../lib/bonus';
 import { Icon, type IconName } from '../../components/Icon';
 import { useToast } from '../../components/ui/Toast';
@@ -54,7 +46,8 @@ import { numberLine } from '../../theme/typography';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart, SelectPop } from '../../components/Feel';
-import { CountUp, Divider, MonoLabel, PopIn, RoundButton, Segments, TextButton } from '../../components/night';
+import { CountUp, Divider, MonoLabel, PopIn, RoundButton, Segments, Swap, TextButton } from '../../components/night';
+import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
 import { streakSticker } from '../../data/stickers';
 import { BADGES } from '../../lib/progress';
@@ -97,8 +90,6 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // Shared with the "All ingredients" sheet (state/cookSession); cleared when Cook mode closes.
   const gathered = useGathered(recipe.id);
   useEffect(() => () => clearGathered(recipe.id), [recipe.id]);
-  // Which way the last move went (the browser preview's slide; the phone reads `direction`).
-  const [forward, setForward] = useState(true);
   // The cooking-history entry made when you finish, and your XP and level just before it.
   const [entry, setEntry] = useState<FinishEntry | null>(finished ?? null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
@@ -115,16 +106,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     if (recipe && recipe.source !== 'pantry-pop') warnStepProblems(recipe.title, recipe.steps, recipe.ingredients);
   }, [recipe]);
 
-  // Swipe the step card: left = next step, right = previous (as well as the buttons). Horizontal only,
-  // so scrolling up and down still works. Calls go() through a ref, so it always sees this render's state.
-  const swipeTo = useRef<(dir: 1 | -1) => void>(() => {});
-  const onSwipe = useCallback((dir: 1 | -1) => swipeTo.current(dir), []);
-  const reduceMotion = useReducedMotion();
   // The small "/ 03" stands on the same line as the big number.
   const fontScale = useFontScale();
-  const { width: screenW } = useWindowDimensions();
-  // Which way the steps move, read on the UI thread when the old one leaves and the new one arrives.
-  const direction = useSharedValue<1 | -1>(1);
 
   // One source for XP, the streak and the challenge (cooked dinners, leftovers and freezes).
   const stats = useStats();
@@ -132,8 +115,6 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const go = (p: number) => {
     const next = Math.max(0, Math.min(last, p));
     haptics.select();
-    direction.set(next >= page ? 1 : -1);
-    setForward(next >= page);
     // A finished timer doesn't follow you to the next step. Running ones keep counting.
     for (const tm of timers) if (tm.status === 'ringing' || tm.status === 'done') stop(tm.id);
     // Finishing logs the meal once: streak, XP and history update right away.
@@ -141,7 +122,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
       const before = { xpBefore: stats.xp, streakBefore: stats.streak, levelBefore: stats.level.level, badgesBefore: fun.badges };
       const date = logCooked(recipe.id, servings);
       // The one small surprise for finishing (see lib/bonus.ts): a tip, double XP, or a new sticker.
-      const bonus = rollBonus(recipe, fun.stickers ?? [], Math.random(), Math.random());
+      const bonus = surpriseFor(recipe, fun.stickers ?? []);
       if (bonus.kind === 'lucky') claimBonus({ xp: bonus.xp });
       if (bonus.kind === 'sticker') claimBonus({ sticker: bonus.id });
       setEntry({ date, ...before, bonus });
@@ -149,8 +130,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     setPage(next);
   };
 
-  const startTimer = (label: string, seconds: number, slot: string) => {
-    start({ label, slot, total: seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: page, stepText: shortStep(steps[page - 1] ?? '') });
+  const startTimer = (step: number, label: string, seconds: number, slot: string) => {
+    start({ label, slot, total: seconds, recipeId: recipe.id, recipeTitle: recipe.title, step, stepText: shortStep(steps[step - 1] ?? '') });
     haptics.success();
     // Said once, the first time: where timers can and can't ring.
     if (support.reason) {
@@ -207,61 +188,100 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   };
 
   const onStep = page >= 1 && page <= steps.length;
-  // Checked recipe text already gives °C and °F: shown exactly as written.
-  const stepText = onStep ? (recipe.source === 'pantry-pop' ? steps[page - 1] : convertStepText(steps[page - 1], units)) : '';
   // Each step's text and its chef's tip: the recipe's own ("Tip: …"), or one general tip on the step
-  // it's really about. Never the same one twice.
-  const tips = useMemo(() => tipsForSteps(recipe.source === 'pantry-pop' ? steps : steps.map((s) => convertStepText(s, units)), mainIngredient(recipe)), [recipe, steps, units]);
-  const { main, tip: chefTip } = onStep ? tips[page - 1] : { main: '', tip: null };
-  // Checked recipe data lists each step's ingredients and timer itself (its step text has no amounts,
-  // on purpose); older recipes find them in the step text.
-  const meta = onStep ? recipe.stepMeta?.[page - 1] : undefined;
-  const inStep = !onStep ? [] : meta ? meta.ingredientIds.map((id) => recipe.ingredients.find((i) => i.id === id)).filter((i): i is Ingredient => !!i) : ingredientsInStep(steps[page - 1], recipe.ingredients);
+  // it's really about. Never the same one twice. Checked recipe text already gives °C and °F: shown exactly as written.
+  const stepTexts = useMemo(() => (recipe.source === 'pantry-pop' ? steps : steps.map((s) => convertStepText(s, units))), [recipe.source, steps, units]);
+  const tips = useMemo(() => tipsForSteps(stepTexts, mainIngredient(recipe)), [recipe, stepTexts]);
   // The oven, if the recipe uses one: Get ready offers to preheat it first, for as long as the
   // recipe says (one number everywhere).
   const preheat = useMemo(() => preheatOf(steps, units, recipe.stepMeta), [steps, units, recipe.stepMeta]);
-  const baseTimers = !onStep ? [] : meta ? (meta.timerSeconds ? [{ label: durationLabel(meta.timerSeconds), seconds: meta.timerSeconds }] : []) : uniqueTimers(findTimers(stepText));
-  // The step that turns the oven on doesn't get a second, different preheat timer: the one from
-  // Get ready is the preheat (it floats here once started).
-  const stepTimers = preheat && page === preheat.step && /preheat|oven/i.test(stepText) ? baseTimers.filter((x) => x.seconds !== preheat.seconds) : baseTimers;
-  // Each timer has its own state: this recipe + this step + which timer of the step.
-  const timerAt = (slot: number) => findTimer(timers, { recipeId: recipe.id, step: page, slot: String(slot), seconds: stepTimers[slot].seconds });
+  // Checked recipe data lists each step's ingredients and timer itself (its step text has no amounts,
+  // on purpose); older recipes find them in the step text.
+  const ingredientsFor = (step: number) => {
+    const meta = recipe.stepMeta?.[step - 1];
+    return meta ? meta.ingredientIds.map((id) => recipe.ingredients.find((i) => i.id === id)).filter((i): i is Ingredient => !!i) : ingredientsInStep(steps[step - 1], recipe.ingredients);
+  };
+  const timersFor = (step: number) => {
+    const meta = recipe.stepMeta?.[step - 1];
+    const text = stepTexts[step - 1];
+    const all = meta ? (meta.timerSeconds ? [{ label: durationLabel(meta.timerSeconds), seconds: meta.timerSeconds }] : []) : uniqueTimers(findTimers(text));
+    // The step that turns the oven on doesn't get a second, different preheat timer: the one from
+    // Get ready is the preheat (it floats here once started).
+    return preheat && step === preheat.step && /preheat|oven/i.test(text) ? all.filter((x) => x.seconds !== preheat.seconds) : all;
+  };
+  // Each timer has its own state: this recipe + its step + which timer of the step.
+  const timerAt = (step: number, slot: number, seconds: number) => findTimer(timers, { recipeId: recipe.id, step, slot: String(slot), seconds });
   // A step shows cards for its own timers only. This recipe's timers that are going (or ringing)
   // anywhere else float as small pills at the top ("Step 2 · 2:41"); tap one to go to its step.
   // Timers from other recipes don't show here.
-  const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !stepTimers.some((_, i) => timerAt(i)?.id === tm.id)) : [];
-
-  useEffect(() => {
-    swipeTo.current = (dir) => {
-      if (onStep) go(page + dir);
-    };
-  });
+  const here = onStep ? timersFor(page).map((x, i) => timerAt(page, i, x.seconds)?.id) : [];
+  const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !here.includes(tm.id)) : [];
 
   const preheatTimer = preheat ? timers.find((tm) => tm.recipeId === recipe.id && tm.label === PREHEAT_LABEL) : undefined;
-  // How tall the pinned timer and the buttons are together: the step scrolls clear of both.
-  const [dock, setDock] = useState(insets.bottom + 84);
-  const timerCard = (tm: CookTimer | undefined, seconds: number, label: string, slot: number, first: boolean) => (
-    <NightTimer
-      key={`${page}-${slot}`}
-      label={label}
-      seconds={seconds}
-      timer={tm}
-      here
-      step={page}
-      now={now}
-      first={first}
-      onStart={() => startTimer(label, seconds, String(slot))}
-      onPause={() => tm && pause(tm.id)}
-      onResume={() => tm && resume(tm.id)}
-      onReset={() => tm && reset(tm.id)}
-      onAddMinute={() => tm && addTime(tm.id, 60)}
-      onStop={() => {
-        if (!tm) return;
-        stop(tm.id);
-        if (tm.status === 'ringing') haptics.success();
-      }}
-    />
-  );
+  const timerCard = (step: number, { label, seconds }: { label: string; seconds: number }, slot: number) => {
+    const tm = timerAt(step, slot, seconds);
+    return (
+      <NightTimer
+        key={slot}
+        label={label}
+        seconds={seconds}
+        timer={tm}
+        here
+        step={step}
+        now={now}
+        first={slot === 0 && step === page}
+        onStart={() => startTimer(step, label, seconds, String(slot))}
+        onPause={() => tm && pause(tm.id)}
+        onResume={() => tm && resume(tm.id)}
+        onReset={() => tm && reset(tm.id)}
+        onAddMinute={() => tm && addTime(tm.id, 60)}
+        onStop={() => {
+          if (!tm) return;
+          stop(tm.id);
+          if (tm.status === 'ringing') haptics.success();
+        }}
+      />
+    );
+  };
+
+  /** One step: its text, what goes in, its tip, and its timer pinned under them. */
+  const stepPage = (step: number) => {
+    const { main, tip } = tips[step - 1];
+    const inStep = ingredientsFor(step);
+    const stepTimers = timersFor(step);
+    return (
+      <StepPage active={step === page} timer={stepTimers.length > 0 ? timerCard(step, stepTimers[0], 0) : null}>
+        <Text style={[t.type.step, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} testID={step === page ? 'cook-step' : undefined} accessibilityRole="header">
+          {keepTogether(main)}
+        </Text>
+
+        {inStep.length > 0 && (
+          <View style={{ marginTop: 22 }} testID={step === page ? 'in-step' : undefined}>
+            {inStep.map((ing) => {
+              const { name, qty } = partsOf(ing);
+              const on = !!used[ing.id];
+              return (
+                <View key={ing.id}>
+                  <Divider />
+                  {/* Tap one once it's in the pan: it dims (tap again to undo). */}
+                  <PressableScale onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="select" accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
+                    <Text style={[t.type.item, { color: on ? t.colors.tertiaryLabel : t.colors.label, flex: 1 }]}>{name}</Text>
+                    <Text style={[t.type.mono, { color: on ? t.colors.tertiaryLabel : t.colors.label, ...typography.body }]}>{qty}</Text>
+                  </PressableScale>
+                </View>
+              );
+            })}
+            <Divider />
+          </View>
+        )}
+
+        {tip && <ChefTip tip={tip} />}
+
+        {/* The step's first timer is pinned under the page; any others follow the text. */}
+        {stepTimers.length > 1 && <View style={{ gap: 12, marginTop: 24 }}>{stepTimers.map((st, i) => (i > 0 ? timerCard(step, st, i) : null))}</View>}
+      </StepPage>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: night.bg }}>
@@ -334,23 +354,23 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
             </Animated.View>
           )}
 
-          {/* The step number stays put and rolls; only the step under it slides. (A roll on top of the slide split the digits on iPhone.) */}
+          {/* The step number fades over as the step changes. */}
           {onStep && (
-            <View style={ns.bigNumber} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <CountUp to={page} format={twoDigits} style={[ns.number, { color: night.pink }]} testID="step-number" />
-              <Text style={[ns.numberOf, { color: t.colors.secondaryLabel, marginBottom: 13 * fontScale }]}>{`/ ${twoDigits(steps.length)}`}</Text>
+            <View style={ns.bigNumberBox} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Swap value={`${page}`} slide={10} ms={180}>
+                <View style={ns.bigNumber}>
+                  <Text style={[ns.number, { color: night.pink }]} testID="step-number">{twoDigits(page)}</Text>
+                  <Text style={[ns.numberOf, { color: t.colors.secondaryLabel, marginBottom: 13 * fontScale }]}>{`/ ${twoDigits(steps.length)}`}</Text>
+                </View>
+              </Swap>
             </View>
           )}
 
-          <View style={{ flex: 1, overflow: 'hidden' }}>
-            {/* A fresh page per step (key): the old one slides out, the new one in, and it always opens at
-                the top. (Scrolling one page back to 0 didn't always stick on the iPhone.) */}
-            {/* In their own box, so a leaving page never passes over the timer and the buttons. */}
-            <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-            <LayoutAnimationConfig skipEntering skipExiting>
-            <Animated.View key={page} style={[StyleSheet.absoluteFill, { backgroundColor: night.bg }]} entering={stepIn(forward, reduceMotion, direction, screenW)} exiting={stepOut(forward, reduceMotion, direction, screenW)}>
-            <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, onStep && ns.stepContent, { paddingBottom: dock + FADE + 16 }]}>
-              {page === 0 && (
+          <View style={{ flex: 1 }}>
+            {onStep ? (
+              <StepPager page={page - 1} count={steps.length} onSwipe={(i) => go(i + 1)} renderPage={(i) => stepPage(i + 1)} />
+            ) : (
+              <StepPage active>
                 <View>
                   <Text style={[t.type.hero, { color: t.colors.label }]} accessibilityRole="header">
                     Before you start
@@ -396,55 +416,12 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                   </View>
                   <TextButton label={allOut ? 'Untick all' : 'I’ve got everything'} onPress={gatherAll} style={{ marginTop: 14, alignSelf: 'flex-start', paddingHorizontal: 0 }} />
                 </View>
-              )}
-
-              {onStep && (
-                <View>
-                  {/* Swipe the step: left = next, right = previous (as well as the buttons). */}
-                  <SwipeStep onSwipe={onSwipe}>
-                      <Text style={[t.type.step, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} testID="cook-step" accessibilityRole="header">
-                        {keepTogether(main)}
-                      </Text>
-                  </SwipeStep>
-
-                  {inStep.length > 0 && (
-                    <View style={{ marginTop: 22 }} testID="in-step">
-                      {inStep.map((ing) => {
-                        const { name, qty } = partsOf(ing);
-                        const on = !!used[ing.id];
-                        return (
-                          <View key={ing.id}>
-                            <Divider />
-                            {/* Tap one once it's in the pan: it dims (tap again to undo). */}
-                            <PressableScale onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="select" accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
-                              <Text style={[t.type.item, { color: on ? t.colors.tertiaryLabel : t.colors.label, flex: 1 }]}>{name}</Text>
-                              <Text style={[t.type.mono, { color: on ? t.colors.tertiaryLabel : t.colors.label, ...typography.body }]}>{qty}</Text>
-                            </PressableScale>
-                          </View>
-                        );
-                      })}
-                      <Divider />
-                    </View>
-                  )}
-
-                  {chefTip && <ChefTip tip={chefTip} />}
-
-                  {/* The step's first timer is pinned under the scroll view; any others follow the text. */}
-                  {stepTimers.length > 1 && <View style={{ gap: 12, marginTop: 24 }}>{stepTimers.map((st, i) => (i > 0 ? timerCard(timerAt(i), st.seconds, st.label, i, false) : null))}</View>}
-                </View>
-              )}
-            </ScrollView>
-            </Animated.View>
-            </LayoutAnimationConfig>
-            </View>
+              </StepPage>
+            )}
             {/* Content scrolling up fades out under the step bar instead of being cut off. */}
             <LinearGradient pointerEvents="none" colors={[night.bg, `${night.bg}00`]} style={ns.scrollFade} />
             <LinearGradient pointerEvents="none" colors={[night.bg, alpha(roles.bg, 0)]} style={styles.fadeTop} />
-            <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={[styles.fadeBottom, { bottom: dock }]} />
-
-            {/* Pinned over the bottom of the step: its timer, then the buttons. Always in view without scrolling. */}
-            <View style={ns.dock} onLayout={(e) => setDock(Math.round(e.nativeEvent.layout.height))} testID="cook-dock">
-          {stepTimers.length > 0 && <View style={ns.pinnedTimer}>{timerCard(timerAt(0), stepTimers[0].seconds, stepTimers[0].label, 0, true)}</View>}
+          </View>
 
           {/* Footer: back + the one big button. */}
           <BottomBar color={night.bg}>
@@ -457,8 +434,6 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               </>
             )}
           </BottomBar>
-            </View>
-          </View>
         </>
       )}
 
@@ -496,75 +471,32 @@ function preheatOf(steps: string[], units: 'metric' | 'us', stepMeta?: Recipe['s
   return null;
 }
 
-const STEP_MS = 280;
-/**
- * The next step slides in from the right while the old one leaves to the left (Back: the other way round),
- * a full page each, 280 ms. The direction is read as it starts: a leaving page can't be told anything new.
- * Reduce Motion: a fade.
- */
-function stepIn(forward: boolean, reduceMotion: boolean, direction: SharedValue<1 | -1>, width: number) {
-  if (reduceMotion) return fadeInReduced();
-  if (Platform.OS === 'web') return (forward ? SlideInRight : SlideInLeft).duration(STEP_MS);
-  return () => {
-    'worklet';
-    return {
-      initialValues: { transform: [{ translateX: direction.get() * width }] },
-      animations: { transform: [{ translateX: withTiming(0, { duration: STEP_MS, easing: EASE_OUT }) }] },
-    };
-  };
-}
-function stepOut(forward: boolean, reduceMotion: boolean, direction: SharedValue<1 | -1>, width: number) {
-  if (reduceMotion) return fadeOutReduced();
-  if (Platform.OS === 'web') return (forward ? SlideOutLeft : SlideOutRight).duration(STEP_MS);
-  return () => {
-    'worklet';
-    return {
-      initialValues: { transform: [{ translateX: 0 }] },
-      animations: { transform: [{ translateX: withTiming(-direction.get() * width, { duration: STEP_MS, easing: EASE_OUT }) }] },
-    };
-  };
-}
+/** Rolls the dice for the small surprise. */
+const surpriseFor = (recipe: Recipe, found: string[]) => rollBonus(recipe, found, Math.random(), Math.random());
 
 const twoDigits = (n: number) => String(n).padStart(2, '0');
 
-/** The step's text, which you can swipe: left = next, right = previous. Every step has its own, so a thrown one stays thrown while it leaves. */
-function SwipeStep({ onSwipe, children }: { onSwipe: (dir: 1 | -1) => void; children: ReactNode }) {
-  const reduceMotion = useReducedMotion();
-  const drag = useSharedValue(0);
-  const { width: screenW } = useWindowDimensions();
-  const swipe = usePanGesture({
-    activeOffsetX: [-24, 24],
-    failOffsetY: [-14, 14],
-    onUpdate: (e) => {
-      'worklet';
-      drag.set(e.translationX);
-    },
-    onDeactivate: (e) => {
-      'worklet';
-      const far = Math.abs(e.translationX) > 60 || Math.abs(e.velocityX) > 500;
-      if (far) {
-        // Committed: the card keeps going the way you threw it (at least your speed), then the new
-        // step slides in from the other side.
-        const dir = e.translationX < 0 ? -1 : 1;
-        const left = screenW / 0.6 - Math.abs(e.translationX);
-        const ms = Math.max(90, Math.min(200, (left / Math.max(1, Math.abs(e.velocityX))) * 1000));
-        drag.set(
-          withTiming(dir * (screenW / 0.6), { duration: ms, easing: EASE_OUT }, (done) => {
-            if (done) scheduleOnRN(onSwipe, dir < 0 ? 1 : -1);
-          }),
-        );
-      } else {
-        // Not far enough: spring back, carrying the finger's speed.
-        drag.set(withSpring(0, { ...springs.snappy, velocity: e.velocityX }));
-      }
-    },
-  });
-  // Follows the finger with a little resistance and tilt. Numbers only in here (UI thread).
-  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateX: drag.get() * 0.6 }, { rotate: `${drag.get() * 0.02}deg` }] }));
+/**
+ * A page of Cook mode: it scrolls on its own over a soft fade, with its timer (if any) pinned underneath, always in view.
+ * It always opens at the top: once you've left a step it goes back up, out of sight.
+ */
+function StepPage({ active, timer, children }: { active: boolean; timer?: ReactNode; children: ReactNode }) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (active) return;
+    const id = setTimeout(() => scroll.current?.scrollTo({ y: 0, animated: false }), 400);
+    return () => clearTimeout(id);
+  }, [active]);
   return (
-    <GestureDetector gesture={swipe}>
-      <Animated.View style={reduceMotion ? undefined : dragStyle}>{children}</Animated.View>
-    </GestureDetector>
+    <View style={{ flex: 1, backgroundColor: night.bg }}>
+      <View style={{ flex: 1 }}>
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
+          {children}
+        </ScrollView>
+        <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fadeBottom} />
+      </View>
+      {timer ? <View style={ns.pinnedTimer}>{timer}</View> : null}
+    </View>
   );
 }
 
@@ -618,20 +550,21 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
   const drain = useSharedValue(left / full);
   useEffect(() => {
     const to = done ? 0 : Math.max(0, Math.min(1, left / full));
-    drain.set(running && !reduceMotion ? withTiming(to, { duration: 1000, easing: Easing.linear }) : to);
+    // Counting down it glides from second to second; +1 min and Reset slide it back up.
+    drain.set(reduceMotion ? to : running && to < drain.get() ? withTiming(to, { duration: 1000, easing: Easing.linear }) : withTiming(to, { duration: 220, easing: EASE_OUT }));
   }, [left, full, running, done, reduceMotion, drain]);
   const drainStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: drain.get() }] }));
   const title = !here && tm ? (tm.step === step ? tm.label : `${tm.label} · step ${tm.step}`) : `${durationLabel(seconds)} timer`;
   const main = !tm ? onStart : done ? onStop : running ? onPause : onResume;
   const icon = done ? 'close' : running ? 'pause' : 'play';
   return (
-    <Animated.View entering={FadeIn.duration(motionDuration.base)} layout={listLayout(reduceMotion)} style={[ns.timer, { backgroundColor: ringing ? night.tint : night.card, borderColor: ringing ? night.pink : 'transparent' }]} testID={first ? 'timer-card' : undefined}>
+    <View style={[ns.timer, { backgroundColor: ringing ? night.tint : night.card, borderColor: ringing ? night.pink : 'transparent' }]} testID={first ? 'timer-card' : undefined}>
       <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityRole={ringing ? 'alert' : undefined} accessibilityLabel={`${label} timer. ${done ? 'Time’s up' : `${clock(left)} left`}`}>
         <MonoLabel color={ringing ? night.pink : night.sky} numberOfLines={1}>
           {ringing ? `Time’s up · ${title}` : title}
         </MonoLabel>
-        {/* Each second rolls. Always one line: an hour or more ("1:00:00") is smaller. */}
-        <CountUp to={done ? 0 : left} ms={320} format={clock} style={left >= 3600 && !done ? clockLong : clockFace} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined} />
+        {/* The seconds just change (equally wide digits, so nothing shifts); +1 min and Reset roll. Always one line: an hour or more ("1:00:00") is smaller. */}
+        <CountUp to={done ? 0 : left} upOnly format={clock} style={left >= 3600 && !done ? clockLong : clockFace} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined} />
         <View style={ns.drainTrack}>
           <Animated.View style={[ns.drainFill, { backgroundColor: ringing ? night.pink : night.sky }, drainStyle]} />
         </View>
@@ -655,7 +588,7 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
       >
         <Icon name={icon} size={18} color={roles.onBrand} />
       </PressableScale>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -826,12 +759,12 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         {/* XP counts up from 0, meals from one less. */}
         <FadeUp delay={LINES_AT} style={styles2.stats} testID="finish-stats">
           <Text style={statStyle}>{`${duration(recipe.minutes)} · `}</Text>
-          <CountUp to={gained} from={0} ms={600} delay={LINES_AT + 150} format={(n) => `+${n} XP`} style={statStyle} />
+          <CountUp to={gained} from={0} delay={LINES_AT + 150} format={(n) => `+${n} XP`} style={statStyle} />
           <Text style={statStyle}>{' · '}</Text>
-          <CountUp to={stats.mealsCooked} from={Math.max(0, stats.mealsCooked - 1)} ms={600} delay={LINES_AT + 150} format={(n) => `${n} ${n === 1 ? 'meal' : 'meals'} cooked`} style={statStyle} />
+          <CountUp to={stats.mealsCooked} from={Math.max(0, stats.mealsCooked - 1)} delay={LINES_AT + 150} format={(n) => `${n} ${n === 1 ? 'meal' : 'meals'} cooked`} style={statStyle} />
         </FadeUp>
         <FadeUp delay={LINES_AT + 70} style={styles2.challenge}>
-          <CountUp to={done} from={Math.max(0, done - 1)} delay={LINES_AT + 250} format={(n) => `${n} of ${goal} dinners this week`} style={[t.type.subhead, { color: t.colors.label }]} testID="finish-challenge" />
+          <Text style={[t.type.subhead, { color: t.colors.label }]} testID="finish-challenge">{`${done} of ${goal} dinners this week`}</Text>
           <Segments total={goal} done={done} from={Math.max(0, done - 1)} delay={LINES_AT + 250} color={t.c.ink} track={night.pinkTrack} height={8} gap={4} style={{ flex: 1 }} />
         </FadeUp>
 
@@ -977,18 +910,16 @@ const ns = StyleSheet.create({
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
   segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 6 },
   segment: { height: 4, borderRadius: radii.chip, backgroundColor: night.track, overflow: 'hidden' },
-  // The bottom padding is set where it's used: the timer and buttons over it, the fade, and 16.
-  content: { paddingHorizontal: 20, paddingTop: 22 },
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: night.bg },
+  content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: FADE + 16 },
   pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
   timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },
   skyPill: { borderWidth: 1, borderColor: roles.border, height: 36, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   skyPillText: { ...typography.headline },
-  bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingHorizontal: 20, paddingTop: 14 },
-  stepContent: { paddingTop: 12 },
+  bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  bigNumberBox: { paddingHorizontal: 20, paddingTop: 14 },
   scrollFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 18 },
-  // Line height above the font size: the tall condensed digits are never clipped (they roll in a box this tall).
+  // Line height above the font size: the tall condensed digits are never clipped (see numberLine).
   number: { ...typography.display },
   numberOf: { ...typography.title1, lineHeight: numberLine(28) },
   inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },

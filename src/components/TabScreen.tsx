@@ -171,8 +171,9 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
       </Animated.View>
       {/* Scrolled: the small bar, so the big header never shows half cut off under the clock. */}
       <Animated.View pointerEvents="none" style={[styles.bar, { top: 0, height: insets.top + BAR, paddingTop: insets.top, borderBottomColor: t.colors.separator }, barStyle]} testID="screen-bar">
+        {/* Nearly solid page color over the blur, so photos and orange buttons under it never tint it. */}
         <BlurView intensity={40} tint={t.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.background, opacity: 0.72 }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.background, opacity: 0.94 }]} />
         <Animated.View style={barTitleStyle}>
           <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
             {title}

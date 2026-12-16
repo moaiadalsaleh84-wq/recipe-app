@@ -137,15 +137,20 @@ Where things live:
   the weekly challenge. Every screen reads these, so they always agree.
 - Reminder wording: `src/lib/reminderTone.ts` (Gentle, Cheeky, Dramatic).
 
-### Motion (Round 4, Part 3)
-- **Every number that changes rolls:** `CountUp` (`components/night`): digits spring one after another, the last
-  first; `format` adds words ("3 of 8"), `from` rolls it once on arrival. Never put a changing number in plain Text.
-- On tabs that stay mounted, pass the number through `useFocusedValue` so it rolls once you're back to see it.
+### Motion (Round 5, Part 1: few animations, each one perfect)
+- **Numbers** (`components/RollingNumber.tsx`): `CountUp` rolls, only for big moments (streak, XP and meals on
+  Dinner's served, celebrations, recap, a timer's +1 min and Reset). Small counts use `SwapNumber` (120 ms fade, 4pt); the
+  step number uses `Swap` (180 ms, 10pt). At rest a number is plain text; a change while it still moves just shows.
+- A timer's seconds never roll (`upOnly`).
+- On tabs that stay mounted, pass the number through `useFocusedValue` so it changes once you're back to see it.
 - Small pieces in `components/Feel.tsx`: `FadeUp`, `HeartPop` (pop + 6 dots), `SelectPop`, `FloatHeart`.
 - `StruckText` (`ui/Checkbox`) draws the strike-through left to right; the browser just shows a struck line.
 - Grids you can filter: `GridItem` inside `<LayoutAnimationConfig skipEntering skipExiting>`.
-- Cook mode: the step number stays put and rolls; only the page under it slides (280 ms). A leaving page
-  can't get new props, so it reads its direction from a shared value.
+- Cook mode's steps are a native pager (`components/StepPager.tsx`, react-native-pager-view; the browser uses
+  `StepPager.web.tsx`, without swiping). `page` is the truth; a tap before the last slide has landed jumps straight there.
+- Groceries: swipe past 110pt to tick (right) or delete (left); `rowShut` and `rowsClose` must keep the same time and curve.
+  Several quick ticks wait for the last one, then move to "Got it" together.
+- The small bar on every tab is 94% page color over the blur, so photos don't tint it.
 - Reduce Motion: `fadeInReduced` / `fadeOutReduced` / `reducedFade` (150 ms). Reanimated skips animations when the
   setting is on, so these opt out of that.
 - Haptics: selection for tabs, chips, checkboxes, steppers and Next step; light on button press; success for done

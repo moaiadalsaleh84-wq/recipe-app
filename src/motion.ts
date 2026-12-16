@@ -21,7 +21,6 @@ import {
   FadeOut,
   Keyframe,
   FadeOutDown,
-  FadeOutLeft,
   FadeInUp,
   LinearTransition,
   ReduceMotion,
@@ -200,9 +199,27 @@ export function rowDownOut(reduceMotion = false) {
 export function rowIn(reduceMotion = false) {
   return reduceMotion ? fadeInReduced() : FadeInUp.duration(280);
 }
-/** A deleted row: carries on to the left, the way it was swiped, then the gap closes. */
-export function rowLeftOut(reduceMotion = false) {
-  return reduceMotion ? fadeOutReduced() : FadeOutLeft.duration(200);
+const SHUT_MS = 240;
+/**
+ * A row that was swiped away: its colored bar closes from the bottom up while the rows below move into its
+ * place (`rowsClose`). Both take the same time on the same curve, so their edges stay together.
+ * The row needs `overflow: 'hidden'`.
+ */
+export function rowShut(reduceMotion = false) {
+  if (reduceMotion) return fadeOutReduced();
+  // The browser preview can't run its own worklet here.
+  if (Platform.OS === 'web') return FadeOut.duration(SHUT_MS);
+  return (values: { currentHeight: number }) => {
+    'worklet';
+    return {
+      initialValues: { height: values.currentHeight },
+      animations: { height: withTiming(0, { duration: SHUT_MS, easing: EASE_OUT }) },
+    };
+  };
+}
+/** Rows and headings in a list you swipe: they close the gap together with `rowShut`. */
+export function rowsClose(reduceMotion = false) {
+  return reduceMotion ? undefined : uiEase(LinearTransition.duration(SHUT_MS));
 }
 /** Something landing in its spot (a dinner on its day): drops in from above with a spring, `delay` ms after it's added. */
 export function dropIn(delay = 0, reduceMotion = false) {

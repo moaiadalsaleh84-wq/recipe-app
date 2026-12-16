@@ -24,7 +24,7 @@ import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
 import { FadeUp, HeartPop } from '../../components/Feel';
-import { Bar, CountUp, Divider, MonoLabel, RoundButton } from '../../components/night';
+import { Bar, Divider, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
@@ -309,7 +309,7 @@ function RecipeScreen() {
                 <View style={{ marginBottom: 8 }} testID="at-home-count">
                   {/* Nothing ticked yet: say what the circles are for, instead of a bare "0 of 6". */}
                   {have > 0 ? (
-                    <CountUp to={have} format={(n) => `${n} of ${listed.length} at home`} style={[t.type.subhead, { color: have >= listed.length ? night.green : t.colors.secondaryLabel }]} />
+                    <SwapNumber style={[t.type.subhead, { color: have >= listed.length ? night.green : t.colors.secondaryLabel }]}>{`${have} of ${listed.length} at home`}</SwapNumber>
                   ) : (
                     <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>Tap the circles for what you have at home</Text>
                   )}
@@ -421,7 +421,7 @@ function RecipeScreen() {
         <Button
           kind="secondary"
           icon="cart"
-          label={missing > 0 ? <CountUp to={missing} format={addLabel} style={[t.type.headline, { color: t.colors.label }]} /> : 'List'}
+          label={missing > 0 ? <SwapNumber style={[t.type.headline, { color: t.colors.label }]}>{`Add ${missing}`}</SwapNumber> : 'List'}
           fit={false}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
@@ -466,7 +466,6 @@ function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
   );
 }
 
-const addLabel = (n: number) => `Add ${n}`;
 const servingsLabel = (n: number) => `${n} ${n === 1 ? 'serving' : 'servings'}`;
 /** How long the photo takes to fly up from its card (iPhone only). */
 const PHOTO_LANDS = Platform.OS === 'ios' ? 300 : 0;
@@ -494,7 +493,7 @@ function Stepper({ value, onChange, min = 1, max = 24 }: { value: number; onChan
     >
       <RoundButton icon="minus" label="Fewer servings" onPress={() => step(-1)} size={40} color={value <= min ? t.colors.tertiaryLabel : t.colors.label} />
       <View style={styles.stepperText} testID="servings-label">
-        <CountUp to={value} ms={300} format={servingsLabel} style={[t.type.mono, typography.body, { color: t.colors.label }]} />
+        <SwapNumber style={[t.type.mono, typography.body, { color: t.colors.label }]}>{servingsLabel(value)}</SwapNumber>
       </View>
       <RoundButton icon="plus" label="More servings" onPress={() => step(1)} size={40} color={value >= max ? t.colors.tertiaryLabel : t.colors.label} />
     </View>

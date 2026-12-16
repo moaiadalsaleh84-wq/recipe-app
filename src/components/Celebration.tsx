@@ -22,7 +22,7 @@ import { Icon, type IconName } from './Icon';
 import { MascotPerch, type MascotPose } from './mascot/Fox';
 import { useTabBarHeight } from '../navigation/tabs';
 import { Text } from './Text';
-import { Odometer } from './ui';
+import { CountUp } from './RollingNumber';
 import { Button } from './ui/Button';
 
 export type CelebrationInfo = {
@@ -113,7 +113,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
         <MascotPerch side="top" center pose={POSE[info.kind]} size={96} entrance="drop" delay={140} mood="lively" />
         {/* A level: a white circle with an orange crown. The rest: their color with a white icon. */}
         <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }, info.kind === 'level' && styles.levelCircle]}>
-          {info.number != null ? <Odometer value={info.number} style={styles.big} /> : <Icon name={info.icon} size={52} color={info.kind === 'level' ? roles.brand : night.onBright} weight="bold" />}
+          {info.number != null ? <CountUp to={info.number} from={Math.max(0, info.number - 1)} delay={350} style={styles.big} /> : <Icon name={info.icon} size={52} color={info.kind === 'level' ? roles.brand : night.onBright} weight="bold" />}
         </View>
         <Text style={[t.type.hero, styles.center, { color: t.colors.label }]} accessibilityRole="header">
           {info.title}
