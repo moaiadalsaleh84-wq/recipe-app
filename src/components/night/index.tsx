@@ -244,6 +244,15 @@ export function PinkCard({ children, style, onPress }: { children: ReactNode; st
   );
 }
 
+/** The heading of a part of the ingredients ("Marinade"), the same on every screen that lists them. */
+export function IngredientHeading({ children }: { children: string }) {
+  return (
+    <Text style={[typography.headline, { color: night.text, marginTop: 24, marginBottom: 8 }]} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
 /** A card (surface), radius 20. `bordered` adds the line border. */
 export function Card({ children, style, bordered = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; bordered?: boolean }) {
   return <View style={[styles.card, bordered && styles.cardBorder, style]}>{children}</View>;

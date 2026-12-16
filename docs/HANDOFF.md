@@ -192,6 +192,8 @@ Where things live:
   tapping it opens the recipe.
 - **Recipe page:** photo → title → Recipe by → one row (time · calories · difficulty, in view without
   scrolling) → estimates → tabs. The serving size is on the Nutrition tab.
+- **Ingredients under headings** ("Marinade", "Glaze"; Round 5, Part 2): `src/lib/ingredientSections.ts` works them out from the
+  notes and steps a recipe already has. Recipe page, Before you start and the ingredients sheet; groceries still merge.
 - **Cook mode:** no fox on Get ready, the steps or the chef's tip (a light bulb instead). Step text 24pt, 700.
 - **Groceries:** aisles come from one table, `src/lib/aisles.ts` (tests: `scripts/aisles.test.ts`). A list
   from one recipe names it once, at the top. Plain grey headers.
@@ -290,6 +292,7 @@ Where things live:
 
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
+- **Waiting for the owner's yes:** cleaner photos for imports, see `docs/photo-cleanup-options.md`.
 - **Later, ask the owner first:** a share-sheet extension (import straight from TikTok's Share
   button) and lock-screen Live Activity timers while cooking.
 - **Server changes waiting for a deploy** (supabase/functions/import-recipe): an import with steps

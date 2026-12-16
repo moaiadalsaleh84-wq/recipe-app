@@ -38,7 +38,7 @@ import { ingredientsInStep, warnStepProblems } from '../../lib/steps';
 import { durationLabel, findTimers } from '../../lib/timers';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
-import { mergeSameIngredients } from '../../lib/groceries';
+import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
 import { alpha, card as cardLook, night, pop, roles, useTheme, typography, radii } from '../../theme';
@@ -46,7 +46,7 @@ import { numberLine } from '../../theme/typography';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart, SelectPop } from '../../components/Feel';
-import { CountUp, Divider, MonoLabel, PopIn, RoundButton, Segments, Swap, TextButton } from '../../components/night';
+import { CountUp, Divider, IngredientHeading, MonoLabel, PopIn, RoundButton, Segments, Swap, TextButton } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
 import { streakSticker } from '../../data/stickers';
@@ -168,9 +168,10 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     const name = ingredientLabel(ing.name, shown);
     return { name: name.charAt(0).toUpperCase() + name.slice(1), qty: total && shown.text ? `${shown.text} total` : shown.text };
   };
-  // The same ingredient listed twice (salt for the chicken, salt for the flour) is one thing to set
-  // out: one tile with the total. The steps keep both lines.
-  const gatherTiles = useMemo(() => mergeSameIngredients(recipe.ingredients), [recipe.ingredients]);
+  // Under the recipe's own parts ("Marinade", "Glaze"), if it has them. The same ingredient listed twice in
+  // one part is one thing to set out: one tile with the total. The steps keep both lines.
+  const gatherParts = useMemo(() => sectionTiles(recipe.ingredients, recipe.stepMeta), [recipe.ingredients, recipe.stepMeta]);
+  const gatherTiles = gatherParts.flatMap((p) => p.tiles);
   // Set out: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
   const toggleGathered = (key: string) => toggleGatheredIn(recipe.id, key, gatherTiles.map((g) => g.key));
   const setOut = gatherTiles.filter((g) => gathered[g.key]).length;
@@ -403,7 +404,10 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                         </View>
                       </View>
                     )}
-                    {gatherTiles.map(({ key, item, parts }) => {
+                    {gatherParts.map((part) => (
+                    <View key={part.title ?? ''}>
+                    {part.title && <IngredientHeading>{part.title}</IngredientHeading>}
+                    {part.tiles.map(({ key, item, parts }) => {
                       const { name, qty } = partsOf(item, parts > 1);
                       const on = !!gathered[key];
                       return (
@@ -413,6 +417,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                         </View>
                       );
                     })}
+                    </View>
+                    ))}
                   </View>
                   <TextButton label={allOut ? 'Untick all' : 'I’ve got everything'} onPress={gatherAll} style={{ marginTop: 14, alignSelf: 'flex-start', paddingHorizontal: 0 }} />
                 </View>

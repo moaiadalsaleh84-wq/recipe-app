@@ -5,8 +5,8 @@ import { FitSheet } from '../components/FitSheet';
 import { PageHeader } from '../components/PageHeader';
 import { Text } from '../components/Text';
 import { CheckRow } from '../components/ui/Checkbox';
-import { Divider } from '../components/night';
-import { mergeSameIngredients } from '../lib/groceries';
+import { Divider, IngredientHeading } from '../components/night';
+import { ingredientSections, sectionTiles } from '../lib/ingredientSections';
 import { amountFor, ingredientLabel } from '../lib/scale';
 import { toggleGathered, useGathered } from '../state/cookSession';
 import { useStore } from '../state/store';
@@ -22,8 +22,8 @@ export default function CookIngredients() {
   const { getRecipe, units } = useStore();
   const recipe = getRecipe(params.id);
   const gathered = useGathered(params.id);
-  const tiles = useMemo(() => (recipe ? mergeSameIngredients(recipe.ingredients) : []), [recipe]);
-  // A line of the recipe ticks the tile it was merged into (salt for the chicken + salt for the flour).
+  const tiles = useMemo(() => (recipe ? sectionTiles(recipe.ingredients, recipe.stepMeta).flatMap((p) => p.tiles) : []), [recipe]);
+  // A line of the recipe ticks the tile it was merged into (salt twice in the glaze).
   const tileOf = useMemo(() => Object.fromEntries(tiles.flatMap((g) => g.lines.map((l) => [l, g.key]))), [tiles]);
   if (!recipe) return null;
   const servings = Number(params.servings) || recipe.servings || 1;
@@ -34,16 +34,21 @@ export default function CookIngredients() {
           <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginBottom: 8 }]}>
             For {servings} {servings === 1 ? 'person' : 'people'}
           </Text>
-          {recipe.ingredients.map((ing, i) => {
+          {ingredientSections(recipe.ingredients, recipe.stepMeta).map((part) => (
+          <View key={part.title ?? ''}>
+          {part.title && <IngredientHeading>{part.title}</IngredientHeading>}
+          {part.rows.map(({ item: ing, index: i }, n) => {
             const key = tileOf[`${ing.id}-${i}`] ?? `${ing.id}-${i}`;
             const shown = amountFor(ing, servings, recipe.servings, units);
             return (
               <View key={`${ing.id}-${i}`}>
-                {i > 0 && <Divider />}
+                {n > 0 && <Divider />}
                 <CheckRow checked={!!gathered[key]} title={ingredientLabel(ing.name, shown)} right={shown.text || undefined} amountTop detail={ing.note || undefined} accessibilityLabel={`${shown.text} ${ingredientLabel(ing.name, shown)}`.trim()} onPress={() => toggleGathered(recipe.id, key, keys)} haptic={null} />
               </View>
             );
           })}
+          </View>
+          ))}
     </FitSheet>
   );
 }

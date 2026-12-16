@@ -24,13 +24,14 @@ import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
 import { FadeUp, HeartPop } from '../../components/Feel';
-import { Bar, Divider, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
+import { Bar, Divider, IngredientHeading, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
 import { goalsOn, type Recipe, type Units } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { pickPhoto } from '../../lib/photos';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { rowsFor } from '../../lib/groceries';
+import { ingredientSections } from '../../lib/ingredientSections';
 import { isStaple, pantryHas } from '../../lib/pantry';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
@@ -132,6 +133,8 @@ function RecipeScreen() {
     .sort((a, b) => b.score - a.score || a.r.title.localeCompare(b.r.title))
     .slice(0, 3)
     .map((x) => x.r);
+
+  const sections = ingredientSections(recipe.ingredients, recipe.stepMeta);
 
   // At home: ticking an ingredient puts it in your pantry (so every screen agrees); unticking
   // takes out whatever covered it.
@@ -315,9 +318,13 @@ function RecipeScreen() {
                   )}
                 </View>
               )}
-              {recipe.ingredients.map((ing, i) => {
+              {/* Under headings ("Marinade", "Glaze") when the recipe has parts. */}
+              {sections.map((part) => (
+              <View key={part.title ?? ''}>
+              {part.title && <IngredientHeading>{part.title}</IngredientHeading>}
+              {part.rows.map(({ item, source: ing, index: i }) => {
                 const shown = amountFor(ing, servings, recipe.servings, units);
-                const label = ingredientLabel(ing.name, shown);
+                const label = ingredientLabel(item.name, shown);
                 const staple = isStaple(ing.name);
                 // Salt, pepper and water are always at home: ticked, with the same circle as every row.
                 const home = staple || atHome(ing.name);
@@ -346,12 +353,14 @@ function RecipeScreen() {
                             {shown.text}
                           </Text>
                         </View>
-                        {ing.note ? <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{ing.note}</Text> : null}
+                        {item.note ? <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{item.note}</Text> : null}
                       </View>
                     </PressableScale>
                   </View>
                 );
               })}
+              </View>
+              ))}
             </View>
           )}
 
