@@ -3,8 +3,9 @@
  * - a local notification at the exact end time (rings with the app closed or the phone locked),
  * - a Live Activity on the Lock Screen and in the Dynamic Island.
  *
- * Both need native code from a development or App Store build. In Expo Go and on the web,
- * every function here does nothing and Cook Mode says the timer only rings while the app is open.
+ * In Expo Go on iPhone the notification works too (with the phone's own sound, since Expo Go doesn't carry
+ * ours); the Live Activity needs a development or App Store build. On the web, and in Expo Go on Android,
+ * every function here does nothing.
  * Native modules are loaded lazily inside try/catch, so a missing module can never crash the app.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -25,7 +26,7 @@ const ACTIVITY_MAP_KEY = 'pantry-pop-timer-activities-v1';
 
 /* ---------------- what this build can do ---------------- */
 
-export type BackgroundSupport = { notifications: boolean; liveActivities: boolean; reason: 'web' | 'expo-go' | null };
+export type BackgroundSupport = { notifications: boolean; liveActivities: boolean };
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
@@ -33,7 +34,7 @@ let notifications: NotificationsModule | null | undefined;
 function N(): NotificationsModule | null {
   if (notifications === undefined) {
     notifications = null;
-    if (Platform.OS !== 'web' && !isExpoGo) {
+    if (Platform.OS === 'ios' || (Platform.OS === 'android' && !isExpoGo)) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         notifications = require('expo-notifications') as NotificationsModule;
@@ -65,9 +66,7 @@ function W() {
 }
 
 export function backgroundSupport(): BackgroundSupport {
-  if (Platform.OS === 'web') return { notifications: false, liveActivities: false, reason: 'web' };
-  if (isExpoGo) return { notifications: false, liveActivities: false, reason: 'expo-go' };
-  return { notifications: !!N(), liveActivities: !!W(), reason: null };
+  return { notifications: !!N(), liveActivities: !!W() };
 }
 
 /* ---------------- permission ---------------- */
@@ -98,6 +97,9 @@ export async function requestNotificationPermission(): Promise<boolean> {
 
 /* ---------------- listeners: foreground, taps, Lock Screen buttons ---------------- */
 
+/** The recipe a timer's notification belongs to (the dinner idea has its own handler: components/NotificationTaps). */
+const timerRecipe = (data: Record<string, unknown> | null | undefined) => (typeof data?.timerId === 'string' && typeof data.recipeId === 'string' ? data.recipeId : null);
+
 export type TimerControl = { action: 'pause' | 'resume' | 'stop'; timerId: string };
 
 /**
@@ -119,15 +121,18 @@ export function listen(handlers: { onOpenRecipe: (recipeId: string) => void; onC
       });
       subs.push(
         n.addNotificationResponseReceivedListener((r) => {
-          const recipeId = r.notification.request.content.data?.recipeId;
-          if (typeof recipeId === 'string') handlers.onOpenRecipe(recipeId);
+          const recipeId = timerRecipe(r.notification.request.content.data);
+          if (recipeId) handlers.onOpenRecipe(recipeId);
         }),
       );
       // Opened from a notification while the app was closed.
       n.getLastNotificationResponseAsync()
         .then((r) => {
-          const recipeId = r?.notification.request.content.data?.recipeId;
-          if (typeof recipeId === 'string') handlers.onOpenRecipe(recipeId);
+          const recipeId = timerRecipe(r?.notification.request.content.data);
+          if (!recipeId) return;
+          handlers.onOpenRecipe(recipeId);
+          // Once: not again every time the app starts.
+          return n.clearLastNotificationResponseAsync?.();
         })
         .catch(() => {});
     } catch {
@@ -269,7 +274,7 @@ async function run(op: AlertOp, ctx: AlertContext) {
         content: {
           title: `Ding! Time’s up: ${t.label}`,
           body: `${t.recipeTitle}, step ${t.step}. ${ctx.doneLine}`,
-          sound: TIMER_NOTIFICATION_SOUND,
+          sound: isExpoGo ? true : TIMER_NOTIFICATION_SOUND,
           interruptionLevel: 'timeSensitive', // breaks through Focus when the user allows it
           data: { timerId: t.id, recipeId: t.recipeId },
         },

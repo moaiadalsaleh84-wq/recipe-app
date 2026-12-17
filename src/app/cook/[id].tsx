@@ -4,25 +4,23 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions } from 'expo-router/react-navigation';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Text, useFontScale } from '../../components/Text';
+import { Text } from '../../components/Text';
 import Animated, {
   FadeIn,
   FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  Easing,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBar } from '../../components/BottomBar';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
-import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, springs } from '../../motion';
+import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, reducedFade, springs } from '../../motion';
 import { mainIngredient, rollBonus } from '../../lib/bonus';
 import { Medallion } from '../../components/Medallion';
 import { Icon, type IconName } from '../../components/Icon';
@@ -32,8 +30,9 @@ import type { Ingredient, Rating, Recipe } from '../../data/mock';
 import { clock, findTimer, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimers';
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
-import { playSound, playSuccess } from '../../lib/sounds';
+import { playSuccess } from '../../lib/sounds';
 import { duration, keepTogether } from '../../lib/text';
+import { highlight } from '../../lib/highlight';
 import { tipsForSteps } from '../../lib/chefTip';
 import { servedTitle } from '../../lib/servedTitle';
 import { ingredientsInStep, warnStepProblems } from '../../lib/steps';
@@ -43,11 +42,11 @@ import { amountFor, ingredientLabel } from '../../lib/scale';
 import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
-import { alpha, box, radii, roles, typography, useTheme } from '../../theme';
+import { alpha, onNight, radii, roles, typography, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart, SelectPop } from '../../components/Feel';
-import { CountUp, IngredientHeading, MonoLabel, PopIn, Segments, Swap, TextButton } from '../../components/night';
+import { CountUp, PopIn, Segments } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
 import { prefetchHero } from '../../lib/prefetch';
@@ -55,7 +54,7 @@ import { streakSticker } from '../../data/stickers';
 import { BADGES } from '../../lib/progress';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { Button } from '../../components/ui/Button';
-import { Checkbox, CheckRow } from '../../components/ui/Checkbox';
+import { Ring } from '../../components/ui/Ring';
 import { clearGathered, setGathered, toggleGathered as toggleGatheredIn, useGathered } from '../../state/cookSession';
 import { forgetFinish, handedFinish, handFinish, rememberFinish, type FinishEntry } from '../../state/finishReturn';
 
@@ -82,7 +81,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const toast = useToast();
+  const { height } = useWindowDimensions();
   const store = useStore();
   const { units, logCooked, rateCooked, setCookedPhoto, fun, claimBonus } = store;
 
@@ -95,7 +94,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // The cooking-history entry made when you finish, and your XP and level just before it.
   const [entry, setEntry] = useState<FinishEntry | null>(finished ?? null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
-  const { timers, now, support, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
+  const { timers, now, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
   // Closing Cook mode forgets paused and finished timers, so they never turn up in the next cook.
   useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
 
@@ -109,9 +108,6 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     // Checked recipes list step ingredients by id, so the text-matching warnings don't apply.
     if (recipe && recipe.source !== 'pantry-pop') warnStepProblems(recipe.title, recipe.steps, recipe.ingredients);
   }, [recipe]);
-
-  // The small "/ 03" stands on the same line as the big number.
-  const fontScale = useFontScale();
 
   // One source for XP, the streak and the challenge (cooked dinners, leftovers and freezes).
   const stats = useStats();
@@ -137,16 +133,6 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const startTimer = (step: number, label: string, seconds: number, slot: string) => {
     start({ label, slot, total: seconds, recipeId: recipe.id, recipeTitle: recipe.title, step, stepText: shortStep(steps[step - 1] ?? '') });
     haptics.success();
-    // Said once, the first time: where timers can and can't ring.
-    if (support.reason) {
-      AsyncStorage.getItem(NOTE_KEY)
-        .then((seen) => {
-          if (seen) return;
-          AsyncStorage.setItem(NOTE_KEY, '1').catch(() => {});
-          toast({ message: support.reason === 'expo-go' ? 'Keep the app open to hear timers' : 'Keep the page open to hear timers', icon: 'info', tone: 'info' });
-        })
-        .catch(() => {});
-    }
   };
 
   // Opened from a link there is nothing to go back to, so land on the recipe instead.
@@ -176,20 +162,15 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // one part is one thing to set out: one tile with the total. The steps keep both lines.
   const gatherParts = useMemo(() => sectionTiles(recipe.ingredients, recipe.stepMeta), [recipe.ingredients, recipe.stepMeta]);
   const gatherTiles = gatherParts.flatMap((p) => p.tiles);
-  // Set out: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
+  // Got it: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
   const toggleGathered = (key: string) => toggleGatheredIn(recipe.id, key, gatherTiles.map((g) => g.key));
-  const setOut = gatherTiles.filter((g) => gathered[g.key]).length;
-  const allOut = setOut === gatherTiles.length;
   // Ingredient pills ticked off as they go in the pan (any step).
   const [used, setUsed] = useState<Record<string, boolean>>({});
-  // "I've got everything": ticks every tile at once (or unticks them all again).
-  const gatherAll = () => {
-    setGathered(recipe.id, Object.fromEntries(gatherTiles.map((g) => [g.key, !allOut])));
-    if (allOut) haptics.tap();
-    else {
-      haptics.success();
-      playSound('celebrate');
-    }
+  // "I've got everything": ticks every chip and goes to the first step.
+  const gotEverything = () => {
+    setGathered(recipe.id, Object.fromEntries(gatherTiles.map((g) => [g.key, true])));
+    haptics.success();
+    go(1);
   };
 
   const onStep = page >= 1 && page <= steps.length;
@@ -198,7 +179,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // it's really about. Never the same one twice. Checked recipe text already gives °C and °F: shown exactly as written.
   const stepTexts = useMemo(() => (recipe.source === 'pantry-pop' ? steps : steps.map((s) => convertStepText(s, units))), [recipe.source, steps, units]);
   const tips = useMemo(() => tipsForSteps(stepTexts, mainIngredient(recipe)), [recipe, stepTexts]);
-  // The oven, if the recipe uses one: Get ready offers to preheat it first, for as long as the
+  // The oven, if the recipe uses one: Gather offers to preheat it first, for as long as the
   // recipe says (one number everywhere).
   const preheat = useMemo(() => preheatOf(steps, units, recipe.stepMeta), [steps, units, recipe.stepMeta]);
   // Checked recipe data lists each step's ingredients and timer itself (its step text has no amounts,
@@ -212,7 +193,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     const text = stepTexts[step - 1];
     const all = meta ? (meta.timerSeconds ? [{ label: durationLabel(meta.timerSeconds), seconds: meta.timerSeconds }] : []) : uniqueTimers(findTimers(text));
     // The step that turns the oven on doesn't get a second, different preheat timer: the one from
-    // Get ready is the preheat (it floats here once started).
+    // Gather is the preheat (it floats here once started).
     return preheat && step === preheat.step && /preheat|oven/i.test(text) ? all.filter((x) => x.seconds !== preheat.seconds) : all;
   };
   // Each timer has its own state: this recipe + its step + which timer of the step.
@@ -224,73 +205,75 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !here.includes(tm.id)) : [];
 
   const preheatTimer = preheat ? timers.find((tm) => tm.recipeId === recipe.id && tm.label === PREHEAT_LABEL) : undefined;
-  const timerCard = (step: number, { label, seconds }: { label: string; seconds: number }, slot: number) => {
-    const tm = timerAt(step, slot, seconds);
-    return (
-      <NightTimer
-        key={slot}
-        label={label}
-        seconds={seconds}
-        timer={tm}
-        here
-        step={step}
-        now={now}
-        first={slot === 0 && step === page}
-        onStart={() => startTimer(step, label, seconds, String(slot))}
-        onPause={() => tm && pause(tm.id)}
-        onResume={() => tm && resume(tm.id)}
-        onReset={() => tm && reset(tm.id)}
-        onAddMinute={() => tm && addTime(tm.id, 60)}
-        onStop={() => {
-          if (!tm) return;
-          stop(tm.id);
-          if (tm.status === 'ringing') haptics.success();
-        }}
-      />
-    );
-  };
+  /** A step's timers: one big ring, or smaller ones side by side. */
+  const timersOf = (step: number, list: { label: string; seconds: number }[]) => (
+    <View style={ns.rings}>
+      {list.map(({ label, seconds }, slot) => {
+        const tm = timerAt(step, slot, seconds);
+        return (
+          <TimerRing
+            key={slot}
+            label={label}
+            seconds={seconds}
+            timer={tm}
+            now={now}
+            size={list.length > 1 || height < SHORT_PHONE ? RING_SMALL : RING}
+            named={list.length > 1}
+            first={slot === 0 && step === page}
+            onStart={() => startTimer(step, label, seconds, String(slot))}
+            onPause={() => tm && pause(tm.id)}
+            onResume={() => tm && resume(tm.id)}
+            onReset={() => tm && reset(tm.id)}
+            onAddMinute={() => tm && addTime(tm.id, 60)}
+            onStop={() => {
+              if (!tm) return;
+              stop(tm.id);
+              if (tm.status === 'ringing') haptics.success();
+            }}
+          />
+        );
+      })}
+    </View>
+  );
 
-  /** One step: its text, what goes in, its tip, and its timer pinned under them. */
+  /** One step: its text with the amounts and times in orange, what goes in, its tip, and its timer under them. */
   const stepPage = (step: number) => {
     const { main, tip } = tips[step - 1];
     const inStep = ingredientsFor(step);
     const stepTimers = timersFor(step);
     return (
-      <StepPage bottom={bar.height} active={step === page} timer={stepTimers.length > 0 ? timerCard(step, stepTimers[0], 0) : null}>
-        <Text style={[t.type.step, t.noWidows.style, { color: t.c.ink }]} {...t.noWidows.props} testID={step === page ? 'cook-step' : undefined} accessibilityRole="header">
-          {keepTogether(main)}
+      <StepPage bottom={bar.height} active={step === page} timer={stepTimers.length > 0 ? timersOf(step, stepTimers) : null}>
+        <Text style={[t.type.step, t.noWidows.style, { color: onNight.ink }]} {...t.noWidows.props} testID={step === page ? 'cook-step' : undefined} accessibilityRole="header">
+          {highlight(keepTogether(main)).map((piece, i) => (piece.on ? <Text key={i} style={{ color: roles.brand }}>{piece.text}</Text> : piece.text))}
         </Text>
 
         {inStep.length > 0 && (
-          <View style={{ marginTop: 24 }} testID={step === page ? 'in-step' : undefined}>
+          <View style={ns.chips} testID={step === page ? 'in-step' : undefined}>
             {inStep.map((ing) => {
               const { name, qty } = partsOf(ing);
               const on = !!used[ing.id];
               return (
-                <View key={ing.id}>
-                  {/* Tap one once it's in the pan: it dims (tap again to undo). */}
-                  <PressableScale onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
-                    <Text style={[t.type.body, { color: on ? t.c.ink3 : t.c.ink, flex: 1 }]}>{name}</Text>
-                    <Text style={[t.type.amount, { color: on ? t.c.ink3 : t.c.ink, ...typography.body }]}>{qty}</Text>
-                  </PressableScale>
-                </View>
+                // Tap one once it's in the pan: it dims (tap again to undo).
+                <PressableScale key={ing.id} onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" hitSlop={4} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={[ns.chip, on && { opacity: 0.4 }]}>
+                  <Text style={[t.type.callout, { color: onNight.ink, flexShrink: 1 }]} numberOfLines={1}>
+                    {name}
+                  </Text>
+                  {qty ? <Text style={[t.type.amount, { color: onNight.ink2 }]}>{qty}</Text> : null}
+                </PressableScale>
               );
             })}
           </View>
         )}
 
         {tip && <ChefTip tip={tip} />}
-
-        {/* The step's first timer is pinned under the page; any others follow the text. */}
-        {stepTimers.length > 1 && <View style={{ gap: 12, marginTop: 24 }}>{stepTimers.map((st, i) => (i > 0 ? timerCard(step, st, i) : null))}</View>}
       </StepPage>
     );
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: roles.bg }}>
-      {/* Cook mode is a light screen: a dark clock. The Finish page sets its own (light over its photo). */}
-      {page !== last && <StatusBar style="dark" animated />}
+    <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : roles.night }}>
+      {/* Cook mode is dark: a light clock. The Finish page sets its own (light over its photo). */}
+      {page !== last && <StatusBar style="light" animated />}
 
       {page === last ? (
         <Finish
@@ -303,71 +286,60 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
         />
       ) : (
         <>
-          {/* Header: close, where you are, all ingredients. Both sides are the same width, so the middle is centred. */}
+          {/* Header: close, the recipe, all ingredients. Both sides are the same width, so the middle is centred. */}
           <View style={[ns.header, { paddingTop: Math.max(insets.top, 12) + 6 }]}>
             <View style={ns.headerSide}>
-              <IconButton icon="close" label="Exit cook mode" onPress={close} />
+              <IconButton onDark icon="close" label="Exit cook mode" onPress={close} />
             </View>
             <View style={ns.headerCenter} pointerEvents="none">
-              {page === 0 ? (
-                <View testID="gather-count" style={{ maxWidth: '100%' }}>
-                  <MonoLabel numberOfLines={1}>{`${recipe.title} · Get ready`}</MonoLabel>
-                </View>
-              ) : (
-                <Text style={[t.type.headline, { color: t.c.ink2 }]} numberOfLines={1} testID="cook-progress" accessibilityLabel={`${recipe.title}, step ${page} of ${steps.length}`}>
-                  {recipe.title}
-                </Text>
-              )}
+              <Text style={[t.type.footnote, { color: onNight.ink2 }]} numberOfLines={1} testID="cook-progress" accessibilityLabel={page ? `${recipe.title}, step ${page} of ${steps.length}` : recipe.title}>
+                {recipe.title}
+              </Text>
             </View>
             <View style={[ns.headerSide, { alignItems: 'flex-end' }]}>
-              {page > 0 && <IconButton icon="list" label="Show all ingredients" onPress={() => router.push({ pathname: '/cook-ingredients', params: { id: recipe.id, servings: String(servings) } })} />}
+              {page > 0 ? (
+                <IconButton onDark icon="list" label="Show all ingredients" onPress={() => router.push({ pathname: '/cook-ingredients', params: { id: recipe.id, servings: String(servings) } })} />
+              ) : (
+                <Button kind="plain" onDark size="small" label="Skip" fit={false} accessibilityLabel="Skip to the first step" onPress={() => go(1)} haptic={null} testID="gather-skip" />
+              )}
             </View>
           </View>
 
-          {/* One segment per step, pink up to here; tap one to jump there. */}
-          {page > 0 && (
-            <View style={ns.segments} accessibilityLabel="Steps" accessibilityValue={{ min: 0, max: steps.length, now: page }} testID="step-progress">
-              {steps.map((_, i) => (
-                <PressableScale key={i} onPress={() => go(i + 1)} haptic={null} hitSlop={{ top: 12, bottom: 12 }} accessibilityLabel={`Go to step ${i + 1}${i + 1 < page ? ', done' : i + 1 === page ? ', current' : ''}`} style={{ flex: 1 }}>
-                  <StepSegment on={i < page} />
-                </PressableScale>
-              ))}
-            </View>
-          )}
+          {/* One segment per step, filled up to here; tap one to jump there. */}
+          <View style={ns.segments} accessibilityLabel="Steps" accessibilityValue={{ min: 0, max: steps.length, now: page }} testID="step-progress">
+            {steps.map((_, i) => (
+              <PressableScale key={i} onPress={() => go(i + 1)} haptic={null} hitSlop={{ top: 12, bottom: 12 }} accessibilityLabel={`Go to step ${i + 1}${i + 1 < page ? ', done' : i + 1 === page ? ', current' : ''}`} style={{ flex: 1 }}>
+                <StepSegment on={i < page} />
+              </PressableScale>
+            ))}
+          </View>
 
-          {/* The step number fades over as the step changes. */}
           {onStep && (
-            <View style={ns.bigNumberBox}>
-              <View style={{ flex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Swap value={`${page}`} slide={10} ms={180}>
-                <View style={ns.bigNumber}>
-                  <Text style={[ns.number, { color: roles.ink }]} testID="step-number">{twoDigits(page)}</Text>
-                  <Text style={[ns.numberOf, { color: t.c.ink2, marginBottom: 5 * fontScale }]}>{`/ ${twoDigits(steps.length)}`}</Text>
-                </View>
-              </Swap>
-              </View>
-              {/* Timers going in other steps sit beside the number, so the step under it never moves when one starts or ends. */}
+            <View style={ns.where}>
+              <Text style={[t.type.caption, { color: onNight.ink2 }]} testID="step-number">{`Step ${page} of ${steps.length}`}</Text>
+              {/* Timers going in other steps sit beside it, so the step under them never moves when one starts or ends. */}
               {elsewhere.length > 0 && (
                 <Animated.View entering={FadeIn.duration(motionDuration.base)} exiting={FadeOut.duration(120)} style={ns.timerPills} testID="timer-pills">
                   <ScrollView horizontal bounces={false} showsHorizontalScrollIndicator={false} contentContainerStyle={ns.timerPillsRow}>
-                  {elsewhere.map((tm) => {
-                    const ringingHere = tm.status === 'ringing';
-                    const where = tm.label === PREHEAT_LABEL ? PREHEAT_LABEL : `Step ${tm.step}`;
-                    const time = ringingHere ? 'Time’s up' : clock(secondsLeft(tm, now));
-                    return (
-                      <PressableScale
-                        key={tm.id}
-                        onPress={() => (tm.step === page ? undefined : go(tm.step))}
-                        haptic="select"
-                        accessibilityRole="button"
-                        accessibilityLabel={`${where} timer, ${ringingHere ? 'time’s up' : `${time} left`}. Go to step ${tm.step}`}
-                        style={[ns.skyPill, box, ringingHere && { backgroundColor: roles.ink }]}
-                        testID="timer-pill"
-                      >
-                        <Text style={[ns.skyPillText, { color: ringingHere ? roles.onBrand : roles.ink, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
-                      </PressableScale>
-                    );
-                  })}
+                    {elsewhere.map((tm) => {
+                      const ringingHere = tm.status === 'ringing';
+                      const where = tm.label === PREHEAT_LABEL ? PREHEAT_LABEL : `Step ${tm.step}`;
+                      const time = ringingHere ? 'Time’s up' : clock(secondsLeft(tm, now));
+                      return (
+                        <PressableScale
+                          key={tm.id}
+                          onPress={() => (tm.step === page ? undefined : go(tm.step))}
+                          haptic="select"
+                          hitSlop={4}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${where} timer, ${ringingHere ? 'time’s up' : `${time} left`}. Go to step ${tm.step}`}
+                          style={[ns.pill, ringingHere && ns.pillRinging]}
+                          testID="timer-pill"
+                        >
+                          <Text style={[t.type.amount, { color: ringingHere ? roles.ink : onNight.ink }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
+                        </PressableScale>
+                      );
+                    })}
                   </ScrollView>
                 </Animated.View>
               )}
@@ -379,69 +351,63 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               <StepPager page={page - 1} count={steps.length} onSwipe={(i) => go(i + 1)} renderPage={(i) => stepPage(i + 1)} />
             ) : (
               <StepPage bottom={bar.height} active>
-                <View>
-                  <Text style={[t.type.display, { color: t.c.ink }]} accessibilityRole="header">
-                    Before you start
-                  </Text>
-                  <View style={{ marginTop: 24 }}>
-                    {preheat && (
-                      <View>
-                        <View style={ns.readyRow}>
-                          <Checkbox checked={!!preheatTimer} />
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text style={[t.type.body, { color: t.c.ink }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
-                            <Text style={[t.type.callout, { color: t.c.ink2 }]}>{`Takes about ${Math.round(preheat.seconds / 60)} min, so do it now`}</Text>
-                          </View>
-                          <PressableScale
-                            onPress={() =>
-                              preheatTimer
-                                ? preheatTimer.status === 'running'
-                                  ? pause(preheatTimer.id)
-                                  : resume(preheatTimer.id)
-                                : start({ label: PREHEAT_LABEL, slot: 'oven', total: preheat.seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: preheat.step, stepText: shortStep(steps[preheat.step - 1] ?? '') })
-                            }
-                            accessibilityRole="button"
-                            accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
-                            style={[ns.skyPill, { ...box }]}
-                            testID="preheat-start"
-                          >
-                            <Text style={[ns.skyPillText, { color: roles.ink }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
-                          </PressableScale>
-                        </View>
-                      </View>
-                    )}
-                    {gatherParts.map((part) => (
-                    <View key={part.title ?? ''}>
-                    {part.title && <IngredientHeading>{part.title}</IngredientHeading>}
-                    {part.tiles.map(({ key, item, parts }) => {
-                      const { name, qty } = partsOf(item, parts > 1);
-                      const on = !!gathered[key];
-                      return (
-                        <View key={key}>
-                          <CheckRow checked={on} title={name} right={qty || undefined} amountTop detail={item.note || undefined} onPress={() => toggleGathered(key)} haptic={null} accessibilityLabel={qty ? `${qty} ${name}` : name} />
-                        </View>
-                      );
-                    })}
+                <Text style={[t.type.display, { color: onNight.ink, marginTop: 8 }]} accessibilityRole="header">
+                  Gather
+                </Text>
+                <Text style={[t.type.callout, { color: onNight.ink2, marginTop: 8 }]}>Tap each one as you put it on the counter.</Text>
+                {preheat && (
+                  <View style={ns.preheat}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[t.type.headline, { color: onNight.ink }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
+                      <Text style={[t.type.footnote, { color: onNight.ink2 }]}>{`Takes about ${Math.round(preheat.seconds / 60)} min`}</Text>
                     </View>
-                    ))}
+                    <PressableScale
+                      onPress={() =>
+                        preheatTimer
+                          ? preheatTimer.status === 'running'
+                            ? pause(preheatTimer.id)
+                            : resume(preheatTimer.id)
+                          : start({ label: PREHEAT_LABEL, slot: 'oven', total: preheat.seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: preheat.step, stepText: shortStep(steps[preheat.step - 1] ?? '') })
+                      }
+                      hitSlop={4}
+                      accessibilityRole="button"
+                      accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
+                      style={ns.pill}
+                      testID="preheat-start"
+                    >
+                      <Text style={[t.type.amount, { color: onNight.ink }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
+                    </PressableScale>
                   </View>
-                  <TextButton label={allOut ? 'Untick all' : 'I’ve got everything'} onPress={gatherAll} style={{ marginTop: 16, alignSelf: 'flex-start', paddingHorizontal: 0 }} />
-                </View>
+                )}
+                {gatherParts.map((part) => (
+                  <View key={part.title ?? ''}>
+                    {part.title && (
+                      <Text style={[t.type.headline, { color: onNight.ink, marginTop: 24 }]} accessibilityRole="header">
+                        {part.title}
+                      </Text>
+                    )}
+                    <View style={ns.grid}>
+                      {part.tiles.map(({ key, item, parts }) => {
+                        const { name, qty } = partsOf(item, parts > 1);
+                        return <GatherChip key={key} name={name} qty={qty} on={!!gathered[key]} onPress={() => toggleGathered(key)} />;
+                      })}
+                    </View>
+                  </View>
+                ))}
               </StepPage>
             )}
-            {/* Content scrolling up fades out under the step bar instead of being cut off. */}
-            <LinearGradient pointerEvents="none" colors={[roles.bg, `${roles.bg}00`]} style={ns.scrollFade} />
-            <LinearGradient pointerEvents="none" colors={[roles.bg, alpha(roles.bg, 0)]} style={styles.fadeTop} />
+            {/* Content scrolling up fades out under the step line instead of being cut off. */}
+            <LinearGradient pointerEvents="none" colors={[roles.night, alpha(roles.night, 0)]} style={styles.fadeTop} />
           </View>
 
-          {/* Footer: back + the one big button. */}
-          <BottomBar bar={bar}>
+          {/* Footer: back and the one big button. */}
+          <BottomBar bar={bar} dark>
             {page === 0 ? (
-              <Button label="Start step 1" onPress={() => go(1)} accessibilityLabel="Start the first step" style={{ flex: 1 }} testID="start-step-1" />
+              <Button label="I’ve got everything" onPress={gotEverything} haptic={null} accessibilityLabel="I’ve got everything. Go to the first step" style={{ flex: 1 }} testID="start-step-1" />
             ) : (
               <>
-                <Button kind="secondary" icon="back" accessibilityLabel="Previous step" onPress={() => go(page - 1)} haptic={null} style={{ width: 56 }} faceStyle={{ paddingHorizontal: 0 }} />
-                <Button label={page === steps.length ? 'Finish' : 'Next step'} onPress={() => go(page + 1)} accessibilityLabel={page === steps.length ? 'Finish cooking' : 'Next step'} haptic={null} style={{ flex: 1 }} testID="next-step" />
+                <Button kind="secondary" onDark label="Back" fit={false} accessibilityLabel="Previous step" onPress={() => go(page - 1)} haptic={null} testID="prev-step" />
+                <Button label={page === steps.length ? 'Finish' : 'Next'} onPress={() => go(page + 1)} accessibilityLabel={page === steps.length ? 'Finish cooking' : 'Next step'} haptic={null} style={{ flex: 1 }} testID="next-step" />
               </>
             )}
           </BottomBar>
@@ -453,7 +419,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
 }
 
 /* ------------------------------------------------------------------ */
-/* Helpers for Get ready and the steps                                  */
+/* Helpers for Gather and the steps                                  */
 /* ------------------------------------------------------------------ */
 
 /** Short, so "OVEN · STEP 1" fits on the timer pill. */
@@ -485,8 +451,6 @@ function preheatOf(steps: string[], units: 'metric' | 'us', stepMeta?: Recipe['s
 /** Rolls the dice for the small surprise. */
 const surpriseFor = (recipe: Recipe, found: string[]) => rollBonus(recipe, found, Math.random(), Math.random());
 
-const twoDigits = (n: number) => String(n).padStart(2, '0');
-
 /**
  * A page of Cook mode: it scrolls on its own over a soft fade, with its timer (if any) pinned underneath, always in view.
  * A step that fits doesn't scroll or bounce at all, so its text stays exactly where it is; a longer one scrolls
@@ -504,12 +468,12 @@ function StepPage({ active, timer, bottom, children }: { active: boolean; /** Th
   // The space under the text (for the fade) doesn't count: only words that don't fit make it scroll.
   const scrolls = room > 0 && tall - FADE > room;
   return (
-    <View style={{ flex: 1, backgroundColor: roles.bg }}>
+    <View style={{ flex: 1, backgroundColor: roles.night }}>
       <View style={{ flex: 1 }}>
-        <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={scrolls} bounces={false} alwaysBounceVertical={false} overScrollMode="never" showsVerticalScrollIndicator={scrolls} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, !timer && { paddingBottom: FADE + 16 + bottom }]}>
+        <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={scrolls} bounces={false} alwaysBounceVertical={false} overScrollMode="never" indicatorStyle="white" showsVerticalScrollIndicator={scrolls} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, !timer && { paddingBottom: FADE + 16 + bottom }]}>
           {children}
         </ScrollView>
-        {timer ? <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), roles.bg]} style={styles.fadeBottom} /> : null}
+        {timer ? <LinearGradient pointerEvents="none" colors={[alpha(roles.night, 0), roles.night]} style={styles.fadeBottom} /> : null}
       </View>
       {timer ? <View style={[ns.pinnedTimer, { paddingBottom: bottom + 12 }]}>{timer}</View> : null}
     </View>
@@ -525,7 +489,7 @@ function StepSegment({ on }: { on: boolean }) {
   const fill = useAnimatedStyle(() => (reduceMotion ? { opacity: v.get() } : { opacity: v.get() > 0.01 ? 1 : 0, transform: [{ scaleX: Math.max(0, v.get()) }] }));
   return (
     <View style={ns.segment}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: roles.ink, borderRadius: radii.small, transformOrigin: 'left' }, fill]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: roles.onBrand, borderRadius: radii.full, transformOrigin: 'left' }, fill]} />
     </View>
   );
 }
@@ -533,28 +497,54 @@ function StepSegment({ on }: { on: boolean }) {
 /** The chef's tip: a light bulb, "Chef's tip" and the tip. */
 function ChefTip({ tip }: { tip: string }) {
   const t = useTheme();
-  // "(I learned that the hard way.)": a closing aside in brackets reads quieter.
-  const aside = tip.match(/^(.*?)\s*(\([^)]*\))\s*$/);
   return (
-    <View style={[ns.tipCard, { ...box }]} testID="chef-tip">
-      <View style={ns.tipHead}>
-        <Icon name="bulb" size={16} color={roles.streak} />
-        <MonoLabel color={t.c.ink}>Chef’s tip</MonoLabel>
+    <View style={ns.tip} testID="chef-tip">
+      <Icon name="bulb" size={16} color={roles.streak} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[t.type.footnote, t.fonts.semibold, { color: onNight.ink }]}>Chef’s tip</Text>
+        <Text style={[t.type.callout, { color: onNight.ink2 }]}>{tip}</Text>
       </View>
-      <Text style={[t.type.body, { color: t.c.ink, marginTop: 8 }]}>
-        {aside ? aside[1] : tip}
-        {aside ? <Text style={{ color: t.c.ink2 }}>{` ${aside[2]}`}</Text> : null}
-      </Text>
     </View>
   );
 }
 
+/** One thing to get out: its name and amount. Tapped, it turns green with a check. */
+function GatherChip({ name, qty, on, onPress }: { name: string; qty: string; on: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const reduce = useReducedMotion();
+  const p = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    p.set(reduce ? withTiming(on ? 1 : 0, reducedFade) : on ? withSpring(1, { duration: 220, dampingRatio: 0.7 }) : withTiming(0, { duration: 120 }));
+  }, [on, reduce, p]);
+  const fill = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, p.get())) }));
+  const check = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, p.get())), transform: [{ scale: reduce ? 1 : 0.4 + 0.6 * p.get() }] }));
+  return (
+    <PressableScale onPress={onPress} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={ns.gather} testID="gather-chip">
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, ns.gatherOn, fill]} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[t.type.callout, t.fonts.semibold, { color: onNight.ink }]} numberOfLines={3}>
+          {name}
+        </Text>
+        {qty ? <Text style={[t.type.footnote, { color: on ? onNight.ink : onNight.ink2 }]} numberOfLines={1}>{qty}</Text> : null}
+      </View>
+      <Animated.View style={check}>
+        <Icon name="check" size={16} color={roles.onBrand} weight="bold" />
+      </Animated.View>
+    </PressableScale>
+  );
+}
+
+const RING = 180;
+/** On a short phone, or when a step has more than one timer. */
+const RING_SMALL = 132;
+const SHORT_PHONE = 720;
+
 /**
- * A timer: a dark card with its label (sky, mono), the big time, a sky bar draining, and one round
- * cream button (start, pause, resume; stop when it rings). Paused or rung: Reset and +1 min below.
- * It never starts on its own. A timer from another step says which ("Oven · step 1").
+ * A timer: a ring that empties with the time left in the middle. Tap it to start, pause or go on (and to stop it when
+ * it rings); "+1 min" and "Reset" are under it. It never starts on its own.
  */
-function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart, onPause, onResume, onReset, onStop, onAddMinute }: { label: string; seconds: number; timer?: CookTimer; here: boolean; step: number; now: number; first: boolean; onStart: () => void; onPause: () => void; onResume: () => void; onReset: () => void; onStop: () => void; onAddMinute: () => void }) {
+function TimerRing({ label, seconds, timer: tm, now, size, named, first, onStart, onPause, onResume, onReset, onStop, onAddMinute }: { label: string; seconds: number; timer?: CookTimer; now: number; size: number; /** More than one here: say which. */ named: boolean; first: boolean; onStart: () => void; onPause: () => void; onResume: () => void; onReset: () => void; onStop: () => void; onAddMinute: () => void }) {
+  const t = useTheme();
   const ringing = tm?.status === 'ringing';
   const done = ringing || tm?.status === 'done';
   const ready = !tm || isReady(tm);
@@ -562,56 +552,44 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
   const started = !!tm && !ready;
   const left = tm ? secondsLeft(tm, now) : seconds;
   const full = tm?.total ?? seconds;
-  const reduceMotion = useReducedMotion();
-  const drain = useSharedValue(left / full);
-  useEffect(() => {
-    const to = done ? 0 : Math.max(0, Math.min(1, left / full));
-    // Counting down it glides from second to second; +1 min and Reset slide it back up.
-    drain.set(reduceMotion ? to : running && to < drain.get() ? withTiming(to, { duration: 1000, easing: Easing.linear }) : withTiming(to, { duration: 220, easing: EASE_OUT }));
-  }, [left, full, running, done, reduceMotion, drain]);
-  const drainStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: drain.get() }] }));
-  const title = !here && tm ? (tm.step === step ? tm.label : `${tm.label} · step ${tm.step}`) : `${durationLabel(seconds)} timer`;
   const main = !tm ? onStart : done ? onStop : running ? onPause : onResume;
-  const icon = done ? 'close' : running ? 'pause' : 'play';
+  const says = ringing ? 'Time’s up' : done ? 'Done' : running ? 'Pause' : ready ? 'Start' : 'Resume';
+  const small = size < RING;
   return (
-    <View style={[ns.timer, { ...box, borderColor: ringing ? roles.ink : roles.hairline }]} testID={first ? 'timer-card' : undefined}>
-      <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityRole={ringing ? 'alert' : undefined} accessibilityLabel={`${label} timer. ${done ? 'Time’s up' : `${clock(left)} left`}`}>
-        <MonoLabel color={ringing ? roles.ink : roles.ink2} numberOfLines={1}>
-          {ringing ? `Time’s up · ${title}` : title}
-        </MonoLabel>
-        {/* Plain text, always: a timer never rolls or fades (equally wide digits, so nothing shifts). One line: an hour or more ("1:00:00") is smaller. */}
-        <Text style={left >= 3600 && !done ? clockLong : clockFace} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
-          {clock(done ? 0 : left)}
-        </Text>
-        <View style={ns.drainTrack}>
-          <Animated.View style={[ns.drainFill, { backgroundColor: ringing ? roles.ink : roles.ink2 }, drainStyle]} />
-        </View>
-        {/* Always there, so the card never changes height: faded and off until the timer has started. */}
-        <View style={ns.timerExtras}>
-          <TimerExtra on={started && !done}>
-            <Button kind="secondary" size="small" icon="restart" label="Reset" onPress={onReset} faceStyle={ns.timerChip} testID="timer-reset" />
-          </TimerExtra>
-          <TimerExtra on={started}>
-            <Button kind="secondary" size="small" icon="plus" label="1 min" accessibilityLabel="Add 1 minute" onPress={onAddMinute} faceStyle={ns.timerChip} testID="timer-add" />
-          </TimerExtra>
-        </View>
-      </View>
+    <View style={ns.ringBlock} testID={first ? 'timer-card' : undefined}>
       <PressableScale
         onPress={main}
+        haptic="tap"
         accessibilityRole="button"
-        accessibilityLabel={done ? 'Stop timer' : running ? 'Pause timer' : ready ? `Start a ${durationLabel(seconds)} timer` : 'Resume timer'}
-        hitSlop={6}
-        style={[ns.timerButton, { backgroundColor: roles.ink }]}
+        accessibilityLabel={done ? `${label} timer. Time’s up. Stop` : running ? `${label} timer, ${clock(left)} left. Pause` : ready ? `Start a ${durationLabel(seconds)} timer` : `${label} timer, ${clock(left)} left. Resume`}
         testID={first ? 'timer-main' : undefined}
       >
-        <Icon name={icon} size={18} color={roles.onBrand} />
+        <Ring size={size} stroke={small ? 6 : 8} value={done ? 1 : left / full} ticking={running} color={ringing ? roles.onBrand : roles.brand} track={onNight.empty}>
+          {/* Plain text, always: a timer never rolls or fades (equally wide digits, so nothing shifts). */}
+          <Text style={[t.type.timer, { color: onNight.ink, maxWidth: size - 32 }, small && ns.timeSmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.1} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
+            {clock(done ? 0 : left)}
+          </Text>
+          <View style={ns.says}>
+            {done ? null : <Icon name={running ? 'pause' : 'play'} size={11} color={onNight.ink2} />}
+            <Text style={[t.type.footnote, { color: ringing ? onNight.ink : onNight.ink2 }]} maxFontSizeMultiplier={1.1}>
+              {says}
+            </Text>
+          </View>
+        </Ring>
       </PressableScale>
+      {named ? <Text style={[t.type.footnote, { color: onNight.ink2 }]}>{durationLabel(seconds)}</Text> : null}
+      {/* Always there, so nothing moves: faded and off until the timer has started. */}
+      <View style={ns.timerExtras}>
+        <TimerExtra on={started}>
+          <Button kind="plain" onDark size="small" label="+1 min" fit={false} accessibilityLabel="Add 1 minute" onPress={onAddMinute} testID={first ? 'timer-add' : undefined} />
+        </TimerExtra>
+        <TimerExtra on={started}>
+          <Button kind="plain" onDark size="small" label="Reset" fit={false} onPress={onReset} testID={first ? 'timer-reset' : undefined} />
+        </TimerExtra>
+      </View>
     </View>
   );
 }
-
-const clockFace = { ...typography.timer, color: roles.ink };
-const clockLong = { ...clockFace, fontSize: typography.display.fontSize };
 
 /** Reset or +1 min: faded and not tappable until it can do something (it keeps its place either way). */
 function TimerExtra({ on, children }: { on: boolean; children: ReactNode }) {
@@ -865,8 +843,6 @@ const shortStep = (step: string) => {
 /** The soft fade where the step meets the timer and the buttons. */
 const FADE = 28;
 
-const NOTE_KEY = 'pantry-pop-timer-note-seen';
-
 const styles = StyleSheet.create({
   fadeTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 20 },
   fadeBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: FADE },
@@ -874,33 +850,31 @@ const styles = StyleSheet.create({
 
 export default withProfiler('Cook', CookMode);
 
-/* Styles for Get ready and the steps (the redesign). */
+/* Styles for Gather and the steps. */
 const ns = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
   headerSide: { width: 56 },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
-  segments: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
-  segment: { height: 4, borderRadius: radii.full, backgroundColor: roles.empty, overflow: 'hidden' },
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: FADE + 16 },
+  segments: { flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingVertical: 4 },
+  segment: { height: 3, borderRadius: radii.full, backgroundColor: onNight.empty, overflow: 'hidden' },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: FADE + 16 },
   pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
-  readyRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, paddingVertical: 12 },
-  timerPills: { position: 'absolute', right: 0, bottom: 0, maxWidth: '68%' },
-  timerPillsRow: { gap: 8, paddingRight: 20 },
-  skyPill: { height: 36, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
-  skyPillText: { ...typography.headline },
-  bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  bigNumberBox: { paddingHorizontal: 20, paddingTop: 16 },
-  scrollFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 18 },
-  number: { ...typography.display, fontVariant: ['tabular-nums'] },
-  numberOf: { ...typography.headline },
-  inStepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8 },
-  tipCard: { marginTop: 24, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
-  tipHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: radii.card, borderCurve: 'continuous', padding: 20 },
-  drainTrack: { height: 4, borderRadius: radii.full, backgroundColor: roles.empty, overflow: 'hidden', marginTop: 8 },
-  drainFill: { height: 4, borderRadius: radii.full, transformOrigin: 'left' },
-  timerExtras: { flexDirection: 'row', gap: 12, marginTop: 12 },
-  timerChip: { paddingHorizontal: 12, gap: 8 },
-  // The timer's main control: black, so the orange stays with Next step.
-  timerButton: { width: 52, height: 52, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
+  where: { height: 52, paddingLeft: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  timerPills: { flex: 1, minWidth: 0 },
+  timerPillsRow: { gap: 8, paddingRight: 20, flexGrow: 1, justifyContent: 'flex-end' },
+  pill: { height: 36, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: onNight.surface, borderWidth: 1, borderColor: onNight.hairline },
+  pillRinging: { backgroundColor: roles.onBrand },
+  preheat: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginTop: 24 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
+  // Two in a row.
+  gather: { width: '48%', flexGrow: 1, maxWidth: '49.5%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radii.input, borderCurve: 'continuous', borderWidth: 1, borderColor: onNight.hairline, backgroundColor: onNight.surface, overflow: 'hidden' },
+  gatherOn: { margin: -1, backgroundColor: roles.success },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, maxWidth: '100%', paddingHorizontal: 12, borderRadius: radii.full, borderWidth: 1, borderColor: onNight.hairline, backgroundColor: onNight.surface },
+  tip: { flexDirection: 'row', gap: 12, marginTop: 24 },
+  rings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
+  ringBlock: { alignItems: 'center', gap: 4 },
+  timeSmall: { fontSize: typography.title1.fontSize, lineHeight: 36 },
+  says: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  timerExtras: { flexDirection: 'row', gap: 16 },
 });

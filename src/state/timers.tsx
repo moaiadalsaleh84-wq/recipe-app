@@ -20,7 +20,7 @@ import { Button } from '../components/ui';
 import { useAlarm } from '../lib/alarm';
 import * as engine from '../lib/cookTimers';
 import { haptics } from '../lib/haptics';
-import { applyAlerts, backgroundSupport, listen, notificationPermission, reconnect, requestNotificationPermission, type BackgroundSupport, type TimerControl } from '../lib/timerAlerts';
+import { applyAlerts, backgroundSupport, listen, notificationPermission, reconnect, requestNotificationPermission, type TimerControl } from '../lib/timerAlerts';
 import { planAlerts } from '../lib/timerPlan';
 import { radii, roles, useTheme, scrim } from '../theme';
 
@@ -31,7 +31,6 @@ type TimersApi = {
   timers: engine.CookTimer[];
   /** Ticks while the app is open, so countdowns re-render. */
   now: number;
-  support: BackgroundSupport;
   start: (input: engine.StartInput) => void;
   pause: (id: string) => void;
   resume: (id: string) => void;
@@ -195,6 +194,11 @@ export function TimersProvider({ children }: { children: ReactNode }) {
   const clearIdle = useCallback((recipeId: string) => setTimers((l) => engine.clearIdle(l, recipeId)), []);
 
   // Notification taps open Cook Mode; Lock Screen buttons pause, resume or stop.
+  const path = usePathname();
+  const at = useRef(path);
+  useEffect(() => {
+    at.current = path;
+  }, [path]);
   const controls = useRef({ pause, resume, stop });
   useEffect(() => {
     controls.current = { pause, resume, stop };
@@ -202,7 +206,10 @@ export function TimersProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       listen({
-        onOpenRecipe: (recipeId) => router.push({ pathname: '/cook/[id]', params: { id: recipeId } }),
+        onOpenRecipe: (recipeId) => {
+          // Already cooking it: nothing to open.
+          if (at.current !== `/cook/${recipeId}`) router.push({ pathname: '/cook/[id]', params: { id: recipeId } });
+        },
         onControl: (c: TimerControl) => controls.current[c.action](c.timerId),
       }),
     [],
@@ -214,7 +221,7 @@ export function TimersProvider({ children }: { children: ReactNode }) {
     if (allow) await requestNotificationPermission();
   };
 
-  const value = useMemo<TimersApi>(() => ({ timers, now, support, start, pause, resume, restart, addTime, reset, stop, clearIdle }), [timers, now, support, start, pause, resume, restart, addTime, reset, stop, clearIdle]);
+  const value = useMemo<TimersApi>(() => ({ timers, now, start, pause, resume, restart, addTime, reset, stop, clearIdle }), [timers, now, start, pause, resume, restart, addTime, reset, stop, clearIdle]);
 
   return (
     <TimersContext.Provider value={value}>

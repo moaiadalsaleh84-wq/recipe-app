@@ -129,7 +129,7 @@ otherwise is older.
 **The design system (Round 6, Part 2).** Everything comes from `src/theme/`; there is one name for each thing and no older ones.
 See it all on one page: `/dev-system` (only with `EXPO_PUBLIC_DEV_ROUTES=1`).
 
-- **Colour** (`roles`): bg `#FBF8F4`, surface white, ink, ink2, ink3, hairline, success, night (behind Discover's feed). **Orange
+- **Colour** (`roles`): bg `#FBF8F4`, surface white, ink, ink2, ink3, hairline, success, night (Discover's feed and Cook mode; `onNight` has the words, lines and surfaces for it). **Orange
   (`brand`) only for the ONE main action of a screen, the heart and the open tab.**
 - **Type** (`typography`): display 34, title1 28, title2 22 in the serif Newsreader Regular; headline, body, callout, footnote and caption in SF
   Pro. Never smaller than 12. The uppercase `caption` is only for a label like "TONIGHT", one per screen. A few named extras
@@ -141,9 +141,19 @@ See it all on one page: `/dev-system` (only with `EXPO_PUBLIC_DEV_ROUTES=1`).
   (fox 88), `Toast`, all in `components/ui/`, and `BottomBar` + `useBottomBar()` (tells the page its height: pad the content with `bar.space`).
   Celebration screens on orange use `secondary`.
 - Words and icons on photos use `photoText` and `photoIcon`. Numbers are equally wide digits.
-- **Home** opens with tonight's photo, edge to edge (`TabScreen` `hero`), the avatar (your initial, or a person icon without a name)
-  and the streak in a dark blurred pill on it. "Your recipes" is a sideways row; **See all** opens the grid and the search.
-- **Recipe page:** the buttons float in a `BottomBar`. **Tab bar:** grey labels, the open one orange; Import is a plain plus.
+- **Round 6, Part 3 (screens A to E; F to K wait for the owner):**
+  - **Onboarding, five screens:** Welcome, name, what matters to you (several), who's eating + diet, tonight's pick (three checks tick,
+    then the dish arrives; "Show me another" slides the pile, `ui/CardStack`). The fox's name is Pip until changed in Settings; the dinner reminder's
+    time starts at 5 pm. Every goal counts in `rankPicks`.
+  - **Home, one layout always:** avatar and streak, greeting + "Tonight", the Tonight card (`home/TonightCard`), Your recipes, This week
+    (`home/ThisWeek`: the weekly challenge lives here, also its reward), and an import row while you have fewer than 3 recipes. After 7 pm
+    with a streak to keep, the card offers quick dinners and a row under it takes leftovers. Cooked: the same card says so. See all is `app/your-recipes`.
+  - **Discover:** filters on a glass bar; photo shade over the bottom half. Text burned into a cover never sits under the recipe's name: `liftForText`
+    moves the photo up. Where the text is comes from `data/coverText.ts` (typed in by hand for today's covers) until the server sends `coverText`.
+  - **Recipe page:** 5:4 photo (stretches on pull, half speed on scroll), the page slides over it, three facts, sticky `Segmented wide`, "estimates" at the end of the list.
+  - **Cook mode is dark.** "Gather" (chips turn green; it can be skipped), amounts and times in orange (`lib/highlight.ts`), a timer ring (`ui/Ring`; 132 on short
+    phones or with two timers). A timer's end also rings as a phone notification, in Expo Go too (`lib/timerAlerts`).
+- **Tab bar:** grey labels, the open one orange; Import is a plain plus.
 - **The joyful moments stay colorful:** the fox, badges, streak card, confetti, Dinner's served, streak, challenge and level screens.
 - **Opening:** `components/Splash.tsx`, PANTRY POP spaced out on warm white (half a second). The phone's own splash picture before
   it (app.json: yellow, a placeholder) can only change with a real build.
@@ -160,10 +170,10 @@ Where things live:
 ### Motion (Round 5, Part 1: few animations, each one perfect)
 - **Numbers** (`components/RollingNumber.tsx`): `CountUp` rolls, only for big moments (streak, XP and meals on
   Dinner's served, celebrations, recap). Small counts use `SwapNumber` (120 ms fade, 4pt); the
-  step number uses `Swap` (180 ms, 10pt). At rest a number is plain text; a change while it still moves just shows.
+  step number just changes. At rest a number is plain text; a change while it still moves just shows.
 - Timers are plain text with equally wide digits: nothing about them rolls or fades. Profile's numbers are plain too: right from the first frame.
 - A recipe card opens with a plain push. No Apple zoom and no native press-and-hold preview (both showed ghosts): `CardMenu` is our own menu.
-- A step in Cook mode never moves: pages that fit don't scroll, nothing bounces, and timers from other steps sit beside the step number.
+- A step in Cook mode never moves: pages that fit don't scroll, nothing bounces, and timers from other steps sit beside "Step 2 of 13".
 - `Segmented`: the pill is a window with the same words in white inside it, so no word is ever hidden while it slides.
 - On tabs that stay mounted, pass the number through `useFocusedValue` so it changes once you're back to see it.
 - Small pieces in `components/Feel.tsx`: `FadeUp`, `HeartPop` (pop + 6 dots), `SelectPop`, `FloatHeart`.
@@ -198,12 +208,7 @@ Where things live:
 
 - **Tabs:** Home, Discover, Import, Plan, Groceries. Profile opens from the avatar on Home; Settings is
   the gear on Profile.
-- **Home (Round 2, Part D; its look is now the premium one above):** avatar left, streak right; the import bar (and "Import the link you
-  copied?" when there's a link on the clipboard); the Tonight card (a 260pt photo, one button, no
-  fox); **Your recipes** (search, All · TikTok · Instagram · Favorites · Cooked, then your own
-  cookbooks). There is no Cookbook screen any more. The weekly challenge is a small row at the bottom;
-  with a reward to claim it moves up, right under the import bar. After cooking: "Tonight's done" and
-  tomorrow's recipe as a normal row.
+- **Home:** see Round 6, Part 3 above. There is no Cookbook screen any more.
 - **Sheets** are as tall as their content: use `components/FitSheet` with `fitSheet` in `_layout`.
   Never a fixed height (the delete sheet's button was cut off). FitSheet only uses a scroll view when the
   content is over 90% of the screen, and its first child is always an empty view: iOS
@@ -220,18 +225,17 @@ Where things live:
 - **Welcome:** "I already have an account" is hidden.
 - **Levels:** Kitchen Cub (a baby fox is a cub; was Kitten), Prep Cook, Home Cook (175 XP), Line Cook (Level 4, 250 XP), Sous
   Chef, Head Chef, Master Chef, Legendary Chef. XP rules unchanged.
-- **Flow (Round 3):** Recipe → Get ready → Cook → Finished → Home. Only a streak of 3, 7, 14, 30, 50 or
-  100 days shows the Streak screen in between. The weekly challenge is claimed from its row on Home.
+- **Flow (Round 3):** Recipe → Gather → Cook → Finished → Home. Only a streak of 3, 7, 14, 30, 50 or
+  100 days shows the Streak screen in between. The weekly challenge is claimed from This week on Home.
   Leftovers count for the streak; a freeze can bridge a missed day; "streak at risk" shows in the
   evening.
 - **Finished:** one screen, no scrolling: photo, fox, "How was it?", then single lines (stats, challenge,
   streak, new level, new badge, surprise). No badge or level pop-up after a meal; one confetti burst.
 - **Streak screen:** a "Tomorrow: …" line under the week (the plan first, else a suggestion);
   tapping it opens the recipe.
-- **Recipe page:** photo → title → Recipe by → one row (time · calories · difficulty, in view without
-  scrolling) → estimates → tabs. The serving size is on the Nutrition tab.
+- **Recipe page:** photo → title → Recipe by → time · calories · level → tabs. The serving size is on the Nutrition tab.
 - **Ingredients under headings** ("Marinade", "Glaze"; Round 5, Part 2): `src/lib/ingredientSections.ts` works them out from the
-  notes and steps a recipe already has. Recipe page, Before you start and the ingredients sheet; groceries still merge.
+  notes and steps a recipe already has. Recipe page, Gather and the ingredients sheet; groceries still merge.
 - **Round 5, Part 3 (identity):** real sentences are ink; grey only for secondary info. Badges are flat hexagons (`components/Medallion.tsx`): each its own
   bright colour (`badgeColor.ts`), one darker edge like the buttons, a bold white icon; a new one pops in. The owner chose
   this over 3D medals: no gradients, gloss or bevels on badges. `Icon` takes `filled` for things that
@@ -239,7 +243,7 @@ Where things live:
   challenge screens. `EmptyFox` sits on a tinted circle. The timer sound follows the silent switch (it still vibrates).
 - **Your photo after cooking** becomes the recipe's cover (store `covers`; the recipe keeps its own picture). Switch back with ⋯ on the
   recipe. Publishing to Discover never uses it.
-- **Cook mode:** no fox on Get ready, the steps or the chef's tip (a light bulb instead). Step text 24pt, 700.
+- **Cook mode:** no fox on Gather, the steps or the chef's tip (a light bulb instead). Step text 28 in the serif.
 - **Groceries:** aisles come from one table, `src/lib/aisles.ts` (tests: `scripts/aisles.test.ts`). A list
   from one recipe names it once, at the top. Plain grey headers.
 - **Profile:** Pro card (free users), streak, Your kitchen, earned badges + the next 3, history. Level, XP,
@@ -260,8 +264,8 @@ Where things live:
   success, Dinner's served, the streak, challenge, badge and level celebrations, the weekly recap, the
   paywall, and empty states (always `EmptyFox`: asleep, still). Never on errors or everyday screens.
   Speech bubbles and jokes: only onboarding and celebrations. Everything else is short, warm and plain
-  ("8 items", "All done. Time to cook."). No daily greeting on Home; pull to refresh shows three small dots (no fox).
-- **His name and lines:** you name him in onboarding (Settings → Your fox's name); notifications carry his
+  ("8 items", "All done. Time to cook."). Pull to refresh shows three small dots (no fox).
+- **His name and lines:** he's Pip until you change it (Settings → Your fox's name); notifications carry his
   name. Celebration lines are in `src/components/mascot/lineBank.ts`. Streak milestones (3, 7, 14, 30, 50, 100)
   get their own line and a sticker. Reminder wording keeps its Gentle / Cheeky / Dramatic choice;
   Cheeky stays the default, and the fox stays in the weekly recap (owner's decision, Round 4).
