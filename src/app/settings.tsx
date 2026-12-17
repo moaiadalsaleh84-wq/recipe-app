@@ -36,7 +36,6 @@ export default function Settings() {
               onPress={() => Linking.openURL(MANAGE_SUBSCRIPTIONS_URL).catch(() => toast({ message: 'Couldn’t open the link', tone: 'warning' }))}
               style={styles.row}
               accessibilityLabel="Manage your Pro subscription"
-              scaleTo={0.98}
             >
               <Icon name="crown" size={18} color={t.colors.label} />
               <View style={{ flex: 1 }}>
@@ -48,7 +47,7 @@ export default function Settings() {
               <Text style={[t.type.subhead, { color: t.colors.tint, ...t.fonts.semibold }]}>Manage</Text>
             </PressableScale>
           ) : (
-            <PressableScale onPress={() => showPaywall('settings')} style={styles.row} accessibilityLabel="Upgrade to Pro" scaleTo={0.98}>
+            <PressableScale onPress={() => showPaywall('settings')} style={styles.row} accessibilityLabel="Upgrade to Pro">
               <Icon name="crown" size={18} color={t.colors.label} />
               <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Upgrade to Pro</Text>
               <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />
@@ -150,7 +149,7 @@ export default function Settings() {
         )}
         <Section tight>
           {/* The time and tone are set in one place: the Reminder screen. */}
-          <PressableScale onPress={() => router.push('/reminder')} style={styles.row} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? timeLabel(reminder.time) : 'off'}`} scaleTo={0.98} testID="reminder-row">
+          <PressableScale onPress={() => router.push('/reminder')} style={styles.row} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? timeLabel(reminder.time) : 'off'}`} testID="reminder-row">
             <Icon name="clock" size={18} color={t.colors.label} />
             <View style={{ flex: 1 }}>
               <Text style={[t.type.body, { color: t.colors.label }]}>Daily dinner idea</Text>
@@ -168,10 +167,10 @@ export default function Settings() {
             <Switch
               value={!!profile.streakSaver}
               onValueChange={async (on) => {
-                if (!on) return setProfile({ streakSaver: false });
-                const granted = (await askReminderPermission()) || Platform.OS === 'web';
-                if (granted) setProfile({ streakSaver: true });
-                else toast({ message: 'Turn on notifications in Settings', tone: 'warning' });
+                setProfile({ streakSaver: on });
+                if (!on || (await askReminderPermission()) || Platform.OS === 'web') return;
+                setProfile({ streakSaver: false });
+                toast({ message: 'Turn on notifications in Settings', tone: 'warning' });
               }}
               trackColor={{ true: pop.leaf, false: pop.lilacTint }}
               thumbColor={pop.white}
@@ -183,16 +182,16 @@ export default function Settings() {
         </Section>
         <Section tight>
           {/* Admin mode (the owner): a long press here opens the code screen; the server checks the code. */}
-          <PressableScale onPress={() => router.push('/privacy')} onLongPress={() => router.push('/admin')} delayLongPress={1500} style={styles.row} accessibilityLabel="Privacy" scaleTo={0.98}>
+          <PressableScale onPress={() => router.push('/privacy')} onLongPress={() => router.push('/admin')} delayLongPress={1500} style={styles.row} accessibilityLabel="Privacy">
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Privacy</Text>
             <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />
           </PressableScale>
-          <PressableScale onPress={() => router.push('/photo-credits')} style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.colors.separator }]} accessibilityLabel="Photo credits" scaleTo={0.98} testID="photo-credits-row">
+          <PressableScale onPress={() => router.push('/photo-credits')} style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.colors.separator }]} accessibilityLabel="Photo credits" testID="photo-credits-row">
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Photo credits</Text>
             <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />
           </PressableScale>
           {admin && (
-            <PressableScale onPress={() => router.push('/admin')} style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.colors.separator }]} accessibilityLabel="Admin: reports and Discover" scaleTo={0.98} testID="admin-row">
+            <PressableScale onPress={() => router.push('/admin')} style={[styles.row, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.colors.separator }]} accessibilityLabel="Admin: reports and Discover" testID="admin-row">
               <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Admin</Text>
               <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />
             </PressableScale>

@@ -82,7 +82,6 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
       accessibilityRole="link"
       accessibilityLabel={name ? `Recipe by ${name}. ${video ? 'Watch the original video' : 'Open the original page'}` : video ? 'Watch the original video' : 'Open the original page'}
       style={styles.byRow}
-      scaleTo={0.98}
       testID="recipe-by"
     >
       {/* The name truncates; "· Watch" always stays visible. */}

@@ -6,13 +6,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { Text } from '../Text';
 import { noWidow, num } from '../../lib/text';
-import { EASE_CUBIC, imageFade, springs } from '../../motion';
+import { imageFade, springs } from '../../motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptics } from '../../lib/haptics';
 import Animated, {
   Easing,
   FadeIn,
+  ReduceMotion,
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
@@ -59,8 +60,7 @@ export function TextButton({ label, onPress, icon, color, small, disabled, style
     <PressableScale
       onPress={onPress}
       disabled={disabled}
-      
-      scaleTo={0.98}
+
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}
@@ -110,7 +110,6 @@ export function IconButton({
       delayLongPress={350}
       onPressOut={onPressOut}
       disabled={disabled}
-      scaleTo={0.9}
       haptic={haptic}
       accessibilityLabel={accessibilityLabel}
       hitSlop={size < 44 ? (44 - size) / 2 : 0}
@@ -235,7 +234,7 @@ export function Stepper({
           testID="stepper-input"
         />
       ) : editable ? (
-        <PressableScale onPress={() => setEditing(true)} haptic={null} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${num(value)}. Tap to type your ${label}`} hitSlop={8}>
+        <PressableScale onPress={() => setEditing(true)} haptic={null} accessibilityRole="button" accessibilityLabel={`${num(value)}. Tap to type your ${label}`} hitSlop={8}>
           <View style={styles.stepperNumber} testID="stepper-value">
             <SwapNumber style={[t.type.headline, { color: t.colors.label }]}>{num(value)}</SwapNumber>
           </View>
@@ -427,7 +426,7 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const band = useAnimatedStyle(() => ({ transform: [{ translateX: -w * 0.6 + sweep.get() * w * 1.6 }] }));
   return (
     // Fades in (180 ms) rather than popping onto the page.
-    <Animated.View entering={FadeIn.duration(imageFade)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: roles.surfaceAlt, borderRadius: radii.thumbnail, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
+    <Animated.View entering={FadeIn.duration(imageFade.duration)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: roles.surfaceAlt, borderRadius: radii.thumbnail, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
       {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: alpha(roles.ink, 0.05) }, band]} />}
     </Animated.View>
   );
@@ -628,7 +627,7 @@ function clock() {
 }
 
 /** How the Segmented thumb moves to its new spot (no bounce). */
-const SEG_MOVE = { duration: 200, easing: EASE_CUBIC };
+const SEG_MOVE = { duration: 320, dampingRatio: 1 };
 
 /**
  * Two or three options in a pill ("Metric | US"). Tap an option, or slide the yellow thumb across
@@ -670,8 +669,8 @@ export function Segmented<T extends string>({
     const s = all[index];
     // The first time it jumps straight there; after that it slides.
     const jump = thumbW.get() === 0 || reduceMotion;
-    thumbX.set(jump ? s.x : withTiming(s.x, SEG_MOVE));
-    thumbW.set(jump ? s.w : withTiming(s.w, SEG_MOVE));
+    thumbX.set(jump ? s.x : withSpring(s.x, SEG_MOVE));
+    thumbW.set(jump ? s.w : withSpring(s.w, SEG_MOVE));
   }, [measured, slots, index, options.length, reduceMotion, xs, ws, thumbX, thumbW]);
 
   const pick = (i: number) => {
@@ -702,8 +701,8 @@ export function Segmented<T extends string>({
       const mid = thumbX.get() + thumbW.get() / 2;
       let best = 0;
       for (let i = 1; i < x.length; i++) if (Math.abs(x[i] + w[i] / 2 - mid) < Math.abs(x[best] + w[best] / 2 - mid)) best = i;
-      thumbX.set(withTiming(x[best], SEG_MOVE));
-      thumbW.set(withTiming(w[best], SEG_MOVE));
+      thumbX.set(withSpring(x[best], SEG_MOVE));
+      thumbW.set(withSpring(w[best], SEG_MOVE));
       scheduleOnRN(pick, best);
     })
     .onFinalize(() => {
@@ -734,7 +733,6 @@ export function Segmented<T extends string>({
                 onChange(o.value);
               }}
               haptic="select"
-              scaleTo={0.95}
               accessibilityRole="radio"
               aria-checked={selected}
               accessibilityLabel={o.label}
@@ -752,7 +750,7 @@ export function Segmented<T extends string>({
               // Until the thumb is ready, the chosen option draws its own yellow pill.
               style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: t.stroke.thin, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.night.cream, borderColor: t.night.cream }]}
             >
-              <Text style={[t.type.footnote, { color: selected ? t.night.onBright : t.colors.secondaryLabel, ...t.fonts.semibold, fontSize: small ? 13 : 14 }]}>{o.label}</Text>
+              <SegLabel label={o.label} on={selected} style={[t.type.footnote, t.fonts.semibold, { fontSize: small ? 13 : 14 }]} color={t.colors.secondaryLabel} onColor={t.night.onBright} />
             </PressableScale>
           );
         })}
@@ -762,13 +760,33 @@ export function Segmented<T extends string>({
   );
 }
 
+/** An option's word. It sits above the sliding pill, and its colour fades over (150 ms) as the pill arrives under it. */
+function SegLabel({ label, on, style, color, onColor }: { label: string; on: boolean; style: StyleProp<TextStyle>; color: string; onColor: string }) {
+  const p = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    p.set(withTiming(on ? 1 : 0, { duration: 150, reduceMotion: ReduceMotion.Never }));
+  }, [on, p]);
+  const off = useAnimatedStyle(() => ({ opacity: 1 - p.get() }));
+  const chosen = useAnimatedStyle(() => ({ opacity: p.get() }));
+  return (
+    <View>
+      <Animated.View style={off}>
+        <Text style={[style, { color }]}>{label}</Text>
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, chosen]} accessible={false} aria-hidden>
+        <Text style={[style, { color: onColor }]}>{label}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 const segStyles = StyleSheet.create({
   wrap: { flexDirection: 'row', borderRadius: radii.chip, padding: 3, borderWidth: 0, borderCurve: 'continuous' },
   track: { flexDirection: 'row' },
   // The yellow pill behind the chosen option (slides; childless, so animating its width is cheap).
-  thumb: { position: 'absolute', left: 0, borderRadius: radii.chip, borderCurve: 'continuous' },
+  thumb: { position: 'absolute', zIndex: 0, left: 0, borderRadius: radii.chip, borderCurve: 'continuous' },
   // 34 + 2 × 3 padding + 2 × 2 border = 44 tall.
   itemSmall: { minHeight: 34, minWidth: 48, paddingHorizontal: 10 },
   // 38 + the 3pt padding above and below = 44 to tap.
-  item: { minHeight: 38, minWidth: 60, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  item: { zIndex: 1, minHeight: 38, minWidth: 60, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
 });

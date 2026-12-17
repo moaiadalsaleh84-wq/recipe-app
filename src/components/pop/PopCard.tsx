@@ -31,11 +31,11 @@ type Props = {
 
 /**
  * A card: straight on the page, or tinted; no border, no shadow. With
- * `onPress` the whole card is a button: it shrinks to 97% while pressed and springs back (motion.ts),
+ * `onPress` the whole card is a button: it shrinks to 98.5% while pressed and springs back (motion.ts),
  * with a light haptic. `pressed` (a selected tile) gets the ink border: ink marks selection.
  */
 export function PopCard({ children, color = 'transparent', radius = RADIUS.lg, style, contentStyle, onPress, accessibilityLabel, accessibilityHint, haptic = null, testID, clip = true, pressed = false }: Props) {
-  const press = usePress({ scale: PRESS.base, dim: 0.06 });
+  const press = usePress({ scale: PRESS.card });
   // Every card is radius 16 (older callers asking for 20–24 get 16 too).
   const r = Math.min(radius, RADIUS.lg);
   const face = [styles.face, { backgroundColor: color, borderRadius: r, overflow: clip ? ('hidden' as const) : ('visible' as const) }, pressed && styles.selected, contentStyle];

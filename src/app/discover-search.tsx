@@ -2,6 +2,7 @@
  * Search in Discover, on its own page: what you searched before, popular searches and categories to start
  * from, and results as you type (the app's recipes and the ones creators made).
  */
+import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -21,7 +22,6 @@ import { addRecentSearch, removeRecentSearch, useRecentSearches } from '../lib/r
 import { POPULAR_SEARCHES, recipeMatches, searchWords } from '../lib/recipeSearch';
 import { cardIsCheap, isCheap } from '../lib/reels';
 import { duration } from '../lib/text';
-import { PRESS } from '../motion';
 import { useStore } from '../state/store';
 import { radii, roles, typography } from '../theme';
 
@@ -66,6 +66,10 @@ export default function DiscoverSearch() {
     return allRecipes.filter((r) => !r.custom && (!category || (category === 'cheap' ? isCheap(r) : recipeFits(r, category))) && recipeMatches(r, words));
   }, [allRecipes, q, category]);
   const cards = (published?.q === asked ? published.items : []).filter((c) => !category || (category === 'cheap' ? cardIsCheap(c) : cardFits(c, category)));
+  const results = [
+    ...cards.map((c) => ({ key: `card-${c.id}`, recipe: creatorReel(c).recipe, subtitle: [c.creatorHandle, c.minutes ? duration(c.minutes) : null].filter(Boolean).join(' · '), card: c })),
+    ...own.map((r) => ({ key: r.id, recipe: r, subtitle: cardMeta(r), card: undefined })),
+  ];
   const nothing = started && !own.length && !cards.length && published?.q === asked;
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/explore'));
@@ -96,12 +100,12 @@ export default function DiscoverSearch() {
             testID="search-field"
           />
           {q ? (
-            <PressableScale onPress={() => setQ('')} haptic="tap" scaleTo={PRESS.small} style={styles.clear} accessibilityLabel="Clear" testID="search-clear">
+            <PressableScale onPress={() => setQ('')} haptic="tap" style={styles.clear} accessibilityLabel="Clear" testID="search-clear">
               <Icon name="closeCircle" size={20} color={roles.inkFaint} />
             </PressableScale>
           ) : null}
         </View>
-        <PressableScale onPress={close} haptic="tap" scaleTo={PRESS.small} style={styles.cancel} accessibilityRole="button" accessibilityLabel="Cancel" testID="search-cancel">
+        <PressableScale onPress={close} haptic="tap" style={styles.cancel} accessibilityRole="button" accessibilityLabel="Cancel" testID="search-cancel">
           <Text style={[typography.headline, { color: roles.ink }]} maxFontSizeMultiplier={1.2}>
             Cancel
           </Text>
@@ -116,6 +120,32 @@ export default function DiscoverSearch() {
         </ScrollView>
       </View>
 
+      {started && !nothing ? (
+        // One recycled list, so a long result scrolls as smoothly as a short one.
+        <View style={{ flex: 1 }} testID="search-results">
+          <FlashList
+            data={results}
+            keyExtractor={(r) => r.key}
+            renderItem={({ item }) => (
+              <RecipeRow
+                recipe={item.recipe}
+                thumb={72}
+                subtitle={item.subtitle}
+                onPress={() => {
+                  remember();
+                  if (item.card) void openCard(item.card);
+                  else openRecipe(item.recipe.id);
+                }}
+              />
+            )}
+            contentInsetAdjustmentBehavior="never"
+            automaticallyAdjustContentInsets={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={{ paddingTop: 10, paddingHorizontal: 8, paddingBottom: insets.bottom + 32 }}
+          />
+        </View>
+      ) : (
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
         {!started ? (
           <>
@@ -126,13 +156,13 @@ export default function DiscoverSearch() {
                 </Text>
                 {recent.map((text) => (
                   <View key={text} style={styles.recent}>
-                    <PressableScale onPress={() => search(text)} scaleTo={0.98} style={styles.recentMain} accessibilityRole="button" accessibilityLabel={`Search ${text} again`}>
+                    <PressableScale onPress={() => search(text)} style={styles.recentMain} accessibilityRole="button" accessibilityLabel={`Search ${text} again`}>
                       <Icon name="clock" size={18} color={roles.inkSoft} />
                       <Text style={[typography.body, { color: roles.ink, flex: 1 }]} numberOfLines={1}>
                         {text}
                       </Text>
                     </PressableScale>
-                    <PressableScale onPress={() => removeRecentSearch(text)} haptic="tap" scaleTo={PRESS.small} style={styles.clear} accessibilityLabel={`Remove ${text} from recent searches`}>
+                    <PressableScale onPress={() => removeRecentSearch(text)} haptic="tap" style={styles.clear} accessibilityLabel={`Remove ${text} from recent searches`}>
                       <Icon name="close" size={14} color={roles.inkSoft} weight="bold" />
                     </PressableScale>
                   </View>
@@ -156,35 +186,9 @@ export default function DiscoverSearch() {
             <Text style={[typography.title1, { color: roles.ink, textAlign: 'center', marginTop: 20 }]}>No recipes found.</Text>
             <Text style={[typography.body, { color: roles.ink, textAlign: 'center', marginTop: 8 }]}>Try another word{category ? ', or turn off the filter' : ''}.</Text>
           </View>
-        ) : (
-          <View style={{ marginTop: 10, paddingHorizontal: 8 }} testID="search-results">
-            {cards.map((c) => (
-              <RecipeRow
-                key={c.id}
-                recipe={creatorReel(c).recipe}
-                thumb={72}
-                subtitle={[c.creatorHandle, c.minutes ? duration(c.minutes) : null].filter(Boolean).join(' · ')}
-                onPress={() => {
-                  remember();
-                  void openCard(c);
-                }}
-              />
-            ))}
-            {own.map((r) => (
-              <RecipeRow
-                key={r.id}
-                recipe={r}
-                thumb={72}
-                subtitle={cardMeta(r)}
-                onPress={() => {
-                  remember();
-                  openRecipe(r.id);
-                }}
-              />
-            ))}
-          </View>
-        )}
+        ) : null}
       </ScrollView>
+      )}
     </View>
   );
 }

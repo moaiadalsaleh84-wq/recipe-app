@@ -49,6 +49,7 @@ import { FadeUp, FloatHeart, SelectPop } from '../../components/Feel';
 import { CountUp, IngredientHeading, MonoLabel, PopIn, RoundButton, Segments, Swap, TextButton } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
+import { prefetchHero } from '../../lib/prefetch';
 import { streakSticker } from '../../data/stickers';
 import { BADGES } from '../../lib/progress';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -97,6 +98,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // Closing Cook mode forgets paused and finished timers, so they never turn up in the next cook.
   useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
 
+  // Dinner's served opens with this photo: ready long before.
+  useEffect(() => prefetchHero(recipe), [recipe]);
   const steps = recipe.steps;
   const last = steps.length + 1;
 
@@ -264,7 +267,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               return (
                 <View key={ing.id}>
                   {/* Tap one once it's in the pan: it dims (tap again to undo). */}
-                  <PressableScale onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="select" accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
+                  <PressableScale onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={ns.inStepRow}>
                     <Text style={[t.type.item, { color: on ? t.colors.tertiaryLabel : t.colors.label, flex: 1 }]}>{name}</Text>
                     <Text style={[t.type.mono, { color: on ? t.colors.tertiaryLabel : t.colors.label, ...typography.body }]}>{qty}</Text>
                   </PressableScale>
@@ -643,8 +646,8 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     playSuccess();
   }, []);
 
-  // Worked out from the screen only, never from the lines below it, so the photo can't jump.
-  const photoH = Math.round(Math.max(140, Math.min(width * 0.9, height - insets.bottom - FINISH_BAR - FINISH_CONTENT)));
+  // Worked out once, from the screen only, and kept: nothing that arrives later (a badge, a new inset) moves the page.
+  const [photoH] = useState(() => Math.round(Math.max(140, Math.min(width * 0.9, height - insets.bottom - FINISH_BAR - FINISH_CONTENT))));
 
   const gained = entry ? Math.max(0, stats.xp - entry.xpBefore) : 0;
   const { done, goal } = stats.challenge;
@@ -662,7 +665,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     };
   }, []);
   const snap = async () => {
-    if (entry) await rememberFinish({ recipeId: recipe.id, servings, entry });
+    if (entry) void rememberFinish({ recipeId: recipe.id, servings, entry });
     try {
       const uri = await takePhoto();
       if (uri) {
@@ -736,9 +739,11 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
               </Text>
             </Animated.View>
           </View>
-          {/* A pale circle behind the orange fox, so he stands out on orange. */}
-          <View style={styles2.foxSpot}>
-            <Mascot pose="celebration" size={84} entrance="drop" delay={700} testID="finish-fox" />
+          {/* A pale circle behind the orange fox, so he stands out on orange. They pop in together, never an empty circle. */}
+          <View style={styles2.foxPlace}>
+            <PopIn delay={200} style={styles2.foxSpot}>
+              <Mascot pose="celebration" size={84} popIn={false} testID="finish-fox" />
+            </PopIn>
           </View>
         </View>
 
@@ -818,12 +823,14 @@ function FinishLine({ icon, color, lead, text, testID }: { icon?: IconName; colo
 const styles2 = StyleSheet.create({
   finishScroll: { flex: 1 },
   finishContent: { paddingHorizontal: 20, paddingBottom: 8 },
-  finishHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -20, paddingHorizontal: 20, paddingVertical: 12 },
+  finishHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -20, paddingHorizontal: 20, paddingVertical: 12, minHeight: 124 },
+  foxPlace: { width: 96, height: 96 },
   foxSpot: { width: 96, height: 96, borderRadius: 48, backgroundColor: roles.brandSoft, alignItems: 'center', justifyContent: 'center' },
   ratings: { flexDirection: 'row', gap: 10, marginTop: 8 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 },
   challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
-  lines: { gap: 6, marginTop: 10 },
+  // Room for every line from the start (a badge can come a moment later).
+  lines: { gap: 6, marginTop: 10, minHeight: 116 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   finishBar: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12, backgroundColor: night.bg },
 });

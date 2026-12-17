@@ -6,7 +6,7 @@
  * color as photos go by. The older grid is DiscoverGrid (Settings → Discover).
  */
 import NetInfo from '@react-native-community/netinfo';
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -15,10 +15,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { discoverList, type DiscoverCardData } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
-import { usePrefetchPhotos } from '../../lib/prefetch';
+import { prefetchHero, usePrefetchPhotos } from '../../lib/prefetch';
+import { pushOnce } from '../../lib/pushOnce';
 import { cardIsCheap, isCheap, weave } from '../../lib/reels';
 import { useTonightPick } from '../../lib/tonightPick';
-import { PRESS } from '../../motion';
 import { onTabReselect, useTabBarTop } from '../../navigation/tabs';
 import { useStore } from '../../state/store';
 import { useWarmDiscover } from '../DiscoverCard';
@@ -111,6 +111,12 @@ export function DiscoverReels() {
   // The next two photos are fetched before you get there (and their pages are already drawn, see below).
   const near = items.slice(index, index + 1 + AHEAD);
   usePrefetchPhotos(near.map((i) => i.recipe), near.length);
+  // And the recipe page's own photo for them, so it's complete from its first frame.
+  const nearKey = near.map((i) => i.key).join('|');
+  useEffect(() => {
+    near.forEach((i) => prefetchHero(i.recipe));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nearKey]);
   // And their recipes, so a tap opens a full page right away.
   useWarmDiscover(near.flatMap((i) => i.card ?? []));
 
@@ -212,7 +218,7 @@ export function DiscoverReels() {
       )}
 
       <View pointerEvents="box-none" style={[styles.top, { top: Math.max(insets.top, 12) + 4 }]}>
-        <PressableScale onPress={() => router.push('/discover-search')} haptic="tap" scaleTo={PRESS.small} style={styles.searchButton} accessibilityLabel="Search recipes" testID="feed-search-open">
+        <PressableScale onPress={() => pushOnce('/discover-search')} haptic="tap" style={styles.searchButton} accessibilityLabel="Search recipes" testID="feed-search-open">
           <View style={photoIcon}>
             <Icon name="search" size={22} color={roles.onBrand} />
           </View>

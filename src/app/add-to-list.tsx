@@ -8,7 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FitSheet } from '../components/FitSheet';
+import { FitSheet, useTooTall } from '../components/FitSheet';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
@@ -68,6 +68,7 @@ export default function AddToList() {
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(groups.flatMap((g) => g.rows.filter((r) => !isStaple(r.item.name) && !pantryHas(pantry, r.item.name)).map((r) => r.key))));
   const total = groups.reduce((n, g) => n + g.rows.length, 0);
   const count = ticked.size;
+  const tall = useTooTall(total, 52, 250 + (week ? groups.length * 48 : 0));
 
   const toggle = (k: string) =>
     setTicked((prev) => {
@@ -118,8 +119,7 @@ export default function AddToList() {
         {index > 0 && <Separator inset={56} />}
         <PressableScale
           onPress={() => toggle(k)}
-          haptic="select"
-          scaleTo={0.98}
+          haptic="tap"
           accessibilityRole="checkbox"
           aria-checked={on}
           accessibilityLabel={`${i.name}${shown.text ? `, ${shown.text}` : ''}`}
@@ -138,6 +138,7 @@ export default function AddToList() {
   return (
     <FitSheet
       testID="add-to-list-sheet"
+      tall={tall}
       contentStyle={groups.length ? styles.content : undefined}
       header={
       // Our own grab handle (the system one floated over the header), then one 44pt row: Cancel,

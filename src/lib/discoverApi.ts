@@ -109,8 +109,12 @@ export function discoverToRecipe(item: DiscoverItem): Recipe {
 
 /** The user's own copy of a Discover recipe (private, like an import). */
 export function savedCopy(item: DiscoverItem): Omit<Recipe, 'id' | 'custom'> {
-  const { id: _id, custom: _custom, discover: _d, ...rest } = discoverToRecipe(item);
-  return { ...rest, origin: 'import', discoverId: item.id };
+  return copyOf(discoverToRecipe(item));
+}
+/** The same, from a Discover recipe that's already on the phone. */
+export function copyOf(recipe: Recipe): Omit<Recipe, 'id' | 'custom'> {
+  const { id: _id, custom: _custom, discover, ...rest } = recipe;
+  return { ...rest, origin: 'import', discoverId: discover?.id };
 }
 
 /* ---------------- admin (checked on the server) ---------------- */

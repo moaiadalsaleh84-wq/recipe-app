@@ -6,6 +6,12 @@ import { useTheme } from '../theme';
 /** A sheet is never taller than this much of the screen; past it, the middle scrolls. */
 const MAX_SHARE = 0.9;
 
+/** Will this many rows (about `row` pt each) outgrow a sheet? Known before the first frame (see `tall`). */
+export function useTooTall(rows: number, row: number, rest = 190) {
+  const { height, fontScale } = useWindowDimensions();
+  return rows * row * Math.min(Math.max(1, fontScale || 1), 1.3) + rest > height * MAX_SHARE - 34;
+}
+
 type Part = 'header' | 'body' | 'footer';
 
 type Props = {
@@ -17,6 +23,11 @@ type Props = {
   contentStyle?: StyleProp<ViewStyle>;
   footerStyle?: StyleProp<ViewStyle>;
   testID?: string;
+  /**
+   * A long list that won't fit: full height from its first frame, and it scrolls. (Without this it opened at
+   * the list's own height, then opened a second time at the screen's: two sheets, one over the other.)
+   */
+  tall?: boolean;
 };
 
 /**
@@ -29,7 +40,7 @@ type Props = {
  * blank, with the title at the bottom or the rows missing. (A header with a zIndex doesn't help: it is
  * mounted last, which makes the scroll view first.) So the first child here is always an empty view.
  */
-export function FitSheet({ children, header, footer, contentStyle, footerStyle, testID }: Props) {
+export function FitSheet({ children, header, footer, contentStyle, footerStyle, testID, tall = false }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -61,6 +72,25 @@ export function FitSheet({ children, header, footer, contentStyle, footerStyle, 
       {children}
     </View>
   );
+  if (tall) {
+    return (
+      <View collapsable={false} style={{ height: most, backgroundColor: t.colors.groupedBackground }} testID={testID ?? 'fit-sheet'}>
+        {/* Keep this first (see above). */}
+        <View collapsable={false} pointerEvents="none" style={{ height: 0 }} />
+        {header ? <View collapsable={false}>{header}</View> : null}
+        <View collapsable={false} style={{ flex: 1 }}>
+          <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} alwaysBounceVertical={false} keyboardShouldPersistTaps="handled">
+            <View style={[{ paddingHorizontal: 20, paddingBottom: footer ? 16 : bottom }, contentStyle]}>{children}</View>
+          </ScrollView>
+        </View>
+        {footer ? (
+          <View collapsable={false} style={[{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: bottom }, footerStyle]}>
+            {footer}
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View collapsable={false} style={{ backgroundColor: t.colors.groupedBackground }} testID={testID ?? 'fit-sheet'}>
       {/* Keep this first (see above). */}

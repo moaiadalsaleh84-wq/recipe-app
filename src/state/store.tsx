@@ -1,6 +1,8 @@
 import { addWeekToList, mergeIngredients, weekId } from '../lib/groceries';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
+import { usePathname } from 'expo-router';
+import { NavigationContext } from 'expo-router/react-navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { BuddyId } from '../components/cats/types';
 import { emptyProfile, type Profile } from '../data/onboarding';
@@ -147,6 +149,10 @@ type Store = Saved & {
   /** Hand-written recipes, the ones the free limit counts. */
   manualRecipeCount: number;
   deleteRecipe: (id: string) => void;
+  /** A recipe saved from Discover, heart off: out of your recipes, but never deleted. */
+  unsaveRecipe: (id: string) => void;
+  /** The heart on again: brings back the copy you took out (its id), or null if there is none. */
+  restoreRecipe: (url: string | null | undefined) => string | null;
   /** Your own recipes only. */
   setRecipeImage: (id: string, image: Recipe['image']) => void;
   /** An imported picture's cleaner version (or the same one, marked as looked at). A photo you chose stays. */
@@ -202,12 +208,7 @@ type Store = Saved & {
   clearCompleted: () => number;
 };
 
-const StoreContext = createContext<Store | null>(null);
-
-/**
- * The same store, for components that only need one small piece of it (a card's heart): they read
- * it through `useStoreSelector` and re-render only when that piece changes, not on every change.
- */
+/** How components read the store: each one re-renders only when something it uses changes (see useStore). */
 type StoreHandle = { get: () => Store; subscribe: (listener: () => void) => () => void };
 const StoreHandleContext = createContext<StoreHandle | null>(null);
 
@@ -247,17 +248,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Saves a moment after each change (so a burst of taps is one write), and right away when the
-  // app goes to the background or the page closes, so the last change is never lost.
-  const pending = useRef<string | null>(null);
+  // app goes to the background or the page closes, so the last change is never lost. Turning it all
+  // into text happens then too, never between a tap and the screen changing.
+  const pending = useRef<Saved | null>(null);
   const flush = useCallback(() => {
     if (pending.current === null) return;
-    AsyncStorage.setItem(STORAGE_KEY, pending.current).catch(() => {});
+    const text = JSON.stringify(pending.current);
     pending.current = null;
+    AsyncStorage.setItem(STORAGE_KEY, text).catch(() => {});
   }, []);
   useEffect(() => {
     if (!hydrated) return;
-    pending.current = JSON.stringify(saved);
-    const id = setTimeout(flush, 300);
+    pending.current = saved;
+    const id = setTimeout(flush, 500);
     return () => clearTimeout(id);
   }, [saved, hydrated, flush]);
   useEffect(() => {
@@ -279,22 +282,61 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /* ---------- recipes ---------- */
   // Built-in recipes, then the checked recipes from data/pantry-pop-recipes.json. An imported recipe
   // whose title is already used is skipped: the existing one wins.
+  // Taken out of your recipes with the heart: hidden everywhere, but your notes, plan and history keep it.
+  const customRecipes = useMemo(() => (saved.customRecipes.some((r) => r.unsaved) ? saved.customRecipes.filter((r) => !r.unsaved) : saved.customRecipes), [saved.customRecipes]);
   const allRecipes = useMemo(() => {
-    const existing = [...saved.customRecipes, ...builtInRecipes];
+    const existing = [...customRecipes, ...builtInRecipes];
     const all = [...existing, ...withoutDuplicates(pantryPopRecipes, existing).kept];
     // A dish you photographed after cooking wears your photo; its own picture is kept for switching back.
     return all.map((r) => (saved.covers[r.id] ? { ...r, image: { uri: saved.covers[r.id] }, photoCrop: undefined, coverReplaced: { image: r.image } } : r));
-  }, [saved.customRecipes, saved.covers]);
+  }, [customRecipes, saved.covers]);
   // Discover recipes opened but not saved: kept in memory only (never saved to the phone), so the
   // recipe page and Cook Mode can show them like any other recipe.
+  const byId = useMemo(() => {
+    const m = new Map<string, Recipe>();
+    for (const r of allRecipes) if (!m.has(r.id)) m.set(r.id, r);
+    return m;
+  }, [allRecipes]);
   const [discovered, setDiscovered] = useState<Record<string, Recipe>>({});
   const rememberDiscover = useCallback((r: Recipe) => setDiscovered((d) => (d[r.id] === r ? d : { ...d, [r.id]: r })), []);
-  const getRecipe = useCallback((id: string | undefined) => allRecipes.find((r) => r.id === id) ?? (id ? discovered[id] : undefined), [allRecipes, discovered]);
+  const getRecipe = useCallback((id: string | undefined) => {
+    if (!id) return undefined;
+    const r = byId.get(id) ?? saved.customRecipes.find((x) => x.id === id);
+    return r ?? discovered[id];
+  }, [byId, saved.customRecipes, discovered]);
 
+  const unsavedCopies = useRef<Recipe[]>([]);
+  useEffect(() => {
+    unsavedCopies.current = saved.customRecipes.filter((r) => r.unsaved);
+  }, [saved.customRecipes]);
+  /** The heart off: out of your recipes, favorites and cookbooks. Nothing is deleted: the heart brings it back. */
+  const unsaveRecipe = useCallback(
+    (id: string) =>
+      update((s) => ({
+        customRecipes: s.customRecipes.map((r) => (r.id === id ? { ...r, unsaved: true } : r)),
+        favorites: s.favorites.filter((x) => x !== id),
+        cookbooks: s.cookbooks.map((c) => (c.recipeIds.includes(id) ? { ...c, recipeIds: c.recipeIds.filter((x) => x !== id) } : c)),
+      })),
+    [update],
+  );
+  /** Saving it again: the copy you took out comes back just as it was (your edits, notes and plan too). */
+  const restoreRecipe = useCallback(
+    (url: string | null | undefined) => {
+      const key = normalizeSourceUrl(url);
+      const before = key ? unsavedCopies.current.find((r) => normalizeSourceUrl(r.sourceUrl) === key) : undefined;
+      if (!before) return null;
+      update((s) => ({ customRecipes: s.customRecipes.map((r) => (r.id === before.id ? { ...r, unsaved: undefined } : r)) }));
+      return before.id;
+    },
+    [update],
+  );
   const addRecipe = useCallback(
     (r: Omit<Recipe, 'id' | 'custom'>) => {
-      const id = uid('my');
-      update((s) => ({ customRecipes: [{ ...r, origin: r.origin ?? 'manual', id, custom: true, addedAt: new Date().toISOString() }, ...s.customRecipes] }));
+      // The same link as a recipe you took out before: that one comes back, with its notes and plan.
+      const key = normalizeSourceUrl(r.sourceUrl);
+      const before = key ? unsavedCopies.current.find((x) => normalizeSourceUrl(x.sourceUrl) === key) : undefined;
+      const id = before?.id ?? uid('my');
+      update((s) => ({ customRecipes: [{ ...r, origin: r.origin ?? 'manual', id, custom: true, addedAt: new Date().toISOString() }, ...s.customRecipes.filter((x) => x.id !== id)] }));
       return id;
     },
     [update],
@@ -303,12 +345,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const findBySource = useCallback(
     (url: string | null | undefined) => {
       const key = normalizeSourceUrl(url);
-      return key ? saved.customRecipes.find((r) => normalizeSourceUrl(r.sourceUrl) === key) : undefined;
+      return key ? customRecipes.find((r) => normalizeSourceUrl(r.sourceUrl) === key) : undefined;
     },
-    [saved.customRecipes],
+    [customRecipes],
   );
   const leftToBuy = useMemo(() => saved.groceries.filter((g) => !g.checked).length, [saved.groceries]);
-  const manualRecipeCount = useMemo(() => saved.customRecipes.filter((r) => r.origin !== 'import').length, [saved.customRecipes]);
+  const manualRecipeCount = useMemo(() => customRecipes.filter((r) => r.origin !== 'import').length, [customRecipes]);
   const countImport = useCallback(() => update((s) => ({ importsUsed: s.importsUsed + 1 })), [update]);
 
   /* ---------- pantry ---------- */
@@ -559,6 +601,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       ...saved,
+      customRecipes,
       hydrated,
       setBuddy,
       setProfile,
@@ -590,6 +633,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       rememberDiscover,
       manualRecipeCount,
       deleteRecipe,
+      unsaveRecipe,
+      restoreRecipe,
       setRecipeImage,
       swapImportedPicture,
       setCover,
@@ -624,7 +669,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearCompleted,
     }),
     [
-      saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
+      saved, customRecipes, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted,
@@ -655,7 +700,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   return (
     <StoreHandleContext.Provider value={handle}>
-      <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+      <LateScreens />
+      {children}
     </StoreHandleContext.Provider>
   );
 }
@@ -673,7 +719,7 @@ function useStoreHandle() {
  */
 export function useStoreSelector<T>(select: (s: Store) => T): T {
   const handle = useStoreHandle();
-  return useSyncExternalStore(handle.subscribe, () => select(handle.get()), () => select(handle.get()));
+  return useSyncExternalStore(useSubscribe(handle), () => select(handle.get()), () => select(handle.get()));
 }
 
 /** Reads the store at the moment you call it (for press handlers), without re-rendering on changes. */
@@ -681,10 +727,76 @@ export function useStoreGetter() {
   return useStoreHandle().get;
 }
 
-export function useStore() {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error('useStore must be used inside <StoreProvider>');
-  return ctx;
+/*
+ * Screens you can't see right now (the other tabs, a page under this one) wait until the one you're
+ * tapping has changed and you've stopped tapping; then they all catch up in one go. Going to another
+ * screen brings them up to date first.
+ */
+const LATE_MS = 250;
+const late = new Set<() => void>();
+let lateTimer: ReturnType<typeof setTimeout> | undefined;
+function catchUp() {
+  clearTimeout(lateTimer);
+  const all = [...late];
+  late.clear();
+  all.forEach((l) => l());
+}
+function changeLate(l: () => void) {
+  late.add(l);
+  clearTimeout(lateTimer);
+  lateTimer = setTimeout(catchUp, LATE_MS);
+}
+/** Brings waiting screens up to date as soon as you go somewhere. Draws nothing. */
+function LateScreens() {
+  const path = usePathname();
+  useLayoutEffect(catchUp, [path]);
+  return null;
+}
+
+/** Changes to the store, right away on the screen you're on and a moment later everywhere else. */
+function useSubscribe(handle: StoreHandle) {
+  const nav = useContext(NavigationContext);
+  return useCallback(
+    (listener: () => void) => {
+      const off = handle.subscribe(() => (nav && !nav.isFocused() ? changeLate(listener) : listener()));
+      return () => {
+        off();
+        late.delete(listener);
+      };
+    },
+    [handle, nav],
+  );
+}
+
+/**
+ * The store. The component re-renders only when something it reads here changes: liking a recipe
+ * doesn't redraw the shopping list, ticking an item doesn't redraw Discover.
+ *   const { plan, setMeal } = useStore();
+ */
+export function useStore(): Store {
+  const handle = useStoreHandle();
+  const [view] = useState(() => {
+    const used = new Set<keyof Store>();
+    let seen = handle.get();
+    return {
+      // The store as it was when something this component reads last changed.
+      snapshot: () => {
+        const now = handle.get();
+        if (now !== seen) for (const k of used) if (!Object.is(seen[k], now[k])) return (seen = now);
+        return seen;
+      },
+      // Always the newest values, and it notes what was read.
+      read: new Proxy({} as Store, {
+        get: (_, k) => {
+          used.add(k as keyof Store);
+          return handle.get()[k as keyof Store];
+        },
+      }),
+    };
+  });
+  const subscribe = useSubscribe(handle);
+  useSyncExternalStore(subscribe, view.snapshot, view.snapshot);
+  return view.read;
 }
 
 

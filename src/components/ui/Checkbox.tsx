@@ -13,7 +13,7 @@ import { PressableScale } from './PressableScale';
  * The one check circle (ingredients, groceries, lists). Checking it: the circle fills with
  * `success`, the tick draws in left to right (220 ms) and the circle pops 1 → 1.15 → 1. Unchecking fades
  * it back. Reduce Motion: a plain fade, no pop, no drawing.
- * The haptic belongs to whatever toggles it (a selection haptic, see CheckRow).
+ * The haptic belongs to whatever toggles it (a light one, see CheckRow).
  */
 export function Checkbox({ checked, size = 28, color = roles.success, checkColor = roles.onBrand }: { checked: boolean; size?: number; color?: string; checkColor?: string }) {
   const reduce = useReducedMotion();
@@ -127,12 +127,12 @@ type CheckRowProps = Omit<ComponentProps<typeof PressableScale>, 'children' | 's
 
 /**
  * A row you tick: the Checkbox, a title and an optional detail and amount. Ticked: the text is
- * struck through (the line draws in from the left) and fades to 45%. A selection haptic on every tap (pass haptic={null} when the
+ * struck through (the line draws in from the left) and fades to 45%. A light haptic on every tap (pass haptic={null} when the
  * action plays its own).
  */
-export function CheckRow({ checked, title, detail, right, amountTop = false, leading, style, checkRef, haptic = 'select', ...rest }: CheckRowProps) {
+export function CheckRow({ checked, title, detail, right, amountTop = false, leading, style, checkRef, haptic = 'tap', ...rest }: CheckRowProps) {
   return (
-    <PressableScale scaleTo={0.98} haptic={haptic} accessibilityRole="checkbox" aria-checked={checked} accessibilityLabel={rest.accessibilityLabel ?? title} {...rest} style={[styles.row, style]}>
+    <PressableScale haptic={haptic} accessibilityRole="checkbox" aria-checked={checked} accessibilityLabel={rest.accessibilityLabel ?? title} {...rest} style={[styles.row, style]}>
       <View ref={checkRef} collapsable={false}>
         <Checkbox checked={checked} />
       </View>

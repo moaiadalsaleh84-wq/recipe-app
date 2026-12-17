@@ -7,8 +7,8 @@
  */
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { BlurView } from 'expo-blur';
-import { Link, router } from 'expo-router';
-import { Children, type ReactElement, type ReactNode } from 'react';
+import { Link } from 'expo-router';
+import { memo, Children, type ReactElement, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { balanceColumns } from '../../lib/columns';
@@ -20,9 +20,11 @@ import { todayIndex } from '../../lib/tonightPick';
 import { useToggleFavorite } from '../../lib/useFavorite';
 import { weekDaysFor } from '../../lib/week';
 import { fadeInReduced, leave, listLayout, PRESS } from '../../motion';
+import { prefetchHero } from '../../lib/prefetch';
+import { pushOnce } from '../../lib/pushOnce';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
 import { radii, roles, shade, typography } from '../../theme';
-import { useDiscoverSave, useOpenDiscover, savesLabel } from '../DiscoverCard';
+import { useDiscoverSave, useDiscoverSaved, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import { HeartPop } from '../Feel';
 import { Icon, type IconName } from '../Icon';
 import { MonoLabel } from '../night';
@@ -63,13 +65,13 @@ export function SourceBadge({ source }: { source?: string | null }) {
 
 /**
  * The small heart on a Discover photo: just the icon, white over a see-through dark fill with a soft
- * shadow, so it shows on any photo. Saved: filled orange, with a pop (1 → 1.3 → 1) and a burst of 6 dots. Reduce Motion: neither.
+ * shadow, so it shows on any photo. Saved: filled orange, with a pop (1 → 1.25 → 1) and a burst of 6 dots. Reduce Motion: neither.
  */
 const HEART = 22;
 
 export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
   return (
-    <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} style={styles.heart} testID="tile-heart">
+    <PressableScale onPress={onPress} haptic={null} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} style={styles.heart} testID="tile-heart">
       <HeartPop on={on}>
         <View style={styles.heartIcon}>
           <Icon name="heartFill" size={HEART} color={on ? roles.brand : shade(0.35)} style={styles.heartFill} />
@@ -129,7 +131,7 @@ function useCardActions(recipe: Recipe) {
   const addToPlan = useAddToPlan();
   return {
     fav,
-    cook: () => router.push({ pathname: '/cook/[id]', params: { id: recipe.id } }),
+    cook: () => pushOnce({ pathname: '/cook/[id]', params: { id: recipe.id } }),
     addToPlan: () => addToPlan(recipe.id),
     favorite: () => toggleFavorite(recipe.id),
   };
@@ -139,7 +141,7 @@ function useCardActions(recipe: Recipe) {
  * A recipe of the app or of yours. Tap opens it; on iPhone the photo zooms into the recipe page and
  * press-and-hold shows Cook, Add to plan and Favorite. Elsewhere press-and-hold saves it to Favorites.
  */
-export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, meta, heart = true }: { recipe: Recipe; width: number; aspect?: number; meta?: string; heart?: boolean }) {
+export const RecipeCard = memo(function RecipeCard({ recipe, width, aspect = GRID_ASPECT, meta, heart = true }: { recipe: Recipe; width: number; aspect?: number; meta?: string; heart?: boolean }) {
   const actions = useCardActions(recipe);
   const photo = (
     <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
@@ -153,7 +155,7 @@ export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, meta, heart = 
       {Platform.OS === 'ios' ? (
         <Link href={{ pathname: '/recipe/[id]', params: { id: recipe.id } }} asChild>
           <Link.Trigger>
-            <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold for more">
+            <PressableScale scaleTo={PRESS.card} onPressIn={() => prefetchHero(recipe)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold for more">
               <Link.AppleZoom>{photo}</Link.AppleZoom>
               <CardText title={recipe.title} meta={line} />
             </PressableScale>
@@ -171,7 +173,7 @@ export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, meta, heart = 
           </Link.Menu>
         </Link>
       ) : (
-        <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={actions.favorite} {...saveAction(actions.fav ? 'Remove from favorites' : 'Save to favorites', actions.favorite)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold to save it">
+        <PressableScale scaleTo={PRESS.card} onPressIn={() => prefetchHero(recipe)} onPress={() => pushOnce({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={actions.favorite} {...saveAction(actions.fav ? 'Remove from favorites' : 'Save to favorites', actions.favorite)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold to save it">
           {photo}
           <CardText title={recipe.title} meta={line} />
         </PressableScale>
@@ -184,16 +186,16 @@ export function RecipeCard({ recipe, width, aspect = GRID_ASPECT, meta, heart = 
       )}
     </View>
   );
-}
+});
 
 /** Saving without a press-and-hold, for VoiceOver and TalkBack (an action on the card). */
 const saveAction = (label: string, run: () => void) => ({ accessibilityActions: [{ name: 'save', label }], onAccessibilityAction: () => run() });
 
 /** A recipe published to Discover. Press and hold saves a copy to your recipes. */
-export function DiscoverCard({ card, width, aspect = GRID_ASPECT }: { card: DiscoverCardData; width: number; aspect?: number }) {
+export const DiscoverCard = memo(function DiscoverCard({ card, width, aspect = GRID_ASPECT }: { card: DiscoverCardData; width: number; aspect?: number }) {
   const open = useOpenDiscover();
-  const { save, saved } = useDiscoverSave();
-  const mine = saved(card.sourceUrl);
+  const { save, toggle } = useDiscoverSave();
+  const mine = useDiscoverSaved(card.id, card.sourceUrl);
   const recipe = { id: `discover-${card.id}`, title: card.title, image: card.imageUrl ? { uri: card.imageUrl } : null, ...(card.crop ? { photoCrop: card.crop } : {}), ingredients: [], steps: [] } as unknown as Recipe;
   const keep = () => {
     if (mine) return;
@@ -202,20 +204,20 @@ export function DiscoverCard({ card, width, aspect = GRID_ASPECT }: { card: Disc
   };
   return (
     <View style={{ width }} testID={`discover-card-${card.id}`}>
-      <PressableScale onPress={() => void open(card)} onLongPress={keep} {...(mine ? {} : saveAction('Save to your recipes', keep))} accessibilityHint={mine ? 'Opens the recipe' : 'Opens the recipe. Press and hold to save it'} accessibilityRole="button" accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}>
+      <PressableScale scaleTo={PRESS.card} onPressIn={() => prefetchHero(recipe)} onPress={() => void open(card)} onLongPress={keep} {...(mine ? {} : saveAction('Save to your recipes', keep))} accessibilityHint={mine ? 'Opens the recipe' : 'Opens the recipe. Press and hold to save it'} accessibilityRole="button" accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}>
         <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
           <SourceBadge source={card.source} />
         </PhotoFrame>
         {/* Every card: time · level (like the app's recipes); older servers without the time: saves. */}
         <CardText title={card.title} meta={card.minutes ? `${card.minutes} min · ${card.difficulty ?? 'Easy'}` : savesLabel(card.saves)} heart={!card.minutes && card.saves > 0} />
       </PressableScale>
-      {/* Saves a copy to your recipes; once saved, the heart opens it. */}
+      {/* Saves a copy to your recipes; again, and it's out. */}
       <View style={styles.heartSpot}>
-        <HeartButton on={!!mine} onPress={() => (mine ? router.push({ pathname: '/recipe/[id]', params: { id: mine.id } }) : keep())} label={mine ? `Saved. Open ${card.title}` : `Save ${card.title} to your recipes`} />
+        <HeartButton on={mine} onPress={() => toggle(card.id, card.sourceUrl)} label={mine ? `Remove ${card.title} from your recipes` : `Save ${card.title} to your recipes`} />
       </View>
     </View>
   );
-}
+});
 
 /**
  * A card that's still on its way (loading, or an import running in the background): a shimmering

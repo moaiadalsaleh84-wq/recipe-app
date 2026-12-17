@@ -45,7 +45,6 @@ export function WelcomeChecklist({ onImport, onCookbook, onCook }: Props) {
     <Animated.View exiting={reduceMotion ? undefined : FadeOut.duration(160)} style={{ marginBottom: t.layout.section }}>
       <PressableScale
         onPress={next.onPress}
-        scaleTo={0.98}
         accessibilityLabel={`Getting started, ${doneCount} of ${steps.length} done. Next: ${next.label}`}
         style={styles.row}
         testID="welcome-checklist"

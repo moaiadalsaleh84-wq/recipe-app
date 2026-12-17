@@ -61,11 +61,13 @@ export default function ReminderScreen() {
   ];
   const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
   const save = async () => {
-    const granted = (await askReminderPermission()) || Platform.OS === 'web';
-    setProfile({ reminder: { enabled: granted, time, tone } });
+    // Saved and closed with the tap; off again if notifications turn out not to be allowed.
+    setProfile({ reminder: { enabled: true, time, tone } });
     haptics.success();
-    toast(granted ? { message: `${label} reminders at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Turn on notifications in Settings', tone: 'warning' });
     close();
+    const granted = (await askReminderPermission()) || Platform.OS === 'web';
+    if (!granted) setProfile({ reminder: { enabled: false, time, tone } });
+    toast(granted ? { message: `${label} reminders at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Turn on notifications in Settings', tone: 'warning' });
   };
   const turnOff = () => {
     setProfile({ reminder: { ...saved, enabled: false } });

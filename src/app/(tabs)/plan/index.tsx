@@ -18,6 +18,7 @@ import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import { useToast } from '../../../components/ui/Toast';
 import { meals, type Meal, type Recipe } from '../../../data/mock';
+import { pushOnce } from '../../../lib/pushOnce';
 import { haptics } from '../../../lib/haptics';
 import { useFocusedValue } from '../../../lib/useFocusedValue';
 import { weekDaysFor } from '../../../lib/week';
@@ -51,7 +52,7 @@ export default function PlanScreen() {
 
   const shownCount = useFocusedValue(plannedCount);
 
-  const addDinner = (day: number) => router.push({ pathname: '/plan-picker', params: { day: String(day), meal: 'Dinner' } });
+  const addDinner = (day: number) => pushOnce({ pathname: '/plan-picker', params: { day: String(day), meal: 'Dinner' } });
   const remove = (day: number, meal: Meal) => {
     setMeal(day, meal, null);
     haptics.warning();
@@ -59,7 +60,7 @@ export default function PlanScreen() {
   };
   const options = (day: number, meal: Meal, recipe: Recipe) => {
     haptics.select();
-    const change = () => router.push({ pathname: '/plan-picker', params: { day: String(day), meal } });
+    const change = () => pushOnce({ pathname: '/plan-picker', params: { day: String(day), meal } });
     if (Platform.OS === 'web') return change();
     const title = recipe.title;
     const message = `${meal} on ${days[day].long}`;
@@ -74,7 +75,7 @@ export default function PlanScreen() {
 
   // Planned meals not on the list yet: "Shop the week" lets you pick what to buy first; once
   // everything is on the list, it opens the list.
-  const shop = () => (groceries.length > 0 && leftToBuy > 0 ? router.navigate('/groceries') : router.push({ pathname: '/add-to-list', params: { week: '1' } }));
+  const shop = () => (groceries.length > 0 && leftToBuy > 0 ? router.navigate('/groceries') : pushOnce({ pathname: '/add-to-list', params: { week: '1' } }));
   const anyPlanned = days.some((d) => meals.some((m) => plan[d.index]?.[m]));
   // Nothing planned from today on: one friendly start instead of a wall of empty "Add dinner" rows.
   const weekEmpty = days.filter((d) => d.index >= today).every((d) => !meals.some((m) => plan[d.index]?.[m]));

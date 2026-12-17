@@ -4,7 +4,7 @@
  * and goal, your ratings, 45 minutes or less unless nothing fits, best pantry match), rotating
  * among the top three.
  */
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import type { Recipe } from '../data/mock';
 import type { Goal } from '../data/onboarding';
 import { useStore } from '../state/store';
@@ -23,7 +23,12 @@ export type TonightPick = Pick & {
 
 /** `shift`: pull to refresh on Recipes asks for another idea (the next of the top three). */
 export function useTonightPick(shift = 0) {
-  const { plan, getRecipe, allRecipes, profile, cooked, pantry } = useStore();
+  const store = useStore();
+  const { plan, getRecipe, cooked } = store;
+  // Ranking every recipe takes a moment: the tap that changed something shows first, then the picks follow.
+  const allRecipes = useDeferredValue(store.allRecipes);
+  const profile = useDeferredValue(store.profile);
+  const pantry = useDeferredValue(store.pantry);
   // What you have at home (ticked on a recipe page, or bought on the list) helps pick dinner and
   // gives the "2 of 5 at home" count.
   // Your latest rating of each recipe (history is newest first).

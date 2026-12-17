@@ -7,7 +7,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Props = Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle>;
-  /** How far the element shrinks while pressed (default 0.97; 0.96 for small things). */
+  /** How far the element shrinks while pressed (default 0.97; PRESS.card for large cards and photos). */
   scaleTo?: number;
   /** Haptic on press (default: selection). Pass null when the action plays its own. */
   haptic?: HapticKind | null;
@@ -21,8 +21,7 @@ type Props = Omit<PressableProps, 'style'> & {
  * Buttons with a 3D edge press down onto it instead (ui/Button).
  */
 export function PressableScale({ scaleTo = PRESS.base, haptic = 'select', dimWhenDisabled = true, onPressIn, onPressOut, onPress, style, disabled, pressRetentionOffset, ...rest }: Props) {
-  // Rows (scaleTo close to 1) also dim a touch so the press reads on wide shapes.
-  const press = usePress({ scale: Math.min(scaleTo, PRESS.base), dim: scaleTo >= 0.98 ? 0.12 : 0.06 });
+  const press = usePress({ scale: scaleTo });
   return (
     <AnimatedPressable
       {...rest}

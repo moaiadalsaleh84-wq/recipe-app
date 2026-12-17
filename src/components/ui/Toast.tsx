@@ -30,12 +30,17 @@ type ToastOptions = {
   icon?: IconName;
   tone?: 'success' | 'info' | 'warning';
   action?: { label: string; onPress: () => void };
+  /** How long it stays (default 1.8 s). */
+  ms?: number;
+  /** False: what you tapped already buzzed. */
+  haptic?: boolean;
   /** Kept for older call sites: only one toast shows at a time (a new one replaces it). */
   queue?: boolean;
 };
 
 /** Every toast shares this id, so a new one updates the one on screen instead of stacking. */
 const ONE_TOAST = 'app-toast';
+const TOAST_MS = 1800;
 
 const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
 
@@ -50,9 +55,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastOptions) => {
     setTappable(!!t.action);
     const tone = t.tone ?? 'success';
-    if (tone === 'warning') haptics.warning();
+    if (t.haptic === false) {
+      // Nothing more to feel.
+    } else if (tone === 'warning') haptics.warning();
     else if (tone === 'success') haptics.success();
-    sonner.custom(<Pill {...t} tone={tone} />, { id: ONE_TOAST });
+    sonner.custom(<Pill {...t} tone={tone} />, { id: ONE_TOAST, duration: t.ms ?? TOAST_MS });
   }, []);
   return (
     <ToastContext.Provider value={show}>
@@ -115,7 +122,7 @@ function AppToaster({ tappable }: { tappable: boolean }) {
       position="top-center"
       offset={insets.top + (TITLE_PAGES.includes(path) ? 6 : BELOW_BUTTONS)}
       ToastWrapper={tappable ? Touchable : TouchThrough}
-      duration={1800}
+      duration={TOAST_MS}
       theme={isDarkScheme ? 'dark' : 'light'}
       swipeToDismissDirection="up"
       visibleToasts={1}

@@ -49,8 +49,7 @@ export default function SaveToCookbook() {
                   {i > 0 && <Separator inset={56} />}
                   <PressableScale
                     onPress={() => toggleInCookbook(cb.id, recipe.id)}
-                    haptic="select"
-                    scaleTo={0.98}
+                    haptic="tap"
                     accessibilityRole="checkbox"
                     aria-checked={inBook}
                     accessibilityLabel={cb.name}
@@ -67,7 +66,6 @@ export default function SaveToCookbook() {
             <PressableScale
               onPress={() => (canAddCookbook ? router.push({ pathname: '/cookbook-edit', params: { addRecipe: recipe.id } }) : showPaywall('cookbooks'))}
               accessibilityLabel="New cookbook with this recipe"
-              scaleTo={0.98}
               style={styles.row}
             >
               <View style={[styles.plus, { backgroundColor: t.colors.tintSoft }]}>

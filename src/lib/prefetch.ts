@@ -5,8 +5,10 @@
  */
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
+import { Image as BundledImage, Platform } from 'react-native';
 import { FOX_ART } from '../components/mascot/foxImages';
 import type { Recipe } from '../data/mock';
+import { photoUri } from './photos';
 
 let foxWarm = false;
 /** Loads every fox pose into the image cache (once per launch, in the background). */
@@ -14,6 +16,25 @@ export function prefetchFoxArt() {
   if (foxWarm) return;
   foxWarm = true;
   for (const art of Object.values(FOX_ART)) Image.loadAsync(art.source).catch(() => {});
+}
+
+const heroes = new Set<string>();
+/**
+ * The recipe page's big photo, loaded into memory before the page opens (as your finger lands on a card, or
+ * while the recipe is next in the feed), so the page's first frame is complete.
+ */
+export function prefetchHero(recipe: Pick<Recipe, 'image' | 'importedImage'> | null | undefined) {
+  const img = recipe?.image;
+  if (!img) return;
+  let uri: string | undefined;
+  if (typeof img === 'number') uri = Platform.OS === 'web' ? undefined : BundledImage.resolveAssetSource(img)?.uri;
+  else {
+    const imp = recipe.importedImage;
+    uri = photoUri(imp && img.uri === imp.card ? (imp.hero ?? imp.original) : img.uri);
+  }
+  if (!uri || heroes.has(uri)) return;
+  heroes.add(uri);
+  Image.prefetch([uri], 'memory-disk').catch(() => heroes.delete(uri));
 }
 
 const seen = new Set<string>();

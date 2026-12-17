@@ -167,8 +167,23 @@ Where things live:
 - The small bar on every tab is 94% page color over the blur, so photos don't tint it.
 - Reduce Motion: `fadeInReduced` / `fadeOutReduced` / `reducedFade` (150 ms). Reanimated skips animations when the
   setting is on, so these opt out of that.
-- Haptics: selection for tabs, chips, checkboxes, steppers and Next step; light on button press; success for done
-  things (import, timer, recipe, last grocery, photo, heart saved); warning for deletes and errors.
+- Haptics (Round 6): selection for tabs, chips, segmented, steppers and steps; light for hearts, checks and normal buttons;
+  medium for Start cooking and Cook tonight; success for done things; warning for deletes and errors.
+- **Press (Round 6):** everything shrinks to 97% (damping 18, stiffness 420, mass 0.6), large cards and photos to 98.5% (`PRESS.card`).
+  Opacity never changes, except with Reduce Motion.
+- **Between screens (Round 6):** pages push, sheets and full-screen moments slide up. Never a cross-fade.
+
+### Every tap answers at once (Round 6, Part 1)
+- The screen changes with the tap; storage and network come after, and a failure quietly puts it back with one message. Never an
+  `await` between a tap and what you see.
+- **The store:** `useStore()` notes what a component reads and redraws it only when that changes. Tabs and pages you can't see catch
+  up 250 ms after the last tap, or as soon as you go somewhere. Saving to the phone (turning it all into text) waits 500 ms.
+- **The heart off never deletes and never asks.** A recipe saved from Discover is marked `unsaved`: hidden, but its notes, plan and
+  history stay, and the heart brings it back. Deleting is only in the recipe's ⋯ menu. Two taps on a Discover photo save it.
+- `pushOnce` (`lib/pushOnce.ts`) for opening recipes, Cook mode and sheets, so a double tap never opens two.
+- A long list in a `FitSheet` gets `tall={useTooTall(rows, rowHeight)}`, so it opens once, at full height.
+- `prefetchHero` (`lib/prefetch.ts`) loads a recipe page's photo as your finger lands, or while it's next in the feed.
+- The owner judges speed with `npm run start:prod` (no dev mode).
 
 ### Decisions the owner made (keep them)
 
@@ -314,12 +329,12 @@ Where things live:
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
 - **Discover is a full-screen feed (Dec 2026, the owner keeps it):** `src/components/discover/` (`DiscoverReels`, `Reel`,
-  `ReelPhoto`, `PhotoLands`); order, "Cheap" (a guess from the ingredients, recipes have no prices) and photo
+  `ReelPhoto`); order, "Cheap" (a guess from the ingredients, recipes have no prices) and photo
   placing in `src/lib/reels.ts`. Never stretch a photo: the app's own have tall versions (`data/tallPhotos.ts`, 1290 × 2500,
   same Unsplash photos); a small one sits sharp over a blurred copy. Pages end where the tab bar starts, so the bar
   (dark mode on this tab, `(tabs)/_layout`) never changes color. The plain View that comes first in the feed must stay
   first (iOS insets). Search is its own page, `app/discover-search`. The older grid: Settings → Discover → Grid.
-- **The recipe page is complete from its first frame** (no late parts, no fade-up). From the feed, the photo shrinks into the header.
+- **The recipe page is complete from its first frame** (no late parts, no fade-up). From the feed it's a normal push (Round 6).
 - **Messages never have "Undo"** (the owner's rule): small actions just happen, with a haptic and a short message under 2 s that
   never covers a button (`ui/Toast.tsx` decides where). Only deleting a recipe asks first.
 - **Every sheet, pop-up and menu closes with a tap outside or a swipe down.** Full-screen celebrations use

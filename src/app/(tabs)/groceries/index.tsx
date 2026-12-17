@@ -5,7 +5,7 @@
  * Everything ticked: "All done. Time to cook.", what you covered, and one button to start tonight's dinner.
  */
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Share, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useAnimatedReaction, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -23,6 +23,7 @@ import { SHOP_AISLES, shopAisle } from '../../../lib/aisles';
 import { splitItems } from '../../../lib/groceries';
 import { haptics } from '../../../lib/haptics';
 import { showAmount } from '../../../lib/scale';
+import { pushOnce } from '../../../lib/pushOnce';
 import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { EASE_OUT, enter, leave, reducedFade, rowDownOut, rowIn, rowsClose, rowShut, springs } from '../../../motion';
@@ -123,11 +124,21 @@ export default function GroceriesScreen() {
     toast({ message: `${n} ${n === 1 ? 'item' : 'items'} cleared`, icon: 'trash', tone: 'info' });
   };
 
+  // The rows' actions never change, so a tick redraws its own row and not the whole list.
+  const latest = useRef<RowActions>(null);
+  useEffect(() => {
+    latest.current = { toggle, swipeTick: (item) => swipedAway(item, () => toggle(item)), remove };
+  });
+  const [act] = useState<RowActions>(() => ({
+    toggle: (...a) => latest.current?.toggle(...a),
+    swipeTick: (item) => latest.current?.swipeTick(item),
+    remove: (item) => latest.current?.remove(item),
+  }));
   const row = (item: GroceryItem, i: number) => (
     <Animated.View key={item.key} entering={item.checked ? rowIn(reduceMotion) : enter(0, reduceMotion)} exiting={clearing ? undefined : leaving === item.key ? rowShut(reduceMotion) : rowDownOut(reduceMotion)} layout={rowsClose(reduceMotion)} style={styles.rowClip}>
       <SweepOut on={clearing} index={i}>
         {i > 0 && <Divider />}
-        <GroceryRow item={item} hideRecipe={!!onlyRecipe} onToggle={(quiet, from) => toggle(item, quiet, from)} onSwipeTick={() => swipedAway(item, () => toggle(item))} onDelete={() => remove(item)} />
+        <GroceryRow item={item} hideRecipe={!!onlyRecipe} act={act} />
       </SweepOut>
     </Animated.View>
   );
@@ -213,7 +224,7 @@ export default function GroceriesScreen() {
                 {tonight && (
                   <Button
                     label="Add tonight’s ingredients"
-                    onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } })}
+                    onPress={() => pushOnce({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } })}
                     style={{ alignSelf: 'stretch', marginTop: 20 }}
                     testID="list-empty-tonight"
                   />
@@ -278,7 +289,16 @@ function AddItemField() {
   );
 }
 
-function GroceryRow({ item, hideRecipe, onToggle, onSwipeTick, onDelete }: { item: GroceryItem; /** The whole list is for one recipe (named at the top). */ hideRecipe: boolean; onToggle: (quiet?: boolean, from?: { x: number; y: number }) => void; /** Swiped all the way right. */ onSwipeTick: () => void; onDelete: () => void }) {
+type RowActions = {
+  toggle: (item: GroceryItem, quiet?: boolean, from?: { x: number; y: number }) => void;
+  /** Swiped all the way right. */
+  swipeTick: (item: GroceryItem) => void;
+  remove: (item: GroceryItem) => void;
+};
+const GroceryRow = memo(function GroceryRow({ item, hideRecipe, act }: { item: GroceryItem; /** The whole list is for one recipe (named at the top). */ hideRecipe: boolean; act: RowActions }) {
+  const onToggle = (quiet?: boolean, from?: { x: number; y: number }) => act.toggle(item, quiet, from);
+  const onSwipeTick = () => act.swipeTick(item);
+  const onDelete = () => act.remove(item);
   const { getRecipe, units } = useStore();
   const names = item.recipeIds.map((id) => getRecipe(id)?.title).filter((n): n is string => !!n);
   const combined = item.recipeIds.length > 1 && item.quantity > 0;
@@ -298,7 +318,7 @@ function GroceryRow({ item, hideRecipe, onToggle, onSwipeTick, onDelete }: { ite
   };
   const tick = () => {
     if (swiping.current || ticking) return;
-    haptics.select();
+    haptics.tap();
     if (item.checked) return toggleNow();
     setTicking(true);
     playSound('tick');
@@ -361,7 +381,7 @@ function GroceryRow({ item, hideRecipe, onToggle, onSwipeTick, onDelete }: { ite
       />
     </ReanimatedSwipeable>
   );
-}
+});
 
 /** A ticked item rests this long before it moves down into "Got it". */
 const TICK_REST = 600;

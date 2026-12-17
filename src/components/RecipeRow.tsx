@@ -1,8 +1,9 @@
 /** A recipe as a list row (a thumbnail, the title and its meta): Cookbook lists and the plan picker. */
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Recipe } from '../data/mock';
+import { prefetchHero } from '../lib/prefetch';
+import { pushOnce } from '../lib/pushOnce';
 import { duration, nb } from '../lib/text';
 import { typography, useTheme } from '../theme';
 import { Icon } from './Icon';
@@ -10,7 +11,7 @@ import { PhotoFrame } from './PhotoFrame';
 import { Text } from './Text';
 import { PressableScale } from './ui/PressableScale';
 
-export const openRecipe = (id: string) => router.push({ pathname: '/recipe/[id]', params: { id } });
+export const openRecipe = (id: string) => pushOnce({ pathname: '/recipe/[id]', params: { id } });
 
 const useMeta = () => (r: Recipe) => `${duration(r.minutes)} · ${nb(r.calories, 'kcal')}`;
 
@@ -41,7 +42,7 @@ export function RecipeRow({
   const meta = useMeta();
   return (
     <View style={styles.row}>
-      <PressableScale onPress={onPress ?? (() => openRecipe(recipe.id))} scaleTo={0.98} accessibilityLabel={`${recipe.title}, ${metaLines ? metaLines.join(', ') : (subtitle ?? meta(recipe))}`} accessibilityHint={accessibilityHint} style={styles.rowMain}>
+      <PressableScale onPressIn={() => prefetchHero(recipe)} onPress={onPress ?? (() => openRecipe(recipe.id))} accessibilityLabel={`${recipe.title}, ${metaLines ? metaLines.join(', ') : (subtitle ?? meta(recipe))}`} accessibilityHint={accessibilityHint} style={styles.rowMain}>
         <PhotoFrame recipe={recipe} iconSize={24} radius={16} square style={{ width: thumb, height: thumb }} />
         <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
           {label ? <Text style={[styles.metaLine, { color: t.colors.secondaryLabel, ...typography.footnote }]} numberOfLines={1}>{label}</Text> : null}

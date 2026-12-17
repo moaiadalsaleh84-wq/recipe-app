@@ -326,7 +326,6 @@ function PlanCard({ id, selected, onPress, title, price, note, badge }: { id: Pl
       <PressableScale
         onPress={onPress}
         haptic="select"
-        scaleTo={0.98}
         accessibilityRole="radio"
         aria-checked={selected}
         accessibilityLabel={`${title} plan, ${price}. ${note}${badge ? `. ${badge}` : ''}`}

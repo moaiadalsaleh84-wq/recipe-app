@@ -102,7 +102,7 @@ export default function ProfileScreen() {
 
         {/* Free users only, and only after the first "Dinner's served" (offerPro). */}
         {!isPro && offerPro && (
-          <PressableScale onPress={() => showPaywall('settings')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Pantry Pop Pro. Unlimited imports and cookbooks" style={styles.proCard} testID="pro-card">
+          <PressableScale onPress={() => showPaywall('settings')} accessibilityRole="button" accessibilityLabel="Pantry Pop Pro. Unlimited imports and cookbooks" style={styles.proCard} testID="pro-card">
             <View style={[styles.crown, t.field]}>
               <Icon name="crown" size={20} color={roles.ink} />
             </View>
@@ -194,7 +194,6 @@ export default function ProfileScreen() {
           <PressableScale
             onPress={() => tonight && router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })}
             disabled={!tonight}
-            scaleTo={0.98}
             accessibilityLabel={tonight ? `Your first dish shows up here. Cook tonight’s pick: ${tonight.recipe.title}` : 'Your first dish shows up here'}
             style={styles.emptyHistory}
             testID="history-empty"
@@ -224,7 +223,7 @@ export default function ProfileScreen() {
               const said = c.rating === 'amazing' ? ' · loved it' : c.rating === 'yum' ? ' · good' : c.rating === 'meh' ? ' · meh' : '';
               return (
                 <PopCard key={c.recipeId} radius={20} depth={4} contentStyle={styles.historyRow}>
-                  <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })} scaleTo={0.98} accessibilityLabel={`${r.title}, last cooked ${old ? when.toDateString() : day}${said}. Opens the recipe`} style={styles.historyMain}>
+                  <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })} accessibilityLabel={`${r.title}, last cooked ${old ? when.toDateString() : day}${said}. Opens the recipe`} style={styles.historyMain}>
                     {c.photo ? <PhotoFrame uri={c.photo} radius={14} style={styles.historyThumb} /> : <PhotoFrame recipe={r} iconSize={20} radius={14} square style={styles.historyThumb} />}
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[t.type.title3, { color: t.colors.label, ...typography.headline }]} numberOfLines={3}>

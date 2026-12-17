@@ -140,7 +140,7 @@ export function Button({
   const inactive = !!disabled;
   // Flat: no edge under any button.
   const depth = depthProp ?? 0;
-  const press = usePress({ scale: PRESS.base, drop: depth, dim: ghost ? 0.3 : 0 });
+  const press = usePress({ scale: PRESS.base, drop: depth });
 
   const face = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.face;
   const border = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.border;
@@ -166,7 +166,7 @@ export function Button({
       pressRetentionOffset={12}
       onPressIn={(e) => {
         press.onPressIn();
-        if (haptic) haptics.press('tap');
+        if (haptic && haptic !== 'medium') haptics.press('tap');
         onPressIn?.(e);
       }}
       onPressOut={(e) => {

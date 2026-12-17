@@ -8,7 +8,7 @@ import { Easing } from 'react-native-reanimated';
 
 export const springTokens = {
   /** Button and card press. */
-  press: { damping: 18, stiffness: 500 },
+  press: { damping: 18, stiffness: 420, mass: 0.6 },
   /** Checks, hearts, badges. */
   pop: { damping: 12, stiffness: 380 },
   /** Cards entering, drops. */

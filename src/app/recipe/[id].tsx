@@ -12,7 +12,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
-import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Popover } from '../../components/Menu';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
@@ -29,10 +29,9 @@ import { goalsOn, type Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { playSound } from '../../lib/sounds';
 import { pickPhoto } from '../../lib/photos';
-import { clearReel, reelFor } from '../../lib/reelHandoff';
+import { pushOnce } from '../../lib/pushOnce';
 import { shareText } from '../../lib/shareText';
 import { useToggleFavorite } from '../../lib/useFavorite';
-import { PhotoLands } from '../../components/discover/PhotoLands';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { rowsFor } from '../../lib/groceries';
@@ -44,7 +43,7 @@ import { alpha, field, floating, fonts, night, roles, shade, useTheme, typograph
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { useAdminMode } from '../../lib/discoverApi';
-import { useDiscoverSave } from '../../components/DiscoverCard';
+import { useDiscoverSave, useDiscoverSaved } from '../../components/DiscoverCard';
 import { HorizontalList } from '../../components/HorizontalList';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/Checkbox';
@@ -63,14 +62,15 @@ function RecipeScreen() {
   const { width, height } = useWindowDimensions();
   const toast = useToast();
   const toggleFavorite = useToggleFavorite();
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
-  const reduceMotion = useReducedMotion();
-  const [reel, setReel] = useState(() => (from === 'reel' && !reduceMotion ? reelFor(id) : null));
-  useEffect(clearReel, []);
-  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
-  const recipe = getRecipe(id);
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry, findBySource } = useStore();
+  // A Discover recipe you've saved: your own copy, on this same page (nothing reloads when you tap the heart).
+  const opened = getRecipe(id);
+  const recipe = (opened?.discover && findBySource(opened.sourceUrl)) || opened;
   const openLink = useOpenLink();
-  const { save: saveDiscover } = useDiscoverSave();
+  const { toggle: toggleDiscover } = useDiscoverSave();
+  const discoverId = recipe?.discover?.id ?? recipe?.discoverId;
+  const inMine = useDiscoverSaved(discoverId, recipe?.sourceUrl);
   // Recipes this user imported from a link carry their creator's credit, always shown.
   const imported = !!recipe && isImported(recipe);
   // The first time an imported recipe opens: a hint at the "Recipe by" row, once, ever.
@@ -119,14 +119,10 @@ function RecipeScreen() {
     );
   }
 
-  // A Discover recipe you haven't saved: the heart saves it to your recipes.
+  // A Discover recipe you haven't saved.
   const fromDiscover = !!recipe.discover;
-  const onSaveDiscover = async () => {
-    const newId = await saveDiscover(recipe.discover!.id, recipe.sourceUrl ?? '');
-    if (newId) router.replace({ pathname: '/recipe/[id]', params: { id: newId } });
-  };
-  const discoverId = recipe.discover?.id ?? recipe.discoverId;
-  const fav = isFavorite(recipe.id);
+  // From Discover: the heart is "in your recipes". Every other recipe: in your favorites.
+  const fav = discoverId ? inMine : isFavorite(recipe.id);
   const inCookbooks = cookbooks.filter((c) => c.recipeIds.includes(recipe.id)).length + (favorites.includes(recipe.id) ? 1 : 0);
   // Checked recipe text already gives °C and °F ("200°C (400°F)"): shown exactly as written.
   const stepFor = (step: string) => (recipe.source === 'pantry-pop' ? step : convertStepText(step, units));
@@ -148,13 +144,13 @@ function RecipeScreen() {
   // Counted like the sheet it opens: the same ingredient twice is one thing to buy.
   const missing = rowsFor([{ recipeId: recipe.id, ingredients: listed.filter((i) => !atHome(i.name)) }]);
   const toggleHome = (name: string) => {
-    haptics.select();
+    haptics.tap();
     if (!atHome(name)) playSound('tick');
     if (atHome(name)) pantry.filter((p) => pantryHas([p], name)).forEach(removePantry);
     else addPantry(name);
   };
 
-  const onFavorite = () => (fromDiscover ? void onSaveDiscover() : toggleFavorite(recipe.id));
+  const onFavorite = () => (discoverId ? toggleDiscover(discoverId, recipe.sourceUrl) : toggleFavorite(recipe.id));
   const onShare = async () => {
     try {
       await Share.share({ title: recipe.title, message: shareText(recipe, servings, units) });
@@ -245,8 +241,8 @@ function RecipeScreen() {
           <HeartPop on={fav} reach={30}>
             <RoundButton
               icon={fav ? 'heartFill' : 'heart'}
-              color={fav ? night.pink : night.text}
-              label={fromDiscover ? 'Save to your recipes' : fav ? 'Remove from favorites' : 'Save to favorites'}
+              color={fav ? roles.brand : night.text}
+              label={fav ? 'Remove from your recipes' : 'Save to your recipes'}
               onPhoto={!barSolid}
               onPress={onFavorite}
             />
@@ -299,7 +295,7 @@ function RecipeScreen() {
             ))}
           </View>
           {estimatedLine && (
-            <PressableScale onPress={() => setEstOpen((o) => !o)} haptic="select" scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${estimatedLine}. ${estOpen ? 'Hide' : 'Show'} why`} aria-expanded={estOpen} hitSlop={8} style={styles.estLine} testID="estimated-line">
+            <PressableScale onPress={() => setEstOpen((o) => !o)} haptic="select" accessibilityRole="button" accessibilityLabel={`${estimatedLine}. ${estOpen ? 'Hide' : 'Show'} why`} aria-expanded={estOpen} hitSlop={8} style={styles.estLine} testID="estimated-line">
               <View style={styles.estRow}>
                 <Icon name="info" size={15} color={t.colors.secondaryLabel} />
                 <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{estimatedLine}</Text>
@@ -429,9 +425,6 @@ function RecipeScreen() {
         </View>
       </Animated.ScrollView>
 
-      {/* Opened from Discover's feed: its photo shrinks into the header. */}
-      {reel && <PhotoLands reel={reel} crop={recipe.photoCrop ?? null} width={width} heroHeight={heroHeight} onDone={() => setReel(null)} />}
-
       <MoreMenu visible={menuOpen} onClose={() => setMenuOpen(false)} top={insets.top + 60} rows={menuRows} />
 
       {/* The two actions, over a soft fade so the list slides under them. */}
@@ -444,12 +437,12 @@ function RecipeScreen() {
           label={missing > 0 ? <SwapNumber style={[t.type.headline, { color: t.c.onBrand }]}>{`Add ${missing} to list`}</SwapNumber> : 'Add to list'}
           fit={false}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
-          onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
+          onPress={() => pushOnce({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
           style={{ flexShrink: 0 }}
           faceStyle={{ paddingHorizontal: 20 }}
           testID="add-missing"
         />
-        <Button label="Start cooking" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1 }} faceStyle={{ paddingHorizontal: 12 }} testID="cook-now" />
+        <Button label="Start cooking" haptic="medium" onPress={() => pushOnce({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1 }} faceStyle={{ paddingHorizontal: 12 }} testID="cook-now" />
       </View>
     </View>
   );
@@ -599,7 +592,6 @@ function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: 
               }}
               accessibilityLabel={r.label}
               accessibilityRole="menuitem"
-              scaleTo={0.98}
               style={styles.menuRow}
             >
               <Icon name={r.icon} size={18} color={r.destructive ? t.colors.destructive : night.pink} />

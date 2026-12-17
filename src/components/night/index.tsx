@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { EASE_OUT, PRESS, reducedFade, springs } from '../../motion';
+import { EASE_OUT, reducedFade, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
 import { card as cardLook, night, roles, sans, shade, type as typeScale, typography, radii } from '../../theme';
 import { CountUp } from '../RollingNumber';
@@ -148,7 +148,7 @@ export function Tag({ label, size = 'large', onPress, style }: { label: string; 
     </View>
   );
   return onPress ? (
-    <PressableScale onPress={onPress} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label}>
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
       {body}
     </PressableScale>
   ) : (
@@ -290,7 +290,6 @@ export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, 
   return (
     <PressableScale
       onPress={onPress}
-      scaleTo={PRESS.small}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={Math.max(6, Math.ceil((44 - size) / 2))}
@@ -308,7 +307,7 @@ export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, 
  */
 export function TextButton({ label, onPress, color = night.text, small = false, style, testID }: { label: string; onPress: () => void; color?: string; /** Footnote-sized, for links inside a line of help. */ small?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
   return (
-    <PressableScale onPress={onPress} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[styles.textButton, style]} testID={testID}>
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[styles.textButton, style]} testID={testID}>
       <Text style={[small ? linkSmall : link, { color, textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
     </PressableScale>
   );

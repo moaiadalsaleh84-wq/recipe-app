@@ -35,19 +35,19 @@ export function clearGathered(recipeId: string) {
 }
 
 /**
- * Ticks (or unticks) one thing to set out. A selection haptic and a soft tick; the last one is a
+ * Ticks (or unticks) one thing to set out. A light haptic and a soft tick; the last one is a
  * small "ready" moment (a chime and a success buzz). `all`: every key on the list.
  */
 export function toggleGathered(recipeId: string, key: string, all: string[]) {
   const now = byRecipe[recipeId] ?? EMPTY;
   const next = { ...now, [key]: !now[key] };
   setGathered(recipeId, next);
-  if (now[key]) return haptics.select();
+  if (now[key]) return haptics.tap();
   if (all.every((k) => next[k])) {
     haptics.success();
     playSound('celebrate');
   } else {
-    haptics.select();
+    haptics.tap();
     playSound('tick');
   }
 }

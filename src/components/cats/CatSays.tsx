@@ -59,7 +59,6 @@ export function CatSays({ buddy, line, onNext, size = 110, layout = 'row', style
         } else onNext?.();
       }}
       haptic={null}
-      scaleTo={0.98}
       accessibilityRole={onNext ? 'button' : 'text'}
       accessibilityLabel={line.text}
       accessibilityHint={onNext ? hint ?? 'Shows another line' : undefined}

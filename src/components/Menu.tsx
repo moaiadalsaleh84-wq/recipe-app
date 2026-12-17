@@ -77,7 +77,6 @@ export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boo
               accessibilityRole="menuitem"
               aria-selected={r.selected}
               style={styles.row}
-              scaleTo={0.98}
             >
               {r.icon && (
                 <View style={styles.icon}>

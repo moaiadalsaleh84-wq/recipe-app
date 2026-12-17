@@ -6,7 +6,7 @@
  * - Everything runs on the UI thread with Reanimated (shared values, layout animations). No core
  *   Animated API, no setState per frame. Animate transform and opacity; progress fills are the one
  *   exception (an absolutely placed, childless bar).
- * - Presses: a firm spring down (damping 18, stiffness 500) and the same spring back up.
+ * - Presses: one spring down and back up (damping 18, stiffness 420, mass 0.6). Opacity never changes.
  * - Bounce lives only in rare, happy moments: celebrations, the fox, a check popping, the tab icon.
  *   Everyday UI settles without overshoot.
  * - Reduce Motion: movement becomes a short fade; no bounce, no confetti. Every helper here checks it.
@@ -59,7 +59,7 @@ export const duration = {
   /** Counting numbers, bigger moments. */
   slow: 400,
   /** Images and skeletons fade in (never pop). */
-  imageFade: 200,
+  imageFade: 150,
 } as const;
 
 /**
@@ -107,16 +107,14 @@ export const pressIn = { duration: 90, easing: EASE_OUT };
 /** Older timed release (kept for call sites that can't spring). */
 export const pressOut = { duration: 160, easing: EASE_OUT };
 
-/** How far things shrink while pressed. Small things a little more, big rows a little less. */
-export const PRESS = { small: 0.96, base: 0.97 } as const;
+/** How far things shrink while pressed: everything to 97%, large cards and photos to 98.5%. */
+export const PRESS = { base: 0.97, /** Large cards and photos. */ card: 0.985 } as const;
 
 type PressOptions = {
   /** Scale while pressed (default 0.97). */
   scale?: number;
   /** For 3D buttons: how far the face drops onto its edge (pt). The face style is separate. */
   drop?: number;
-  /** Extra dimming while pressed (0..1). */
-  dim?: number;
 };
 
 /**
@@ -124,11 +122,11 @@ type PressOptions = {
  * and back when it lifts (theme/motion springTokens.press). 3D buttons also get `faceStyle`, which drops the
  * face onto its edge. Reduce Motion: no movement, the element only dims.
  */
-export function usePress({ scale = PRESS.base, drop = 0, dim = 0 }: PressOptions = {}) {
+export function usePress({ scale = PRESS.base, drop = 0 }: PressOptions = {}) {
   const reduce = useReducedMotion();
   const p = useSharedValue(0);
   const shrink = reduce ? 0 : 1 - scale;
-  const fade = reduce ? Math.max(dim, 0.25) : dim;
+  const fade = reduce ? 0.25 : 0;
   const style = useAnimatedStyle(() => {
     const v = p.get();
     return { opacity: 1 - Math.max(0, v) * fade, transform: [{ scale: 1 - v * shrink }] };
@@ -138,7 +136,6 @@ export function usePress({ scale = PRESS.base, drop = 0, dim = 0 }: PressOptions
     style,
     faceStyle,
     pressed: p,
-    // The brief's press spring (damping 18, stiffness 500), down and back up.
     onPressIn: () => p.set(reduce ? withTiming(1, { ...pressIn, reduceMotion: ReduceMotion.Never }) : withSpring(1, springTokens.press)),
     onPressOut: () => p.set(reduce ? withTiming(0, reducedFade) : withSpring(0, springTokens.press)),
   };
@@ -229,17 +226,14 @@ export function dropIn(delay = 0, reduceMotion = false) {
   return FadeInUp.springify().duration(springs.snappy.duration).dampingRatio(0.65).delay(delay);
 }
 
-/** Images and skeletons: a 200 ms fade, never a pop. */
-export const imageFade = duration.imageFade;
+/** Photos fade in over 150 ms, never a pop. Already in memory: there from the first frame, no fade. */
+export const imageFade = { duration: duration.imageFade, effect: 'cross-dissolve', skipOnCacheHit: 'memory' } as const;
 
 /** An imported photo's cleaner crop fading in over the old one: soft and slow enough not to notice. Also with Reduce Motion (it's only a fade). */
 export const coverFade = { duration: duration.slow, easing: EASE_FADE, reduceMotion: ReduceMotion.Never } as const;
 
 /** A still photo coming alive in Discover's feed: 5% closer over 14 seconds, then back. Off with Reduce Motion. */
 export const kenBurns = { zoom: 0.05, ms: 14000, easing: Easing.inOut(Easing.sin) } as const;
-
-/** The feed's photo closing up into the recipe page's header, as the page fades in. */
-export const photoLands = { delay: 60, ms: 440, easing: EASE_SHEET } as const;
 
 /**
  * A one-time entrance (the welcome screen): rises `distance` pt while fading in, `ms` long, after

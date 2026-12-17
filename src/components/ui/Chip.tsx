@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { Text } from '../Text';
 import { Icon, type IconName } from '../Icon';
-import { popTo, PRESS } from '../../motion';
+import { popTo } from '../../motion';
 import { photoText, radii, roles, sans, shade, typography } from '../../theme';
 import { onFace } from './Button';
 import { PressableScale } from './PressableScale';
@@ -57,7 +57,7 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
   if (plain && onPress) {
     const word = onPhoto ? roles.onBrand : selected ? roles.ink : roles.inkSoft;
     return (
-      <PressableScale onPress={onPress} haptic="select" scaleTo={PRESS.small} accessibilityRole="togglebutton" aria-selected={selected} accessibilityLabel={accessibilityLabel ?? label} hitSlop={6} style={[styles.plain, style]} testID={testID}>
+      <PressableScale onPress={onPress} haptic="select" accessibilityRole="togglebutton" aria-selected={selected} accessibilityLabel={accessibilityLabel ?? label} hitSlop={6} style={[styles.plain, style]} testID={testID}>
         <Text style={[typography.body, selected && sans.semibold, { color: word, opacity: onPhoto && !selected ? 0.86 : 1 }, onPhoto && styles.onPhoto]} numberOfLines={1}>
           {label}
         </Text>
@@ -84,7 +84,6 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
     <PressableScale
       onPress={onPress}
       haptic="select"
-      scaleTo={PRESS.small}
       accessibilityRole={toggle ? 'togglebutton' : 'button'}
       aria-selected={toggle ? selected : undefined}
       accessibilityLabel={accessibilityLabel ?? label}

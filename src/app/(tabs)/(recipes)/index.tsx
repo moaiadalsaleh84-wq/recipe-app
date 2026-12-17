@@ -27,6 +27,9 @@ import { withProfiler } from '../../../lib/devProfiler';
 import { haptics } from '../../../lib/haptics';
 import { showPaywall, useProGate } from '../../../lib/pro';
 import { isoWeek } from '../../../lib/progress';
+import { prefetchHero } from '../../../lib/prefetch';
+import { pushOnce } from '../../../lib/pushOnce';
+import { PRESS } from '../../../motion';
 import { recapFor, recapWeek } from '../../../lib/recap';
 import { AT_RISK_HOUR, lastNightsDinner, rescueDinners, rescueNote } from '../../../lib/tonight';
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
@@ -37,8 +40,8 @@ import { Chip } from '../../../components/ui/Chip';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
 
-const openRecipe = (id: string) => router.push({ pathname: '/recipe/[id]', params: { id } });
-const startCooking = (id: string) => router.push({ pathname: '/cook/[id]', params: { id } });
+const openRecipe = (id: string) => pushOnce({ pathname: '/recipe/[id]', params: { id } });
+const startCooking = (id: string) => pushOnce({ pathname: '/cook/[id]', params: { id } });
 
 function HomeScreen() {
   const now = useNow();
@@ -198,8 +201,9 @@ function ImportBlock() {
 
 /** Tonight's dinner fills the top of the page. Tap it to open the recipe. */
 function TonightPhoto({ recipe, height }: { recipe: Recipe; height: number }) {
+  useEffect(() => prefetchHero(recipe), [recipe]);
   return (
-    <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={1} accessibilityRole="button" accessibilityLabel={`Tonight’s pick: ${recipe.title}, ${recipe.minutes} min, ${recipe.difficulty}. Open the recipe`} style={{ width: '100%', height }} testID="home-photo">
+    <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={PRESS.card} accessibilityRole="button" accessibilityLabel={`Tonight’s pick: ${recipe.title}, ${recipe.minutes} min, ${recipe.difficulty}. Open the recipe`} style={{ width: '100%', height }} testID="home-photo">
       <PhotoFrame hero radius={0} iconSize={64} recipe={recipe} style={StyleSheet.absoluteFill} />
       {/* Behind the clock, your avatar and the streak. */}
       <LinearGradient pointerEvents="none" colors={[shade(0.42), shade(0)]} style={styles.photoShade} />
@@ -218,7 +222,7 @@ function Tonight({ recipe, onAnother }: { recipe: Recipe; onAnother: () => void 
       </Text>
       <Text style={[t.type.callout, { color: t.colors.secondaryLabel, marginTop: 6 }]}>{`${recipe.minutes} min · ${recipe.difficulty}`}</Text>
       <View style={styles.acts}>
-        <Button label="Cook tonight" onPress={() => startCooking(recipe.id)} fit={false} testID="home-cook" />
+        <Button label="Cook tonight" haptic="medium" onPress={() => startCooking(recipe.id)} fit={false} testID="home-cook" />
         <TextButton label="Show another" color={t.colors.secondaryLabel} onPress={onAnother} style={styles.act} testID="home-another" />
       </View>
     </View>
@@ -248,7 +252,7 @@ function TonightDone() {
       {next && (
         <>
           <Divider />
-          <PressableScale onPress={() => openRecipe(next.recipe.id)} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={styles.tomorrowRow} testID="home-tomorrow">
+          <PressableScale onPress={() => openRecipe(next.recipe.id)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={styles.tomorrowRow} testID="home-tomorrow">
             <PhotoFrame recipe={next.recipe} radius={12} square iconSize={18} style={styles.thumb} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
@@ -278,9 +282,12 @@ function ReminderAsk() {
   if (fun.askedReminder || profile.reminder?.enabled || mealsCooked < 1) return null;
   const time = profile.reminder?.time ?? profile.dinnerTime ?? '17:00';
   const yes = async () => {
-    const granted = (await askReminderPermission()) || Platform.OS === 'web';
-    setProfile({ reminder: { enabled: granted, time, tone: profile.reminder?.tone ?? 'cheeky' } });
+    const reminder = { time, tone: profile.reminder?.tone ?? ('cheeky' as const) };
+    // It's on with the tap; off again if notifications turn out not to be allowed.
+    setProfile({ reminder: { ...reminder, enabled: true } });
     markReminderAsked();
+    const granted = (await askReminderPermission()) || Platform.OS === 'web';
+    if (!granted) setProfile({ reminder: { ...reminder, enabled: false } });
     if (granted) {
       haptics.success();
       toast({ message: `Reminder set for ${timeLabel(time)}`, icon: 'bell' });
@@ -321,7 +328,7 @@ function ChallengeRow({ done, goal, claim = false }: { done: number; goal: numbe
     </View>
   );
   return claim ? (
-    <PressableScale onPress={() => router.push('/challenge')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Weekly challenge done. Claim your reward">
+    <PressableScale onPress={() => router.push('/challenge')} accessibilityRole="button" accessibilityLabel="Weekly challenge done. Claim your reward">
       {row}
     </PressableScale>
   ) : (

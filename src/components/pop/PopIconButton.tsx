@@ -34,11 +34,11 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
  * A round icon button, like every icon button in the app: a flat 40pt white circle with an ink icon
- * (no border, no 3D edge). Shrinks to 96% while pressed. 40 to look at, 44+ to tap.
+ * (no border, no 3D edge). Shrinks to 97% while pressed. 40 to look at, 44+ to tap.
  */
 export function PopIconButton({ icon, onPress, accessibilityLabel, accessibilityHint, color = roles.surfaceAlt, iconColor: iconColorProp, size = 40, iconSize, badge, disabled, haptic = null, style, testID, children }: Props) {
   const depth = 0;
-  const press = usePress({ scale: PRESS.small, drop: depth });
+  const press = usePress({ scale: PRESS.base, drop: depth });
   const d = size;
   // Ink icons on light faces, white on bright ones.
   const iconColor = iconColorProp ?? onFace(color);

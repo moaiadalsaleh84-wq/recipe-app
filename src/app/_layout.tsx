@@ -108,11 +108,11 @@ export default function RootLayout() {
               <CoverCleaner />
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.background } }}>
                 <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
+                <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'none' }} />
                 <Stack.Screen name="paywall" options={({ route }) => popUp(route.params)} />
-                {/* From Discover's feed it fades in under the photo you tapped, which then shrinks into the header. */}
-                <Stack.Screen name="recipe/[id]" options={({ route }) => ({ animation: (route.params as { from?: string } | undefined)?.from === 'reel' ? 'fade' : 'slide_from_right' })} />
-                <Stack.Screen name="discover-search" options={{ animation: 'fade' }} />
+                {/* Pages are pushed, sheets and full-screen moments slide up. Never a cross-fade between two screens. */}
+                <Stack.Screen name="recipe/[id]" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="discover-search" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="recipe/new" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
                 {/* Import slides up from the tab bar's ＋; swipe it down or tap Close. */}
                 <Stack.Screen name="import" options={({ route }) => popUp(route.params)} />
@@ -136,9 +136,9 @@ export default function RootLayout() {
                 <Stack.Screen name="recipe-notes" options={fitSheet} />
                 <Stack.Screen name="progress" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="badges" options={{ animation: 'slide_from_right' }} />
-                {/* Celebrations after cooking: full screen, they fade in; swipe down closes them (components/SwipeDown). */}
-                <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-                <Stack.Screen name="challenge" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+                {/* Celebrations after cooking: full screen, they slide up; swipe down closes them (components/SwipeDown). */}
+                <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+                <Stack.Screen name="challenge" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
                 <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="reminder" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="report/[id]" options={fitSheet} />

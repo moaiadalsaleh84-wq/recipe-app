@@ -11,7 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar } from '../components/BottomBar';
 import { Chunky } from '../components/Chunky';
@@ -27,7 +27,7 @@ import { haptics } from '../lib/haptics';
 import { rankPicks, type Pick } from '../lib/onboardingPicks';
 import { restore } from '../lib/purchases';
 import { nb, noWidow, duration as cookTime } from '../lib/text';
-import { duration, riseIn, uiEase } from '../motion';
+import { duration, EASE_OUT, riseIn, uiEase } from '../motion';
 import { useStore } from '../state/store';
 import { card as cardLook, fonts, night, noWidows, pop, roles, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
@@ -99,10 +99,10 @@ export default function Onboarding() {
   // Imported recipes (and their pictures and credits) are never used in onboarding.
   const computePicks = () => rankPicks({ recipes: allRecipes.filter((r) => !isImported(r)), pantry: [], diets: profile.diets, goal });
 
-  const finish = async (recipeId: string | undefined) => {
+  const finish = (recipeId: string | undefined) => {
     track('onboarding_step_completed', { step: 'pick' });
     completeOnboarding();
-    await AsyncStorage.removeItem(STEP_KEY).catch(() => {});
+    void AsyncStorage.removeItem(STEP_KEY).catch(() => {});
     haptics.success();
     router.replace({ pathname: '/paywall', params: { source: 'onboarding', ...(recipeId ? { then: recipeId } : {}) } });
   };
@@ -115,7 +115,7 @@ export default function Onboarding() {
       if (ent) {
         setPro(ent);
         completeOnboarding();
-        await AsyncStorage.removeItem(STEP_KEY).catch(() => {});
+        void AsyncStorage.removeItem(STEP_KEY).catch(() => {});
         toast({ message: 'Welcome back! Pro is restored.', icon: 'crown' });
         router.replace('/');
       } else {
@@ -598,34 +598,55 @@ function Building({ servings, onCompute, onDone }: { servings: number; onCompute
 
 const MAX_SHUFFLES = 5;
 
+/** One card of the pile: on top, waiting behind (a little smaller, its photo peeking out on the right), or sliding off to the left. */
+function DeckCard({ k, pos, top, pick, servings }: { k: number; pos: SharedValue<number>; top: boolean; pick: Pick; servings: number }) {
+  const { width } = useWindowDimensions();
+  const style = useAnimatedStyle(() => {
+    const d = k - pos.get();
+    const behind = Math.min(1, Math.max(0, d));
+    return { transform: [{ translateX: d < 0 ? d * width : 20 * behind }, { scale: 1 - 0.05 * behind }] };
+  });
+  return (
+    <Animated.View
+      pointerEvents={top ? 'auto' : 'none'}
+      accessibilityElementsHidden={!top}
+      importantForAccessibility={top ? 'auto' : 'no-hide-descendants'}
+      aria-hidden={!top}
+      style={[{ zIndex: 100 - k, backgroundColor: night.bg }, !top && styles.deckUnder, style]}
+    >
+      <PopCard radius={24} contentStyle={{ padding: 0 }} testID={top ? 'ob-pick-card' : undefined}>
+        <PhotoFrame recipe={pick.recipe} radius={18} style={{ height: 240 }} />
+        {/* Always room for a two-line name, so the page keeps its height from card to card. */}
+        <View style={styles.deckText}>
+          <Text style={styles.cardTitle} numberOfLines={2} testID={top ? 'ob-pick-title' : undefined}>
+            {pick.recipe.title}
+          </Text>
+          <View style={[styles.wrap, { marginTop: 12, gap: 8 }]}>
+            <Tag icon="clock" label={cookTime(pick.recipe.minutes)} />
+            <Tag icon="people" label={`For\u00A0${servings}`} />
+            <Tag icon="fridge" label={pick.have > 0 ? `You have ${pick.have} of\u00A0${pick.needed}` : nb(pick.needed, 'ingredients')} />
+          </View>
+        </View>
+      </PopCard>
+    </Animated.View>
+  );
+}
+
 function FirstPick({ name, servings, picks, onCook }: { name: string; servings: number; picks: Pick[]; onCook: (id: string | undefined) => void }) {
   const reduceMotion = useReducedMotion();
   const [i, setI] = useState(0);
   const pool = picks.slice(0, MAX_SHUFFLES);
   const pick = pool[i % Math.max(1, pool.length)];
-  const turn = useSharedValue(0);
-  const flip = useAnimatedStyle(() => ({ transform: [{ perspective: 900 }, { rotateY: `${turn.get()}deg` }] }));
-  const busy = useRef(false);
-
+  // Which card is on top; between two numbers one is sliding away. Tapping again mid-way just carries on.
+  const pos = useSharedValue(0);
   const another = () => {
-    if (busy.current || pool.length < 2) return;
+    if (pool.length < 2) return;
     haptics.select();
-    const nextI = (i + 1) % pool.length;
-    if (reduceMotion) {
-      setI(nextI);
-      return;
-    }
-    busy.current = true;
-    turn.set(withTiming(90, { duration: 160 }));
-    setTimeout(() => {
-      setI(nextI);
-      turn.set(-90);
-      turn.set(withTiming(0, { duration: 180 }));
-      setTimeout(() => {
-        busy.current = false;
-      }, 190);
-    }, 165);
+    setI(i + 1);
+    pos.set(reduceMotion ? i + 1 : withTiming(i + 1, { duration: 300, easing: EASE_OUT }));
   };
+  // The one leaving, the one on top and the one peeking out behind it.
+  const deck = pool.length > 1 ? [i - 1, i, i + 1].filter((k) => k >= 0) : [i];
 
   const more = pick ? picks.filter((p) => p !== pick && p.needed > 0 && p.have / p.needed >= 0.5) : [];
   const thumbs = (more.length ? more : picks.filter((p) => p !== pick)).slice(0, 2);
@@ -638,21 +659,11 @@ function FirstPick({ name, servings, picks, onCook }: { name: string; servings: 
           Here’s tonight’s pick
         </Text>
         {pick ? (
-          <Animated.View style={[{ marginTop: 20 }, flip]}>
-            <PopCard radius={24} contentStyle={{ padding: 0 }} testID="ob-pick-card">
-              <PhotoFrame recipe={pick.recipe} radius={18} style={{ height: 240 }} />
-              <View style={{ paddingTop: 16 }}>
-                <Text style={styles.cardTitle} testID="ob-pick-title">
-                  {pick.recipe.title}
-                </Text>
-                <View style={[styles.wrap, { marginTop: 12, gap: 8 }]}>
-                  <Tag icon="clock" label={cookTime(pick.recipe.minutes)} />
-                  <Tag icon="people" label={`For\u00A0${servings}`} />
-                  <Tag icon="fridge" label={pick.have > 0 ? `You have ${pick.have} of\u00A0${pick.needed}` : nb(pick.needed, 'ingredients')} />
-                </View>
-              </View>
-            </PopCard>
-          </Animated.View>
+          <View style={{ marginTop: 20 }}>
+            {deck.map((k) => (
+              <DeckCard key={k} k={k} pos={pos} top={k === i} pick={pool[k % pool.length]} servings={servings} />
+            ))}
+          </View>
         ) : (
           <Text style={[styles.subtitle, { marginTop: 20 }]}>Add a few recipes and we’ll pick one for you every night.</Text>
         )}
@@ -668,7 +679,7 @@ function FirstPick({ name, servings, picks, onCook }: { name: string; servings: 
         )}
       </ScrollView>
       <BottomBar color={night.bg} direction="column">
-        <Button label="Cook this tonight" icon="play" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
+        <Button label="Cook this tonight" haptic="medium" icon="play" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
         {pool.length > 1 && <Button label="Show me another" kind="secondary" icon="shuffle" size="small" onPress={another} haptic={null} testID="ob-another" />}
       </BottomBar>
     </View>
@@ -726,6 +737,8 @@ const styles = StyleSheet.create({
   cardTitle: { ...typography.title2, color: pop.ink },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 8 },
   tagText: { ...typography.footnote, color: pop.ink },
+  deckUnder: { position: 'absolute', top: 0, left: 0, right: 0 },
+  deckText: { paddingTop: 16, minHeight: 16 + (typography.title2.lineHeight ?? 28) * 2 + 12 + 36 },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
   thumb: { position: 'absolute', top: 0, width: 44, height: 44 },
 });

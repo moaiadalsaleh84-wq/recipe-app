@@ -109,6 +109,8 @@ export type Recipe = {
   discover?: { id: string; saves: number };
   /** Saved from Discover: that recipe's id, for reporting it. */
   discoverId?: string;
+  /** Saved from Discover and taken out again with the heart: hidden, but notes, plan and history still work. */
+  unsaved?: boolean;
   /** Imported recipes: servings / time the source didn't give, estimated (shown as "est."). */
   estimated?: { servings?: boolean; time?: boolean };
   /** An import read without the AI: importing its link again replaces it (lib/roughImport.ts). Gone once you edit it. */

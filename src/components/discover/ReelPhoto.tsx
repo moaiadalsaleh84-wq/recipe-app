@@ -47,11 +47,9 @@ type Props = {
   height: number;
   /** Wraps the sharp photo inside its frame (the slow zoom). */
   wrap?: (photo: ReactNode) => ReactNode;
-  /** No fade as it loads: the same photo was on screen a moment ago. */
-  instant?: boolean;
 };
 
-export function ReelPhoto({ recipe, width, height, wrap = (p) => p, instant }: Props) {
+export function ReelPhoto({ recipe, width, height, wrap = (p) => p }: Props) {
   const photo = photoOf(recipe);
   const [loaded, setLoaded] = useState<{ key: string; size: Size } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -75,7 +73,7 @@ export function ReelPhoto({ recipe, width, height, wrap = (p) => p, instant }: P
             placeholderContentFit="cover"
             // Until its size is known it would be drawn full screen, maybe stretched: not shown yet.
             style={[StyleSheet.absoluteFill, { opacity: fit ? 1 : 0 }]}
-            transition={instant ? 0 : imageFade}
+            transition={imageFade}
             onLoad={(e) => {
               if (photo.size) return;
               const s = { width: e.source.width, height: e.source.height };
