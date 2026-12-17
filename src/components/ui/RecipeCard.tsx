@@ -17,6 +17,7 @@ import type { DiscoverCardData } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
 import { duration } from '../../lib/text';
 import { todayIndex } from '../../lib/tonightPick';
+import { useToggleFavorite } from '../../lib/useFavorite';
 import { weekDaysFor } from '../../lib/week';
 import { fadeInReduced, leave, listLayout, PRESS } from '../../motion';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
@@ -39,20 +40,19 @@ export const HERO_ASPECT = 16 / 10;
 export const cardMeta = (r: Pick<Recipe, 'minutes' | 'difficulty'>) => `${duration(r.minutes)} · ${r.difficulty}`;
 
 /** The source's logo: the real brand mark (FontAwesome brands) for the apps, a globe for websites. */
-const SOURCES: Record<string, { label: string; logo?: 'tiktok' | 'instagram' | 'youtube'; icon?: IconName }> = {
+export const SOURCES: Record<string, { label: string; logo?: 'tiktok' | 'instagram' | 'youtube'; icon?: IconName }> = {
   tiktok: { label: 'TikTok', logo: 'tiktok' },
   instagram: { label: 'Instagram', logo: 'instagram' },
   youtube: { label: 'YouTube', logo: 'youtube' },
   web: { label: 'Web', icon: 'sourceWeb' },
-  'pantry-pop': { label: 'Pantry Pop', icon: 'fork' },
 };
 
 /** Where an imported recipe came from, frosted on the photo's corner: an icon and the name. */
-export function SourceBadge({ source, inline = false }: { source?: string | null; /** In a row with other text, instead of in the photo's corner. */ inline?: boolean }) {
+export function SourceBadge({ source }: { source?: string | null }) {
   const s = source ? SOURCES[source] : undefined;
   if (!s) return null;
   return (
-    <View style={[styles.badge, inline && styles.badgeInline]} accessible accessibilityLabel={`From ${s.label}`} testID="source-badge">
+    <View style={styles.badge} accessible accessibilityLabel={`From ${s.label}`} testID="source-badge">
       <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.25) }]} />
       {s.logo ? <FontAwesome6 name={s.logo} brand size={12} color={roles.onBrand} /> : <Icon name={s.icon!} size={12} color={roles.onBrand} weight="bold" />}
@@ -104,14 +104,12 @@ function CardText({ title, meta, heart }: { title: string; meta: string; heart?:
 /** The favorite heart for an app recipe (only this heart re-renders when it changes). */
 function FavoriteHeart({ recipe }: { recipe: Recipe }) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
-  const getStore = useStoreGetter();
-  const toggle = () => {
-    if (getStore().toggleFavorite(recipe.id)) haptics.success();
-  };
+  const toggleFavorite = useToggleFavorite();
+  const toggle = () => toggleFavorite(recipe.id);
   return <HeartButton on={fav} onPress={toggle} label={fav ? `Remove ${recipe.title} from favorites` : `Save ${recipe.title} to favorites`} />;
 }
 
-/** Puts a recipe on the plan: the next free dinner this week (today if there is none), with Undo. */
+/** Puts a recipe on the plan: the next free dinner this week (today if there is none). */
 export function useAddToPlan() {
   const getStore = useStoreGetter();
   const toast = useToast();
@@ -119,26 +117,21 @@ export function useAddToPlan() {
     const { plan, setMeal } = getStore();
     const today = todayIndex();
     const day = [0, 1, 2, 3, 4, 5, 6].find((d) => d >= today && !plan[d]?.Dinner) ?? today;
-    const before = plan[day]?.Dinner ?? null;
     setMeal(day, 'Dinner', recipeId);
-    haptics.success();
-    toast({ message: `Added to ${day === today ? 'tonight' : weekDaysFor()[day].long}`, icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, 'Dinner', before) } });
+    toast({ message: `Added to ${day === today ? 'tonight' : weekDaysFor()[day].long}`, icon: 'calendar' });
   };
 }
 
 /** The card's press-and-hold menu (iPhone): cook it, put it on the plan (the next free dinner), favorite it. */
 function useCardActions(recipe: Recipe) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
-  const getStore = useStoreGetter();
+  const toggleFavorite = useToggleFavorite();
   const addToPlan = useAddToPlan();
   return {
     fav,
     cook: () => router.push({ pathname: '/cook/[id]', params: { id: recipe.id } }),
     addToPlan: () => addToPlan(recipe.id),
-    favorite: () => {
-      getStore().toggleFavorite(recipe.id);
-      haptics.tap();
-    },
+    favorite: () => toggleFavorite(recipe.id),
   };
 }
 
@@ -287,7 +280,6 @@ const styles = StyleSheet.create({
   text: { paddingTop: 10 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   badge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 26, borderRadius: radii.chip, overflow: 'hidden' },
-  badgeInline: { position: 'relative', top: 0, left: 0 },
   grid: { flexDirection: 'row', alignItems: 'flex-start' },
   heartSpot: { position: 'absolute', top: 2, right: 2 },
   // 22pt to look at, 44pt to tap.

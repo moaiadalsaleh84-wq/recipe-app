@@ -12,7 +12,7 @@
  */
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { ConfettiBurst } from '../components/ConfettiBurst';
@@ -65,13 +65,19 @@ export default function Paywall() {
   return <PaywallScreen />;
 }
 
+/** On the iPhone this page is a sheet, already under the clock (except as a step of the welcome quiz). */
+function useSheetInsets(source: Source) {
+  const insets = useSafeAreaInsets();
+  return Platform.OS === 'ios' && source !== 'onboarding' ? { ...insets, top: 10 } : insets;
+}
+
 /**
  * A free limit reached before your first cooked dinner: no paywall yet. The fox suggests cooking
  * one of the recipes you already have (tonight's pick), and "Not now" goes back.
  */
 function CookFirst({ source }: { source: Source }) {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
+  const insets = useSheetInsets(source);
   const { tonight } = useTonightPick();
   const what = source === 'cookbooks' ? `${FREE_LIMITS.cookbooks} cookbooks` : source === 'recipes' ? `${FREE_LIMITS.customRecipes} of your own recipes` : `${FREE_LIMITS.imports} imported recipes`;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -95,9 +101,9 @@ function CookFirst({ source }: { source: Source }) {
 
 function PaywallScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const toast = useToast();
   const { source = 'settings', then } = useLocalSearchParams<{ source?: Source; then?: string }>();
+  const insets = useSheetInsets(source);
   const { profile, pro, setPro } = useStore();
 
   const [plan, setPlan] = useState<PlanId>('yearly'); // default effect: the best value is preselected

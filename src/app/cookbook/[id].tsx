@@ -6,6 +6,7 @@ import { RecipeRow } from '../../components/RecipeRow';
 import { useToast } from '../../components/ui/Toast';
 import { EmptyState, IconButton, Section, Separator } from '../../components/ui';
 import { FAVORITES_ID, type Recipe } from '../../data/mock';
+import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
 import { useTheme } from '../../theme';
 import { shortName } from '../../lib/text';
@@ -14,7 +15,7 @@ export default function CookbookScreen() {
   const t = useTheme();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { favorites, cookbooks, getRecipe, toggleInCookbook, deleteCookbook, restoreCookbook } = useStore();
+  const { favorites, cookbooks, getRecipe, toggleInCookbook, deleteCookbook } = useStore();
 
   const isFavorites = id === FAVORITES_ID;
   const book = isFavorites ? { id: FAVORITES_ID, name: 'Favorites', recipeIds: favorites } : cookbooks.find((c) => c.id === id);
@@ -31,11 +32,11 @@ export default function CookbookScreen() {
 
   const remove = (r: Recipe) => {
     toggleInCookbook(book.id, r.id);
+    haptics.tap();
     toast({
       message: isFavorites ? 'Removed from Favorites' : 'Removed from cookbook',
       tone: 'info',
       icon: 'book',
-      action: { label: 'Undo', onPress: () => toggleInCookbook(book.id, r.id) },
     });
   };
 
@@ -49,8 +50,9 @@ export default function CookbookScreen() {
         iconSize={18}
         onPress={() => {
           const removed = deleteCookbook(book.id);
+          haptics.warning();
           router.back();
-          if (removed) toast({ message: `Deleted ${shortName(removed.name, 14)}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: () => restoreCookbook(removed) } });
+          if (removed) toast({ message: `Deleted ${shortName(removed.name, 14)}`, icon: 'trash', tone: 'info' });
         }}
       />
     </>

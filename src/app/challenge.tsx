@@ -21,6 +21,7 @@ import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { night, roles, useTheme, typography } from '../theme';
 import { Button } from '../components/ui/Button';
+import { SwipeDown } from '../components/SwipeDown';
 
 const HERO = 'weeknight-hero';
 
@@ -61,6 +62,7 @@ export default function ChallengeScreen() {
 
   const fox = Math.round(Math.min(230, height * 0.27));
   return (
+    <SwipeDown onClose={home}>
     <View style={{ flex: 1, backgroundColor: roles.brand, paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
       <StatusBar style="light" animated />
       <LinearGradient colors={[roles.brand, roles.brandLip]} style={StyleSheet.absoluteFill} />
@@ -93,6 +95,7 @@ export default function ChallengeScreen() {
       <View style={{ flex: 1 }} />
       {claimed && !claimedNow ? <Button kind="secondary" label="Done" onPress={home} /> : <Button kind="secondary" label={claimedNow ? 'Claimed!' : 'Claim reward'} onPress={claim} disabled={claimedNow} testID="claim-reward" />}
     </View>
+    </SwipeDown>
   );
 }
 

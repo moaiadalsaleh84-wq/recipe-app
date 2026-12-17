@@ -1,7 +1,7 @@
 /**
  * Groceries. A green bar with "8 items" (then "3 of 8"), "+ Add an item", then the list by aisle (plain grey headers;
  * which aisle: the table in lib/aisles). Everything from one recipe? Its name shows once, at the top.
- * Ticked items move down into "Got it". Swipe right to tick, left to delete (with Undo).
+ * Ticked items move down into "Got it". Swipe right to tick, left to delete.
  * Everything ticked: "All done. Time to cook.", what you covered, and one button to start tonight's dinner.
  */
 import { router } from 'expo-router';
@@ -43,7 +43,7 @@ export default function GroceriesScreen() {
   const t = useTheme();
   const toast = useToast();
   const reduceMotion = useReducedMotion();
-  const { groceries, toggleGrocery, removeGrocery, clearCompleted, undoGroceries, units, getRecipe } = useStore();
+  const { groceries, toggleGrocery, removeGrocery, clearCompleted, units, getRecipe } = useStore();
   const { tonight } = useTonightPick();
   // The last item ticked: a small confetti burst from that row's check.
   const [party, setParty] = useState<{ n: number; x: number; y: number } | null>(null);
@@ -86,6 +86,8 @@ export default function GroceriesScreen() {
   // `quiet`: the row already ticked and played the sound itself (a tap); a swipe hasn't.
   const toggle = (item: GroceryItem, quiet = false, from?: { x: number; y: number }) => {
     toggleGrocery(item.key);
+    // The last one has its own celebration instead.
+    if (item.checked || left > 1) toast({ message: `${item.checked ? 'Back on the list:' : 'Got'} ${shortName(item.name, 18)}`, icon: item.checked ? 'cart' : 'check', tone: 'info' });
     if (item.checked) return;
     if (!quiet) playSound('tick');
     // The last one: a confetti burst from its row, a chime and a success buzz.
@@ -104,7 +106,7 @@ export default function GroceriesScreen() {
   const remove = (item: GroceryItem) => {
     haptics.warning();
     swipedAway(item, () => removeGrocery(item.key));
-    toast({ message: `Removed ${shortName(item.name, 14)}`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: () => (setLeaving(null), undoGroceries()) } });
+    toast({ message: `Removed ${shortName(item.name, 14)}`, icon: 'trash', tone: 'info' });
   };
   const clearDone = () => {
     // Rows you can see sweep out to the left one after another, then the list is empty.
@@ -118,7 +120,7 @@ export default function GroceriesScreen() {
     const n = clearCompleted();
     setClearing(false);
     setShowBought(false);
-    toast({ message: `${n} ${n === 1 ? 'item' : 'items'} cleared`, icon: 'trash', tone: 'info', action: { label: 'Undo', onPress: undoGroceries } });
+    toast({ message: `${n} ${n === 1 ? 'item' : 'items'} cleared`, icon: 'trash', tone: 'info' });
   };
 
   const row = (item: GroceryItem, i: number) => (

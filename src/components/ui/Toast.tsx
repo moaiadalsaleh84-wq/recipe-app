@@ -4,22 +4,26 @@
  *
  *   const toast = useToast();
  *   toast({ message: 'Saved' })
- *   toast({ message: 'Removed', action: { label: 'Undo', onPress: undo } })
+ *   toast({ message: 'Saved to your recipes', action: { label: 'Open', onPress: open } })
  *
  * Keep the text to ONE line on a small phone: about 34 characters, or 23 next to a button; put names
- * through shortName() (lib/text).
+ * through shortName() (lib/text). Never an "Undo": small actions just happen.
  *
- * A card (surface, line border, soft shadow) with an icon, one line and its button on the same row, at the top just under the
- * status bar (never over the tab bar or a screen's main button), gone after 2 s; swipe it up to
- * dismiss sooner. Light or dark follows the app. One at a time: a new toast replaces the one
- * showing (and starts its 2 s again), so tapping fast never piles them up.
+ * A small pill (an icon and one line) near the top, gone in under 2 s; swipe it up to dismiss sooner. It
+ * never covers a button: on the tabs it sits over the page's title; on pages with buttons at the top, below
+ * them. Touches go straight through it (unless it has a button of its own). One at a time: a new one
+ * replaces the one showing, so tapping fast never piles them up.
  */
-import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import { usePathname } from 'expo-router';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../../lib/haptics';
 import { card, isDarkScheme, night, radii, roles, typography } from '../../theme';
 import { Icon, type IconName } from '../Icon';
+import { Text } from '../Text';
+import { PressableScale } from './PressableScale';
 
 type ToastOptions = {
   message: string;
@@ -42,44 +46,79 @@ const TONE_COLOR = { success: roles.success, info: roles.inkSoft, warning: roles
 const TONE_ICON: Record<'success' | 'info' | 'warning', IconName> = { success: 'checkCircle', info: 'info', warning: 'warning' };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const [tappable, setTappable] = useState(false);
   const show = useCallback((t: ToastOptions) => {
+    setTappable(!!t.action);
     const tone = t.tone ?? 'success';
     if (tone === 'warning') haptics.warning();
     else if (tone === 'success') haptics.success();
-    sonner(t.message, {
-      id: ONE_TOAST,
-      icon: <Icon name={t.icon ?? TONE_ICON[tone]} size={20} color={TONE_COLOR[tone]} />,
-      action: t.action ? { label: t.action.label, onClick: () => t.action?.onPress() } : undefined,
-    });
+    sonner.custom(<Pill {...t} tone={tone} />, { id: ONE_TOAST });
   }, []);
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <AppToaster />
+      <AppToaster tappable={tappable} />
     </ToastContext.Provider>
   );
 }
 
-function AppToaster() {
+function Pill({ message, icon, tone = 'success', action }: ToastOptions) {
+  const { width } = useWindowDimensions();
+  return (
+    <View pointerEvents="box-none" style={[styles.row, { width }]}>
+      <View style={styles.pill} accessibilityRole="alert" testID="toast">
+        <Icon name={icon ?? TONE_ICON[tone]} size={18} color={TONE_COLOR[tone]} />
+        <Text style={[typography.callout, { color: roles.ink, flexShrink: 1 }]} numberOfLines={2} maxFontSizeMultiplier={1.4}>
+          {message}
+        </Text>
+        {action && (
+          <PressableScale
+            onPress={() => {
+              sonner.dismiss(ONE_TOAST);
+              action.onPress();
+            }}
+            hitSlop={12}
+            accessibilityRole="button"
+          >
+            <Text style={[typography.cardTitle, { color: night.pink }]}>{action.label}</Text>
+          </PressableScale>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wide: { width: '100%' },
+  row: { alignItems: 'center', paddingHorizontal: 16 },
+  pill: { ...card, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 9, paddingHorizontal: 18, borderRadius: radii.chip },
+});
+
+/** Tabs whose top is a big title with no buttons in it. */
+const TITLE_PAGES = ['/plan', '/groceries'];
+/** Under a row of buttons at the top of the screen. */
+const BELOW_BUTTONS = 60;
+
+function TouchThrough({ children }: { children: ReactNode }) {
+  return <View pointerEvents="none" style={styles.wide}>{children}</View>;
+}
+function Touchable({ children }: { children: ReactNode }) {
+  return <View pointerEvents="box-none" style={styles.wide}>{children}</View>;
+}
+
+function AppToaster({ tappable }: { tappable: boolean }) {
   // sonner's offset replaces the safe area instead of adding to it, so the status bar's height is added here.
   const insets = useSafeAreaInsets();
+  const path = usePathname();
   return (
     <Toaster
       position="top-center"
-      offset={insets.top + 8}
-      duration={2000}
+      offset={insets.top + (TITLE_PAGES.includes(path) ? 6 : BELOW_BUTTONS)}
+      ToastWrapper={tappable ? Touchable : TouchThrough}
+      duration={1800}
       theme={isDarkScheme ? 'dark' : 'light'}
       swipeToDismissDirection="up"
       visibleToasts={1}
-      toastOptions={{
-        style: { ...card, borderRadius: radii.card, borderCurve: 'continuous' },
-        // Icon, text and the action button on one row (sonner puts the button under the text).
-        textContainerStyle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-        titleStyle: { ...typography.body, color: roles.ink, flex: 1 },
-        buttonsStyle: { marginTop: 0 },
-        actionButtonStyle: { backgroundColor: roles.surface, borderWidth: 1, borderColor: roles.border, borderRadius: radii.button, paddingHorizontal: 12, alignSelf: 'center' },
-        actionButtonTextStyle: { ...typography.headline, color: night.pink },
-      }}
     />
   );
 }

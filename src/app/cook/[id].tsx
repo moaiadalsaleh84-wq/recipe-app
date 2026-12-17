@@ -633,7 +633,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const stats = useStats();
-  const { fun, cooked, setCover } = useStore();
+  const { fun, cooked } = useStore();
   // The recipe's picture as it was: your photo pops in over it, even though it's the recipe's cover now.
   const [before] = useState(recipe);
   const [rating, setRating] = useState<Rating | null>(null);
@@ -675,7 +675,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         onPhoto(uri);
         haptics.success();
         if (recipe.discover) toast({ message: 'Photo saved', icon: 'camera' });
-        else toast({ message: 'Set as recipe photo', icon: 'camera', action: { label: 'Undo', onPress: () => setCover(recipe.id, null) } });
+        else toast({ message: 'Set as recipe photo', icon: 'camera' });
       }
     } catch {
       toast({ message: 'Couldn’t open the camera', tone: 'warning' });

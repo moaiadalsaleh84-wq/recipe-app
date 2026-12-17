@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { NativeTabs } from 'expo-router/native-tabs';
@@ -7,7 +7,7 @@ import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { emitTabReselect } from '../../navigation/tabs';
 import { useStore } from '../../state/store';
-import { fonts, roles } from '../../theme';
+import { alpha, fonts, roles } from '../../theme';
 
 /**
  * The real iOS tab bar (Liquid Glass on iOS 26): Home · Discover · ＋ Import · Plan · Groceries.
@@ -15,9 +15,12 @@ import { fonts, roles } from '../../theme';
  * The middle ＋ is always brand orange and opens Import as a full-screen modal; it never becomes the
  * selected tab (on iOS 27 it gets its own surface in the bar). Every tab tap: a selection haptic.
  * Your recipes are on Home; Profile from the avatar on Home.
+ * On Discover's feed the whole bar is in dark mode, so it stays dark whatever photo is showing.
  */
 export default function TabsLayout() {
-  const { onboarded } = useStore();
+  const { onboarded, profile } = useStore();
+  const dark = usePathname() === '/explore' && profile.discover !== 'grid';
+  const idle = dark ? alpha(roles.onBrand, 0.72) : roles.inkFaint;
   const { canImport } = useProGate();
   useWebTabBarAtBottom();
 
@@ -27,9 +30,10 @@ export default function TabsLayout() {
   return (
     <NativeTabs
       tintColor={roles.brand}
-      iconColor={{ default: roles.inkFaint, selected: roles.brand }}
-      labelStyle={{ default: { fontFamily: fonts.bold, color: roles.inkFaint }, selected: { fontFamily: fonts.extrabold, color: roles.brand } }}
-      backgroundColor={roles.bg}
+      iconColor={{ default: idle, selected: roles.brand }}
+      labelStyle={{ default: { fontFamily: fonts.bold, color: idle }, selected: { fontFamily: fonts.extrabold, color: roles.brand } }}
+      backgroundColor={dark ? roles.ink : roles.bg}
+      unstable_nativeProps={{ colorScheme: dark ? 'dark' : 'light' }}
       screenListeners={({ navigation, route }) => ({
         tabPress: () => {
           haptics.select();

@@ -14,6 +14,9 @@ export function isCheap(r: Pick<Recipe, 'ingredients'>) {
   return new Set(r.ingredients.filter((i) => !isStaple(i.name)).map((i) => i.name.toLowerCase())).size <= MAX_TO_BUY;
 }
 
+/** A creator's card doesn't carry its ingredients, so it needs the owner's tag. */
+export const cardIsCheap = (c: { tags: string[] }) => c.tags.some((x) => /cheap|budget/i.test(x));
+
 /**
  * The app's recipes with the creators' woven in, one after each, from place `from` on. Creators' recipes
  * arrive a moment later than the app's own, so everything before `from` (what you've already
@@ -27,4 +30,25 @@ export function weave<A, B>(own: A[], creators: B[], from: number): (A | B)[] {
     if (i < rest.length) out.push(rest[i]);
   }
   return out;
+}
+
+/** The most a photo may be stretched past its own pixels before it looks soft. */
+export const MAX_STRETCH = 1.2;
+
+export type PhotoFit = { full: boolean; /** The sharp photo's frame, in points. */ left: number; top: number; width: number; height: number; /** How tall the whole picture is drawn inside that frame (the rest is cropped). */ drawnHeight: number };
+
+/**
+ * Where a photo goes on a full-screen page. Enough pixels: it fills the page. Too few: it stays at its
+ * sharp size (as wide as the page when it can be), a little above the middle, over a blurred copy of itself.
+ * `density`: the phone's pixels per point.
+ */
+export function fitPhoto(photo: { width: number; height: number }, page: { width: number; height: number }, density: number): PhotoFit {
+  const w = photo.width / density;
+  const h = photo.height / density;
+  const cover = Math.max(page.width / w, page.height / h);
+  if (cover <= MAX_STRETCH) return { full: true, left: 0, top: 0, width: page.width, height: page.height, drawnHeight: h * cover };
+  const scale = Math.min(MAX_STRETCH, Math.max(1, page.width / w));
+  const width = Math.min(page.width, Math.round(w * scale));
+  const height = Math.min(page.height, Math.round(h * scale));
+  return { full: false, left: (page.width - width) / 2, top: Math.round((page.height - height) * 0.4), width, height, drawnHeight: h * scale };
 }

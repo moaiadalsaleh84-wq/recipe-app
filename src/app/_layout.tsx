@@ -79,6 +79,13 @@ export default function RootLayout() {
   // As tall as what's inside (components/FitSheet), so nothing is ever cut off at the bottom.
   const fitSheet = { ...sheet, sheetAllowedDetents: 'fitToContents' as const };
 
+  // Import and Pro: a sheet you can swipe down. During the welcome quiz they're steps of it, so they fill
+  // the screen and have their own Skip.
+  const popUp = (params: object | undefined) => {
+    const step = !!params && (('source' in params && params.source === 'onboarding') || ('from' in params && params.from === 'onboarding'));
+    return { presentation: step ? ('fullScreenModal' as const) : ('modal' as const), gestureEnabled: !step, animation: 'slide_from_bottom' as const, contentStyle: { backgroundColor: t.colors.background } };
+  };
+
   if (!ready) return null;
 
   return (
@@ -104,11 +111,13 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.background } }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
-                <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
-                <Stack.Screen name="recipe/[id]" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="paywall" options={({ route }) => popUp(route.params)} />
+                {/* From Discover's feed it fades in under the photo you tapped, which then shrinks into the header. */}
+                <Stack.Screen name="recipe/[id]" options={({ route }) => ({ animation: (route.params as { from?: string } | undefined)?.from === 'reel' ? 'fade' : 'slide_from_right' })} />
+                <Stack.Screen name="discover-search" options={{ animation: 'fade' }} />
                 <Stack.Screen name="recipe/new" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
-                {/* Import: a native full-screen modal that slides up (from the tab bar's ＋); Close takes it down. */}
-                <Stack.Screen name="import" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: t.colors.background } }} />
+                {/* Import slides up from the tab bar's ＋; swipe it down or tap Close. */}
+                <Stack.Screen name="import" options={({ route }) => popUp(route.params)} />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="privacy" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
                 <Stack.Screen name="photo-credits" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
@@ -129,10 +138,10 @@ export default function RootLayout() {
                 <Stack.Screen name="recipe-notes" options={fitSheet} />
                 <Stack.Screen name="progress" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="badges" options={{ animation: 'slide_from_right' }} />
-                {/* Celebrations after cooking, and the weekly recap: full screen, they fade in. */}
+                {/* Celebrations after cooking: full screen, they fade in; swipe down closes them (components/SwipeDown). */}
                 <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
                 <Stack.Screen name="challenge" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-                <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+                <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="reminder" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="report/[id]" options={fitSheet} />
                 <Stack.Screen name="publish/[id]" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />

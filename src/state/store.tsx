@@ -186,7 +186,6 @@ type Store = Saved & {
   addCookbook: (name: string) => string;
   renameCookbook: (id: string, name: string) => void;
   deleteCookbook: (id: string) => Cookbook | undefined;
-  restoreCookbook: (cb: Cookbook) => void;
   toggleInCookbook: (cookbookId: string, recipeId: string) => boolean; // returns new membership
 
   // Plan
@@ -201,8 +200,6 @@ type Store = Saved & {
   addCustomItem: (name: string) => void;
   removeGrocery: (key: string) => void;
   clearCompleted: () => number;
-  /** Restores the grocery list as it was before the last change. */
-  undoGroceries: () => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -226,7 +223,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [category, setCategory] = useState<Category | null>(null);
   const [tags, setTags] = useState<FilterTag[]>([]);
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
-  const lastGroceries = useRef<GroceryItem[] | null>(null);
 
   /* ---------- persistence ---------- */
   useEffect(() => {
@@ -278,15 +274,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback((fn: (s: Saved) => Partial<Saved>) => setSaved((s) => ({ ...s, ...fn(s) })), []);
 
-  /** Every grocery mutation goes through here so it can be undone. */
-  const setGroceries = useCallback(
-    (fn: (prev: GroceryItem[]) => GroceryItem[]) =>
-      setSaved((s) => {
-        lastGroceries.current = s.groceries;
-        return { ...s, groceries: fn(s.groceries) };
-      }),
-    [],
-  );
+  const setGroceries = useCallback((fn: (prev: GroceryItem[]) => GroceryItem[]) => setSaved((s) => ({ ...s, groceries: fn(s.groceries) })), []);
 
   /* ---------- recipes ---------- */
   // Built-in recipes, then the checked recipes from data/pantry-pop-recipes.json. An imported recipe
@@ -487,7 +475,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [saved.cookbooks, update],
   );
-  const restoreCookbook = useCallback((cb: Cookbook) => update((s) => ({ cookbooks: [...s.cookbooks, cb] })), [update]);
   const toggleInCookbook = useCallback(
     (cookbookId: string, recipeId: string) => {
       if (cookbookId === FAVORITES_ID) return toggleFavorite(recipeId);
@@ -521,7 +508,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleGrocery = useCallback(
     (key: string) =>
       setSaved((s) => {
-        lastGroceries.current = s.groceries;
         const item = s.groceries.find((i) => i.key === key);
         const groceries = s.groceries.map((i) => (i.key === key ? { ...i, checked: !i.checked } : i));
         const name = item && !item.checked ? item.name.trim() : '';
@@ -547,7 +533,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const out = addWeekToList(s.groceries, s.plan, s.planAdded ?? [], (id) => all.find((r) => r.id === id)?.ingredients, weekId(), pick as ((recipeId: string, ing: unknown) => boolean) | undefined);
       result = { meals: out.meals, items: out.items };
       if (out.meals === 0) return s;
-      lastGroceries.current = s.groceries;
       return { ...s, groceries: out.list, planAdded: out.added };
     });
     return result;
@@ -570,14 +555,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setGroceries((prev) => prev.filter((i) => !i.checked));
     return count;
   }, [saved.groceries, setGroceries]);
-
-  const undoGroceries = useCallback(() => {
-    if (lastGroceries.current) {
-      const previous = lastGroceries.current;
-      lastGroceries.current = null;
-      setSaved((s) => ({ ...s, groceries: previous }));
-    }
-  }, []);
 
   const value = useMemo<Store>(
     () => ({
@@ -637,7 +614,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addCookbook,
       renameCookbook,
       deleteCookbook,
-      restoreCookbook,
       toggleInCookbook,
       setMeal,
       toggleGrocery,
@@ -646,13 +622,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addCustomItem,
       removeGrocery,
       clearCompleted,
-      undoGroceries,
     }),
     [
       saved, hydrated, setBuddy, setProfile, completeOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
-      deleteCookbook, restoreCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
-      removeGrocery, clearCompleted, undoGroceries,
+      deleteCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
+      removeGrocery, clearCompleted,
     ],
   );
 

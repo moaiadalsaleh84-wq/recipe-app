@@ -1,31 +1,30 @@
 /**
  * Discover as a full-screen feed: one recipe per screen, swipe up for the next (it snaps, with a light
  * haptic). The app's own recipes in your order, with the ones creators made (published by the owner)
- * woven in. Search and the filters float over the photo. The older grid is DiscoverGrid
- * (Settings → Discover).
+ * woven in. The filters float over the photo; search is its own screen (app/discover-search). The pages end
+ * where the tab bar starts: behind the bar it's always the same black, so the bar never changes
+ * color as photos go by. The older grid is DiscoverGrid (Settings → Discover).
  */
 import NetInfo from '@react-native-community/netinfo';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedReaction, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { discoverList, type DiscoverCardData } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
 import { usePrefetchPhotos } from '../../lib/prefetch';
-import { showPaywall, useProGate } from '../../lib/pro';
-import { recipeMatches, searchWords } from '../../lib/recipeSearch';
-import { isCheap, weave } from '../../lib/reels';
+import { cardIsCheap, isCheap, weave } from '../../lib/reels';
 import { useTonightPick } from '../../lib/tonightPick';
 import { PRESS } from '../../motion';
-import { onTabReselect, useTabBarHeight } from '../../navigation/tabs';
+import { onTabReselect, useTabBarTop } from '../../navigation/tabs';
 import { useStore } from '../../state/store';
+import { useWarmDiscover } from '../DiscoverCard';
 import { radii, roles, shade, typography } from '../../theme';
 import { Icon } from '../Icon';
 import { EmptyFox } from '../mascot/EmptyFox';
-import { TextButton } from '../night';
 import { Text } from '../Text';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
@@ -46,25 +45,23 @@ const AHEAD = 2;
 
 export function DiscoverReels() {
   const insets = useSafeAreaInsets();
-  const tabBar = useTabBarHeight();
+  const tabBar = useTabBarTop();
   const window = useWindowDimensions();
   const focused = useIsFocused();
   const { allRecipes } = useStore();
   const { picks } = useTonightPick();
-  const { canImport } = useProGate();
-  const [height, setHeight] = useState(window.height);
+  const [screen, setScreen] = useState(window.height);
+  const height = screen - tabBar;
   const [chip, setChip] = useState<ChipId>('for-you');
-  const [searching, setSearching] = useState(false);
-  const [q, setQ] = useState('');
-  // A new filter or search starts a new feed, from its first recipe.
-  const feed = `${chip}|${q.trim().toLowerCase()}`;
+  // A new filter starts a new feed, from its first recipe.
+  const feed = chip;
   const [at, setAt] = useState({ feed, index: 0 });
   const index = at.feed === feed ? at.index : 0;
 
   /* ---------------- the recipes ---------------- */
 
-  // What creators made, for this search; `from` is where they join the feed (after what you've seen).
-  const [published, setPublished] = useState<{ q: string; items: DiscoverCardData[]; feed: string; from: number } | null>(null);
+  // What creators made; `from` is where they join the feed (after what you've seen).
+  const [published, setPublished] = useState<{ items: DiscoverCardData[]; feed: string; from: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const now = useRef({ feed, index });
@@ -73,23 +70,17 @@ export function DiscoverReels() {
   }, [feed, index]);
   useEffect(() => {
     let alive = true;
-    const asked = q.trim();
-    const id = setTimeout(
-      () => {
-        void discoverList({ q: asked || undefined }).then((res) => {
-          if (!alive) return;
-          const seen = now.current;
-          setFailed(!res.ok);
-          setPublished({ q: asked, items: res.ok ? res.items : [], feed: seen.feed, from: seen.index ? seen.index + 2 : 1 });
-        });
-      },
-      asked ? 300 : 0,
-    );
+    void discoverList({}).then((res) => {
+      if (!alive) return;
+      const seen = now.current;
+      setFailed(!res.ok);
+      // Couldn't look for new ones: what's here stays.
+      setPublished((p) => (res.ok ? { items: res.items, feed: seen.feed, from: seen.index ? seen.index + 2 : 1 } : p));
+    });
     return () => {
       alive = false;
-      clearTimeout(id);
     };
-  }, [q, retry]);
+  }, [retry]);
   // Creators' recipes couldn't be fetched: again as soon as there's internet.
   useEffect(() => {
     if (!failed) return;
@@ -107,32 +98,35 @@ export function DiscoverReels() {
   if (!focused && index === 0 && order !== picks) setOrder(picks);
 
   const items = useMemo<ReelItem[]>(() => {
-    const words = searchWords(q);
     const rank = new Map(order.map((p, i) => [p.recipe.id, i]));
     const own = allRecipes
-      .filter((r) => !r.custom && (chip === 'cheap' ? isCheap(r) : recipeFits(r, chip)) && (!words.length || recipeMatches(r, words)))
+      .filter((r) => !r.custom && (chip === 'cheap' ? isCheap(r) : recipeFits(r, chip)))
       .sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
-    const cards = (published?.q === q.trim() ? published.items : [])
-      // Cards don't carry their ingredients, so "Cheap" needs the owner's tag.
-      .filter((c) => (chip === 'cheap' ? c.tags.some((x) => /cheap|budget/i.test(x)) : cardFits(c, chip)))
+    const cards = (published?.items ?? [])
+      .filter((c) => (chip === 'cheap' ? cardIsCheap(c) : cardFits(c, chip)))
       .sort((a, b) => b.weekSaves - a.weekSaves || b.saves - a.saves);
     return weave(own.map(ownReel), cards.map(creatorReel), published?.feed === feed ? published.from : 1);
-  }, [allRecipes, order, chip, q, published, feed]);
-  const nothing = items.length === 0 && (published?.q === q.trim() || !q.trim());
+  }, [allRecipes, order, chip, published, feed]);
+  const nothing = items.length === 0;
   // The next two photos are fetched before you get there (and their pages are already drawn, see below).
-  usePrefetchPhotos(items.slice(index, index + 3).map((i) => i.recipe), 3);
+  const near = items.slice(index, index + 1 + AHEAD);
+  usePrefetchPhotos(near.map((i) => i.recipe), near.length);
+  // And their recipes, so a tap opens a full page right away.
+  useWarmDiscover(near.flatMap((i) => i.card ?? []));
 
   /* ---------------- paging ---------------- */
 
   const list = useRef<Animated.ScrollView>(null);
+  // Only your own swipes tick, not a jump back to the top or a new filter.
+  const swiped = useRef(false);
+  const last = useRef(0);
   const y = useSharedValue(0);
   const page = useSharedValue(height);
   useEffect(() => {
     page.set(height);
+    // The page size was corrected after opening: stay on the same recipe.
+    if (last.current) list.current?.scrollTo({ y: last.current * height, animated: false });
   }, [height, page]);
-  // Only your own swipes tick, not a jump back to the top or a new filter.
-  const swiped = useRef(false);
-  const last = useRef(0);
   const total = items.length;
   const onPage = useCallback(
     (raw: number) => {
@@ -172,17 +166,12 @@ export function DiscoverReels() {
     [],
   );
 
-  const closeSearch = () => {
-    setQ('');
-    setSearching(false);
-  };
-  const openSearch = () => {
-    setChip('for-you');
-    setSearching(true);
-  };
-
   return (
-    <View style={[styles.screen, nothing && { backgroundColor: roles.bg }]} onLayout={(e) => !searching && setHeight(Math.round(e.nativeEvent.layout.height))} testID="discover-feed">
+    <View style={[styles.screen, nothing && { backgroundColor: roles.bg }]} onLayout={(e) => {
+        // (Hidden behind another page it can measure 0.)
+        const h = Math.round(e.nativeEvent.layout.height);
+        if (h > tabBar * 2) setScreen(h);
+      }} testID="discover-feed">
       {/* First on purpose: iOS adds tab bar insets to a list that comes first, and the pages would no longer line up. */}
       <View collapsable={false} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: nothing ? roles.bg : roles.ink }]} />
       {focused && <StatusBar style={nothing ? 'dark' : 'light'} />}
@@ -190,22 +179,13 @@ export function DiscoverReels() {
         <View style={[styles.none, { paddingTop: insets.top + 64, paddingBottom: tabBar }]} testID="feed-none">
           <EmptyFox />
           <Text style={[typography.title1, { color: roles.ink, textAlign: 'center', marginTop: 20 }]}>No recipes found.</Text>
-          <Text style={[typography.body, { color: roles.ink, textAlign: 'center', marginTop: 8 }]}>Try another word, or import your own.</Text>
-          <Button
-            label="Show all recipes"
-            onPress={() => {
-              closeSearch();
-              setChip('for-you');
-            }}
-            style={{ marginTop: 22, alignSelf: 'stretch' }}
-          />
-          <TextButton label="Import a recipe" onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} style={{ marginTop: 12 }} />
+          <Button label="Show all recipes" onPress={() => setChip('for-you')} style={{ marginTop: 22, alignSelf: 'stretch' }} />
         </View>
       ) : (
         <Animated.ScrollView
           key={feed}
           ref={list}
-          style={styles.list}
+          style={{ height, flexGrow: 0 }}
           pagingEnabled
           decelerationRate="fast"
           showsVerticalScrollIndicator={false}
@@ -213,8 +193,6 @@ export function DiscoverReels() {
           overScrollMode="never"
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
           onScroll={onScroll}
           onScrollBeginDrag={() => {
             swiped.current = true;
@@ -227,45 +205,21 @@ export function DiscoverReels() {
               jumping back to the top. */}
           {items.map((item, i) => (
             <View key={item.key} style={{ height }}>
-              {i === 0 || Math.abs(i - index) <= AHEAD ? <Reel item={item} index={i} active={focused && i === index} height={height} bottom={tabBar} /> : null}
+              {i === 0 || Math.abs(i - index) <= AHEAD ? <Reel item={item} index={i} active={focused && i === index} width={window.width} height={height} /> : null}
             </View>
           ))}
         </Animated.ScrollView>
       )}
 
       <View pointerEvents="box-none" style={[styles.top, { top: Math.max(insets.top, 12) + 4 }]}>
-        {searching ? (
-          <View style={styles.search}>
-            <Icon name="search" size={20} color={roles.inkSoft} />
-            <TextInput
-              value={q}
-              onChangeText={setQ}
-              autoFocus
-              placeholder="Search recipes"
-              placeholderTextColor={roles.inkSoft}
-              returnKeyType="search"
-              autoCorrect={false}
-              maxFontSizeMultiplier={1.3}
-              style={[typography.body, styles.input]}
-              accessibilityLabel="Search Discover"
-              testID="feed-search"
-            />
-            <PressableScale onPress={closeSearch} haptic="tap" scaleTo={PRESS.small} style={styles.close} accessibilityLabel="Close search" testID="feed-search-close">
-              <Icon name="close" size={16} color={roles.ink} weight="bold" />
-            </PressableScale>
-          </View>
-        ) : (
-          <>
-            <PressableScale onPress={openSearch} haptic="tap" scaleTo={PRESS.small} style={styles.searchButton} accessibilityLabel="Search recipes" testID="feed-search-open">
-              <Icon name="search" size={20} color={roles.onBrand} weight="bold" />
-            </PressableScale>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ flex: 1 }}>
-              {CHIPS.map((c) => (
-                <Chip key={c.id} label={c.label} small onPhoto selected={chip === c.id} onPress={() => setChip(c.id)} testID={`feed-chip-${c.id}`} />
-              ))}
-            </ScrollView>
-          </>
-        )}
+        <PressableScale onPress={() => router.push('/discover-search')} haptic="tap" scaleTo={PRESS.small} style={styles.searchButton} accessibilityLabel="Search recipes" testID="feed-search-open">
+          <Icon name="search" size={20} color={roles.onBrand} weight="bold" />
+        </PressableScale>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ flex: 1 }}>
+          {CHIPS.map((c) => (
+            <Chip key={c.id} label={c.label} small onPhoto selected={chip === c.id} onPress={() => setChip(c.id)} testID={`feed-chip-${c.id}`} />
+          ))}
+        </ScrollView>
       </View>
     </View>
   );
@@ -273,12 +227,8 @@ export function DiscoverReels() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: roles.ink, overflow: 'hidden' },
-  list: { flex: 1 },
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   top: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center' },
   searchButton: { width: 44, height: 44, marginLeft: 12, borderRadius: radii.chip, backgroundColor: shade(0.45), alignItems: 'center', justifyContent: 'center' },
   chips: { alignItems: 'center', gap: 6, paddingHorizontal: 8, minHeight: 44 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, marginHorizontal: 16, paddingLeft: 16, borderRadius: radii.input, backgroundColor: roles.surface, borderCurve: 'continuous' },
-  input: { flex: 1, minWidth: 0, minHeight: 48, color: roles.ink, outlineStyle: 'none' } as never,
-  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

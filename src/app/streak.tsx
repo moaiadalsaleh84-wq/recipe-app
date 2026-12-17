@@ -30,6 +30,7 @@ import { useTomorrowDinner } from '../lib/tonightPick';
 import { fonts, night, roles, useTheme, typography, radii } from '../theme';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui/Button';
+import { SwipeDown } from '../components/SwipeDown';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -64,6 +65,9 @@ export default function StreakScreen() {
     return { letter, done: counted.has(d.toDateString()), today: d.toDateString() === today };
   });
 
+  const [frame, setFrame] = useState(0);
+  const [content, setContent] = useState(0);
+
   const done = () => {
     if (router.canDismiss()) router.dismissAll();
     else router.replace('/');
@@ -75,12 +79,13 @@ export default function StreakScreen() {
   const fox = Math.round(Math.min(214, height * 0.25));
 
   return (
+    <SwipeDown onClose={done}>
     <View style={{ flex: 1, backgroundColor: roles.brand }}>
       <StatusBar style="light" animated />
       {/* The whole screen glows: orange to amber. */}
       <LinearGradient colors={[roles.brandLip, roles.brand, roles.streak]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
-      {/* The content scrolls on short phones; the buttons stay pinned and fully visible. */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+      {/* The content scrolls on short phones (only then, so a swipe down closes the page); the buttons stay pinned and fully visible. */}
+      <ScrollView scrollEnabled={content > frame + 1} onLayout={(e) => setFrame(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
       <SpeechBubble tail="down" center style={{ alignSelf: 'center', maxWidth: 330 }}>
         {line}
       </SpeechBubble>
@@ -114,6 +119,7 @@ export default function StreakScreen() {
       {/* Confetti over everything, once. */}
       <ConfettiBurst count={milestone ? 64 : 36} />
     </View>
+    </SwipeDown>
   );
 }
 

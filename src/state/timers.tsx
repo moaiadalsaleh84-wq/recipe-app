@@ -9,7 +9,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, usePathname } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, Modal, StyleSheet, View } from 'react-native';
+import { AppState, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -261,6 +261,8 @@ export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => onAnswer(false)}>
       <View style={[styles.scrim, { backgroundColor: t.colors.scrim }]}>
+        {/* A tap outside is "Not now". */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => onAnswer(false)} accessibilityLabel="Not now" testID="ask-outside" />
         <Lift radius={26} style={styles.sheetLift}>
           <View style={[styles.sheet, { backgroundColor: t.colors.background, ...t.chunky.card }]} testID="ask-notifications">
             <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center' }]} accessibilityRole="header">

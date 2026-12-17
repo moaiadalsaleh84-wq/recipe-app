@@ -12,15 +12,16 @@ import { shortName } from '../lib/text';
 export default function DeleteRecipe() {
   const t = useTheme();
   const toast = useToast();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const { getRecipe, deleteRecipe } = useStore();
   const recipe = getRecipe(id);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (!recipe) return null;
   const onDelete = () => {
     deleteRecipe(recipe.id);
-    // Closes this sheet and the recipe page underneath it.
-    router.dismissTo('/');
+    // Closes this sheet, and the recipe page when it was opened from there.
+    if (from === 'reel') close();
+    else router.dismissTo('/');
     toast({ message: `Deleted ${shortName(recipe.title)}`, icon: 'trash', tone: 'info' });
   };
   return (

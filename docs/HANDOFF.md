@@ -201,8 +201,8 @@ Where things live:
   this over 3D medals: no gradients, gloss or bevels on badges. `Icon` takes `filled` for things that
   are on or earned. Bold orange only on: the streak card (once there's a streak), Dinner's served, celebrations, the streak and
   challenge screens. `EmptyFox` sits on a tinted circle. The timer sound follows the silent switch (it still vibrates).
-- **Your photo after cooking** becomes the recipe's cover (store `covers`; the recipe keeps its own picture). Undo in the
-  toast, or ⋯ on the recipe. Publishing to Discover never uses it.
+- **Your photo after cooking** becomes the recipe's cover (store `covers`; the recipe keeps its own picture). Switch back with ⋯ on the
+  recipe. Publishing to Discover never uses it.
 - **Cook mode:** no fox on Get ready, the steps or the chef's tip (a light bulb instead). Step text 24pt, 700.
 - **Groceries:** aisles come from one table, `src/lib/aisles.ts` (tests: `scripts/aisles.test.ts`). A list
   from one recipe names it once, at the top. Plain grey headers.
@@ -301,10 +301,17 @@ Where things live:
 
 - **Later (owner):** the import should also pull out the tools a recipe needs and a short chef's
   tip per step. Cook Mode shows tips only where a recipe has them.
-- **Discover is a full-screen feed (a try, Dec 2026):** `src/components/discover/DiscoverReels.tsx` and `Reel.tsx`; order and
-  "Cheap" (a guess from the ingredients, recipes have no prices) in `src/lib/reels.ts`. The older grid is untouched in
-  `DiscoverGrid.tsx`: Settings → Discover → Grid (`profile.discover`). Photos only, never TikTok videos. The plain View
-  that comes first in the feed must stay first: it keeps iOS from adding tab bar insets, which would break the snapping.
+- **Discover is a full-screen feed (Dec 2026, the owner keeps it):** `src/components/discover/` (`DiscoverReels`, `Reel`,
+  `ReelPhoto`, `PhotoLands`); order, "Cheap" (a guess from the ingredients, recipes have no prices) and photo
+  placing in `src/lib/reels.ts`. Never stretch a photo: the app's own have tall versions (`data/tallPhotos.ts`, 1290 × 2500,
+  same Unsplash photos); a small one sits sharp over a blurred copy. Pages end where the tab bar starts, so the bar
+  (dark mode on this tab, `(tabs)/_layout`) never changes color. The plain View that comes first in the feed must stay
+  first (iOS insets). Search is its own page, `app/discover-search`. The older grid: Settings → Discover → Grid.
+- **The recipe page is complete from its first frame** (no late parts, no fade-up). From the feed, the photo shrinks into the header.
+- **Messages never have "Undo"** (the owner's rule): small actions just happen, with a haptic and a short message under 2 s that
+  never covers a button (`ui/Toast.tsx` decides where). Only deleting a recipe asks first.
+- **Every sheet, pop-up and menu closes with a tap outside or a swipe down.** Full-screen celebrations use
+  `components/SwipeDown`; Import and Pro are sheets (full screen only as steps of the welcome quiz).
 - **Cleaner import photos: live since 16 Dec 2026** (since import function version 17, `COVER_CHECK` true; false turns it off). The
   recipe is saved and shown with the ordinary photo (`importedImage.toCheck`), `CoverCleaner` asks the server in the
   background (10 s at most, three app starts) and `SwapPhoto` fades the clean crop in (0.4 s, nothing moves; the user's own

@@ -11,7 +11,7 @@
 import { BlurView } from 'expo-blur';
 import { useSegments } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { EASE_OUT, springs } from '../motion';
 import { haptics } from '../lib/haptics';
@@ -105,6 +105,8 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
       {/* A light, soft blur over the page, never a grey dim, so the confetti stays bright (static blur; only its opacity animates). */}
       <BlurView intensity={30} tint="light" style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: alpha(roles.bg, 0.8) }]} />
+      {/* Tap anywhere outside the card to close it. */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onDone} accessibilityLabel="Close" testID="celebration-outside" />
       {/* Confetti falls over the page but stops above the tab bar. */}
       {!reduceMotion && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: overTabs ? tabBar : 0, overflow: 'hidden' }]}>

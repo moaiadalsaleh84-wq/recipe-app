@@ -85,6 +85,8 @@ export default function ImportScreen() {
   const fromOnboarding = params.from === 'onboarding';
   const { addRecipe, updateRecipe, countImport, setDraft, importsUsed, findBySource, profile } = useStore();
   const insets = useSafeAreaInsets();
+  const inSheet = Platform.OS === 'ios' && !fromOnboarding;
+  const sheetTop = inSheet ? 16 : insets.top + 8;
   const { canImport, importsLeft } = useProGate();
   const [input, setInput] = useState(typeof params.url === 'string' ? params.url : '');
   const [phase, setPhase] = useState<Phase>({ name: 'input' });
@@ -349,9 +351,9 @@ export default function ImportScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: night.bg }}>
-      {/* Full screen (it slides up; swipe down to close), so it clears the clock on every phone. */}
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={inSheet ? insets.top + 12 : 0} style={{ flex: 1, backgroundColor: night.bg }}>
+      {/* On the iPhone it's a sheet (swipe down to close), already under the clock. */}
+      <View style={[styles.header, { paddingTop: sheetTop }]}>
         <View style={styles.headerSide}>{!fromOnboarding && <RoundButton icon="close" label="Close" onPress={close} size={40} />}</View>
         <View style={styles.headerCenter} pointerEvents="none">
           <MonoLabel numberOfLines={1}>{phase.name === 'input' ? 'Import a recipe' : `Importing from ${fromLabel}`}</MonoLabel>

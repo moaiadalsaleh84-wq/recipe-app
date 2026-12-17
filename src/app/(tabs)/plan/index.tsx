@@ -9,7 +9,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import Animated, { LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { EmptyFox } from '../../../components/mascot/EmptyFox';
 import { Divider, MonoLabel, SwapNumber } from '../../../components/night';
@@ -52,20 +52,24 @@ export default function PlanScreen() {
   const shownCount = useFocusedValue(plannedCount);
 
   const addDinner = (day: number) => router.push({ pathname: '/plan-picker', params: { day: String(day), meal: 'Dinner' } });
-  const remove = (day: number, meal: Meal, recipeId: string) => {
+  const remove = (day: number, meal: Meal) => {
     setMeal(day, meal, null);
     haptics.warning();
-    toast({ message: 'Removed from the plan', tone: 'info', icon: 'calendar', action: { label: 'Undo', onPress: () => setMeal(day, meal, recipeId) } });
+    toast({ message: 'Removed from the plan', tone: 'info', icon: 'calendar' });
   };
   const options = (day: number, meal: Meal, recipe: Recipe) => {
     haptics.select();
     const change = () => router.push({ pathname: '/plan-picker', params: { day: String(day), meal } });
     if (Platform.OS === 'web') return change();
-    Alert.alert(recipe.title, `${meal} on ${days[day].long}`, [
-      { text: 'Change', onPress: change },
-      { text: 'Remove', style: 'destructive', onPress: () => remove(day, meal, recipe.id) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    const title = recipe.title;
+    const message = `${meal} on ${days[day].long}`;
+    // The iPhone's action sheet: a tap outside closes it.
+    if (Platform.OS === 'ios')
+      return ActionSheetIOS.showActionSheetWithOptions({ title, message, options: ['Change', 'Remove', 'Cancel'], destructiveButtonIndex: 1, cancelButtonIndex: 2 }, (i) => {
+        if (i === 0) change();
+        if (i === 1) remove(day, meal);
+      });
+    Alert.alert(title, message, [{ text: 'Change', onPress: change }, { text: 'Remove', style: 'destructive', onPress: () => remove(day, meal) }, { text: 'Cancel', style: 'cancel' }], { cancelable: true });
   };
 
   // Planned meals not on the list yet: "Shop the week" lets you pick what to buy first; once

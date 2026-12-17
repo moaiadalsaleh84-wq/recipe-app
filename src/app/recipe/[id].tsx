@@ -9,10 +9,10 @@ import { withProfiler } from '../../lib/devProfiler';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { scheduleOnRN } from 'react-native-worklets';
-import { startTransition, useEffect, useState } from 'react';
-import { Platform, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
-import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { Popover } from '../../components/Menu';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
@@ -23,13 +23,16 @@ import { useToast } from '../../components/ui/Toast';
 import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
-import { FadeUp, HeartPop } from '../../components/Feel';
+import { HeartPop } from '../../components/Feel';
 import { Bar, Divider, IngredientHeading, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
 import { goalsOn, type Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { playSound } from '../../lib/sounds';
 import { pickPhoto } from '../../lib/photos';
+import { clearReel, reelFor } from '../../lib/reelHandoff';
 import { shareText } from '../../lib/shareText';
+import { useToggleFavorite } from '../../lib/useFavorite';
+import { PhotoLands } from '../../components/discover/PhotoLands';
 import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { rowsFor } from '../../lib/groceries';
@@ -59,8 +62,12 @@ function RecipeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const toast = useToast();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { getRecipe, isFavorite, toggleFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
+  const toggleFavorite = useToggleFavorite();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const reduceMotion = useReducedMotion();
+  const [reel, setReel] = useState(() => (from === 'reel' && !reduceMotion ? reelFor(id) : null));
+  useEffect(clearReel, []);
+  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
   const recipe = getRecipe(id);
   const openLink = useOpenLink();
   const { save: saveDiscover } = useDiscoverSave();
@@ -78,12 +85,6 @@ function RecipeScreen() {
   const [tab, setTab] = useState<Tab>('ingredients');
   const [menuOpen, setMenuOpen] = useState(false);
   const admin = useAdminMode();
-  // The top (photo, title, stats) renders at once; the rest a frame later, interruptibly.
-  const [rest, setRest] = useState(false);
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => startTransition(() => setRest(true)));
-    return () => cancelAnimationFrame(raf);
-  }, []);
 
   const [estOpen, setEstOpen] = useState(false);
   const scrollY = useSharedValue(0);
@@ -152,12 +153,7 @@ function RecipeScreen() {
     else addPantry(name);
   };
 
-  const onFavorite = () => {
-    if (fromDiscover) return void onSaveDiscover();
-    const now = toggleFavorite(recipe.id);
-    if (now) haptics.success();
-    else haptics.tap();
-  };
+  const onFavorite = () => (fromDiscover ? void onSaveDiscover() : toggleFavorite(recipe.id));
   const onShare = async () => {
     try {
       await Share.share({ title: recipe.title, message: shareText(recipe, servings, units) });
@@ -267,8 +263,8 @@ function RecipeScreen() {
           {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
         </View>
 
-        {/* The text follows the photo: it fades up 60 ms after the photo has landed. */}
-        <FadeUp delay={PHOTO_LANDS + 60} style={styles.body}>
+        {/* Everything is here from the first frame: the page never slides in empty. */}
+        <View style={styles.body}>
           {/* Title → who made it → time, calories, level → "estimates" → tabs. The facts are in view without scrolling. */}
           {/* At most 2 lines at 34pt: a longer title shrinks to fit rather than wrapping to a 3rd line. */}
           <Text style={[t.type.largeTitle, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
@@ -308,7 +304,7 @@ function RecipeScreen() {
 
           <Tabs value={tab} onChange={setTab} />
 
-          {rest && tab === 'ingredients' && (
+          {tab === 'ingredients' && (
             <View testID="tab-ingredients">
               {/* The servings on their own row; the at-home hint on its own line under it (it never wraps beside the stepper). */}
               <View style={styles.servingsRow}>
@@ -371,7 +367,7 @@ function RecipeScreen() {
             </View>
           )}
 
-          {rest && tab === 'steps' && (
+          {tab === 'steps' && (
             <View testID="tab-steps">
               {recipe.steps.map((step, i) => (
                 <View key={i}>
@@ -388,9 +384,8 @@ function RecipeScreen() {
             </View>
           )}
 
-          {rest && tab === 'nutrition' && <Nutrition recipe={recipe} proteinGoal={isPro && goalsOn(goals) ? goals.protein : undefined} />}
+          {tab === 'nutrition' && <Nutrition recipe={recipe} proteinGoal={isPro && goalsOn(goals) ? goals.protein : undefined} />}
 
-          {rest && (
             <>
               <Text style={[t.type.title2, styles.h2, { color: t.colors.label }]} accessibilityRole="header">
                 My notes
@@ -423,9 +418,11 @@ function RecipeScreen() {
                 </>
               )}
             </>
-          )}
-        </FadeUp>
+        </View>
       </Animated.ScrollView>
+
+      {/* Opened from Discover's feed: its photo shrinks into the header. */}
+      {reel && <PhotoLands reel={reel} crop={recipe.photoCrop ?? null} width={width} heroHeight={heroHeight} onDone={() => setReel(null)} />}
 
       <MoreMenu visible={menuOpen} onClose={() => setMenuOpen(false)} top={insets.top + 60} rows={menuRows} />
 
@@ -483,8 +480,6 @@ function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
 }
 
 const servingsLabel = (n: number) => `${n} ${n === 1 ? 'serving' : 'servings'}`;
-/** How long the photo takes to fly up from its card (iPhone only). */
-const PHOTO_LANDS = Platform.OS === 'ios' ? 300 : 0;
 
 /** "−  4 servings  +" with round dark buttons. */
 function Stepper({ value, onChange, min = 1, max = 24 }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {

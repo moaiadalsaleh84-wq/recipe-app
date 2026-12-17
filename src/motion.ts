@@ -235,8 +235,11 @@ export const imageFade = duration.imageFade;
 /** An imported photo's cleaner crop fading in over the old one: soft and slow enough not to notice. Also with Reduce Motion (it's only a fade). */
 export const coverFade = { duration: duration.slow, easing: EASE_FADE, reduceMotion: ReduceMotion.Never } as const;
 
-/** A still photo coming alive in Discover's feed: 12% closer and 2% sideways over 12 seconds, then back. Off with Reduce Motion. */
-export const kenBurns = { zoom: 0.12, drift: 2, ms: 12000, easing: Easing.inOut(Easing.sin) } as const;
+/** A still photo coming alive in Discover's feed: 5% closer over 14 seconds, then back. Off with Reduce Motion. */
+export const kenBurns = { zoom: 0.05, ms: 14000, easing: Easing.inOut(Easing.sin) } as const;
+
+/** The feed's photo closing up into the recipe page's header, as the page fades in. */
+export const photoLands = { delay: 60, ms: 440, easing: EASE_SHEET } as const;
 
 /**
  * A one-time entrance (the welcome screen): rises `distance` pt while fading in, `ms` long, after

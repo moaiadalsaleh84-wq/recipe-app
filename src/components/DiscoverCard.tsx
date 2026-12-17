@@ -3,7 +3,7 @@
  * on its count) and opening one. The card itself is components/ui/RecipeCard (DiscoverCard).
  */
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { discoverGet, discoverSave, discoverToRecipe, savedCopy, type DiscoverCardData } from '../lib/discoverApi';
 import { haptics } from '../lib/haptics';
 import { useStore, useStoreGetter } from '../state/store';
@@ -44,8 +44,8 @@ export function useLoadDiscover() {
   const getStore = useStoreGetter();
   const toast = useToast();
   return async (card: DiscoverCardData): Promise<string | null> => {
-    const { findBySource, rememberDiscover } = getStore();
-    const mine = findBySource(card.sourceUrl);
+    const { findBySource, getRecipe, rememberDiscover } = getStore();
+    const mine = findBySource(card.sourceUrl) ?? getRecipe(`discover-${card.id}`);
     if (mine) return mine.id;
     const res = await discoverGet(card.id);
     if (!res.ok) {
@@ -56,6 +56,24 @@ export function useLoadDiscover() {
     rememberDiscover(recipe);
     return recipe.id;
   };
+}
+
+const warming = new Set<string>();
+/** Fetches these recipes quietly, ahead of time, so opening one doesn't wait for the internet. */
+export function useWarmDiscover(cards: DiscoverCardData[]) {
+  const getStore = useStoreGetter();
+  const ids = cards.map((c) => c.id).join('|');
+  useEffect(() => {
+    for (const id of ids ? ids.split('|') : []) {
+      if (warming.has(id) || getStore().getRecipe(`discover-${id}`)) continue;
+      warming.add(id);
+      void discoverGet(id).then((res) => {
+        if (res.ok) getStore().rememberDiscover(discoverToRecipe(res.item));
+        // No internet: another try the next time it comes near.
+        else warming.delete(id);
+      });
+    }
+  }, [ids, getStore]);
 }
 
 /** Opens a Discover recipe on the recipe page (your saved copy, if you have one). */

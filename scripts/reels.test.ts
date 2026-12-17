@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Recipe } from '../src/data/mock.ts';
-import { isCheap, weave } from '../src/lib/reels.ts';
+import { fitPhoto, isCheap, MAX_STRETCH, weave } from '../src/lib/reels.ts';
 
 const r = (...names: string[]) => ({ ingredients: names.map((name) => ({ name })) }) as unknown as Recipe;
 
@@ -21,4 +21,19 @@ test('cheap: nothing pricey and a short shopping list', () => {
   assert.equal(isCheap(r('Coconut milk', 'Rice')), true);
   assert.equal(isCheap(r(...Array.from({ length: 14 }, (_, i) => `thing ${i}`))), false);
   assert.equal(isCheap(r()), false);
+});
+
+test('photos: full screen when sharp enough, never stretched when not', () => {
+  const page = { width: 393, height: 756 };
+  // The app's tall photos and a good TikTok cover fill the page.
+  assert.equal(fitPhoto({ width: 1290, height: 2500 }, page, 3).full, true);
+  assert.equal(fitPhoto({ width: 1179, height: 2094 }, page, 3).full, true);
+  // A wide card photo and a small cover don't: edge to edge, but not stretched.
+  for (const photo of [{ width: 1600, height: 1200 }, { width: 1014, height: 1473 }, { width: 600, height: 600 }]) {
+    const f = fitPhoto(photo, page, 3);
+    assert.equal(f.full, false);
+    assert.ok(f.drawnHeight / (photo.height / 3) <= MAX_STRETCH + 0.001);
+    assert.ok(f.width <= page.width && f.height <= page.height && f.top >= 0 && f.left >= 0);
+  }
+  assert.equal(fitPhoto({ width: 1014, height: 1473 }, page, 3).width, 393);
 });

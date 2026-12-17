@@ -6,7 +6,7 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot } from '../components/mascot/Fox';
 import { CountUp, MonoLabel, PopIn, RoundButton } from '../components/night';
@@ -49,7 +49,7 @@ export default function RecapScreen() {
   const fox = Math.round(Math.min(196, height * 0.23));
 
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
+    <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
       <View style={styles.header}>
         <RoundButton icon="close" label="Close" onPress={close} size={40} />
         <MonoLabel style={{ flex: 1, textAlign: 'center' }}>{`Your week · ${weekRange(recap.monday, recap.sunday)}`}</MonoLabel>
