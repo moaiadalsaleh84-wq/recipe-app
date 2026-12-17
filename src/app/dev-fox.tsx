@@ -9,12 +9,12 @@ export default function DevFox() {
   const t = useTheme();
   if (process.env.EXPO_PUBLIC_DEV_ROUTES !== '1') return null;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 60, gap: 16, backgroundColor: t.colors.background }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 56, gap: 16, backgroundColor: t.c.bg }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {(Object.keys(FOX_ART) as FoxArtPose[]).map((p) => (
           <View key={p} style={{ alignItems: 'center', width: 110 }}>
             <Mascot pose={p} size={110} />
-            <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{p}</Text>
+            <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{p}</Text>
           </View>
         ))}
       </View>

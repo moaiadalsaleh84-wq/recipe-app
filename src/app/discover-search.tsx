@@ -11,7 +11,7 @@ import { creatorReel } from '../components/discover/Reel';
 import { cardFits, recipeFits } from '../components/discover/DiscoverGrid';
 import { useOpenDiscover } from '../components/DiscoverCard';
 import { Icon } from '../components/Icon';
-import { EmptyFox } from '../components/mascot/EmptyFox';
+import { EmptyState } from '../components/ui';
 import { openRecipe, RecipeRow } from '../components/RecipeRow';
 import { Text } from '../components/Text';
 import { Chip } from '../components/ui/Chip';
@@ -23,7 +23,7 @@ import { POPULAR_SEARCHES, recipeMatches, searchWords } from '../lib/recipeSearc
 import { cardIsCheap, isCheap } from '../lib/reels';
 import { duration } from '../lib/text';
 import { useStore } from '../state/store';
-import { radii, roles, typography } from '../theme';
+import { box, radii, roles, typography } from '../theme';
 
 type CategoryId = 'quick' | 'protein' | 'cheap' | 'comfort' | 'veg';
 const CATEGORIES: { id: CategoryId; label: string }[] = [
@@ -84,14 +84,14 @@ export default function DiscoverSearch() {
     <View style={[styles.page, { paddingTop: Math.max(insets.top, 12) + 4 }]} testID="discover-search">
       <View style={styles.top}>
         <View style={styles.field}>
-          <Icon name="search" size={20} color={roles.inkSoft} />
+          <Icon name="search" size={20} color={roles.ink2} />
           <TextInput
             value={q}
             onChangeText={setQ}
             onSubmitEditing={remember}
             autoFocus
             placeholder="Dishes, ingredients, cuisines"
-            placeholderTextColor={roles.inkSoft}
+            placeholderTextColor={roles.ink2}
             returnKeyType="search"
             autoCorrect={false}
             maxFontSizeMultiplier={1.3}
@@ -101,7 +101,7 @@ export default function DiscoverSearch() {
           />
           {q ? (
             <PressableScale onPress={() => setQ('')} haptic="tap" style={styles.clear} accessibilityLabel="Clear" testID="search-clear">
-              <Icon name="closeCircle" size={20} color={roles.inkFaint} />
+              <Icon name="closeCircle" size={20} color={roles.ink3} />
             </PressableScale>
           ) : null}
         </View>
@@ -142,7 +142,7 @@ export default function DiscoverSearch() {
             automaticallyAdjustContentInsets={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            contentContainerStyle={{ paddingTop: 10, paddingHorizontal: 8, paddingBottom: insets.bottom + 32 }}
+            contentContainerStyle={{ paddingTop: 12, paddingHorizontal: 8, paddingBottom: insets.bottom + 32 }}
           />
         </View>
       ) : (
@@ -157,13 +157,13 @@ export default function DiscoverSearch() {
                 {recent.map((text) => (
                   <View key={text} style={styles.recent}>
                     <PressableScale onPress={() => search(text)} style={styles.recentMain} accessibilityRole="button" accessibilityLabel={`Search ${text} again`}>
-                      <Icon name="clock" size={18} color={roles.inkSoft} />
+                      <Icon name="clock" size={18} color={roles.ink2} />
                       <Text style={[typography.body, { color: roles.ink, flex: 1 }]} numberOfLines={1}>
                         {text}
                       </Text>
                     </PressableScale>
                     <PressableScale onPress={() => removeRecentSearch(text)} haptic="tap" style={styles.clear} accessibilityLabel={`Remove ${text} from recent searches`}>
-                      <Icon name="close" size={14} color={roles.inkSoft} weight="bold" />
+                      <Icon name="close" size={14} color={roles.ink2} weight="bold" />
                     </PressableScale>
                   </View>
                 ))}
@@ -181,10 +181,8 @@ export default function DiscoverSearch() {
             </View>
           </>
         ) : nothing ? (
-          <View style={styles.none} testID="search-none">
-            <EmptyFox />
-            <Text style={[typography.title1, { color: roles.ink, textAlign: 'center', marginTop: 20 }]}>No recipes found.</Text>
-            <Text style={[typography.body, { color: roles.ink, textAlign: 'center', marginTop: 8 }]}>Try another word{category ? ', or turn off the filter' : ''}.</Text>
+          <View testID="search-none">
+            <EmptyState fox title="No recipes found" message={`Try another word${category ? ', or turn off the filter' : ''}.`} />
           </View>
         ) : null}
       </ScrollView>
@@ -196,15 +194,14 @@ export default function DiscoverSearch() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: roles.bg },
   top: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
-  field: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingLeft: 14, borderRadius: radii.input, backgroundColor: roles.surfaceAlt, borderCurve: 'continuous' },
+  field: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingLeft: 16, borderRadius: radii.input, ...box, borderCurve: 'continuous' },
   input: { flex: 1, minWidth: 0, minHeight: 48, color: roles.ink, outlineStyle: 'none' } as never,
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  cancel: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 },
+  cancel: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
   chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   part: { marginTop: 16, paddingHorizontal: 16 },
   head: { color: roles.ink, marginBottom: 8 },
   recent: { flexDirection: 'row', alignItems: 'center', marginRight: -12 },
   recentMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   popular: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  none: { alignItems: 'center', paddingHorizontal: 32, paddingTop: 48 },
 });

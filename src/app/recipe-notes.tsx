@@ -48,10 +48,10 @@ export default function RecipeNotes() {
       header={
       <View style={styles.head}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[t.type.title2, { color: t.colors.label }]} accessibilityRole="header">
+          <Text style={[t.type.title2, { color: t.c.ink }]} accessibilityRole="header">
             My notes
           </Text>
-          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
+          <Text style={[t.type.callout, { color: t.c.ink2 }]} numberOfLines={1}>
             {recipe.title}
           </Text>
         </View>
@@ -65,10 +65,10 @@ export default function RecipeNotes() {
         value={draft}
         onChangeText={setDraft}
         placeholder="Swaps, tweaks, who loved it…"
-        placeholderTextColor={t.colors.tertiaryLabel}
+        placeholderTextColor={t.c.ink3}
         multiline
         accessibilityLabel={`My notes for ${recipe.title}`}
-        style={[t.type.body, styles.field, { color: t.colors.label, ...t.field }]}
+        style={[t.type.body, styles.field, { color: t.c.ink, ...t.box }]}
         testID="notes-field"
       />
     </FitSheet>

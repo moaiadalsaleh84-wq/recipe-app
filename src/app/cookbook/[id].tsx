@@ -1,10 +1,11 @@
+import { IconButton } from '../../components/ui/IconButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import { PageHeader } from '../../components/PageHeader';
 import { RecipeRow } from '../../components/RecipeRow';
 import { useToast } from '../../components/ui/Toast';
-import { EmptyState, IconButton, Section, Separator } from '../../components/ui';
+import { EmptyState, Section, Separator } from '../../components/ui';
 import { FAVORITES_ID, type Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
@@ -23,7 +24,7 @@ export default function CookbookScreen() {
 
   if (!book) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+      <View style={{ flex: 1, backgroundColor: t.c.bg }}>
         <PageHeader title="Cookbook" />
         <EmptyState icon="book" title="This cookbook is gone" message="It may have been deleted." action={{ label: 'Back to recipes', onPress: () => router.dismissTo('/') }} />
       </View>
@@ -42,11 +43,11 @@ export default function CookbookScreen() {
 
   const actions = isFavorites ? null : (
     <>
-      <IconButton icon="edit" accessibilityLabel={`Rename ${book.name}`} iconSize={18} onPress={() => router.push({ pathname: '/cookbook-edit', params: { id: book.id } })} />
-      <IconButton
+      <IconButton plain icon="edit" label={`Rename ${book.name}`} iconSize={18} onPress={() => router.push({ pathname: '/cookbook-edit', params: { id: book.id } })} />
+      <IconButton plain
         icon="trash"
-        accessibilityLabel={`Delete ${book.name}`}
-        color={t.colors.destructive}
+        label={`Delete ${book.name}`}
+        color={t.c.danger}
         iconSize={18}
         onPress={() => {
           const removed = deleteCookbook(book.id);
@@ -59,7 +60,7 @@ export default function CookbookScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       <PageHeader title={book.name} subtitle={`${recipes.length} ${recipes.length === 1 ? 'recipe' : 'recipes'}`} right={actions} />
       <ScrollView contentContainerStyle={styles.content}>
         {recipes.length === 0 ? (
@@ -78,10 +79,10 @@ export default function CookbookScreen() {
                 <RecipeRow
                   recipe={r}
                   trailing={
-                    <IconButton
+                    <IconButton plain
                       icon={isFavorites ? 'heartFill' : 'close'}
-                      accessibilityLabel={`Remove ${r.title} from ${book.name}`}
-                      color={isFavorites ? t.colors.accent : t.colors.secondaryLabel}
+                      label={`Remove ${r.title} from ${book.name}`}
+                      color={isFavorites ? t.c.ink : t.c.ink2}
                       iconSize={isFavorites ? 20 : 15}
                       onPress={() => remove(r)}
                     />

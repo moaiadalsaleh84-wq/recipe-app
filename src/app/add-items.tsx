@@ -14,7 +14,7 @@ import { splitItems } from '../lib/groceries';
 import { haptics } from '../lib/haptics';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { useTheme, radii } from '../theme';
+import { radii, useTheme } from '../theme';
 import { Button } from '../components/ui/Button';
 import { shortName } from '../lib/text';
 
@@ -41,11 +41,11 @@ export default function AddItems() {
       testID="add-items-sheet"
       contentStyle={styles.body}
       header={
-      <View style={[styles.header, { paddingTop: isIOS ? 14 : insets.top + 8, borderBottomColor: t.colors.separator }]}>
+      <View style={[styles.header, { paddingTop: isIOS ? 14 : insets.top + 8, borderBottomColor: t.c.hairline }]}>
         <PressableScale onPress={close} style={styles.side} accessibilityLabel="Cancel">
-          <Text style={[t.type.body, { color: t.colors.tint }]}>Cancel</Text>
+          <Text style={[t.type.body, { color: t.c.ink }]}>Cancel</Text>
         </PressableScale>
-        <Text style={[t.type.headline, styles.title, { color: t.colors.label }]} accessibilityRole="header">
+        <Text style={[t.type.headline, styles.title, { color: t.c.ink }]} accessibilityRole="header">
           Add to groceries
         </Text>
         <View style={styles.side} />
@@ -56,7 +56,7 @@ export default function AddItems() {
           value={text}
           onChangeText={setText}
           placeholder={'Type or paste what you need,\none per line'}
-          placeholderTextColor={t.colors.tertiaryLabel}
+          placeholderTextColor={t.c.ink3}
           multiline
           autoFocus
           maxLength={2000}
@@ -65,7 +65,7 @@ export default function AddItems() {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           // Like the "Add an item" box: a soft fill and a thin border that shows while you type.
-          style={[t.type.body, styles.box, { color: t.colors.label, backgroundColor: t.colors.fill, borderColor: focused ? t.colors.tertiaryLabel : 'transparent' }]}
+          style={[t.type.body, styles.box, { color: t.c.ink, ...t.box, borderColor: focused ? t.c.ink3 : t.c.hairline }]}
           testID="add-items-input"
         />
         <Button label={items.length > 1 ? `Add ${items.length} items` : 'Done'} icon={items.length ? 'cartAdd' : undefined} onPress={done} disabled={!items.length} testID="add-items-done" />
@@ -74,9 +74,9 @@ export default function AddItems() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   side: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   title: { flex: 1, textAlign: 'center' },
   body: { paddingTop: 20, gap: 16 },
-  box: { minHeight: 140, maxHeight: 260, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', textAlignVertical: 'top', outlineStyle: 'none' } as never,
+  box: { minHeight: 140, maxHeight: 260, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', textAlignVertical: 'top', outlineStyle: 'none' } as never,
 });

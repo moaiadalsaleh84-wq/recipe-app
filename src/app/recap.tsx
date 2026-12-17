@@ -4,18 +4,19 @@
  * Shown once per week (see lib/recap): Home opens it on the first visit of a new week, or from
  * Sunday 6 pm, when you cooked at least once that week.
  */
+import { IconButton } from '../components/ui/IconButton';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot } from '../components/mascot/Fox';
-import { CountUp, MonoLabel, PopIn, RoundButton } from '../components/night';
+import { CountUp, MonoLabel, PopIn } from '../components/night';
 import { Text } from '../components/Text';
 import { isoWeek } from '../lib/progress';
 import { recapFor, recapWeek, weekRange } from '../lib/recap';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { fonts, night, useTheme, typography } from '../theme';
+import { fonts, roles, typography, useTheme } from '../theme';
 import { Button } from '../components/ui/Button';
 
 /** The headline, by how many dinners. */
@@ -49,31 +50,31 @@ export default function RecapScreen() {
   const fox = Math.round(Math.min(196, height * 0.23));
 
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
+    <View style={{ flex: 1, backgroundColor: roles.bg, paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
       <View style={styles.header}>
-        <RoundButton icon="close" label="Close" onPress={close} size={40} />
+        <IconButton icon="close" label="Close" onPress={close} />
         <MonoLabel style={{ flex: 1, textAlign: 'center' }}>{`Your week · ${weekRange(recap.monday, recap.sunday)}`}</MonoLabel>
         <View style={{ width: 40 }} />
       </View>
-      <Mascot pose="celebration" size={fox} shadow style={{ alignSelf: 'center', marginTop: 10 }} testID="recap-fox" />
-      <Text style={[t.type.hero, { color: t.colors.label, textAlign: 'center', marginTop: 16, ...typography.largeTitle }]} accessibilityRole="header">
+      <Mascot pose="celebration" size={fox} shadow style={{ alignSelf: 'center', marginTop: 12 }} testID="recap-fox" />
+      <Text style={[t.type.display, { color: t.c.ink, textAlign: 'center', marginTop: 16, ...typography.display }]} accessibilityRole="header">
         {headline(recap.dinners)}
       </Text>
       <View style={styles.grid}>
-        <Stat value={recap.dinners} label={recap.dinners === 1 ? 'dinner cooked' : 'dinners cooked'} color={night.text} delay={150} />
-        <Stat value={recap.newRecipes} label={recap.newRecipes === 1 ? 'new recipe tried' : 'new recipes tried'} color={night.text} delay={230} />
+        <Stat value={recap.dinners} label={recap.dinners === 1 ? 'dinner cooked' : 'dinners cooked'} color={roles.ink} delay={150} />
+        <Stat value={recap.newRecipes} label={recap.newRecipes === 1 ? 'new recipe tried' : 'new recipes tried'} color={roles.ink} delay={230} />
         {/* Never a big 0: once the streak has ended, the week's best run instead. */}
         {streak > 0 ? (
-          <Stat value={streak} suffix={streak === 1 ? ' day' : ' days'} label="current streak" color={night.text} delay={310} />
+          <Stat value={streak} suffix={streak === 1 ? ' day' : ' days'} label="current streak" color={roles.ink} delay={310} />
         ) : (
-          <Stat value={recap.bestRun} suffix={recap.bestRun === 1 ? ' day' : ' days'} label="best streak this week" color={night.text} delay={310} />
+          <Stat value={recap.bestRun} suffix={recap.bestRun === 1 ? ' day' : ' days'} label="best streak this week" color={roles.ink} delay={310} />
         )}
-        <Stat value={xp} prefix="+" label="XP this week" color={night.text} delay={390} />
+        <Stat value={xp} prefix="+" label="XP this week" color={roles.ink} delay={390} />
       </View>
       {topLine && (
         <PopIn delay={480} style={styles.top}>
-          <Text style={[t.type.body, { color: t.colors.label, ...typography.body }]}>
-            <Text style={{ color: night.pink, ...fonts.semibold }}>Top dish: </Text>
+          <Text style={[t.type.body, { color: t.c.ink, ...typography.body }]}>
+            <Text style={{ color: roles.ink, ...fonts.semibold }}>Top dish: </Text>
             {topLine}
           </Text>
         </PopIn>
@@ -96,15 +97,15 @@ function Stat({ value, label, color, prefix = '', suffix = '', delay }: { value:
   return (
     <PopIn delay={delay} style={styles.stat}>
       <CountUp to={value} delay={delay + 100} format={(n) => `${prefix}${n}${suffix}`} style={[styles.statValue, { color }]} />
-      <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{label}</Text>
+      <Text style={[t.type.callout, { color: t.c.ink2 }]}>{label}</Text>
     </PopIn>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 22, marginTop: 28 },
-  stat: { width: '47.5%', flexGrow: 1, gap: 2 },
-  statValue: { ...typography.figure, fontSize: 30, lineHeight: 36 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 24, marginTop: 32 },
+  stat: { width: '47.5%', flexGrow: 1, gap: 4 },
+  statValue: { ...typography.display, fontVariant: ['tabular-nums'] },
   top: { marginTop: 24 },
 });

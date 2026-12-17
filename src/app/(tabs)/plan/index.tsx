@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Animated, { LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { ActionSheetIOS, Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { EmptyFox } from '../../../components/mascot/EmptyFox';
+import { EmptyState } from '../../../components/ui';
 import { MonoLabel, SwapNumber } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
@@ -24,7 +24,7 @@ import { useFocusedValue } from '../../../lib/useFocusedValue';
 import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
-import { field as fieldLook, night, useTheme, typography, radii } from '../../../theme';
+import { box, radii, roles, typography, useTheme } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { EASE_OUT, dropIn, duration, reducedFade, springs } from '../../../motion';
 import { Button } from '../../../components/ui/Button';
@@ -87,7 +87,7 @@ export default function PlanScreen() {
       <View style={styles.strip} accessibilityRole="tablist">
         {days.map((d) => {
           const past = d.index < today;
-          const dot = cookedOn[d.index] ? night.green : planned[d.index] ? night.cream : 'transparent';
+          const dot = cookedOn[d.index] ? roles.success : planned[d.index] ? roles.ink : 'transparent';
           return (
             <PressableScale
               key={d.index}
@@ -103,9 +103,9 @@ export default function PlanScreen() {
               style={styles.day}
               testID={`plan-day-${d.index}`}
             >
-              <Text style={[t.type.label, { ...typography.footnote, color: d.isToday ? night.pink : t.colors.secondaryLabel }]}>{d.short.toUpperCase()}</Text>
-              <View style={[styles.dateCircle, d.isToday && { backgroundColor: night.pink }]}>
-                <Text style={[styles.date, { color: d.isToday ? night.onBright : past ? t.colors.secondaryLabel : t.colors.label }]}>{d.date}</Text>
+              <Text style={[t.type.caption, { ...typography.footnote, color: d.isToday ? roles.ink : t.c.ink2 }]}>{d.short.toUpperCase()}</Text>
+              <View style={[styles.dateCircle, d.isToday && { backgroundColor: roles.ink }]}>
+                <Text style={[styles.date, { color: d.isToday ? roles.onBrand : past ? t.c.ink2 : t.c.ink }]}>{d.date}</Text>
               </View>
               <DayDot color={dot} />
             </PressableScale>
@@ -120,19 +120,17 @@ export default function PlanScreen() {
     <TabScreen title="This week" scrollToTopTab="plan" sticky={weekStrip}>
       <View style={styles.legend}>
         {/* The legend words never break ("Planne / d"); the count gives way first. */}
-        <View style={[styles.legendDot, { backgroundColor: night.green }]} />
-        <Text style={[t.type.subhead, styles.legendWord, { color: t.colors.secondaryLabel }]} numberOfLines={1}>Cooked</Text>
-        <View style={[styles.legendDot, { backgroundColor: night.cream, marginLeft: 12 }]} />
-        <Text style={[t.type.subhead, styles.legendWord, { color: t.colors.secondaryLabel }]} numberOfLines={1}>Planned</Text>
+        <View style={[styles.legendDot, { backgroundColor: roles.success }]} />
+        <Text style={[t.type.callout, styles.legendWord, { color: t.c.ink2 }]} numberOfLines={1}>Cooked</Text>
+        <View style={[styles.legendDot, { backgroundColor: roles.ink, marginLeft: 12 }]} />
+        <Text style={[t.type.callout, styles.legendWord, { color: t.c.ink2 }]} numberOfLines={1}>Planned</Text>
         <View style={{ flex: 1 }} />
-        <SwapNumber style={[t.type.subhead, { color: t.colors.secondaryLabel }]} testID="plan-count">{`${shownCount} of 7 planned`}</SwapNumber>
+        <SwapNumber style={[t.type.callout, { color: t.c.ink2 }]} testID="plan-count">{`${shownCount} of 7 planned`}</SwapNumber>
       </View>
 
       {weekEmpty && (
-        <View style={styles.empty} testID="plan-empty">
-          <EmptyFox size={110} />
-          <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing planned yet.</Text>
-          <Button label="Plan tonight’s dinner" onPress={() => addDinner(today)} style={{ alignSelf: 'stretch', marginTop: 20 }} testID="plan-empty-add" />
+        <View style={{ marginTop: 16 }} testID="plan-empty">
+          <EmptyState fox title="Nothing planned yet" message="Pick tonight’s dinner and the week starts filling up." action={{ label: 'Plan tonight’s dinner', primary: true, onPress: () => addDinner(today), testID: 'plan-empty-add' }} />
         </View>
       )}
 
@@ -148,9 +146,9 @@ export default function PlanScreen() {
           });
           const label = d.isToday ? `Tonight · ${d.short} ${d.date}` : `${d.short} ${d.date}`;
           return (
-            <View key={d.index} style={{ marginTop: 26 }}>
+            <View key={d.index} style={{ marginTop: 24 }}>
               <View style={styles.dayHead}>
-                <MonoLabel color={d.isToday ? t.colors.label : t.colors.secondaryLabel}>
+                <MonoLabel color={d.isToday ? t.c.ink : t.c.ink2}>
                   {label}
                 </MonoLabel>
               </View>
@@ -162,9 +160,9 @@ export default function PlanScreen() {
               ) : (
                 <PressableScale onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={[styles.addRow]} testID={`add-dinner-${d.index}`}>
                   <View style={styles.addIcon}>
-                    <Icon name="plus" size={18} color={t.colors.secondaryLabel} />
+                    <Icon name="plus" size={18} color={t.c.ink2} />
                   </View>
-                  <Text style={[t.type.headline, { color: t.colors.secondaryLabel }]}>Add dinner</Text>
+                  <Text style={[t.type.headline, { color: t.c.ink2 }]}>Add dinner</Text>
                 </PressableScale>
               )}
               {others.map(({ meal, recipe }) => (
@@ -185,16 +183,16 @@ function DinnerRow({ recipe, meta, onPress, onLongPress, small = false, testID }
   const t = useTheme();
   return (
     <PressableScale onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${recipe.title}, ${meta}`} accessibilityHint="Opens the recipe. Hold to change or remove it." style={[styles.row]} testID={testID}>
-      <PhotoFrame recipe={recipe} radius={10} square iconSize={18} style={small ? styles.thumbSmall : styles.thumb} />
+      <PhotoFrame recipe={recipe} radius={radii.small} square iconSize={18} style={small ? styles.thumbSmall : styles.thumb} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[small ? t.type.headline : t.type.title3, styles.oneLine, { color: t.colors.label }]} numberOfLines={1}>
+        <Text style={[t.type.headline, styles.oneLine, { color: t.c.ink }]} numberOfLines={1}>
           {recipe.title}
         </Text>
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
+        <Text style={[t.type.body, { color: t.c.ink2, marginTop: 4 }]} numberOfLines={1}>
           {meta}
         </Text>
       </View>
-      <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
+      <Icon name="chevronRight" size={14} color={t.c.ink2} />
     </PressableScale>
   );
 }
@@ -218,20 +216,19 @@ function DayDot({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
-  empty: { alignItems: 'center', marginTop: 48 },
   strip: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: { flex: 1, alignItems: 'center', gap: 6 },
-  dateCircle: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  day: { flex: 1, alignItems: 'center', gap: 8 },
+  dateCircle: { width: 40, height: 40, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
   date: { ...typography.headline, fontVariant: ['tabular-nums'] },
-  dot: { width: 6, height: 6, borderRadius: radii.chip },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14 },
-  legendDot: { width: 7, height: 7, borderRadius: radii.chip },
+  dot: { width: 6, height: 6, borderRadius: radii.full },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
+  legendDot: { width: 7, height: 7, borderRadius: radii.full },
   legendWord: { flexShrink: 0 },
-  dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56 },
   thumb: { width: 48, height: 48 },
   thumbSmall: { width: 40, height: 40 },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
-  addIcon: { width: 48, height: 48, borderRadius: radii.small, ...fieldLook, alignItems: 'center', justifyContent: 'center' },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52 },
+  addIcon: { width: 48, height: 48, borderRadius: radii.small, ...box, alignItems: 'center', justifyContent: 'center' },
   oneLine: { textWrap: 'nowrap' } as object,
 });

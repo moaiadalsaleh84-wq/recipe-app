@@ -21,7 +21,7 @@ import { DevDevice } from '../components/DevDevice';
 import { LookProvider } from '../components/mascot/look';
 import { FoxBubbleHost } from '../components/mascot/FoxBubble';
 import { FoxVarsSync } from '../components/mascot/FoxVarsSync';
-import { loadAppearance, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { SERIF } from '../theme/typography';
 import { prefetchFoxArt } from '../lib/prefetch';
 
@@ -39,10 +39,9 @@ export default function RootLayout() {
   // The title serif; everything else is SF Pro, the phone's own font (theme/typography.ts).
   // Plus the FontAwesome brand logos for the source badges on recipe cards (TikTok, Instagram, YouTube).
   const [fontsLoaded, fontError] = useFonts({
-    [SERIF]: require('../../assets/fonts/Newsreader-Medium.ttf'),
+    [SERIF]: require('../../assets/fonts/Newsreader-Regular.ttf'),
     'FontAwesome6Brands-Regular': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Brands.ttf'),
   });
-  useEffect(loadAppearance, []);
   const ready = fontsLoaded || !!fontError;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -56,12 +55,12 @@ export default function RootLayout() {
       ...base,
       colors: {
         ...base.colors,
-        primary: t.colors.tint,
-        background: t.colors.background,
-        card: t.colors.cell,
-        text: t.colors.label,
-        border: t.colors.separator,
-        notification: t.colors.accent,
+        primary: t.c.ink,
+        background: t.c.bg,
+        card: t.c.surface,
+        text: t.c.ink,
+        border: t.c.hairline,
+        notification: t.c.ink,
       },
     };
   }, [t]);
@@ -70,8 +69,8 @@ export default function RootLayout() {
     presentation: 'formSheet' as const,
     sheetAllowedDetents: [0.75, 1],
     sheetGrabberVisible: true,
-    sheetCornerRadius: t.radius.xl,
-    contentStyle: { backgroundColor: t.colors.groupedBackground },
+    sheetCornerRadius: t.radii.sheet,
+    contentStyle: { backgroundColor: t.c.bg },
   };
 
   // As tall as what's inside (components/FitSheet), so nothing is ever cut off at the bottom.
@@ -81,13 +80,13 @@ export default function RootLayout() {
   // the screen and have their own Skip.
   const popUp = (params: object | undefined) => {
     const step = !!params && (('source' in params && params.source === 'onboarding') || ('from' in params && params.from === 'onboarding'));
-    return { presentation: step ? ('fullScreenModal' as const) : ('modal' as const), gestureEnabled: !step, animation: 'slide_from_bottom' as const, contentStyle: { backgroundColor: t.colors.background } };
+    return { presentation: step ? ('fullScreenModal' as const) : ('modal' as const), gestureEnabled: !step, animation: 'slide_from_bottom' as const, contentStyle: { backgroundColor: t.c.bg } };
   };
 
   if (!ready) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.colors.background }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.c.bg }}>
       <ThemeProvider value={navTheme}>
         <DevDevice>
         <LookProvider>
@@ -106,19 +105,19 @@ export default function RootLayout() {
               <EntitlementSync />
               <ImportUpkeep />
               <CoverCleaner />
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.background } }}>
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.bg } }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'none' }} />
                 <Stack.Screen name="paywall" options={({ route }) => popUp(route.params)} />
                 {/* Pages are pushed, sheets and full-screen moments slide up. Never a cross-fade between two screens. */}
                 <Stack.Screen name="recipe/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="discover-search" options={{ animation: 'slide_from_right' }} />
-                <Stack.Screen name="recipe/new" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
+                <Stack.Screen name="recipe/new" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
                 {/* Import slides up from the tab bar's ＋; swipe it down or tap Close. */}
                 <Stack.Screen name="import" options={({ route }) => popUp(route.params)} />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="privacy" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
-                <Stack.Screen name="photo-credits" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
+                <Stack.Screen name="privacy" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
+                <Stack.Screen name="photo-credits" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
                 {/* Get ready + Cook mode: slides up full screen. No swipe-down here: one stray swipe mid-cook would close it (Close asks first).
                     transparentModal (Cook mode paints its own background): iOS keeps the page under it alive, so closing never shows a blank white page. */}
                 <Stack.Screen name="cook/[id]" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
@@ -142,8 +141,8 @@ export default function RootLayout() {
                 <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="reminder" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="report/[id]" options={fitSheet} />
-                <Stack.Screen name="publish/[id]" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
-                <Stack.Screen name="admin" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.colors.groupedBackground } }} />
+                <Stack.Screen name="publish/[id]" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
+                <Stack.Screen name="admin" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
               </Stack>
               {/* The fox's tap bubbles, above every screen. */}
               <FoxBubbleHost />

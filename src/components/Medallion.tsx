@@ -11,7 +11,7 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 import { haptics } from '../lib/haptics';
 import { playSound } from '../lib/sounds';
 import { reducedFade, springs } from '../motion';
-import { night, roles } from '../theme';
+import { radii, roles } from '../theme';
 import { badgeColor, badgeEdge } from './badgeColor';
 import { Icon, type IconName } from './Icon';
 
@@ -65,7 +65,7 @@ export function Medallion({ icon, id, size = 64, locked = false, unlock = false,
   const depth = Math.max(4, Math.round(size * 0.1));
   const drop = (depth / size) * 72;
   const face = locked ? LOCKED : badgeColor(id);
-  const white = night.onBright;
+  const white = roles.onBrand;
   const drawn = DRAWN[icon];
   // The pan is wide and low: a bit bigger, so it weighs the same as the others.
   const glyph = size * (icon === 'pot' ? 0.58 : 0.5);
@@ -86,7 +86,7 @@ export function Medallion({ icon, id, size = 64, locked = false, unlock = false,
       </View>
       {locked && (
         <View style={[styles.lock, { top: size - 22 }, size < 56 && styles.lockSmall]}>
-          <Icon name="lock" size={12} color={roles.inkSoft} />
+          <Icon name="lock" size={12} color={roles.ink2} />
         </View>
       )}
     </Animated.View>
@@ -95,6 +95,6 @@ export function Medallion({ icon, id, size = 64, locked = false, unlock = false,
 
 const styles = StyleSheet.create({
   center: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
-  lock: { position: 'absolute', right: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: roles.surface, alignItems: 'center', justifyContent: 'center' },
+  lock: { position: 'absolute', right: -2, width: 24, height: 24, borderRadius: radii.small, backgroundColor: roles.surface, alignItems: 'center', justifyContent: 'center' },
   lockSmall: { transform: [{ scale: 0.8 }] },
 });

@@ -6,14 +6,13 @@ import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '../components/ui/PressableScale';
 import { RecipeRow } from '../components/RecipeRow';
-import { EmptyFox } from '../components/mascot/EmptyFox';
 import { useToast } from '../components/ui/Toast';
-import { SearchField, TextButton } from '../components/ui';
+import { EmptyState, SearchField } from '../components/ui';
 import { meals, type Meal, type Recipe } from '../data/mock';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { useTheme } from '../theme';
-import { TextButton as NightTextButton } from '../components/night';
+import { TextButton } from '../components/night';
 import { weekDaysFor } from '../lib/week';
 import { Button } from '../components/ui/Button';
 
@@ -52,7 +51,7 @@ export default function PlanPicker() {
   const renderItem: ListRenderItem<Item> = ({ item }) =>
     item.kind === 'title' ? (
       <View style={[styles.title, fixedSizes && { height: TITLE_H }]}>
-        <Text style={[t.type.title2, { color: t.colors.label }]} numberOfLines={1}>
+        <Text style={[t.type.title2, { color: t.c.ink }]} numberOfLines={1}>
           {item.title}
         </Text>
       </View>
@@ -63,17 +62,17 @@ export default function PlanPicker() {
     );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       {/* Opaque and above the list, so a title row can never slide under Cancel or the heading. */}
-      <View style={[styles.header, { paddingTop: isIOS ? 18 : insets.top + 8, borderBottomColor: t.colors.separator, backgroundColor: t.colors.groupedBackground }]}>
+      <View style={[styles.header, { paddingTop: isIOS ? 18 : insets.top + 8, borderBottomColor: t.c.hairline, backgroundColor: t.c.bg }]}>
         <PressableScale onPress={close} style={styles.cancel} accessibilityLabel="Cancel">
-          <Text style={[t.type.body, { color: t.colors.tint }]}>Cancel</Text>
+          <Text style={[t.type.body, { color: t.c.ink }]}>Cancel</Text>
         </PressableScale>
         <View style={styles.titleWrap} pointerEvents="none">
-          <Text style={[t.type.headline, { color: t.colors.label }]} accessibilityRole="header">
+          <Text style={[t.type.headline, { color: t.c.ink }]} accessibilityRole="header">
             Add {meal}
           </Text>
-          <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{weekDaysFor()[day].full}</Text>
+          <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{weekDaysFor()[day].full}</Text>
         </View>
         <View style={styles.cancel} />
       </View>
@@ -104,18 +103,14 @@ export default function PlanPicker() {
                   ))}
                 </View>
               ) : (
-                <NightTextButton label="Other meal (breakfast / lunch)" onPress={() => setOtherOpen(true)} testID="picker-other-meal" />
+                <TextButton label="Other meal (breakfast / lunch)" onPress={() => setOtherOpen(true)} testID="picker-other-meal" />
               )}
             </View>
           ) : undefined
         }
         ListEmptyComponent={
-          <View style={{ alignItems: 'center', gap: 8, marginTop: 24 }}>
-            <EmptyFox size={88} />
-            <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center' }]}>No recipes match “{query.trim()}”.</Text>
-            {/* Never a dead end: one tap back to every recipe. */}
-            <TextButton label="Clear search" onPress={() => setQuery('')} testID="picker-clear" />
-          </View>
+          // Never a dead end: one tap back to every recipe.
+          <EmptyState fox title="No recipes found" message={`Nothing matches “${query.trim()}”.`} action={{ label: 'Clear search', onPress: () => setQuery(''), testID: 'picker-clear' }} />
         }
       />
       </View>
@@ -130,11 +125,11 @@ const ROW_H = 86;
 
 const styles = StyleSheet.create({
   search: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
-  title: { justifyContent: 'flex-end', paddingBottom: 10, minHeight: TITLE_H },
-  cell: { marginHorizontal: -10, overflow: 'hidden', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
+  title: { justifyContent: 'flex-end', paddingBottom: 12, minHeight: TITLE_H },
+  cell: { marginHorizontal: -12, overflow: 'hidden', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
   cancel: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   titleWrap: { flex: 1, alignItems: 'center' },
-  other: { marginTop: 18, alignItems: 'stretch' },
-  otherRow: { flexDirection: 'row', gap: 10 },
+  other: { marginTop: 20, alignItems: 'stretch' },
+  otherRow: { flexDirection: 'row', gap: 12 },
 });

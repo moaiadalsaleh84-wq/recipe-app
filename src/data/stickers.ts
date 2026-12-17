@@ -2,6 +2,9 @@ import type { IconName } from '../components/Icon';
 
 export type Sticker = { id: string; name: string; icon: IconName; color: 'sunshine' | 'tomato' | 'leaf' | 'sky' | 'berry' | 'lilac' };
 
+/** A sticker's own colour. They're small treats, so they keep their bright colours. */
+export const STICKER_COLORS: Record<Sticker['color'], string> = { sunshine: '#FFB020', tomato: '#FF5A1F', leaf: '#2F9E5C', sky: '#1E86F0', berry: '#FF5FB0', lilac: '#8B45F5' };
+
 /** The collectible stickers for the Sticker book (the badges screen). Found at random after cooking (10%). */
 export const stickers: Sticker[] = [
   { id: 'golden-pan', name: 'Golden Pan', icon: 'pot', color: 'sunshine' },

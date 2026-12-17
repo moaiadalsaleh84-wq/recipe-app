@@ -2,19 +2,18 @@
  * Report a Discover recipe: wrong recipe, not food, or "I'm the creator and want this removed".
  * Only the reason is sent. The recipe is hidden for everyone until the owner reviews it.
  */
+import { OptionRow } from '../../components/ui/OptionRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FitSheet } from '../../components/FitSheet';
 import { PageHeader } from '../../components/PageHeader';
-import { PressableScale } from '../../components/ui/PressableScale';
 import { Text } from '../../components/Text';
 import { useToast } from '../../components/ui/Toast';
-import { Button, Section, Separator } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { REPORT_LABELS, discoverReport, type ReportReason } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
 import { useTheme } from '../../theme';
-import { Checkbox } from '../../components/ui/Checkbox';
 
 const REASONS: ReportReason[] = ['wrong_recipe', 'not_food', 'creator'];
 
@@ -39,23 +38,16 @@ export default function ReportScreen() {
 
   return (
     <FitSheet header={<PageHeader title="Report this recipe" mode="cancel" inSheet />} contentStyle={styles.content} footer={<Button label="Send report" onPress={() => void send()} loading={busy} disabled={!reason} />} testID="report-sheet">
-        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginBottom: 12 }]}>What’s wrong? We hide it from Discover until we’ve checked.</Text>
-        <Section>
-          {REASONS.map((r, i) => (
-            <View key={r}>
-              {i > 0 && <Separator inset={56} />}
-              <PressableScale onPress={() => setReason(r)} haptic="select" accessibilityRole="radio" aria-checked={reason === r} accessibilityLabel={REPORT_LABELS[r]} style={styles.row} testID={`report-${r}`}>
-                <Checkbox checked={reason === r} color={t.colors.success} />
-                <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>{REPORT_LABELS[r]}</Text>
-              </PressableScale>
-            </View>
+        <Text style={[t.type.callout, { color: t.c.ink2, marginBottom: 12 }]}>What’s wrong? We hide it from Discover until we’ve checked.</Text>
+        <View style={{ gap: 12 }} accessibilityRole="radiogroup">
+          {REASONS.map((r) => (
+            <OptionRow key={r} label={REPORT_LABELS[r]} selected={reason === r} onPress={() => setReason(r)} testID={`report-${r}`} />
           ))}
-        </Section>
+        </View>
     </FitSheet>
   );
 }
 
 const styles = StyleSheet.create({
   content: { paddingTop: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
 });

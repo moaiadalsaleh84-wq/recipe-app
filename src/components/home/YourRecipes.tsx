@@ -12,7 +12,7 @@ import { usePrefetchPhotos } from '../../lib/prefetch';
 import { recipeMatches, searchWords } from '../../lib/recipeSearch';
 import { StagedList } from '../../lib/useRenderInStages';
 import { useStore } from '../../state/store';
-import { field, radii, useTheme } from '../../theme';
+import { box, radii, useTheme } from '../../theme';
 import { Icon } from '../Icon';
 import { TextButton } from '../night';
 import { Text } from '../Text';
@@ -96,32 +96,32 @@ export function YourRecipes() {
   return (
     <View style={styles.section} testID="your-recipes">
       <View style={styles.head}>
-        <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]} accessibilityRole="header">
+        <Text style={[t.type.title2, { color: t.c.ink, flex: 1 }]} accessibilityRole="header">
           Your recipes
         </Text>
-        {mine.length > 0 && <TextButton label={all ? 'Show less' : 'See all'} small color={t.colors.secondaryLabel} onPress={() => (setAll(!all), setQ(''))} style={{ paddingHorizontal: 0 }} testID="home-see-all" />}
+        {mine.length > 0 && <TextButton label={all ? 'Show less' : 'See all'} small color={t.c.ink2} onPress={() => (setAll(!all), setQ(''))} style={{ paddingHorizontal: 0 }} testID="home-see-all" />}
       </View>
 
       {mine.length > 0 && (
         <>
-          {all && <View style={[styles.search, { borderColor: searching ? t.night.pinkLine : 'transparent' }]}>
-            <Icon name="search" size={20} color={t.colors.secondaryLabel} />
+          {all && <View style={[styles.search, { borderColor: searching ? t.c.ink3 : t.c.hairline }]}>
+            <Icon name="search" size={20} color={t.c.ink2} />
             <TextInput
               value={q}
               onChangeText={setQ}
               placeholder="Search your recipes"
-              placeholderTextColor={t.colors.secondaryLabel}
+              placeholderTextColor={t.c.ink2}
               returnKeyType="search"
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               maxFontSizeMultiplier={1.3}
-              style={[t.type.input, styles.searchInput, { color: t.colors.label }]}
+              style={[t.type.input, styles.searchInput, { color: t.c.ink }]}
               accessibilityLabel="Search your recipes"
               testID="home-search"
             />
             {q ? (
               <PressableScale onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={12}>
-                <Icon name="closeCircle" size={20} color={t.colors.tertiaryLabel} />
+                <Icon name="closeCircle" size={20} color={t.c.ink3} />
               </PressableScale>
             ) : null}
           </View>}
@@ -136,7 +136,7 @@ export function YourRecipes() {
       {/* While you search the page keeps its height, so the field doesn't jump as results drop out. */}
       <View style={searching ? { minHeight: height * 0.6 } : undefined}>
         {shown.length === 0 && !importing ? (
-          <Text style={[t.type.body, styles.none, { color: t.colors.secondaryLabel }, t.noWidows.style]} {...t.noWidows.props} testID="home-none">
+          <Text style={[t.type.body, styles.none, { color: t.c.ink2 }, t.noWidows.style]} {...t.noWidows.props} testID="home-none">
             {words.length ? `No recipe of yours matches “${q.trim()}”.` : book ? 'Nothing in this cookbook yet.' : EMPTY[active]}
           </Text>
         ) : !all ? (
@@ -169,14 +169,14 @@ export function YourRecipes() {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 48 },
+  section: { marginTop: 40 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  search: { ...field, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', marginTop: 12 },
+  search: { ...box, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', marginTop: 12 },
   searchInput: { flex: 1, minWidth: 0, minHeight: 44, outlineStyle: 'none' } as never,
   chipScroll: { marginTop: 4, marginHorizontal: -20 },
-  rail: { marginHorizontal: -20, marginTop: 10 },
-  railIn: { gap: 14, paddingHorizontal: 20 },
+  rail: { marginHorizontal: -20, marginTop: 12 },
+  railIn: { gap: 16, paddingHorizontal: 20 },
   chips: { gap: 20, paddingHorizontal: 20 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 22, marginTop: 16 },
-  none: { marginTop: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 24, marginTop: 16 },
+  none: { marginTop: 12 },
 });

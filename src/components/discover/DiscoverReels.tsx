@@ -179,13 +179,13 @@ export function DiscoverReels() {
         if (h > tabBar * 2) setScreen(h);
       }} testID="discover-feed">
       {/* First on purpose: iOS adds tab bar insets to a list that comes first, and the pages would no longer line up. */}
-      <View collapsable={false} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: nothing ? roles.bg : roles.ink }]} />
+      <View collapsable={false} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: nothing ? roles.bg : roles.night }]} />
       {focused && <StatusBar style={nothing ? 'dark' : 'light'} />}
       {nothing ? (
         <View style={[styles.none, { paddingTop: insets.top + 64, paddingBottom: tabBar }]} testID="feed-none">
           <EmptyFox />
           <Text style={[typography.title1, { color: roles.ink, textAlign: 'center', marginTop: 20 }]}>No recipes found.</Text>
-          <Button label="Show all recipes" onPress={() => setChip('for-you')} style={{ marginTop: 22, alignSelf: 'stretch' }} />
+          <Button label="Show all recipes" onPress={() => setChip('for-you')} style={{ marginTop: 24, alignSelf: 'stretch' }} />
         </View>
       ) : (
         <Animated.ScrollView
@@ -234,9 +234,9 @@ export function DiscoverReels() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: roles.ink, overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: roles.night, overflow: 'hidden' },
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   top: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center' },
   searchButton: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
-  chips: { alignItems: 'center', gap: 18, paddingHorizontal: 8, minHeight: 44 },
+  chips: { alignItems: 'center', gap: 20, paddingHorizontal: 8, minHeight: 44 },
 });

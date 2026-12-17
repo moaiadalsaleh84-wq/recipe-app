@@ -21,7 +21,7 @@ export function FoodIcon({ name, aisle, size = 32, bare = false }: { name: strin
   if (!photo) return null;
   return (
     <View
-      style={{ width: size, height: size, borderRadius: bare ? size / 2 : size * 0.3, overflow: 'hidden', backgroundColor: t.colors.imagePlaceholder, borderWidth: bare ? 0 : 1, borderColor: t.colors.border }}
+      style={{ width: size, height: size, borderRadius: bare ? size / 2 : size * 0.3, overflow: 'hidden', backgroundColor: t.c.empty, borderWidth: bare ? 0 : 1, borderColor: t.c.hairline }}
       accessibilityElementsHidden
       importantForAccessibility="no"
     >

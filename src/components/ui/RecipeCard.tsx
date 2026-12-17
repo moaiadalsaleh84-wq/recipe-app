@@ -1,7 +1,7 @@
 /**
  * The one recipe card (Discover, Your recipes on Home, "More like this"): the photo (expo-image with its blurhash,
- * a 200 ms fade, radius 20, 4:5 in grids), the source in a frosted badge on the photo ("TikTok"),
- * the title (15pt, 2 lines) and one meta line ("17 min · Easy", footnote inkSoft). No box around it.
+ * a 200 ms fade, radius 24, 3:4 in grids), the source in a frosted badge on the photo ("TikTok"),
+ * the title (headline, 2 lines) and one meta line ("17 min · Easy", footnote inkSoft). No box around it.
  * Discover's cards have a small heart to save with (no circle); your own recipes have none. Press and
  * hold works too. The creator's name is on the recipe page.
  */
@@ -34,8 +34,8 @@ import { useToast } from './Toast';
 import { Skeleton } from './index';
 import { PressableScale } from './PressableScale';
 
-/** Photo shapes (width / height): 4:5 in grids, 16:10 for a hero. */
-export const GRID_ASPECT = 4 / 5;
+/** Photo shapes (width / height): 3:4 in grids, 16:10 for a hero. */
+export const GRID_ASPECT = 3 / 4;
 export const HERO_ASPECT = 16 / 10;
 
 /** The one meta line under a card's title: "75 min · Easy". */
@@ -90,12 +90,12 @@ function CardText({ title, meta, heart }: { title: string; meta: string; heart?:
   return (
     <View style={styles.text}>
       {/* No glued last words here: that pushed titles to a 3rd line and cut them ("…Cheese Na…"). */}
-      <Text style={[typography.cardTitle, { color: roles.ink }]} numberOfLines={2}>
+      <Text style={[typography.headline, { color: roles.ink }]} numberOfLines={2}>
         {title}
       </Text>
       <View style={styles.meta}>
-        {heart && <Icon name="heart" size={13} color={roles.inkSoft} />}
-        <Text style={[typography.footnote, { color: roles.inkSoft }]} numberOfLines={1}>
+        {heart && <Icon name="heart" size={13} color={roles.ink2} />}
+        <Text style={[typography.footnote, { color: roles.ink2 }]} numberOfLines={1}>
           {meta}
         </Text>
       </View>
@@ -224,18 +224,18 @@ export function RecipeCardSkeleton({ width, aspect = GRID_ASPECT, label }: { wid
     <View style={{ width }} accessible accessibilityLabel={label ? label.toLowerCase() : 'Loading'} testID="skeleton-tile">
       <Skeleton style={{ width, aspectRatio: aspect, borderRadius: radii.card }} />
       <View style={styles.text}>
-        {label ? <MonoLabel>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: radii.chip }} />}
+        {label ? <MonoLabel>{label}</MonoLabel> : <Skeleton style={{ width: width * 0.4, height: 10, borderRadius: radii.full }} />}
         <Skeleton style={{ width: width * 0.85, height: 16, borderRadius: radii.small, marginTop: 8 }} />
-        <Skeleton style={{ width: width * 0.55, height: 12, borderRadius: radii.chip, marginTop: 8 }} />
+        <Skeleton style={{ width: width * 0.55, height: 12, borderRadius: radii.full, marginTop: 8 }} />
       </View>
     </View>
   );
 }
 
-/** Roughly one title letter's width (15pt semibold): enough to tell one line from two. */
-const LETTER = 8;
-const TITLE_LINE = 20;
-const ROW_GAP = 18;
+/** Roughly one title letter's width (17pt semibold): enough to tell one line from two. */
+const LETTER = 9;
+const TITLE_LINE = 22;
+const ROW_GAP = 20;
 
 /**
  * Two columns of cards; each next card goes in the shorter one. Pass a render function that gets each
@@ -275,9 +275,9 @@ export function GridItem({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  text: { paddingTop: 10 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  badge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 26, borderRadius: radii.chip, overflow: 'hidden' },
+  text: { paddingTop: 12 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  badge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, height: 26, borderRadius: radii.full, overflow: 'hidden' },
   grid: { flexDirection: 'row', alignItems: 'flex-start' },
   heartSpot: { position: 'absolute', top: 2, right: 2 },
   // 22pt to look at, 44pt to tap.

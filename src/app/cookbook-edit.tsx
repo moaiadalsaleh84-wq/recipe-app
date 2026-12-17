@@ -8,7 +8,7 @@ import { useToast } from '../components/ui/Toast';
 import { Button } from '../components/ui';
 import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';
-import { useTheme, typography, radii } from '../theme';
+import { radii, typography, useTheme } from '../theme';
 import { shortName } from '../lib/text';
 
 /**
@@ -47,18 +47,18 @@ export default function CookbookEdit() {
 
   return (
     <FitSheet header={<PageHeader title={existing ? 'Rename cookbook' : 'New cookbook'} mode="cancel" inSheet />} contentStyle={styles.body} testID="cookbook-sheet">
-        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginBottom: 8, ...t.fonts.semibold, ...typography.callout }]}>Name</Text>
+        <Text style={[t.type.footnote, { color: t.c.ink2, marginBottom: 8, ...t.fonts.semibold, ...typography.callout }]}>Name</Text>
         <TextInput maxFontSizeMultiplier={1.3}
           value={name}
           onChangeText={setName}
           placeholder="e.g. Meal prep, Date night"
-          placeholderTextColor={t.colors.tertiaryLabel}
+          placeholderTextColor={t.c.ink3}
           autoFocus
           returnKeyType="done"
           onSubmitEditing={save}
           maxLength={40}
           accessibilityLabel="Cookbook name"
-          style={[t.type.input, styles.input, { color: t.colors.label, ...t.field }]}
+          style={[t.type.input, styles.input, { color: t.c.ink, ...t.box }]}
         />
         <Button label={existing ? 'Save' : 'Create cookbook'} icon={existing ? 'check' : 'plus'} onPress={save} disabled={!valid} style={{ marginTop: 20 }} />
     </FitSheet>
@@ -67,5 +67,5 @@ export default function CookbookEdit() {
 
 const styles = StyleSheet.create({
   body: { paddingTop: 16 },
-  input: { minHeight: 50, borderRadius: radii.input, paddingHorizontal: 14, borderCurve: 'continuous', outlineStyle: 'none' } as never,
+  input: { minHeight: 50, borderRadius: radii.input, paddingHorizontal: 16, borderCurve: 'continuous', outlineStyle: 'none' } as never,
 });

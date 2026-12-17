@@ -8,7 +8,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import type { Recipe } from '../data/mock';
 import { adminStatus, adminUnpublish, useAdminMode, type DiscoverCardData } from '../lib/discoverApi';
-import { night, pop, useTheme, radii } from '../theme';
+import { box, radii, roles, useTheme } from '../theme';
 import { savesLabel } from './DiscoverCard';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -40,15 +40,15 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: night.tint }]} testID="admin-publish">
+    <View style={[styles.card, { ...box }]} testID="admin-publish">
       <View style={styles.head}>
-        <Icon name="crown" size={16} color={pop.ink} weight="bold" />
-        <Text style={[t.type.footnote, { color: pop.ink, ...t.fonts.semibold, flex: 1 }]}>Admin · only you see this</Text>
+        <Icon name="crown" size={16} color={roles.ink} weight="bold" />
+        <Text style={[t.type.footnote, { color: roles.ink, ...t.fonts.semibold, flex: 1 }]}>Admin · only you see this</Text>
       </View>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
-          <Text style={[t.type.headline, { color: pop.ink }]}>Publish to Discover</Text>
-          <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} testID="admin-publish-status">
+          <Text style={[t.type.headline, { color: roles.ink }]}>Publish to Discover</Text>
+          <Text style={[t.type.footnote, { color: t.c.ink2 }]} testID="admin-publish-status">
             {item === undefined
               ? 'Checking…'
               : published
@@ -63,8 +63,8 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
         <Switch
           value={published}
           onValueChange={(on) => (on ? openPublish() : void unpublish())}
-          trackColor={{ true: pop.leaf, false: pop.white }}
-          ios_backgroundColor={pop.white}
+          trackColor={{ true: roles.success, false: roles.surface }}
+          ios_backgroundColor={roles.surface}
           accessibilityLabel="Publish to Discover"
           testID="admin-publish-switch"
         />
@@ -80,8 +80,8 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 16, borderRadius: radii.card, padding: 14, gap: 10, borderCurve: 'continuous' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  card: { marginTop: 16, borderRadius: radii.card, padding: 16, gap: 12, borderCurve: 'continuous' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  buttons: { flexDirection: 'row', gap: 10 },
+  buttons: { flexDirection: 'row', gap: 12 },
 });

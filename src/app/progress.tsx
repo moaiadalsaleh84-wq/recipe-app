@@ -4,19 +4,20 @@
  * list, the stickers you've found and your level are on their own screen (/badges).
  * Every number comes from useStats(), so it matches Home, Plan and the Streak screen.
  */
+import { IconButton } from '../components/ui/IconButton';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { EmptyFox } from '../components/mascot/EmptyFox';
-import { Card, MonoLabel, RoundButton } from '../components/night';
+import { MonoLabel } from '../components/night';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { PopCard, PopIconButton } from '../components/pop';
+import { PopCard } from '../components/pop';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
-import { Button, IconButton, ProgressBar, Section, SectionHeader, Separator } from '../components/ui';
+import { Button, ProgressBar, Section, SectionHeader, Separator } from '../components/ui';
 import { goalsOn } from '../data/mock';
 import { showPaywall, useProGate } from '../lib/pro';
 import { BADGES, type Badge } from '../lib/progress';
@@ -26,7 +27,7 @@ import { nb, noWidow, num } from '../lib/text';
 import { useTonightPick } from '../lib/tonightPick';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
-import { fonts, night, roles, useTheme, typography, radii } from '../theme';
+import { fonts, radii, roles, typography, useTheme } from '../theme';
 import { TopFade } from '../components/TopFade';
 
 const dayKey = (d: Date) => d.toDateString();
@@ -83,17 +84,17 @@ export default function ProfileScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg }}>
+    <View style={{ flex: 1, backgroundColor: roles.bg }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: t.layout.screen, paddingBottom: insets.bottom + 40, width: '100%', maxWidth: 700, alignSelf: 'center' }}>
         <View style={styles.bar}>
-          <RoundButton icon="back" label="Back" onPress={back} size={40} />
-          <RoundButton icon="gear" label="Settings" onPress={() => router.push('/settings')} size={40} />
+          <IconButton icon="back" label="Back" onPress={back} />
+          <IconButton icon="gear" label="Settings" onPress={() => router.push('/settings')} />
         </View>
         <View style={styles.top}>
-          <View style={[styles.avatar, { backgroundColor: night.lilac }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={[t.type.figure, { color: night.onBright }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
+          <View style={[styles.avatar, { backgroundColor: roles.ink }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={[t.type.figure, { color: roles.onBrand }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
           </View>
-          <Text style={[t.type.largeTitle, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
+          <Text style={[t.type.display, { color: t.c.ink, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
             {firstName || 'You'}
           </Text>
         </View>
@@ -101,39 +102,39 @@ export default function ProfileScreen() {
         {/* Free users only, and only after the first "Dinner's served" (offerPro). */}
         {!isPro && offerPro && (
           <PressableScale onPress={() => showPaywall('settings')} accessibilityRole="button" accessibilityLabel="Pantry Pop Pro. Unlimited imports and cookbooks" style={styles.proCard} testID="pro-card">
-            <View style={[styles.crown, t.field]}>
+            <View style={[styles.crown, t.box]}>
               <Icon name="crown" size={20} color={roles.ink} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.headline, { color: t.colors.label }]}>Pantry Pop Pro</Text>
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} numberOfLines={2}>
+              <Text style={[t.type.headline, { color: t.c.ink }]}>Pantry Pop Pro</Text>
+              <Text style={[t.type.callout, { color: t.c.ink2 }]} numberOfLines={2}>
                 Unlimited imports and cookbooks
               </Text>
             </View>
-            <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
+            <Icon name="chevronRight" size={14} color={t.c.ink2} />
           </PressableScale>
         )}
 
         {/* Counting: warm orange to amber, the one bold card here. Not started: a plain card. */}
-        <Card style={styles.streakCard}>
-          {streak > 0 && <LinearGradient colors={[roles.brandLip, roles.brand, roles.streak]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }} style={[StyleSheet.absoluteFill, styles.streakFill]} />}
+        <View style={[styles.streakCard, streak === 0 && t.box]}>
+          {streak > 0 && <LinearGradient colors={[roles.brandPressed, roles.brand, roles.streak]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }} style={[StyleSheet.absoluteFill, styles.streakFill]} />}
           <View style={styles.streakHead} accessible accessibilityLabel={`${streak > 0 ? `${streak}-day streak` : 'No streak yet'}${streak > 0 && freezesLeft > 0 ? `, ${freezesLeft} freeze ready` : ''}. ${streakLine}`} testID="streak-card">
-            <Icon name="flame" filled={streak > 0} size={streak > 0 ? 30 : 24} color={streak > 0 ? night.onBright : night.tertiary} />
+            <Icon name="flame" filled={streak > 0} size={streak > 0 ? 30 : 24} color={streak > 0 ? roles.onBrand : roles.ink3} />
             <View style={styles.streakCount} testID="streak-count">
-              <Text style={[streak > 0 ? t.type.title2 : t.type.title3, { color: streak > 0 ? night.onBright : t.colors.label }]}>{streak > 0 ? `${streak}-day streak` : 'No streak yet'}</Text>
+              <Text style={[streak > 0 ? t.type.title2 : t.type.headline, { color: streak > 0 ? roles.onBrand : t.c.ink }]}>{streak > 0 ? `${streak}-day streak` : 'No streak yet'}</Text>
             </View>
             {streak > 0 && freezesLeft > 0 && (
-              <View style={[styles.pill, { backgroundColor: night.card, borderColor: roles.border }]} testID="streak-freeze">
-                <Icon name="snowflake" size={14} color={night.sky} />
-                <Text style={[t.type.subhead, { color: night.sky, ...fonts.semibold }]}>{`${freezesLeft} freeze ready`}</Text>
+              <View style={[styles.pill, { backgroundColor: roles.surface, borderColor: roles.hairline }]} testID="streak-freeze">
+                <Icon name="snowflake" size={14} color={roles.ink2} />
+                <Text style={[t.type.callout, { color: roles.ink2, ...fonts.semibold }]}>{`${freezesLeft} freeze ready`}</Text>
               </View>
             )}
           </View>
-          <Text style={[t.type.headline, { color: streak > 0 ? night.onBright : t.colors.label, marginTop: 6 }, t.noWidows.style]} {...t.noWidows.props}>
+          <Text style={[t.type.headline, { color: streak > 0 ? roles.onBrand : t.c.ink, marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
             {noWidow(streakLine)}
           </Text>
 
-        </Card>
+        </View>
 
         {/* Your kitchen: what you've built up so far (only real numbers, nothing invented). */}
         {history.length > 0 && (
@@ -146,9 +147,9 @@ export default function ProfileScreen() {
               {favorite && (
                 <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: favorite.id } })} accessibilityLabel={`Your favorite: ${favorite.title}`} style={styles.kitchenCol}>
                   <View style={styles.kitchenTop}>
-                    <PhotoFrame recipe={favorite} radius={12} iconSize={16} square style={{ width: 40, height: 40 }} />
+                    <PhotoFrame recipe={favorite} radius={radii.small} iconSize={16} square style={{ width: 40, height: 40 }} />
                   </View>
-                  <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.colors.secondaryLabel }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.c.ink2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                     Favorite
                   </Text>
                 </PressableScale>
@@ -173,7 +174,7 @@ export default function ProfileScreen() {
               >
                 <Medallion icon={b.icon} id={b.id} size={64} locked={!got} />
                 <View>
-                  <Text style={[styles.badgeName, { color: got ? t.colors.label : t.colors.secondaryLabel }]} numberOfLines={2}>
+                  <Text style={[styles.badgeName, { color: got ? t.c.ink : t.c.ink2 }]} numberOfLines={2}>
                     {b.title}
                   </Text>
                   {/* Right under its name, however many lines that takes. */}
@@ -198,16 +199,16 @@ export default function ProfileScreen() {
           >
             <EmptyFox size={44} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={2}>
+              <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={2}>
                 Your first dish shows up here
               </Text>
               {tonight && (
-                <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} numberOfLines={1} testID="history-cook-pick">
+                <Text style={[t.type.footnote, { color: t.c.ink2 }]} numberOfLines={1} testID="history-cook-pick">
                   Cook tonight’s pick: {tonight.recipe.title}
                 </Text>
               )}
             </View>
-            {tonight && <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} weight="bold" />}
+            {tonight && <Icon name="chevronRight" size={14} color={t.c.ink2} weight="bold" />}
           </PressableScale>
         ) : (
           <View style={{ gap: 12 }}>
@@ -220,24 +221,24 @@ export default function ProfileScreen() {
               const day = dayKey(when) === dayKey(now) ? 'Today' : old ? when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : when.toLocaleDateString('en-US', { weekday: 'short' });
               const said = c.rating === 'amazing' ? ' · loved it' : c.rating === 'yum' ? ' · good' : c.rating === 'meh' ? ' · meh' : '';
               return (
-                <PopCard key={c.recipeId} radius={20} depth={4} contentStyle={styles.historyRow}>
+                <PopCard key={c.recipeId} radius={radii.card} contentStyle={styles.historyRow}>
                   <PressableScale onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })} accessibilityLabel={`${r.title}, last cooked ${old ? when.toDateString() : day}${said}. Opens the recipe`} style={styles.historyMain}>
-                    {c.photo ? <PhotoFrame uri={c.photo} radius={14} style={styles.historyThumb} /> : <PhotoFrame recipe={r} iconSize={20} radius={14} square style={styles.historyThumb} />}
+                    {c.photo ? <PhotoFrame uri={c.photo} radius={radii.input} style={styles.historyThumb} /> : <PhotoFrame recipe={r} iconSize={20} radius={radii.input} square style={styles.historyThumb} />}
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[t.type.title3, { color: t.colors.label, ...typography.headline }]} numberOfLines={3}>
+                      <Text style={[t.type.headline, { color: t.c.ink, ...typography.headline }]} numberOfLines={3}>
                         {r.title}
                       </Text>
-                      <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>
+                      <Text style={[t.type.footnote, { color: t.c.ink2 }]}>
                         {day}
                         {said}
                       </Text>
                     </View>
                   </PressableScale>
-                  <PopIconButton icon="restart" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} accessibilityLabel="Cook again" accessibilityHint={`Cooks ${r.title} again`} />
+                  <IconButton icon="restart" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} label="Cook again" hint={`Cooks ${r.title} again`} />
                 </PopCard>
               );
             })}
-            {dishes.length > 5 && <Button label={allHistory ? 'Show less' : `Show all ${dishes.length}`} variant="plain" size="medium" onPress={() => setAllHistory((v) => !v)} />}
+            {dishes.length > 5 && <Button label={allHistory ? 'Show less' : `Show all ${dishes.length}`} kind="plain" onPress={() => setAllHistory((v) => !v)} />}
           </View>
         )}
 
@@ -246,9 +247,9 @@ export default function ProfileScreen() {
           <>
             <SectionHeader title="Daily goals" />
             <Section>
-              <GoalRow label="Protein" unit="g" eaten={eaten.protein} goal={goals.protein} color={t.colors.protein} goalName="protein goal" onEdit={() => router.push('/goals')} />
+              <GoalRow label="Protein" unit="g" eaten={eaten.protein} goal={goals.protein} color={t.c.ink} goalName="protein goal" onEdit={() => router.push('/goals')} />
               <Separator />
-              <GoalRow label="Calories" unit="kcal" eaten={eaten.calories} goal={goals.calories} color={t.colors.carbs} goalName="calorie goal" onEdit={() => router.push('/goals')} />
+              <GoalRow label="Calories" unit="kcal" eaten={eaten.calories} goal={goals.calories} color={t.c.streak} goalName="calorie goal" onEdit={() => router.push('/goals')} />
             </Section>
           </>
         )}
@@ -264,9 +265,9 @@ function KitchenStat({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.kitchenCol}>
       <View style={styles.kitchenTop}>
-        <Text style={[styles.kitchenNum, { color: t.pop.ink }]}>{num(value)}</Text>
+        <Text style={[styles.kitchenNum, { color: t.c.ink }]}>{num(value)}</Text>
       </View>
-      <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.colors.secondaryLabel }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+      <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.c.ink2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>
     </View>
@@ -279,9 +280,9 @@ function GoalRow({ label, goalName, unit, eaten, goal, color, onEdit }: { label:
   return (
     <View style={styles.goal}>
       <View style={styles.goalLine}>
-        <Text style={[t.type.headline, { color: t.colors.label, flex: 1, minWidth: 0 }]}>{label}</Text>
-        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{`${num(eaten)} of ${nb(goal, unit)}`}</Text>
-        <IconButton icon="edit" accessibilityLabel={`Edit your ${goalName}`} color={t.colors.secondaryLabel} iconSize={14} size={36} onPress={onEdit} />
+        <Text style={[t.type.headline, { color: t.c.ink, flex: 1, minWidth: 0 }]}>{label}</Text>
+        <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{`${num(eaten)} of ${nb(goal, unit)}`}</Text>
+        <IconButton plain icon="edit" label={`Edit your ${goalName}`} color={t.c.ink2} iconSize={14} onPress={onEdit} />
       </View>
       <ProgressBar value={eaten / goal} color={color} height={8} label={`${label} today`} />
     </View>
@@ -291,33 +292,33 @@ function GoalRow({ label, goalName, unit, eaten, goal, color, onEdit }: { label:
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'space-between' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16 },
-  avatar: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  proCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, paddingVertical: 8 },
-  streakCard: { marginTop: 14, padding: 18 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 16 },
+  avatar: { width: 64, height: 64, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
+  proCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, paddingVertical: 8 },
+  streakCard: { marginTop: 16, padding: 20, borderRadius: radii.card, borderCurve: 'continuous' },
   streakFill: { borderRadius: radii.card, borderCurve: 'continuous' },
   // The streak always shows in full: when there's no room beside it, the freeze pill drops to the next line.
   streakHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   streakCount: { flexGrow: 1, flexShrink: 0 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.chip, borderWidth: 1 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.full, borderWidth: 1 },
   // Four in a row.
   badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 20 },
   // Three a row, so the names never touch or break inside a word.
-  badgeCell: { width: '33.33%', paddingHorizontal: 10, alignItems: 'center', gap: 8, minHeight: 44 },
+  badgeCell: { width: '33.33%', paddingHorizontal: 12, alignItems: 'center', gap: 8, minHeight: 44 },
   badgeName: { ...typography.footnote, textAlign: 'center' },
-  badgeCount: { fontSize: 13, lineHeight: 17, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  badgeCount: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).
-  goalLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: -6 },
+  goalLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: -8 },
   kitchen: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   // Three equal columns, each centered: a 40pt-high top (big number or the favorite's photo) and a one-line label.
   kitchenCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   kitchenTop: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   kitchenLabel: { textAlign: 'center', alignSelf: 'stretch' },
-  kitchenNum: { ...typography.figure, fontSize: 28, lineHeight: 34 },
+  kitchenNum: { ...typography.figure },
   emptyHistory: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
-  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  historyMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 },
+  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  historyMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64 },
   historyThumb: { width: 56, height: 56 },
-  crown: { width: 44, height: 44, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  crown: { width: 44, height: 44, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
   goal: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
 });

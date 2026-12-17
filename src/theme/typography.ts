@@ -1,11 +1,10 @@
 /**
- * Type: two fonts (the owner's choice, Dec 2026).
- *   Titles   Newsreader, an elegant serif (assets/fonts, free OFL license): screen titles, section titles, recipe names.
+ * Type (Round 6): two fonts.
+ *   Titles   Newsreader Regular, a serif (assets/fonts, free OFL license): screen titles, section titles, recipe names.
  *   The rest SF Pro, the iPhone's own font: text, buttons, labels, every number and timer.
  *
- * SF Pro's weights come from `fontWeight`; the serif is one file (500), so it always has fontWeight 'normal'.
- * To change only the weight of some text, spread a face: `[t.type.body, t.fonts.semibold]`. Numbers that
- * change use `fontVariant: ['tabular-nums']` so digits don't jump.
+ * Use a token as it is. To change only the weight, spread a face after it: `[t.type.body, t.fonts.semibold]`.
+ * Line heights are at least 1.2 × the size (1.28 for numbers, or iOS cuts off their tops). Nothing is smaller than 12.
  */
 import { Platform, type TextStyle } from 'react-native';
 
@@ -20,46 +19,44 @@ export const sans = {
   bold: { fontFamily: SF, fontWeight: '700' },
 } as const satisfies Record<string, Face>;
 /** The title serif (loaded in the root layout under this name). */
-export const SERIF = 'Newsreader-Medium';
+export const SERIF = 'Newsreader-Regular';
 export const serif = { fontFamily: SERIF, fontWeight: 'normal' } as const satisfies Face;
 
 const face = (fontSize: number, lineHeight: number, font: Face, extra: TextStyle = {}): TextStyle => ({ fontSize, lineHeight, ...font, ...extra });
 /** Titles wrap into lines of similar length on the web (iOS does it with lineBreakStrategyIOS). */
 const balanced = (Platform.OS === 'web' ? { textWrap: 'balance' } : {}) as TextStyle;
-const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
+/** Digits of equal width, so a number that changes never shifts. */
+export const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
-/** The line height for a number: 1.28 × its size (iOS cuts the tops off digits in a shorter line). */
-export const numberLine = (fontSize: number) => Math.ceil(fontSize * 1.28);
-
-/** Confident titles, small quiet labels. */
 export const typography = {
-  /** 72 / 92: big numbers (celebration counts). See numberLine. */
-  display: face(72, 92, sans.bold, { ...tabular, letterSpacing: -1.5 }),
-  /** 38 / 43 serif: screen titles, and only those. */
-  largeTitle: face(38, 43, serif, { letterSpacing: -0.7, ...balanced }),
-  /** 32 / 37 serif */
-  title1: face(32, 37, serif, { letterSpacing: -0.5, ...balanced }),
-  /** 26 / 31 serif: section titles. */
-  title2: face(26, 31, serif, { letterSpacing: -0.3, ...balanced }),
+  /** 34 / 40 serif: screen titles, tonight's dish. */
+  display: face(34, 40, serif, { letterSpacing: -0.6, ...balanced }),
+  /** 28 / 34 serif: a recipe's title, a question. */
+  title1: face(28, 34, serif, { letterSpacing: -0.4, ...balanced }),
+  /** 22 / 28 serif: section titles. */
+  title2: face(22, 28, serif, balanced),
+  /** 17 / 22 semibold: row titles, buttons. */
+  headline: face(17, 22, sans.semibold),
+  /** 17 / 24: paragraphs, steps in a list. */
+  body: face(17, 24, sans.regular),
+  /** 15 / 20: secondary text. */
+  callout: face(15, 20, sans.regular),
+  /** 13 / 18: meta (time, kcal). */
+  footnote: face(13, 18, sans.regular),
+  /** 12 / 16 medium, uppercase: one small label above something ("TONIGHT"). */
+  caption: face(12, 16, sans.medium, { letterSpacing: 0.2, textTransform: 'uppercase' }),
+
+  /* Numbers, and the two things the table above doesn't cover. Always SF, always tabular. */
   /** 24 / 32: the step you're cooking, readable from the counter. */
   step: face(24, 32, sans.medium, { letterSpacing: -0.2 }),
-  /** 22 / 28: a number that matters (stats, amounts). */
+  /** 15 / 20: amounts in a list. */
+  amount: face(15, 20, sans.regular, tabular),
+  /** 22 / 28: a number that matters. */
   figure: face(22, 28, sans.semibold, { ...tabular, letterSpacing: -0.3 }),
-  /** 17 / 22: buttons, row titles. */
-  headline: face(17, 22, sans.semibold),
-  /** 15 / 20: a recipe card's title (two full lines in a grid). */
-  cardTitle: face(15, 20, sans.semibold),
-  /** 17 / 24 */
-  body: face(17, 24, sans.regular),
-  /** 15 / 20 */
-  callout: face(15, 20, sans.regular),
-  /** 14 / 19: the smallest reading text (times, hints). */
-  footnote: face(14, 19, sans.regular),
-  /** 14 / 19: a small quiet label above something. */
-  eyebrow: face(14, 19, sans.regular),
-  /** 48 / 62, tabular digits. */
+  /** 48 / 62 */
   timer: face(48, 62, sans.semibold, { ...tabular, letterSpacing: -1 }),
+  /** 72 / 92: the one number of a celebration. */
+  count: face(72, 92, sans.bold, { ...tabular, letterSpacing: -1.5 }),
+  /** What you type on one line. No lineHeight or letterSpacing on purpose: on iPhone either one can cut off the hint text. */
+  input: { fontSize: 17, ...sans.regular },
 } as const satisfies Record<string, TextStyle>;
-
-export type TypeStyle = keyof typeof typography;
-export { tabular };

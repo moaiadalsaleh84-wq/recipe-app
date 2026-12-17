@@ -126,25 +126,31 @@ build and test it, what was done, and what's still open.
 code in `src/theme/` is the truth; anything below or in DESIGN.md about colors, fonts, boxes or button styles that says
 otherwise is older.
 
-- **Photo first, almost no color:** warm white page `#FCFBF9`, black, greys. **Orange only for the one main action of a screen**
-  (white label on it); any other strong button is black (`kind="dark"`), the quiet choice soft grey (`secondary`) or plain words.
-- **Type:** titles in the serif Newsreader Medium (`assets/fonts/`, `typography.serif`), everything else SF Pro (the phone's own
-  font). Numbers are always SF (`type.figure`), never serif. No Nunito, no uppercase labels.
-- **No boxes:** cards are transparent, rows sit on the page, few lines. Something you type in is a soft grey fill (`field`); only
-  what floats (menus, messages, pop-ups) is white with a soft shadow (`floating`). Words and icons on photos use `photoText` and
-  `photoIcon` (soft shadows). Buttons are flat pills (no 3D edge).
+**The design system (Round 6, Part 2).** Everything comes from `src/theme/`; there is one name for each thing and no older ones.
+See it all on one page: `/dev-system` (only with `EXPO_PUBLIC_DEV_ROUTES=1`).
+
+- **Colour** (`roles`): bg `#FBF8F4`, surface white, ink, ink2, ink3, hairline, success, night (behind Discover's feed). **Orange
+  (`brand`) only for the ONE main action of a screen, the heart and the open tab.**
+- **Type** (`typography`): display 34, title1 28, title2 22 in the serif Newsreader Regular; headline, body, callout, footnote and caption in SF
+  Pro. Never smaller than 12. The uppercase `caption` is only for a label like "TONIGHT", one per screen. A few named extras
+  (step, timer, count, figure, amount, input). Never a font size in a screen.
+- **Space** 4, 8, 12, 16, 20, 24, 32, 40, 56. Page edge 20, between sections 40, title to content 12. **Corners** 10, 16, 24, 32, full.
+- **Surfaces:** `box` = white with a hairline. No grey boxes. **Shadow** only for what floats (`floatShadow`).
+- **One component for each job:** `Button` (primary, dark, secondary, plain; `danger` = red words; `size="small"` is 44 high, only inside a
+  row or card), `IconButton` (44 circle; `onPhoto`, `plain`), `OptionRow`, `Chip`, `Segmented`, `SectionHeader`, `RecipeCard` (3:4), `EmptyState`
+  (fox 88), `Toast`, all in `components/ui/`, and `BottomBar` + `useBottomBar()` (tells the page its height: pad the content with `bar.space`).
+  Celebration screens on orange use `secondary`.
+- Words and icons on photos use `photoText` and `photoIcon`. Numbers are equally wide digits.
 - **Home** opens with tonight's photo, edge to edge (`TabScreen` `hero`), the avatar (your initial, or a person icon without a name)
   and the streak in a dark blurred pill on it. "Your recipes" is a sideways row; **See all** opens the grid and the search.
-- **Recipe page:** the buttons stay at the bottom over a soft fade. **Tab bar:** grey labels, the open one black; Import is a plain plus.
+- **Recipe page:** the buttons float in a `BottomBar`. **Tab bar:** grey labels, the open one orange; Import is a plain plus.
 - **The joyful moments stay colorful:** the fox, badges, streak card, confetti, Dinner's served, streak, challenge and level screens.
 - **Opening:** `components/Splash.tsx`, PANTRY POP spaced out on warm white (half a second). The phone's own splash picture before
   it (app.json: yellow, a placeholder) can only change with a real build.
 
 Where things live:
-- Shared pieces: `src/components/night/` (MonoLabel, StatPills, SpeechBubble, Tag, FilterChip,
-  CheckCircle, Bar, Segments, PinkCard, Card, RoundButton, TextButton, CountUp, PopIn, Glow; tiles
-  and the masonry grid in `Tiles.tsx`), `src/components/pop/PopButton.tsx`, `TabBar.tsx`,
-  `TabScreen.tsx`, `Toast.tsx` (sonner-native), `BottomSheet.tsx` (@gorhom/bottom-sheet).
+- Shared pieces: `src/components/ui/` (above), `src/components/BottomBar.tsx`, `TabScreen.tsx`, `Menu.tsx`, and small ones in
+  `src/components/night/` (MonoLabel, SpeechBubble, Bar, Segments, TextButton, CountUp, PopIn, Glow).
 - The fox: `src/components/mascot/Fox.tsx` (`Mascot`, `MascotPerch`, `POSE_CUTS`, swap point
   `MascotArt`). Art in `assets/mascot/`, then `node scripts/fox-images.mjs`.
 - Numbers: `useStats()` in `src/state/stats.ts`. Streak (cooked or leftovers), freezes, XP, level,
@@ -280,7 +286,7 @@ Where things live:
 - **Photos:** expo-image with `cachePolicy="memory-disk"`, `recyclingKey`, and blurhash where we
   have one.
 - **Press feedback** starts on press-in, on the UI thread: `usePress` in `motion.ts`, used by
-  `PressableScale`, `PopButton`, `PopCard`, `PopChip`, `PopIconButton`, the tab bar. Never use a raw
+  `PressableScale`, `Button`, `IconButton`, `Chip`, `PopCard`, the tab bar. Never use a raw
   `Pressable` for something tappable (backdrops are the only exception).
 - **Prefetch:** every fox pose at launch, the first photos of Discover and Your recipes (`lib/prefetch.ts`).
 - **Numbers from the last speed pass** (dev build in a browser at 4× CPU slowdown, comparisons

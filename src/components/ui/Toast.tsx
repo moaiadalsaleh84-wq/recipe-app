@@ -20,7 +20,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../../lib/haptics';
-import { floating, isDarkScheme, night, radii, roles, typography } from '../../theme';
+import { box, isDarkScheme, radii, roles, typography } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 import { PressableScale } from './PressableScale';
@@ -47,7 +47,7 @@ const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
 /** `const toast = useToast(); toast({ message: 'Saved' })` */
 export const useToast = () => useContext(ToastContext);
 
-const TONE_COLOR = { success: roles.success, info: roles.inkSoft, warning: roles.danger } as const;
+const TONE_COLOR = { success: roles.success, info: roles.ink2, warning: roles.danger } as const;
 const TONE_ICON: Record<'success' | 'info' | 'warning', IconName> = { success: 'checkCircle', info: 'info', warning: 'warning' };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -75,7 +75,7 @@ function Pill({ message, icon, tone = 'success', action }: ToastOptions) {
     <View pointerEvents="box-none" style={[styles.row, { width }]}>
       <View style={styles.pill} accessibilityRole="alert" testID="toast">
         <Icon name={icon ?? TONE_ICON[tone]} size={18} color={TONE_COLOR[tone]} />
-        <Text style={[typography.callout, { color: roles.ink, flexShrink: 1 }]} numberOfLines={2} maxFontSizeMultiplier={1.4}>
+        <Text style={[typography.callout, { color: roles.ink, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
           {message}
         </Text>
         {action && (
@@ -87,7 +87,7 @@ function Pill({ message, icon, tone = 'success', action }: ToastOptions) {
             hitSlop={12}
             accessibilityRole="button"
           >
-            <Text style={[typography.cardTitle, { color: night.pink }]}>{action.label}</Text>
+            <Text style={[typography.headline, { color: roles.ink }]}>{action.label}</Text>
           </PressableScale>
         )}
       </View>
@@ -98,7 +98,7 @@ function Pill({ message, icon, tone = 'success', action }: ToastOptions) {
 const styles = StyleSheet.create({
   wide: { width: '100%' },
   row: { alignItems: 'center', paddingHorizontal: 16 },
-  pill: { ...floating, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 9, paddingHorizontal: 18, borderRadius: radii.chip },
+  pill: { ...box, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 8, paddingHorizontal: 20, borderRadius: radii.full },
 });
 
 /** Tabs whose top is a big title with no buttons in it. */

@@ -1,4 +1,4 @@
-import { edge, roles } from '../theme';
+import { roles } from '../theme';
 
 /**
  * Each badge's own flat colour: all bright, no two alike. The theme's orange, amber and green, plus a few
@@ -20,4 +20,6 @@ const BADGE_COLORS: Record<string, string> = {
 export const badgeColor = (id: string) => BADGE_COLORS[id] ?? roles.streak;
 /** Amber gets its own edge: simply darkened, it turns brown. */
 const AMBER_EDGE = '#E07F00';
+/** The same colour, a fifth darker. */
+const edge = (hex: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.82).toString(16).padStart(2, '0')).join('')}`;
 export const badgeEdge = (id: string) => (badgeColor(id) === roles.streak ? AMBER_EDGE : edge(badgeColor(id)));

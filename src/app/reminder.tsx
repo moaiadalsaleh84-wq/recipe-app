@@ -3,12 +3,14 @@
  * three example notifications in that tone (with tonight's real dish, what's at home and your
  * streak), the time, and Save. Saving turns the dinner reminder on (asking for permission).
  */
+import { OptionRow } from '../components/ui/OptionRow';
+import { IconButton } from '../components/ui/IconButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MonoLabel, RoundButton, TextButton } from '../components/night';
+import { MonoLabel, TextButton } from '../components/night';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { timeLabel, type ReminderTone } from '../data/onboarding';
@@ -21,7 +23,7 @@ import { useReminderPermission } from '../lib/useReminderPermission';
 import { Icon } from '../components/Icon';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { floating, night, useTheme, typography, radii } from '../theme';
+import { box, radii, roles, typography, useTheme } from '../theme';
 import { TopFade } from '../components/TopFade';
 import { Button } from '../components/ui/Button';
 
@@ -76,43 +78,30 @@ export default function ReminderScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg }}>
+    <View style={{ flex: 1, backgroundColor: roles.bg }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 24 }}>
-        <RoundButton icon="back" label="Back" onPress={close} size={40} />
-        <Text style={[t.type.hero, { color: t.colors.label, marginTop: 20 }]} accessibilityRole="header">
+        <IconButton icon="back" label="Back" onPress={close} />
+        <Text style={[t.type.display, { color: t.c.ink, marginTop: 20 }]} accessibilityRole="header">
           Dinner reminder
         </Text>
         {/* Notifications switched off in the phone's Settings: nothing can reach you, so say so first. */}
         {perm === 'denied' && (
-          <View style={[styles.off, { backgroundColor: night.tint }]} testID="notifications-off">
+          <View style={[styles.off, { ...box }]} testID="notifications-off">
             <View style={styles.offHead}>
-              <Icon name="bell" size={18} color={night.amber} />
-              <Text style={[t.type.cardTitle, { color: t.colors.label, flex: 1 }]}>Notifications are off</Text>
+              <Icon name="bell" size={18} color={roles.streak} />
+              <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]}>Notifications are off</Text>
             </View>
-            <Text style={[t.type.subhead, { color: t.colors.label, marginTop: 4 }]}>Your streak reminders and dinner nudges need them to reach you. Turn them on for Pantry Pop in Settings.</Text>
+            <Text style={[t.type.callout, { color: t.c.ink, marginTop: 4 }]}>Your streak reminders and dinner nudges need them to reach you. Turn them on for Pantry Pop in Settings.</Text>
             <Button label="Open Settings" kind="secondary" size="small" onPress={() => void Linking.openSettings()} style={{ marginTop: 12, alignSelf: 'flex-start' }} faceStyle={{ paddingHorizontal: 16 }} testID="open-settings" />
           </View>
         )}
         <View style={styles.options} accessibilityRole="radiogroup">
-          {TONES.map((o) => {
-            const on = o.id === tone;
-            return (
-              <Button key={o.id} kind={on ? 'selected' : 'secondary'} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.label}, ${o.detail}`} onPress={() => setTone(o.id)} haptic="select" style={{ flex: 1 }} faceStyle={styles.optionFace} testID={`tone-${o.id}`}>
-                {/* One column: the button lays its content out in a row, which ran the two texts into each other. */}
-                <View style={styles.optionText}>
-                <Text style={[styles.optionLabel, { color: on ? night.onBright : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {o.label}
-                </Text>
-                <Text style={[t.type.footnote, { color: on ? night.onBright : t.colors.secondaryLabel }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {o.detail}
-                </Text>
-                </View>
-              </Button>
-            );
-          })}
+          {TONES.map((o) => (
+            <OptionRow key={o.id} label={o.label} detail={o.detail} selected={o.id === tone} onPress={() => setTone(o.id)} testID={`tone-${o.id}`} />
+          ))}
         </View>
-        <MonoLabel color={t.colors.label} style={{ marginTop: 26, marginBottom: 12 }}>{`What ${label.toLowerCase()} sounds like`}</MonoLabel>
-        <Animated.View key={tone} entering={FadeIn.duration(180)} style={{ gap: 10 }}>
+        <MonoLabel color={t.c.ink} style={{ marginTop: 24, marginBottom: 12 }}>{`What ${label.toLowerCase()} sounds like`}</MonoLabel>
+        <Animated.View key={tone} entering={FadeIn.duration(180)} style={{ gap: 12 }}>
           {previews.map((p, i) => (
             <View key={i} style={styles.notif} accessible accessibilityLabel={`Example at ${p.at}: ${p.text}`}>
               <View style={[styles.appIcon, { backgroundColor: t.c.brand }]}>
@@ -120,21 +109,21 @@ export default function ReminderScreen() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.notifHead}>
-                  <Text style={[t.type.headline, { color: t.colors.label, ...typography.headline }]}>Pantry Pop</Text>
-                  <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{p.at}</Text>
+                  <Text style={[t.type.headline, { color: t.c.ink, ...typography.headline }]}>Pantry Pop</Text>
+                  <Text style={[t.type.callout, { color: t.c.ink2 }]}>{p.at}</Text>
                 </View>
-                <Text style={[t.type.body, { color: t.colors.label, marginTop: 2 }]}>{p.text}</Text>
+                <Text style={[t.type.body, { color: t.c.ink, marginTop: 4 }]}>{p.text}</Text>
               </View>
             </View>
           ))}
         </Animated.View>
-        <View style={[styles.timeRow, { marginTop: 22 }]}>
-          <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>Remind me at</Text>
-          <RoundButton icon="minus" label="30 minutes earlier" onPress={() => setTime((x) => shift(x, -30))} size={34} />
-          <Text style={[t.type.mono, styles.time, { color: t.colors.label }]} testID="reminder-time">
+        <View style={[styles.timeRow, { marginTop: 24 }]}>
+          <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]}>Remind me at</Text>
+          <IconButton icon="minus" label="30 minutes earlier" onPress={() => setTime((x) => shift(x, -30))} />
+          <Text style={[t.type.amount, styles.time, { color: t.c.ink }]} testID="reminder-time">
             {clock(time).toUpperCase()}
           </Text>
-          <RoundButton icon="plus" label="30 minutes later" onPress={() => setTime((x) => shift(x, 30))} size={34} />
+          <IconButton icon="plus" label="30 minutes later" onPress={() => setTime((x) => shift(x, 30))} />
         </View>
       </ScrollView>
       {/* Nothing scrolls up under the clock. */}
@@ -142,23 +131,20 @@ export default function ReminderScreen() {
       <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 12, paddingTop: 8 }}>
         <Button label="Save" onPress={() => void save()} testID="reminder-save" />
         {/* The only place reminders are set, so also the place to switch them off. */}
-        {saved.enabled && <TextButton label="Turn off reminders" small onPress={turnOff} style={{ alignSelf: 'center', marginTop: 10 }} testID="reminder-off" />}
+        {saved.enabled && <TextButton label="Turn off reminders" small onPress={turnOff} style={{ alignSelf: 'center', marginTop: 12 }} testID="reminder-off" />}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  options: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  off: { marginTop: 18, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
+  options: { gap: 12, marginTop: 20 },
+  off: { marginTop: 20, padding: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
-  optionText: { alignItems: 'center', flexShrink: 1, width: '100%' },
-  optionLabel: { ...typography.headline },
-  notif: { ...floating, flexDirection: 'row', gap: 14, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
+  notif: { ...box, flexDirection: 'row', gap: 16, padding: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   appIcon: { width: 38, height: 38, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center' },
-  appIconText: { ...typography.callout, color: night.onBright },
+  appIconText: { ...typography.callout, color: roles.onBrand },
   notifHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
   time: { minWidth: 86, textAlign: 'center', ...typography.body },
 });

@@ -21,7 +21,7 @@ import { isStaple, pantryHas } from '../lib/pantry';
 import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { useTheme, radii } from '../theme';
+import { radii, useTheme } from '../theme';
 import { Button } from '../components/ui/Button';
 import { Checkbox } from '../components/ui/Checkbox';
 
@@ -125,11 +125,11 @@ export default function AddToList() {
           accessibilityLabel={`${i.name}${shown.text ? `, ${shown.text}` : ''}`}
           style={styles.row}
         >
-          <Checkbox checked={on} color={t.pop.leaf} />
+          <Checkbox checked={on} color={t.c.success} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[t.type.body, { color: on ? t.colors.label : t.colors.secondaryLabel }]}>{i.name}</Text>
+            <Text style={[t.type.body, { color: on ? t.c.ink : t.c.ink2 }]}>{i.name}</Text>
           </View>
-          {!!shown.text && <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, fontVariant: ['tabular-nums'] }]}>{shown.text}</Text>}
+          {!!shown.text && <Text style={[t.type.callout, { color: t.c.ink2, fontVariant: ['tabular-nums'] }]}>{shown.text}</Text>}
         </PressableScale>
       </View>
     );
@@ -143,22 +143,22 @@ export default function AddToList() {
       header={
       // Our own grab handle (the system one floated over the header), then one 44pt row: Cancel,
       // the title, All/None. The recipe name sits on its own muted line under it.
-      <View style={[styles.top, { paddingTop: isIOS ? 8 : insets.top + 8, borderBottomColor: t.colors.separator, backgroundColor: t.colors.groupedBackground }]}>
-        <View style={[styles.handle, { backgroundColor: t.colors.border }]} />
+      <View style={[styles.top, { paddingTop: isIOS ? 8 : insets.top + 8, borderBottomColor: t.c.hairline, backgroundColor: t.c.bg }]}>
+        <View style={[styles.handle, { backgroundColor: t.c.hairline }]} />
         <View style={styles.header}>
           <PressableScale onPress={close} style={styles.side} accessibilityLabel="Cancel">
-            <Text style={[t.type.body, { color: t.colors.tint }]} numberOfLines={1}>
+            <Text style={[t.type.body, { color: t.c.ink }]} numberOfLines={1}>
               Cancel
             </Text>
           </PressableScale>
-          <Text style={[t.type.headline, styles.title, { color: t.colors.label }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          <Text style={[t.type.headline, styles.title, { color: t.c.ink }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             Add to your list
           </Text>
           <View style={[styles.side, { alignItems: 'flex-end' }]}>
             {/* The same look as Cancel (it's a button, never grey like it's switched off). */}
             {total > 0 && (
               <PressableScale onPress={() => setAll(!allOn)} accessibilityLabel={allOn ? 'Untick everything' : 'Tick everything'} style={styles.sideBtn}>
-                <Text style={[t.type.body, { color: t.colors.tint }]} numberOfLines={1}>
+                <Text style={[t.type.body, { color: t.c.ink }]} numberOfLines={1}>
                   {allOn ? 'None' : 'All'}
                 </Text>
               </PressableScale>
@@ -168,15 +168,15 @@ export default function AddToList() {
         {!!subtitle && (
           <View style={styles.subtitleRow}>
             {/* One recipe: a small photo of it next to its name. */}
-            {!week && groups[0] && <PhotoFrame recipe={groups[0].recipe} radius={6} iconSize={12} square style={styles.thumb} testID="add-to-list-thumb" />}
-            <Text style={[t.type.footnote, styles.subtitle, { color: t.colors.secondaryLabel }]} numberOfLines={1} testID="add-to-list-subtitle">
+            {!week && groups[0] && <PhotoFrame recipe={groups[0].recipe} radius={radii.small} iconSize={12} square style={styles.thumb} testID="add-to-list-thumb" />}
+            <Text style={[t.type.footnote, styles.subtitle, { color: t.c.ink2 }]} numberOfLines={1} testID="add-to-list-subtitle">
               {subtitle}
             </Text>
           </View>
         )}
       </View>
       }
-      footerStyle={[styles.footer, { borderTopColor: t.colors.separator }]}
+      footerStyle={[styles.footer, { borderTopColor: t.c.hairline }]}
       footer={
         groups.length > 0 ? (
           <Button
@@ -194,7 +194,7 @@ export default function AddToList() {
       ) : (
         <View style={{ gap: 8 }} testID="add-to-list-rows">
           {/* The hint, above the list. */}
-          <Text style={[t.type.subhead, styles.hint, { color: t.colors.secondaryLabel }]} testID="add-to-list-hint">
+          <Text style={[t.type.callout, styles.hint, { color: t.c.ink2 }]} testID="add-to-list-hint">
             Things you have at home are unticked.
           </Text>
           {groups.map((g) => (
@@ -209,8 +209,8 @@ export default function AddToList() {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 1 },
-  handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: radii.chip, marginBottom: 6 },
+  top: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 1 },
+  handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: radii.full, marginBottom: 8 },
   // Cancel and All/None get equal widths, so the title is truly centred and never runs into them.
   header: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 8 },
   side: { width: 84, height: 44, justifyContent: 'center', paddingHorizontal: 8 },
@@ -222,5 +222,5 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 16 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth },
   hint: { marginBottom: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
 });

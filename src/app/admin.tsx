@@ -15,7 +15,7 @@ import { Button, Skeleton } from '../components/ui';
 import type { Recipe } from '../data/mock';
 import { REPORT_LABELS, adminReports, adminResolve, turnOffAdmin, turnOnAdmin, useAdminMode, type AdminReport } from '../lib/discoverApi';
 import { haptics } from '../lib/haptics';
-import { pop, useTheme, radii } from '../theme';
+import { radii, useTheme } from '../theme';
 
 export default function AdminScreen() {
   const t = useTheme();
@@ -53,21 +53,21 @@ export default function AdminScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       <PageHeader title="Admin" mode="cancel" cancelLabel="Done" inSheet />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {!admin ? (
           <>
-            <Text style={[t.type.body, { color: t.colors.label }]}>For the app’s owner. Type your admin code to publish recipes to Discover and review reports.</Text>
+            <Text style={[t.type.body, { color: t.c.ink }]}>For the app’s owner. Type your admin code to publish recipes to Discover and review reports.</Text>
             <TextInput
               value={code}
               onChangeText={setCode}
               placeholder="Admin code"
-              placeholderTextColor={t.colors.tertiaryLabel}
+              placeholderTextColor={t.c.ink3}
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
-              style={[t.type.input, styles.input, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]}
+              style={[t.type.input, styles.input, { color: t.c.ink }]}
               accessibilityLabel="Admin code"
               testID="admin-code"
             />
@@ -75,37 +75,37 @@ export default function AdminScreen() {
           </>
         ) : (
           <>
-            <Text style={[t.type.body, { color: t.colors.label }]}>Admin mode is on. Imported recipes show “Publish to Discover”. Only you see it.</Text>
-            <Text style={[t.type.title2, { color: t.colors.label, marginTop: 8 }]} accessibilityRole="header">
+            <Text style={[t.type.body, { color: t.c.ink }]}>Admin mode is on. Imported recipes show “Publish to Discover”. Only you see it.</Text>
+            <Text style={[t.type.title2, { color: t.c.ink, marginTop: 8 }]} accessibilityRole="header">
               Reports
             </Text>
             {reports === null ? (
-              <View accessible accessibilityLabel="Loading reports" style={{ gap: 10 }}>
+              <View accessible accessibilityLabel="Loading reports" style={{ gap: 12 }}>
                 <Skeleton style={{ height: 72, borderRadius: radii.card }} />
                 <Skeleton style={{ height: 72, borderRadius: radii.card }} />
               </View>
             ) : reports.length === 0 ? (
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} testID="no-reports">
+              <Text style={[t.type.callout, { color: t.c.ink2 }]} testID="no-reports">
                 No reports. Nothing is hidden.
               </Text>
             ) : (
               reports.map((r) => (
-                <PopCard key={r.id} radius={20} depth={4} contentStyle={styles.report} testID="admin-report">
+                <PopCard key={r.id} radius={radii.card} contentStyle={styles.report} testID="admin-report">
                   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    <PhotoFrame recipe={{ id: r.recipe.id, title: r.recipe.title, image: r.recipe.imageUrl ? { uri: r.recipe.imageUrl } : null, ingredients: [], steps: [] } as unknown as Recipe} radius={14} square style={{ width: 56, height: 56 }} />
+                    <PhotoFrame recipe={{ id: r.recipe.id, title: r.recipe.title, image: r.recipe.imageUrl ? { uri: r.recipe.imageUrl } : null, ingredients: [], steps: [] } as unknown as Recipe} radius={radii.input} square style={{ width: 56, height: 56 }} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={2}>
+                      <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={2}>
                         {r.recipe.title}
                       </Text>
-                      <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{r.recipe.creatorHandle}</Text>
+                      <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{r.recipe.creatorHandle}</Text>
                     </View>
                   </View>
-                  <Text style={[t.type.subhead, { color: t.colors.label }]}>
+                  <Text style={[t.type.callout, { color: t.c.ink }]}>
                     {REPORT_LABELS[r.reason]} · {new Date(r.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </Text>
-                  <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{r.status === 'reported' ? 'Hidden from Discover until you decide.' : `Now: ${r.status}`}</Text>
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <Button label="Restore" size="small" color={pop.leaf} onPress={() => void resolve(r, 'restore')} style={{ flex: 1 }} />
+                  <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{r.status === 'reported' ? 'Hidden from Discover until you decide.' : `Now: ${r.status}`}</Text>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <Button label="Restore" size="small" kind="dark" onPress={() => void resolve(r, 'restore')} style={{ flex: 1 }} />
                     <Button label="Remove" size="small" kind="secondary" onPress={() => void resolve(r, 'remove')} style={{ flex: 1 }} />
                   </View>
                 </PopCard>
@@ -113,7 +113,7 @@ export default function AdminScreen() {
             )}
             <Button
               label="Turn off admin mode"
-              variant="plain"
+              kind="plain"
               onPress={() => {
                 void turnOffAdmin();
                 router.back();
@@ -128,7 +128,7 @@ export default function AdminScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40, gap: 14 },
-  input: { borderRadius: radii.input, paddingHorizontal: 14, minHeight: 48 },
-  report: { padding: 14, gap: 10 },
+  content: { padding: 16, paddingBottom: 40, gap: 16 },
+  input: { borderRadius: radii.input, paddingHorizontal: 16, minHeight: 48 },
+  report: { padding: 16, gap: 12 },
 });

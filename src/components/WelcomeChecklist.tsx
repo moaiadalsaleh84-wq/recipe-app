@@ -13,7 +13,7 @@ import { PressableScale } from './ui/PressableScale';
 import { Text } from './Text';
 import { ProgressBar } from './ui';
 import { useStore } from '../state/store';
-import { useTheme, radii } from '../theme';
+import { radii, useTheme } from '../theme';
 
 type Props = {
   /** Opens importing (the same as the Import button). */
@@ -49,26 +49,26 @@ export function WelcomeChecklist({ onImport, onCookbook, onCook }: Props) {
         style={styles.row}
         testID="welcome-checklist"
       >
-        <View style={[styles.icon, { backgroundColor: t.pop.white }]}>
-          <Icon name={next.icon} size={18} color={t.pop.ink} weight="bold" />
+        <View style={[styles.icon, { backgroundColor: t.c.surface }]}>
+          <Icon name={next.icon} size={18} color={t.c.ink} weight="bold" />
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
           {/* "Import a recipe · 0 of 4" on one line (it shrinks a little before it would wrap). */}
-          <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+          <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {next.label}
-            <Text style={{ color: t.colors.secondaryLabel }} testID="welcome-count">
+            <Text style={{ color: t.c.ink2 }} testID="welcome-count">
               {` · ${doneCount} of ${steps.length}`}
             </Text>
           </Text>
-          <ProgressBar value={doneCount / steps.length} color={t.pop.ink} track={t.colors.track} height={8} label="Getting started" />
+          <ProgressBar value={doneCount / steps.length} color={t.c.ink} track={t.c.empty} height={8} label="Getting started" />
         </View>
-        <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} weight="bold" />
+        <Icon name="chevronRight" size={14} color={t.c.ink2} weight="bold" />
       </PressableScale>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
-  icon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 },
+  icon: { width: 36, height: 36, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
 });

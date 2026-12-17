@@ -14,8 +14,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '../Icon';
-import { EmptyFox } from '../mascot/EmptyFox';
-import { MonoLabel, Tag, TextButton } from '../night';
+import { EmptyState } from '../ui';
+import { MonoLabel, TextButton } from '../night';
 import { TabScreen } from '../TabScreen';
 import { Text } from '../Text';
 import type { Recipe } from '../../data/mock';
@@ -25,7 +25,7 @@ import { recipeMatches, searchWords } from '../../lib/recipeSearch';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { useTonightPick } from '../../lib/tonightPick';
 import { useStore } from '../../state/store';
-import { field as fieldLook, night, useTheme, radii } from '../../theme';
+import { box, radii, roles, useTheme } from '../../theme';
 import { PressableScale } from '../ui/PressableScale';
 import { useToast } from '../ui/Toast';
 import { enter } from '../../motion';
@@ -142,52 +142,46 @@ export function DiscoverGrid() {
 
   return (
     <TabScreen title="Discover" scrollToTopTab="explore" onRefresh={refresh} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
-      <View style={[styles.search, { borderColor: focused || q ? night.pinkLine : 'transparent' }]}>
-        <Icon name="search" size={20} color={t.colors.secondaryLabel} />
+      <View style={[styles.search, { borderColor: focused || q ? roles.ink3 : roles.hairline }]}>
+        <Icon name="search" size={20} color={t.c.ink2} />
         <TextInput
           value={q}
           onChangeText={setQ}
           placeholder="Search recipes"
-          placeholderTextColor={t.colors.secondaryLabel}
+          placeholderTextColor={t.c.ink2}
           returnKeyType="search"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           maxFontSizeMultiplier={1.3}
-          style={[t.type.input, styles.searchInput, { color: t.colors.label }]}
+          style={[t.type.input, styles.searchInput, { color: t.c.ink }]}
           accessibilityLabel="Search Discover"
           testID="explore-search"
         />
         {q ? (
           <PressableScale onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
-            <Icon name="closeCircle" size={20} color={t.colors.tertiaryLabel} />
+            <Icon name="closeCircle" size={20} color={t.c.ink3} />
           </PressableScale>
         ) : null}
       </View>
 
       {nothing ? (
-        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} style={styles.none} testID="explore-none">
-          <EmptyFox />
-          <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} {...t.noWidows.props}>
-            No recipes found.
-          </Text>
-          <Text style={[t.type.body, { color: t.colors.label, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
-            Try one of these, or import your own.
-          </Text>
-          <View style={styles.tryChips}>
-            {words.slice(0, 2).map((w, i) => (
-              <Tag key={w} label={w.charAt(0).toUpperCase() + w.slice(1)} accent={i === 0 ? 'saffron' : 'pink'} onPress={() => search(w)} />
-            ))}
-            <Tag label="Quick pasta" accent="green" onPress={() => search('pasta')} />
-            <Tag
-              label="Under 20 min"
-              accent="sky"
-              onPress={() => {
-                setQ('');
-                setChip('quick');
-              }}
-            />
-          </View>
-          <TextButton label="Import a recipe" onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} style={{ marginTop: 14 }} />
+        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)} testID="explore-none">
+          <EmptyState fox title="No recipes found" message="Try one of these, or import your own." action={{ label: 'Import a recipe', onPress: () => (canImport ? router.push('/import') : showPaywall('imports')) }}>
+            <View style={styles.tryChips}>
+              {words.slice(0, 2).map((w) => (
+                <Chip key={w} label={w.charAt(0).toUpperCase() + w.slice(1)} toggle={false} onPress={() => search(w)} />
+              ))}
+              <Chip label="Quick pasta" toggle={false} onPress={() => search('pasta')} />
+              <Chip
+                label="Under 20 min"
+                toggle={false}
+                onPress={() => {
+                  setQ('');
+                  setChip('quick');
+                }}
+              />
+            </View>
+          </EmptyState>
         </Animated.View>
       ) : (
         <>
@@ -204,18 +198,18 @@ export function DiscoverGrid() {
 
           {/* Loading what creators published: four shimmering tiles where they'll appear. */}
           {published === null && !q && (
-            <View style={{ marginTop: 22 }} testID="explore-skeleton">
+            <View style={{ marginTop: 24 }} testID="explore-skeleton">
               <View style={styles.sectionHead}>
-                <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>Trending this week</Text>
+                <Text style={[t.type.title2, { color: t.c.ink, flex: 1 }]}>Trending this week</Text>
               </View>
               <CardGrid items={[0, 1, 2, 3]} width={contentWidth} render={(i, w, aspect) => <RecipeCardSkeleton key={i} width={w} aspect={aspect} />} />
             </View>
           )}
 
           {shownTrending.length > 0 && (
-            <Animated.View entering={enter(0, reduceMotion)} style={{ marginTop: 22 }} testID="explore-trending">
+            <Animated.View entering={enter(0, reduceMotion)} style={{ marginTop: 24 }} testID="explore-trending">
               <View style={styles.sectionHead}>
-                <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{q ? 'From creators' : 'Trending this week'}</Text>
+                <Text style={[t.type.title2, { color: t.c.ink, flex: 1 }]}>{q ? 'From creators' : 'Trending this week'}</Text>
                 {trending.length > 4 && (
                   <PressableScale onPress={() => setSeeAll((v) => !v)} accessibilityRole="button" hitSlop={8}>
                     <MonoLabel>{seeAll ? 'Less' : 'See all'}</MonoLabel>
@@ -228,9 +222,9 @@ export function DiscoverGrid() {
 
           {own.length > 0 && (
             // With and without the creators' recipes above it, it sits somewhere else on the page: it fades in there.
-            <Animated.View key={shownTrending.length ? 'under' : 'alone'} entering={enter(0, reduceMotion)} style={{ marginTop: 26 }} testID="explore-own">
+            <Animated.View key={shownTrending.length ? 'under' : 'alone'} entering={enter(0, reduceMotion)} style={{ marginTop: 24 }} testID="explore-own">
               <View style={styles.sectionHead}>
-                <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
+                <Text style={[t.type.title2, { color: t.c.ink, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
                 <MonoLabel>{`${own.length}`}</MonoLabel>
               </View>
               <CardGrid items={own} width={contentWidth} title={(r) => r.title} render={(r, w, aspect) => <RecipeCard key={r.id} recipe={r} width={w} aspect={aspect} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />
@@ -240,11 +234,11 @@ export function DiscoverGrid() {
           {/* No internet: one quiet line under the recipes, with a retry. */}
           {offline && (
             <View style={styles.offline} testID="explore-offline">
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, flexShrink: 1 }]}>No internet, so Trending is hidden.</Text>
+              <Text style={[t.type.callout, { color: t.c.ink2, flexShrink: 1 }]}>No internet, so Trending is hidden.</Text>
               <TextButton
                 label="Try again"
                 small
-                color={night.pink}
+                color={roles.ink}
                 onPress={() => {
                   setPublished(null);
                   setRetry((n) => n + 1);
@@ -259,14 +253,13 @@ export function DiscoverGrid() {
 }
 
 const styles = StyleSheet.create({
-  search: { ...fieldLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous' },
-  searchInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
+  search: { ...box, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous' },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 12, outlineStyle: 'none' } as never,
   chipScroll: { marginTop: 16, marginHorizontal: -20 },
-  chips: { gap: 10, paddingHorizontal: 20 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  chips: { gap: 12, paddingHorizontal: 20 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
   offline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8, marginTop: 24 },
-  none: { alignItems: 'center', paddingTop: 28, paddingHorizontal: 4 },
-  tryChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 20 },
+  tryChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginTop: 20 },
 });
 
 

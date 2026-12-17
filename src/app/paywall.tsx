@@ -10,6 +10,7 @@
  * fake timers or scarcity, invented reviews or user counts, guilt-tripping copy,
  * hidden or delayed close buttons, hidden prices or renewal terms.
  */
+import { IconButton } from '../components/ui/IconButton';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -19,10 +20,9 @@ import { ConfettiBurst } from '../components/ConfettiBurst';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../components/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
-import { BottomBar } from '../components/BottomBar';
+import { BottomBar, useBottomBar } from '../components/BottomBar';
 import { useToast } from '../components/ui/Toast';
 import { Button, TextButton } from '../components/ui';
-import { PopIconButton } from '../components/pop';
 import { scheduleTrialReminder } from '../lib/trialReminder';
 import { benefitsFor, goalPhrase, type Goal } from '../data/onboarding';
 import { haptics } from '../lib/haptics';
@@ -30,7 +30,7 @@ import { nb, noWidow } from '../lib/text';
 import { useProGate, type PaywallSource } from '../lib/pro';
 import { useTonightPick } from '../lib/tonightPick';
 import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
-import { RoundButton, TextButton as NightTextButton } from '../components/night';
+import { TextButton as NightTextButton } from '../components/night';
 import {
   MANAGE_SUBSCRIPTIONS_URL,
   PLANS,
@@ -47,8 +47,7 @@ import {
   type PlanId,
 } from '../lib/purchases';
 import { FREE_LIMITS, useStore } from '../state/store';
-import { night, useTheme, typography, radii } from '../theme';
-import { Lift } from '../components/pop/Lift';
+import { radii, roles, typography, useTheme } from '../theme';
 import { TopFade } from '../components/TopFade';
 import { Chip } from '../components/ui/Chip';
 
@@ -82,19 +81,19 @@ function CookFirst({ source }: { source: Source }) {
   const what = source === 'cookbooks' ? `${FREE_LIMITS.cookbooks} cookbooks` : source === 'recipes' ? `${FREE_LIMITS.customRecipes} of your own recipes` : `${FREE_LIMITS.imports} imported recipes`;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <View style={{ flex: 1, backgroundColor: night.bg, paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 12 }} testID="cook-first">
-      <RoundButton icon="close" label="Close" onPress={back} />
+    <View style={{ flex: 1, backgroundColor: roles.bg, paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 12 }} testID="cook-first">
+      <IconButton icon="close" label="Close" onPress={back} />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Mascot pose="chef" size={FOX_SIZE.hero} shadow />
-        <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 18 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+        <Text style={[t.type.title1, { color: t.c.ink, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
           Let’s cook one first!
         </Text>
-        <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
+        <Text style={[t.type.body, { color: t.c.ink2, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
           {`You’ve got ${what} already. Cook one tonight and we’ll talk about more after dinner.`}
         </Text>
       </View>
       {tonight && <Button label={`Cook ${tonight.recipe.title}`} onPress={() => router.replace({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="cook-first-cook" />}
-      <NightTextButton label="Not now" onPress={back} style={{ marginTop: 10, alignSelf: 'center' }} />
+      <NightTextButton label="Not now" onPress={back} style={{ marginTop: 12, alignSelf: 'center' }} />
     </View>
   );
 }
@@ -174,45 +173,44 @@ function PaywallScreen() {
 
   const open = (url: string) => Linking.openURL(url).catch(() => toast({ message: 'Couldn’t open the link', tone: 'warning' }));
 
+  const bar = useBottomBar();
   if (welcome) return <Welcome onDone={close} trialEndsAt={pro?.trialEndsAt ?? null} name={profile.name.trim().split(/\s+/)[0] ?? ''} benefits={benefits} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       {/* Top bar: in the layout above the scroll view, so nothing shows under it. A thin line once scrolled. */}
       <View
-        style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: t.colors.background, borderBottomColor: scrolled ? t.colors.separator : 'transparent' }]}
+        style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: t.c.bg, borderBottomColor: scrolled ? t.c.hairline : 'transparent' }]}
       >
-        <PopIconButton icon="close" accessibilityLabel="Close" accessibilityHint={source === 'onboarding' ? 'Continue with the free version' : undefined} onPress={close} />
+        <IconButton icon="close" label="Close" hint={source === 'onboarding' ? 'Continue with the free version' : undefined} onPress={close} />
         <PressableScale onPress={onRestore} style={styles.restore} accessibilityLabel="Restore purchases" disabled={!!busy}>
-          <Text style={[t.type.subhead, { color: t.colors.tint, ...t.fonts.semibold }]}>{busy === 'restore' ? 'Checking…' : 'Restore'}</Text>
+          <Text style={[t.type.callout, { color: t.c.ink, ...t.fonts.semibold }]}>{busy === 'restore' ? 'Checking…' : 'Restore'}</Text>
         </PressableScale>
       </View>
       <ScrollView
         onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 2)}
         scrollEventThrottle={32}
-        contentContainerStyle={[styles.content, { paddingTop: 16, paddingBottom: 24 }]}
+        contentContainerStyle={[styles.content, { paddingTop: 16, paddingBottom: bar.space }]}
       >
-        <Animated.Text entering={FadeInDown.duration(320)} style={[t.type.title1, { color: t.colors.label, marginTop: 4 }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+        <Animated.Text entering={FadeInDown.duration(320)} style={[t.type.title1, { color: t.c.ink, marginTop: 4 }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
           {noWidow(copy.title)}
         </Animated.Text>
-        <Text style={[t.type.callout, { color: t.colors.secondaryLabel, marginTop: 6 }]}>{copy.subtitle}</Text>
+        <Text style={[t.type.callout, { color: t.c.ink2, marginTop: 8 }]}>{copy.subtitle}</Text>
 
         {/* Benefits, most relevant first */}
-        <Lift radius={22} style={styles.cardLift}>
-          <View style={[styles.card]}>
+          <View style={[styles.card, styles.cardLift]}>
             {benefits.map((b, k) => (
               <Animated.View key={b.title} entering={FadeInDown.delay(80 * k).duration(300)} style={styles.benefit}>
-                <View style={[styles.benefitIcon, { backgroundColor: t.colors.tintSoft, borderColor: t.colors.border }]}>
-                  <Icon name={b.icon} size={18} color={t.colors.tint} weight="bold" />
+                <View style={[styles.benefitIcon, { ...t.box, borderColor: t.c.hairline }]}>
+                  <Icon name={b.icon} size={18} color={t.c.ink} weight="bold" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[t.type.headline, { color: t.colors.label }]}>{noWidow(b.title)}</Text>
-                  <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginTop: 1 }]}>{b.detail}</Text>
+                  <Text style={[t.type.headline, { color: t.c.ink }]}>{noWidow(b.title)}</Text>
+                  <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 0 }]}>{b.detail}</Text>
                 </View>
               </Animated.View>
             ))}
           </View>
-        </Lift>
 
         {/* Two clear choices */}
         <View style={{ gap: 16, marginTop: 24 }} accessibilityRole="radiogroup" accessibilityLabel="Choose a plan">
@@ -237,14 +235,12 @@ function PaywallScreen() {
 
         {/* Transparent trial timeline: knowing exactly what happens builds trust */}
         {trial > 0 && (
-          <Lift radius={22} style={styles.cardLift}>
-            <Animated.View entering={FadeIn.duration(250)} style={[styles.card]}>
-              <Text style={[t.type.headline, { color: t.colors.label, marginBottom: 10 }]}>How your free trial works</Text>
+            <Animated.View entering={FadeIn.duration(250)} style={[styles.card, styles.cardLift]}>
+              <Text style={[t.type.headline, { color: t.c.ink, marginBottom: 12 }]}>How your free trial works</Text>
               <TimelineRow icon="crown" title="Today" detail="Everything unlocked. Cook, plan and track with no limits." first />
               <TimelineRow icon="notes" title={`Day\u00A0${Math.max(1, trial - 2)}`} detail="We’ll send you a reminder that your trial is ending." />
               <TimelineRow icon="calendar" title={`Day\u00A0${trial}`} detail={`Your subscription starts at ${money(selected.price)} per ${selected.period}. Cancel before then and you pay nothing.`} last />
             </Animated.View>
-          </Lift>
         )}
 
         <View style={styles.links}>
@@ -253,7 +249,7 @@ function PaywallScreen() {
           <TextButton small label="Manage subscriptions" onPress={() => open(MANAGE_SUBSCRIPTIONS_URL)} accessibilityRole="link" accessibilityLabel="Manage subscriptions" />
         </View>
         {PURCHASES_ARE_MOCK && (
-          <Text style={[t.type.caption1, { color: t.colors.tertiaryLabel, textAlign: 'center', marginTop: 4 }]} testID="test-mode">
+          <Text style={[t.type.footnote, { color: t.c.ink3, textAlign: 'center', marginTop: 4 }]} testID="test-mode">
             Test mode: no real payment is made.
           </Text>
         )}
@@ -262,7 +258,7 @@ function PaywallScreen() {
       <TopFade />
 
       {/* Sticky purchase area: price and renewal terms are always visible next to the button */}
-      <BottomBar color={t.colors.background} direction="column" style={{ gap: 0 }}>
+      <BottomBar bar={bar} direction="column" style={{ gap: 0 }}>
         <Button
           label={trial ? `Start my ${trial}-day free trial` : `Subscribe for ${money(selected.price)}/${selected.period}`}
           loading={busy === 'buy'}
@@ -270,7 +266,7 @@ function PaywallScreen() {
           onPress={buy}
           disabled={busy === 'restore'}
         />
-        <Text style={[t.type.caption1, { color: t.colors.secondaryLabel, textAlign: 'center', marginTop: 8 }]} testID="price-terms">
+        <Text style={[t.type.footnote, { color: t.c.ink2, textAlign: 'center', marginTop: 8 }]} testID="price-terms">
           {trial
               ? `${nb(trial, 'days')} free, then ${money(selected.price)} per ${selected.period}. Renews automatically. Cancel anytime in Settings at least 24 hours before the trial ends.`
               : `Renews ${selected.period === 'year' ? 'yearly' : 'monthly'}. Cancel anytime in Settings.`}
@@ -316,13 +312,11 @@ function headline(source: Source, goal: string, name: string, goalId?: Goal): { 
 
 /**
  * One plan: radio on the left (centered); then the name (and a badge on the right), the price big,
- * and a muted line. Selected: sunshine tint on a 4pt shadow; not selected: white on a 3pt shadow.
+ * and a muted line. White with a hairline; selected: an ink border.
  */
 function PlanCard({ id, selected, onPress, title, price, note, badge }: { id: PlanId; selected: boolean; onPress: () => void; title: string; price: string; note: string; badge?: string }) {
   const t = useTheme();
-  const depth = selected ? t.depth.card : t.depth.small;
   return (
-    <Lift radius={20} offset={depth}>
       <PressableScale
         onPress={onPress}
         haptic="select"
@@ -330,21 +324,20 @@ function PlanCard({ id, selected, onPress, title, price, note, badge }: { id: Pl
         aria-checked={selected}
         accessibilityLabel={`${title} plan, ${price}. ${note}${badge ? `. ${badge}` : ''}`}
         testID={`plan-${id}`}
-        style={[styles.plan, { backgroundColor: selected ? 'transparent' : t.night.tint, borderColor: selected ? t.pop.ink : t.night.tint }]}
+        style={[styles.plan, { backgroundColor: t.c.surface, borderColor: selected ? t.c.ink : t.c.hairline }]}
       >
-        <View style={[styles.radio, { borderColor: selected ? t.pop.ink : t.colors.tertiaryLabel }]}>
-          {selected && <View style={[styles.radioDot, { backgroundColor: t.pop.ink }]} />}
+        <View style={[styles.radio, { borderColor: selected ? t.c.ink : t.c.ink3 }]}>
+          {selected && <View style={[styles.radioDot, { backgroundColor: t.c.ink }]} />}
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: 4 }}>
           <View style={styles.planTop}>
-            <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]}>{title}</Text>
-            {badge && <Chip label={badge} color={t.c.success} small />}
+            <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]}>{title}</Text>
+            {badge && <Chip label={badge} good />}
           </View>
-          <Text style={[styles.planPrice, { color: t.colors.label }]}>{price}</Text>
-          <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{note}</Text>
+          <Text style={[styles.planPrice, { color: t.c.ink }]}>{price}</Text>
+          <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{note}</Text>
         </View>
       </PressableScale>
-    </Lift>
   );
 }
 
@@ -357,14 +350,14 @@ function TimelineRow({ icon, title, detail, first, last }: { icon: IconName; tit
   return (
     <View style={styles.tlRow}>
       <View style={styles.tlRail}>
-        {!last && <View style={[styles.tlLine, { backgroundColor: t.colors.border }]} />}
-        <View style={[styles.tlDot, { backgroundColor: first ? t.pop.ink : t.night.tint }]}>
-          <Icon name={icon} size={18} color={first ? night.onBright : t.pop.ink} weight="bold" />
+        {!last && <View style={[styles.tlLine, { backgroundColor: t.c.hairline }]} />}
+        <View style={[styles.tlDot, { backgroundColor: first ? t.c.ink : t.c.surface }]}>
+          <Icon name={icon} size={18} color={first ? roles.onBrand : t.c.ink} weight="bold" />
         </View>
       </View>
-      <View style={{ flex: 1, paddingTop: 2, paddingBottom: last ? 0 : 18 }}>
-        <Text style={[t.type.subhead, { color: t.colors.label, ...t.fonts.semibold }]}>{title}</Text>
-        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginTop: 1 }]}>{detail}</Text>
+      <View style={{ flex: 1, paddingTop: 4, paddingBottom: last ? 0 : 18 }}>
+        <Text style={[t.type.callout, { color: t.c.ink, ...t.fonts.semibold }]}>{title}</Text>
+        <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 0 }]}>{detail}</Text>
       </View>
     </View>
   );
@@ -374,6 +367,7 @@ function TimelineRow({ icon, title, detail, first, last }: { icon: IconName; tit
 function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; trialEndsAt: string | null; name: string; benefits: { icon: IconName; title: string }[] }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const bar = useBottomBar();
   const reduceMotion = useReducedMotion();
   const ends = trialEndsAt ? new Date(trialEndsAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : null;
   // Peak-end: a soft sunshine page, a confetti burst, the crown drops in once (a soft spring that
@@ -381,67 +375,64 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
   const crownIn = reduceMotion ? FadeIn.duration(200) : FadeInDown.springify(600).dampingRatio(1).delay(120);
   const row = (i: number) => (reduceMotion ? FadeIn.duration(200) : FadeInDown.duration(320).delay(500 + i * 120));
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       {!reduceMotion && <ConfettiBurst count={36} />}
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 48, paddingHorizontal: t.layout.screen, paddingBottom: 24, alignItems: 'center' }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 48, paddingHorizontal: t.layout.screen, paddingBottom: bar.space, alignItems: 'center' }}>
         <Animated.View entering={crownIn}>
-          <Lift radius={56}>
-            <View style={[styles.crown, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
+            <View style={[styles.crown, { backgroundColor: t.c.surface, borderColor: t.c.hairline }]}>
               <Icon name="crown" size={54} color={t.c.brand} weight="bold" />
             </View>
-          </Lift>
         </Animated.View>
-        <Text style={[t.type.largeTitle, { color: t.pop.ink, textAlign: 'center', marginTop: 20 }]} accessibilityRole="header">
+        <Text style={[t.type.display, { color: t.c.ink, textAlign: 'center', marginTop: 20 }]} accessibilityRole="header">
           {noWidow(name ? `Welcome to Pro, ${name}!` : 'Welcome to Pro!')}
         </Text>
-        <Text style={[t.type.body, { color: t.pop.ink, textAlign: 'center', marginTop: 8, maxWidth: 330 }]} testID="welcome-trial">
+        <Text style={[t.type.body, { color: t.c.ink, textAlign: 'center', marginTop: 8, maxWidth: 330 }]} testID="welcome-trial">
           {ends ? `Your free trial runs until ${ends}. We’ll remind you before it ends.` : 'Everything is unlocked. Happy cooking!'}
         </Text>
-        <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 28 }}>
+        <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 32 }}>
           {benefits.slice(0, 3).map((b, i) => (
             <Animated.View key={b.title} entering={row(i)}>
-              <View style={[styles.unlocked, ]}>
-                <View style={[styles.unlockedIcon, t.field]}>
-                  <Icon name={b.icon} size={18} color={t.pop.ink} weight="bold" />
+              <View style={[styles.unlocked]}>
+                <View style={[styles.unlockedIcon, t.box]}>
+                  <Icon name={b.icon} size={18} color={t.c.ink} weight="bold" />
                 </View>
-                <Text style={[t.type.headline, { color: t.pop.ink, flex: 1 }]}>{b.title}</Text>
-                <Icon name="check" size={18} color={t.pop.ink} weight="bold" />
+                <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]}>{b.title}</Text>
+                <Icon name="check" size={18} color={t.c.ink} weight="bold" />
               </View>
             </Animated.View>
           ))}
         </View>
       </ScrollView>
-      <BottomBar color={t.colors.background}>
-        <Button label="Start cooking" icon="pot" color={t.pop.ink} textColor={t.pop.white} onPress={onDone} style={{ flex: 1 }} testID="welcome-start" />
+      <BottomBar bar={bar}>
+        <Button label="Start cooking" icon="pot" kind="dark" onPress={onDone} style={{ flex: 1 }} testID="welcome-start" />
       </BottomBar>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  crown: { width: 112, height: 112, borderRadius: radii.chip, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  unlocked: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radii.card, paddingHorizontal: 14, paddingVertical: 12 },
-  unlockedIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  crown: { width: 112, height: 112, borderRadius: radii.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  unlocked: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radii.card, paddingHorizontal: 16, paddingVertical: 12 },
+  unlockedIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
   // Above the scroll content, solid white, so nothing shows through it.
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   restore: { minHeight: 44, minWidth: 64, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
   content: { paddingHorizontal: 20, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  card: { gap: 18 },
-  cardLift: { marginTop: 30 },
+  card: { gap: 20 },
+  cardLift: { marginTop: 32 },
   // Icons line up with the top of the title, not the middle of the block.
   benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  benefitIcon: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radii.card, borderWidth: 2, borderCurve: 'continuous' },
+  benefitIcon: { width: 40, height: 40, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: radii.card, borderWidth: 1.5, borderCurve: 'continuous' },
   planTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   planPrice: { ...typography.figure },
-  radio: { width: 26, height: 26, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 12, height: 12, borderRadius: radii.chip },
-  tlRow: { flexDirection: 'row', gap: 14 },
+  radio: { width: 26, height: 26, borderRadius: radii.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 12, height: 12, borderRadius: radii.full },
+  tlRow: { flexDirection: 'row', gap: 16 },
   tlRail: { width: 44, alignItems: 'center' },
-  tlDot: { width: 44, height: 44, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  tlDot: { width: 44, height: 44, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
   // From this icon's center down past the row's end into the next row, to the next icon's center.
   tlLine: { position: 'absolute', top: 22, bottom: -22, width: 2, left: 21 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 16, flexWrap: 'wrap' },
-  link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   free: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

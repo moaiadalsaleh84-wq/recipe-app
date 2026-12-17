@@ -5,10 +5,9 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EASE_OUT, springs } from '../motion';
-import { floating, useTheme, radii } from '../theme';
+import { box, radii, useTheme, scrim } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './ui/PressableScale';
-import { Lift } from './pop/Lift';
 
 export type MenuRow = {
   label: string;
@@ -26,7 +25,6 @@ export type MenuRow = {
  * closes it. Reduce Motion: fades only.
  */
 export function Popover({ visible, onClose, style, origin = 'top right', children }: { origin?: string; visible: boolean; onClose: () => void; style: StyleProp<ViewStyle>; children: ReactNode }) {
-  const t = useTheme();
   const reduce = useReducedMotion();
   // Stays mounted while it closes.
   const [shown, setShown] = useState(visible);
@@ -50,7 +48,7 @@ export function Popover({ visible, onClose, style, origin = 'top right', childre
   if (!shown) return null;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim }, backdrop]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: scrim }, backdrop]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close menu" />
       </Animated.View>
       <Animated.View style={[style, { transformOrigin: origin }, menu]}>{children}</Animated.View>
@@ -74,8 +72,7 @@ export function Menu({ visible, onClose, rows, top = 64, at, label }: { at?: { x
     : { top: insets.top + top };
   return (
     <Popover visible={visible} onClose={onClose} origin={spot ? 'top left' : undefined} style={[styles.menu, place]}>
-      <Lift radius={20}>
-        <View style={[styles.menuFace, floating]} accessibilityRole="menu" accessibilityLabel={label}>
+        <View style={[styles.menuFace, box]} accessibilityRole="menu" accessibilityLabel={label}>
           {rows.map((r, i) => (
             <PressableScale
               key={r.label}
@@ -87,18 +84,17 @@ export function Menu({ visible, onClose, rows, top = 64, at, label }: { at?: { x
             >
               {r.icon && (
                 <View style={styles.icon}>
-                  <Icon name={r.icon} size={20} color={t.colors.tint} />
+                  <Icon name={r.icon} size={20} color={t.c.ink} />
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={[t.type.headline, { color: t.colors.label }]}>{r.label}</Text>
-                {r.hint && <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{r.hint}</Text>}
+                <Text style={[t.type.headline, { color: t.c.ink }]}>{r.label}</Text>
+                {r.hint && <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{r.hint}</Text>}
               </View>
-              {r.selected && <Icon name="check" size={16} color={t.colors.tint} weight="bold" />}
+              {r.selected && <Icon name="check" size={16} color={t.c.ink} weight="bold" />}
             </PressableScale>
           ))}
         </View>
-      </Lift>
     </Popover>
   );
 }
@@ -108,7 +104,7 @@ const CARD_MENU = 240;
 
 const styles = StyleSheet.create({
   menu: { position: 'absolute', right: 16, width: 300, maxWidth: '92%' },
-  menuFace: { borderRadius: radii.menu, paddingVertical: 6, borderCurve: 'continuous' },
+  menuFace: { borderRadius: radii.card, paddingVertical: 8, borderCurve: 'continuous' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 50 },
   icon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
 });

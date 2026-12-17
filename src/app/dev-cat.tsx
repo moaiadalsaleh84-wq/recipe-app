@@ -19,16 +19,16 @@ export default function DevCat() {
   if (process.env.EXPO_PUBLIC_DEV_ROUTES !== '1') return null;
   // The notification permission prompt, to check its design (it can't open on the web).
   if (view === 'ask') return <AskNotifications open onAnswer={() => {}} />;
-  const background = bg === 'white' ? t.pop.white : t.colors.background;
+  const background = bg === 'white' ? t.c.surface : t.c.bg;
   if (view === 'grid' || view === 'sheet') {
     const s = Number(size) || 112;
     const list = view === 'sheet' ? EXPRESSIONS : MOODS;
     return (
-      <View testID="cat" style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: background, padding: 8, rowGap: 28, columnGap: 4, width: s >= 200 ? 780 : s >= 112 ? 600 : 390 }}>
+      <View testID="cat" style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: background, padding: 8, rowGap: 32, columnGap: 4, width: s >= 200 ? 780 : s >= 112 ? 600 : 390 }}>
         {list.map((m) => (
           <View key={m} style={{ alignItems: 'center', width: Math.max(s, 60) + 8 }}>
             <Mascot mood={m} size={s} petable={false} hold={live !== '1'} />
-            <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{m}</Text>
+            <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{m}</Text>
           </View>
         ))}
       </View>

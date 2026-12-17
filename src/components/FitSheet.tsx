@@ -74,7 +74,7 @@ export function FitSheet({ children, header, footer, contentStyle, footerStyle, 
   );
   if (tall) {
     return (
-      <View collapsable={false} style={{ height: most, backgroundColor: t.colors.groupedBackground }} testID={testID ?? 'fit-sheet'}>
+      <View collapsable={false} style={{ height: most, backgroundColor: t.c.bg }} testID={testID ?? 'fit-sheet'}>
         {/* Keep this first (see above). */}
         <View collapsable={false} pointerEvents="none" style={{ height: 0 }} />
         {header ? <View collapsable={false}>{header}</View> : null}
@@ -92,7 +92,7 @@ export function FitSheet({ children, header, footer, contentStyle, footerStyle, 
     );
   }
   return (
-    <View collapsable={false} style={{ backgroundColor: t.colors.groupedBackground }} testID={testID ?? 'fit-sheet'}>
+    <View collapsable={false} style={{ backgroundColor: t.c.bg }} testID={testID ?? 'fit-sheet'}>
       {/* Keep this first (see above). */}
       <View collapsable={false} pointerEvents="none" style={{ height: 0 }} />
       {header ? (

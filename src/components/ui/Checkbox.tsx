@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewIn
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '../Text';
-import { roles, type as typeScale } from '../../theme';
+import { roles, typography } from '../../theme';
 import { reducedFade } from '../../motion';
 import { durations, springTokens } from '../../theme/motion';
 import { PressableScale } from './PressableScale';
@@ -87,7 +87,7 @@ export function StruckText({ on, style, numberOfLines, grow = false, children }:
   return (
     <View style={grow ? styles.grow : undefined}>
       <Text
-        style={[style, web && on && ({ textDecorationLine: 'line-through', textDecorationColor: roles.inkSoft } as TextStyle)]}
+        style={[style, web && on && ({ textDecorationLine: 'line-through', textDecorationColor: roles.ink2 } as TextStyle)]}
         numberOfLines={numberOfLines}
         onTextLayout={web ? undefined : (e) => setLines(e.nativeEvent.lines.slice(0, numberOfLines).map(({ x, y, width, height }) => ({ x, y, width, height })))}
       >
@@ -141,27 +141,27 @@ export function CheckRow({ checked, title, detail, right, amountTop = false, lea
         {amountTop && right ? (
           // Line 1: the name and the amount on the right; line 2: the note (ingredient rows).
           <View style={styles.topLine}>
-            <StruckText on={checked} grow style={[typeScale.body, { color: roles.ink }]} numberOfLines={2}>
+            <StruckText on={checked} grow style={[typography.body, { color: roles.ink }]} numberOfLines={2}>
               {title}
             </StruckText>
-            <StruckText on={checked} style={[typeScale.mono, { color: roles.ink }]} numberOfLines={1}>
+            <StruckText on={checked} style={[typography.amount, { color: roles.ink }]} numberOfLines={1}>
               {right}
             </StruckText>
           </View>
         ) : (
-          <StruckText on={checked} style={[typeScale.body, { color: roles.ink }]} numberOfLines={2}>
+          <StruckText on={checked} style={[typography.body, { color: roles.ink }]} numberOfLines={2}>
             {title}
           </StruckText>
         )}
         {detail ? (
-          <Text style={[typeScale.callout, { color: roles.inkSoft }]} numberOfLines={1}>
+          <Text style={[typography.callout, { color: roles.ink2 }]} numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
       </CheckedFade>
       {right && !amountTop ? (
         <CheckedFade on={checked}>
-          <StruckText on={checked} style={[typeScale.mono, { color: roles.ink }]} numberOfLines={1}>
+          <StruckText on={checked} style={[typography.amount, { color: roles.ink }]} numberOfLines={1}>
             {right}
           </StruckText>
         </CheckedFade>
@@ -172,11 +172,11 @@ export function CheckRow({ checked, title, detail, right, amountTop = false, lea
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
-  ring: { borderWidth: 2, borderColor: roles.inkFaint },
+  ring: { borderWidth: 2, borderColor: roles.ink3 },
   tick: { zIndex: 1, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 12 },
   topLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   grow: { flex: 1, minWidth: 0 },
-  strike: { position: 'absolute', height: 1.5, borderRadius: 1, backgroundColor: roles.inkSoft, transformOrigin: 'left' },
-  middle: { flex: 1, minWidth: 0, gap: 2 },
+  strike: { position: 'absolute', height: 1.5, borderRadius: 1, backgroundColor: roles.ink2, transformOrigin: 'left' },
+  middle: { flex: 1, minWidth: 0, gap: 4 },
 });

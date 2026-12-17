@@ -16,7 +16,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useShare
 import { EASE_OUT, springs } from '../motion';
 import { haptics } from '../lib/haptics';
 import { playSound } from '../lib/sounds';
-import { alpha, card as cardLook, edge, night, roles, useTheme, typography, radii } from '../theme';
+import { alpha, radii, roles, typography, useTheme } from '../theme';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Icon, type IconName } from './Icon';
 import { Medallion } from './Medallion';
@@ -122,28 +122,31 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
           </View>
         ) : (
         /* A level: a white circle with an orange crown. The rest: their color with a white icon. */
-        <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: edge(info.color) }, info.kind === 'level' && styles.levelCircle]}>
-          {info.number != null ? <CountUp to={info.number} from={Math.max(0, info.number - 1)} delay={350} style={styles.big} /> : <Icon name={info.icon} size={52} color={info.kind === 'level' ? roles.brand : night.onBright} weight="bold" />}
+        <View style={[styles.circle, { backgroundColor: info.color, borderBottomColor: darker(info.color) }, info.kind === 'level' && styles.levelCircle]}>
+          {info.number != null ? <CountUp to={info.number} from={Math.max(0, info.number - 1)} delay={350} style={styles.big} /> : <Icon name={info.icon} size={52} color={info.kind === 'level' ? roles.brand : roles.onBrand} weight="bold" />}
         </View>
         )}
-        <Text style={[t.type.hero, styles.center, { color: night.onBright }]} accessibilityRole="header">
+        <Text style={[t.type.display, styles.center, { color: roles.onBrand }]} accessibilityRole="header">
           {info.title}
         </Text>
-        <Text style={[t.type.headline, styles.center, { color: night.onBright }]}>{info.message}</Text>
-        {info.also ? <Text style={[t.type.headline, styles.center, { color: night.onBright }]}>{info.also}</Text> : null}
-        <Button color={roles.surface} label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
+        <Text style={[t.type.headline, styles.center, { color: roles.onBrand }]}>{info.message}</Text>
+        {info.also ? <Text style={[t.type.headline, styles.center, { color: roles.onBrand }]}>{info.also}</Text> : null}
+        <Button kind="secondary" label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
       </Animated.View>
     </Animated.View>
   );
 }
 
+/** The slightly darker edge under a celebration's circle. */
+const darker = (hex: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.82).toString(16).padStart(2, '0')).join('')}`;
+
 const styles = StyleSheet.create({
   backdrop: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
-  card: { ...cardLook, alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 30, paddingBottom: 20, borderRadius: radii.card, borderCurve: 'continuous' },
-  circle: { width: 112, height: 112, borderRadius: radii.chip, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  card: { alignItems: 'center', gap: 12, paddingHorizontal: 24, paddingTop: 32, paddingBottom: 20, borderRadius: radii.card, borderCurve: 'continuous' },
+  circle: { width: 112, height: 112, borderRadius: radii.full, borderBottomWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   // A pale ring, so an orange badge stands out on the orange card.
-  medal: { width: 124, height: 128, borderRadius: radii.chip, backgroundColor: roles.brandSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  levelCircle: { borderWidth: 1, borderBottomWidth: 1, borderColor: roles.border, borderBottomColor: roles.border },
-  big: { ...typography.largeTitle, color: night.onBright },
+  medal: { width: 124, height: 128, borderRadius: radii.full, backgroundColor: roles.foxCircle, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  levelCircle: { borderWidth: 1, borderBottomWidth: 1, borderColor: roles.hairline, borderBottomColor: roles.hairline },
+  big: { ...typography.display, color: roles.onBrand },
   center: { textAlign: 'center' },
 });

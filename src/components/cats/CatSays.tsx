@@ -65,22 +65,22 @@ export function CatSays({ buddy, line, onNext, size = 110, layout = 'row', style
       style={[
         styles.bubble,
         layout === 'row' ? styles.bubbleRow : styles.bubbleColumn,
-        { backgroundColor: t.colors.cell, borderColor: t.colors.border, ...t.chunky.lip },
+        { backgroundColor: t.c.surface, borderColor: t.c.hairline },
       ]}
     >
       {/* tail */}
       {!hideCat && <View
         style={[
           layout === 'row' ? styles.tailLeft : styles.tailBottom,
-          { backgroundColor: t.colors.cell, borderColor: t.colors.border },
+          { backgroundColor: t.c.surface, borderColor: t.c.hairline },
         ]}
       />}
-      <Text style={[t.type.callout, { color: t.colors.label }]} testID="cat-line">
+      <Text style={[t.type.callout, { color: t.c.ink }]} testID="cat-line">
         {line.text.slice(0, shown)}
         <Text style={{ color: 'transparent' }}>{line.text.slice(shown)}</Text>
       </Text>
       {hint && onNext && (
-        <Animated.Text entering={FadeIn.delay(300)} style={[t.type.caption1, { color: t.colors.secondaryLabel, marginTop: 6, fontWeight: '600' }]}>
+        <Animated.Text entering={FadeIn.delay(300)} style={[t.type.footnote, { color: t.c.ink2, marginTop: 6, fontWeight: '600' }]}>
           {hint}
         </Animated.Text>
       )}

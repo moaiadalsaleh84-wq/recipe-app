@@ -4,8 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from 're
 import { Text } from '../Text';
 import { Icon, type IconName } from '../Icon';
 import { popTo } from '../../motion';
-import { photoText, radii, roles, sans, shade, typography } from '../../theme';
-import { onFace } from './Button';
+import { photoGlass, photoText, radii, roles, sans, typography } from '../../theme';
 import { PressableScale } from './PressableScale';
 
 type Props = {
@@ -22,10 +21,8 @@ type Props = {
   trailing?: IconName;
   /** False for chips that do something instead of switching on and off. */
   toggle?: boolean;
-  /** A different background for a non-selected chip (e.g. success for "Save 50%"). Default soft grey. */
-  color?: string;
-  /** 30 tall instead of 36. */
-  small?: boolean;
+  /** Green, for something good ("Save 50%"). */
+  good?: boolean;
   /** Just a word (filters above photos): grey, and black when selected; white on a photo. */
   plain?: boolean;
   /** Floating on a photo: see-through dark with white text; selected is white with ink text. */
@@ -36,11 +33,11 @@ type Props = {
 };
 
 /**
- * The one chip: 36 tall, fully round, soft grey with no border. Selected: ink with white
- * text and a quick scale pop. Tappable chips spring to 96% under the finger with a
+ * The one chip: 36 tall, fully round, white with a hairline. Selected: ink with white
+ * text and a quick scale pop. Tappable chips spring to 97% under the finger with a
  * selection haptic (44pt to tap).
  */
-export function Chip({ label, selected = false, onPress, icon, leading, trailing, toggle = true, color, small, plain, onPhoto, accessibilityLabel, style, testID }: Props) {
+export function Chip({ label, selected = false, onPress, icon, leading, trailing, toggle = true, good, plain, onPhoto, accessibilityLabel, style, testID }: Props) {
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const was = useRef(selected);
@@ -50,12 +47,12 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
   }, [selected, reduce, scale]);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
-  // Selected: ink with white text (neutral; orange is for primary buttons and the active tab).
-  const face = onPhoto ? (selected ? roles.surface : shade(0.45)) : selected ? roles.ink : (color ?? roles.surfaceAlt);
-  const border = onPhoto ? (selected ? face : 'transparent') : face;
-  const ink = onPhoto ? (selected ? roles.ink : roles.onBrand) : selected ? roles.onBrand : color ? onFace(color) : roles.ink;
+  const on = selected || good;
+  const face = onPhoto ? (selected ? roles.surface : photoGlass) : good ? roles.success : selected ? roles.ink : roles.surface;
+  const border = onPhoto ? 'transparent' : on ? face : roles.hairline;
+  const ink = onPhoto ? (selected ? roles.ink : roles.onBrand) : on ? roles.onBrand : roles.ink;
   if (plain && onPress) {
-    const word = onPhoto ? roles.onBrand : selected ? roles.ink : roles.inkSoft;
+    const word = onPhoto ? roles.onBrand : selected ? roles.ink : roles.ink2;
     return (
       <PressableScale onPress={onPress} haptic="select" accessibilityRole="togglebutton" aria-selected={selected} accessibilityLabel={accessibilityLabel ?? label} hitSlop={6} style={[styles.plain, style]} testID={testID}>
         <Text style={[typography.body, selected && sans.semibold, { color: word, opacity: onPhoto && !selected ? 0.86 : 1 }, onPhoto && styles.onPhoto]} numberOfLines={1}>
@@ -65,9 +62,9 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
     );
   }
   const content = (
-    <Animated.View style={[styles.face, small && styles.small, { backgroundColor: face, borderColor: border }, popStyle]}>
-      {leading ?? (icon ? <Icon name={icon} filled={selected} size={small ? 13 : 15} color={ink} weight="bold" /> : null)}
-      <Text style={[small ? typography.footnote : typography.callout, { color: ink }]} numberOfLines={1}>
+    <Animated.View style={[styles.face, { backgroundColor: face, borderColor: border }, popStyle]}>
+      {leading ?? (icon ? <Icon name={icon} filled={selected} size={15} color={ink} weight="bold" /> : null)}
+      <Text style={[typography.callout, { color: ink }]} numberOfLines={1}>
         {label}
       </Text>
       {trailing && <Icon name={trailing} size={12} color={ink} weight="bold" />}
@@ -87,7 +84,7 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
       accessibilityRole={toggle ? 'togglebutton' : 'button'}
       aria-selected={toggle ? selected : undefined}
       accessibilityLabel={accessibilityLabel ?? label}
-      hitSlop={small ? 7 : 4}
+      hitSlop={4}
       style={style}
       testID={testID}
     >
@@ -97,8 +94,7 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
 }
 
 const styles = StyleSheet.create({
-  face: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 15, borderWidth: 0, borderRadius: radii.chip },
-  small: { minHeight: 30, paddingHorizontal: 9, gap: 5 },
+  face: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingHorizontal: 16, borderWidth: 1, borderRadius: radii.full },
   plain: { minHeight: 44, justifyContent: 'center' },
   onPhoto: photoText,
   tag: { alignSelf: 'flex-start' },

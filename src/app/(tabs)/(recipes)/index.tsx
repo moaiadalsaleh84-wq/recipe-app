@@ -35,7 +35,7 @@ import { AT_RISK_HOUR, lastNightsDinner, rescueDinners, rescueNote } from '../..
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore } from '../../../state/store';
-import { shade, useTheme, typography, radii } from '../../../theme';
+import { radii, shade, typography, useTheme } from '../../../theme';
 import { Chip } from '../../../components/ui/Chip';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
@@ -146,8 +146,8 @@ function HomeTop({ onPhoto }: { onPhoto: boolean }) {
             {/* On a photo: a soft dark, blurred pill, so it reads on any picture. */}
             {onPhoto && <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFill} />}
             {onPhoto && <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.42) }]} />}
-            <Icon name="flameFill" size={15} color={t.night.saffron} />
-            <Text style={[typography.cardTitle, { color: onPhoto ? t.c.onBrand : t.c.ink }]} numberOfLines={1}>{`${shownStreak}-day streak`}</Text>
+            <Icon name="flameFill" size={15} color={t.c.streak} />
+            <Text style={[typography.headline, { color: onPhoto ? t.c.onBrand : t.c.ink }]} numberOfLines={1}>{`${shownStreak}-day streak`}</Text>
           </PressableScale>
         )}
       </View>
@@ -157,7 +157,7 @@ function HomeTop({ onPhoto }: { onPhoto: boolean }) {
 function HomeTitle({ title }: { title: string }) {
   const t = useTheme();
   return (
-    <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 22, marginBottom: 8 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+    <Text style={[t.type.display, { color: t.c.ink, marginTop: 24, marginBottom: 8 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
       {title}
     </Text>
   );
@@ -181,15 +181,15 @@ function ImportBlock() {
   const { canImport, canAddRecipe } = useProGate();
   return (
     <View style={styles.import}>
-      <Text style={[t.type.title2, { color: t.colors.label }]} accessibilityRole="header">
+      <Text style={[t.type.title2, { color: t.c.ink }]} accessibilityRole="header">
         Found a recipe online?
       </Text>
-      <Text style={[t.type.callout, t.noWidows.style, { color: t.colors.secondaryLabel, marginTop: 8 }]} {...t.noWidows.props}>
+      <Text style={[t.type.callout, t.noWidows.style, { color: t.c.ink2, marginTop: 8 }]} {...t.noWidows.props}>
         Paste a TikTok, Instagram or website link and it becomes a recipe you can cook.
       </Text>
       <View style={styles.acts}>
         <Button kind="dark" label="Paste a link" fit={false} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} accessibilityLabel="Import a recipe. Paste a TikTok, Instagram or recipe link" testID="home-import" />
-        <TextButton label="Write your own" color={t.colors.secondaryLabel} onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={styles.act} testID="home-write" />
+        <TextButton label="Write your own" color={t.c.ink2} onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={styles.act} testID="home-write" />
       </View>
     </View>
   );
@@ -216,14 +216,14 @@ function Tonight({ recipe, onAnother }: { recipe: Recipe; onAnother: () => void 
   const t = useTheme();
   return (
     <View style={styles.tonight} testID="home-tonight">
-      <Text style={[t.type.callout, { color: t.colors.secondaryLabel }]}>Tonight</Text>
-      <Text style={[t.type.largeTitle, t.noWidows.balanced, { color: t.colors.label, marginTop: 4 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" {...t.noWidows.props}>
+      <Text style={[t.type.caption, { color: t.c.ink2 }]}>Tonight</Text>
+      <Text style={[t.type.display, t.noWidows.balanced, { color: t.c.ink, marginTop: 4 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" {...t.noWidows.props}>
         {recipe.title}
       </Text>
-      <Text style={[t.type.callout, { color: t.colors.secondaryLabel, marginTop: 6 }]}>{`${recipe.minutes} min · ${recipe.difficulty}`}</Text>
+      <Text style={[t.type.callout, { color: t.c.ink2, marginTop: 8 }]}>{`${recipe.minutes} min · ${recipe.difficulty}`}</Text>
       <View style={styles.acts}>
         <Button label="Cook tonight" haptic="medium" onPress={() => startCooking(recipe.id)} fit={false} testID="home-cook" />
-        <TextButton label="Show another" color={t.colors.secondaryLabel} onPress={onAnother} style={styles.act} testID="home-another" />
+        <TextButton label="Show another" color={t.c.ink2} onPress={onAnother} style={styles.act} testID="home-another" />
       </View>
     </View>
   );
@@ -237,13 +237,13 @@ function TonightDone() {
   return (
     <View style={styles.doneCard} testID="home-done">
       <View style={styles.doneRow} accessible accessibilityLabel={`Tonight’s done. ${streak}-day streak`}>
-        <Icon name="checkCircle" size={24} color={t.night.green} />
+        <Icon name="checkCircle" size={24} color={t.c.success} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
+          <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={1}>
             Tonight’s done
           </Text>
           {streak > 0 && (
-            <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
+            <Text style={[t.type.callout, { color: t.c.ink2 }]} numberOfLines={1}>
               {`${streak}-day streak`}
             </Text>
           )}
@@ -253,16 +253,16 @@ function TonightDone() {
         <>
           <Divider />
           <PressableScale onPress={() => openRecipe(next.recipe.id)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${next.recipe.title}. Open the recipe`} style={styles.tomorrowRow} testID="home-tomorrow">
-            <PhotoFrame recipe={next.recipe} radius={12} square iconSize={18} style={styles.thumb} />
+            <PhotoFrame recipe={next.recipe} radius={radii.small} square iconSize={18} style={styles.thumb} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
+              <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={1}>
                 {next.recipe.title}
               </Text>
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
+              <Text style={[t.type.callout, { color: t.c.ink2, marginTop: 4 }]} numberOfLines={1}>
                 {`Tomorrow · ${next.recipe.minutes} min`}
               </Text>
             </View>
-            <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} />
+            <Icon name="chevronRight" size={14} color={t.c.ink2} />
           </PressableScale>
         </>
       )}
@@ -295,11 +295,11 @@ function ReminderAsk() {
   };
   return (
     <View style={styles.askCard} testID="reminder-ask">
-      <Text style={[t.type.headline, { color: t.colors.label }, t.noWidows.style]} {...t.noWidows.props}>
+      <Text style={[t.type.headline, { color: t.c.ink }, t.noWidows.style]} {...t.noWidows.props}>
         {`Want a dinner reminder at ${timeLabel(time)}?`}
       </Text>
       <View style={styles.askButtons}>
-        <Button kind="secondary" size="small" label="Yes, remind me" icon="bell" iconColor={t.night.sky} onPress={() => void yes()} style={{ flex: 1 }} testID="reminder-ask-yes" />
+        <Button kind="secondary" size="small" label="Yes, remind me" icon="bell" onPress={() => void yes()} style={{ flex: 1 }} testID="reminder-ask-yes" />
         <TextButton label="Not now" onPress={markReminderAsked} testID="reminder-ask-no" />
       </View>
     </View>
@@ -312,17 +312,17 @@ function ChallengeRow({ done, goal, claim = false }: { done: number; goal: numbe
   // It changes and grows once you're back on Home to see it.
   const shownDone = useFocusedValue(done);
   const row = (
-    <View style={[styles.challenge, { marginTop: claim ? 18 : 40 }, claim && [styles.claim, { backgroundColor: t.night.tint }]]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
-      <Icon name="trophy" filled={claim} size={20} color={claim ? t.night.saffron : t.colors.secondaryLabel} />
-      <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+    <View style={[styles.challenge, { marginTop: claim ? 18 : 40 }, claim && [styles.claim, { ...t.box }]]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
+      <Icon name="trophy" filled={claim} size={20} color={claim ? t.c.streak : t.c.ink2} />
+      <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {claim ? 'Challenge done! Claim it' : `${goal} dinners this week`}
       </Text>
       {claim ? (
-        <Icon name="chevronRight" size={14} color={t.colors.label} />
+        <Icon name="chevronRight" size={14} color={t.c.ink} />
       ) : (
         <>
           <Bar value={Math.min(1, shownDone / goal)} color={t.c.ink} height={6} delay={300} style={{ width: 56 }} />
-          <SwapNumber style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{`${Math.min(shownDone, goal)}/${goal}`}</SwapNumber>
+          <SwapNumber style={[t.type.callout, { color: t.c.ink2 }]}>{`${Math.min(shownDone, goal)}/${goal}`}</SwapNumber>
         </>
       )}
     </View>
@@ -348,30 +348,30 @@ function TonightAtRisk({ now, onLeftovers }: { now: Date; onLeftovers: () => voi
   const { streak } = useStats(now);
   const rescue = rescueDinners(allRecipes, pantry, profile.diets);
   return (
-    <View style={{ marginTop: 18 }}>
+    <View style={{ marginTop: 20 }}>
       <View style={styles.riskCard} testID="streak-at-risk">
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[t.type.title2, { color: t.colors.label }]}>{`Keep your ${streak}-day streak`}</Text>
-          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }]}>Cook something quick before midnight. Leftovers count too.</Text>
+          <Text style={[t.type.title2, { color: t.c.ink }]}>{`Keep your ${streak}-day streak`}</Text>
+          <Text style={[t.type.body, { color: t.c.ink2, marginTop: 8 }]}>Cook something quick before midnight. Leftovers count too.</Text>
         </View>
       </View>
 
-      <MonoLabel color={t.colors.label} style={{ marginTop: 20, marginBottom: 10 }}>{`Quick dinners · Under ${rescue.limit} min`}</MonoLabel>
+      <MonoLabel color={t.c.ink} style={{ marginTop: 20, marginBottom: 12 }}>{`Quick dinners · Under ${rescue.limit} min`}</MonoLabel>
       {rescue.list.map(({ recipe, have, needed }) => (
         <View key={recipe.id}>
           <Divider />
           <PressableScale onPress={() => openRecipe(recipe.id)} accessibilityRole="button" style={[styles.rescueRow]}>
-            <PhotoFrame radius={12} recipe={recipe} square style={styles.thumb} />
+            <PhotoFrame radius={radii.small} recipe={recipe} square style={styles.thumb} />
             {/* The whole title (two lines), and the at-home count under it, never squeezing it. */}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.title3, { color: t.colors.label }]} numberOfLines={2}>
+              <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={2}>
                 {recipe.title}
               </Text>
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 2 }]} numberOfLines={1}>
+              <Text style={[t.type.callout, { color: t.c.ink2, marginTop: 4 }]} numberOfLines={1}>
                 {rescueNote(recipe)}
               </Text>
               {have > 0 && (
-                <Text style={[t.type.subhead, { color: have >= needed ? t.night.green : t.colors.secondaryLabel, ...t.fonts.semibold }]} numberOfLines={1}>
+                <Text style={[t.type.callout, { color: have >= needed ? t.c.success : t.c.ink2, ...t.fonts.semibold }]} numberOfLines={1}>
                   {have} of {needed} at home
                 </Text>
               )}
@@ -379,7 +379,7 @@ function TonightAtRisk({ now, onLeftovers }: { now: Date; onLeftovers: () => voi
           </PressableScale>
         </View>
       ))}
-      <Button kind="secondary" label="I’m eating leftovers" onPress={onLeftovers} style={{ marginTop: 14 }} testID="eating-leftovers" />
+      <Button kind="secondary" label="I’m eating leftovers" onPress={onLeftovers} style={{ marginTop: 16 }} testID="eating-leftovers" />
     </View>
   );
 }
@@ -398,14 +398,14 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
   return (
     <TabScreen title="Tonight" scrollToTopTab="(recipes)" contentContainerStyle={{ alignItems: 'stretch' }}>
       <View style={{ alignItems: 'center', marginTop: 8 }}>
-        <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>Leftovers count.</Text>
-        <Text style={[t.type.body, styles.centerBody, { color: t.colors.label }, t.noWidows.style]} {...t.noWidows.props}>
+        <Text style={[t.type.title1, { color: t.c.ink, textAlign: 'center' }]}>Leftovers count.</Text>
+        <Text style={[t.type.body, styles.centerBody, { color: t.c.ink }, t.noWidows.style]} {...t.noWidows.props}>
           {last ? `${last.label} keeps your ${next}-day streak going.` : `Leftovers keep your ${next}-day streak going.`}
         </Text>
       </View>
       <Button
         label="Log leftovers"
-        style={{ marginTop: 28 }}
+        style={{ marginTop: 32 }}
         testID="log-leftovers"
         onPress={() => {
           logLeftovers(last?.recipe.id);
@@ -415,7 +415,6 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
       <Button
         kind="secondary"
         icon="snowflake"
-        iconColor={t.night.sky}
         label={freezesLeft > 0 ? `Night out? Use a freeze (${freezesLeft} left)` : 'No freeze left this week'}
         disabled={freezesLeft === 0}
         style={{ marginTop: 12 }}
@@ -425,35 +424,35 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
           toast({ message: `Freeze used. ${streak}-day streak safe.`, icon: 'snowflake', tone: 'info' });
         }}
       />
-      <TextButton label="Actually, let’s cook" onPress={onBack} style={{ marginTop: 14 }} />
+      <TextButton label="Actually, let’s cook" onPress={onBack} style={{ marginTop: 16 }} />
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingLeft: 10 },
-  streakOnPhoto: { paddingHorizontal: 13, borderRadius: radii.chip, overflow: 'hidden' },
-  avatar: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingLeft: 12 },
+  streakOnPhoto: { paddingHorizontal: 12, borderRadius: radii.full, overflow: 'hidden' },
+  avatar: { width: 40, height: 40, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
   avatarText: { ...typography.headline },
-  import: { marginTop: 48 },
+  import: { marginTop: 40 },
   copied: { alignSelf: 'flex-start', marginTop: 16 },
   photoShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 150 },
-  tonight: { marginTop: 22 },
+  tonight: { marginTop: 24 },
   // One main button with a quiet choice beside it, each on one line.
   acts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 20 },
   act: { flexShrink: 0 },
-  doneCard: { marginTop: 10 },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },
-  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
-  challenge: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
+  doneCard: { marginTop: 12 },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 12 },
+  tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12 },
+  challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   claim: { paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   askCard: { marginTop: 24, gap: 12 },
   askButtons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  riskCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  rescueRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
+  riskCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rescueRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12 },
   thumb: { width: 52, height: 52 },
-  centerBody: { textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },
+  centerBody: { textAlign: 'center', marginTop: 12, paddingHorizontal: 12 },
 });
 
 export default withProfiler('Home', HomeScreen);

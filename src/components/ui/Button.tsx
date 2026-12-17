@@ -1,25 +1,20 @@
 import { useEffect, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Text } from '../Text';
 import { usePress, PRESS } from '../../motion';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { edge, layout, night, radii, roles, type as typeScale, typography } from '../../theme';
+import { layout, radii, roles, typography } from '../../theme';
 import { durations } from '../../theme/motion';
 import { Icon, type IconName } from '../Icon';
 
 /**
- * primary   orange, white label (THE main action, only one per screen)
- * dark      black, white label (any other main button)
- * secondary soft grey, ink label (the quiet choice)
- * success   green, white label
- * ghost     text only (ink)
- * selected  black, white label ("Loved it")
- * Older names still work: filled = primary, tinted = secondary, plain = ghost, reward.
+ * primary   orange, white label: THE main action, never two on one screen
+ * dark      ink, white label: another main action
+ * secondary white with a hairline, ink label: the quiet choice
+ * plain     words only
  */
-export type ButtonVariant = 'primary' | 'dark' | 'secondary' | 'success' | 'ghost' | 'selected' | 'filled' | 'tinted' | 'plain' | 'reward';
-/** Older name for the variants PopButton took. */
-export type PopButtonKind = 'primary' | 'dark' | 'secondary' | 'selected';
+export type ButtonKind = 'primary' | 'dark' | 'secondary' | 'plain';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   /** The text on the button (or a rolling number, with its own text style: then give an accessibilityLabel). */
@@ -28,27 +23,17 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   /** An icon before the label, or after it with `iconRight`. */
   icon?: IconName;
   iconRight?: IconName;
-  /** Color of the leading icon (default: the label color). */
-  iconColor?: string;
-  variant?: ButtonVariant;
-  /** Older name for `variant`. */
-  kind?: PopButtonKind;
-  /** Any other face color; its edge is a darker shade. */
-  color?: string;
-  /** Label color. Default: ink on light faces, white on bright ones. */
-  textColor?: string;
+  kind?: ButtonKind;
+  /** It deletes something: a red label (on secondary or plain). */
+  danger?: boolean;
   /** Text on the right end, e.g. "7 to buy" (the label moves to the left). */
   trailing?: string;
-  /** large = 52 tall (main actions), medium = 44 tall ('small' is the older name). */
-  size?: 'large' | 'medium' | 'small';
+  /** 52 tall. `small` (44) is for a button inside a row or a card. */
+  size?: 'large' | 'small';
   /** False: the label always stays at its full 17pt (two buttons side by side keep the same text size). */
   fit?: boolean;
   /** Shows three bouncing dots in place of the label; the width stays the same. Not tappable. */
   loading?: boolean;
-  /** Corner radius (default: a pill). */
-  radius?: number;
-  /** Height of a 3D edge (default 0: flat). */
-  depth?: number;
   /** Layout of the whole button (margins, flex, width). */
   style?: StyleProp<ViewStyle>;
   /** Layout inside the face (padding, row, height). */
@@ -60,68 +45,32 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   haptic?: HapticKind | null;
 };
 
-/** Faces that take ink-colored text: the page, cards and the soft tints. Bright fills take white. */
-const NEUTRAL_FACES = new Set<string>([roles.bg, roles.surface, roles.surfaceAlt, roles.brandSoft, roles.line, night.greenTint, night.saffronTint]);
-export const onFace = (face: string) => (NEUTRAL_FACES.has(face.toUpperCase()) ? roles.ink : roles.onBrand);
-
-/** Is this face light enough to need dark text? */
-export function isLight(hex: string) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
-  return lum > 140;
-}
-
-type Look = { face: string; lip: string; border: string; text: string };
-
-function lookFor(variant: ButtonVariant | 'custom', color?: string): Look {
-  switch (variant) {
-    case 'primary':
-    case 'filled':
-      return { face: roles.brand, lip: roles.brandLip, border: roles.brand, text: roles.onBrand };
-    case 'secondary':
-    case 'tinted':
-      return { face: roles.surfaceAlt, lip: 'transparent', border: roles.surfaceAlt, text: roles.ink };
-    case 'dark':
-      return { face: roles.ink, lip: 'transparent', border: roles.ink, text: roles.onBrand };
-    case 'success':
-      return { face: roles.success, lip: roles.successLip, border: roles.success, text: roles.onBrand };
-    case 'reward':
-      return { face: roles.streak, lip: edge(roles.streak), border: roles.streak, text: roles.onBrand };
-    case 'selected':
-      return { face: roles.ink, lip: 'transparent', border: roles.ink, text: roles.onBrand };
-    case 'ghost':
-    case 'plain':
-      return { face: 'transparent', lip: 'transparent', border: 'transparent', text: roles.ink };
-    default:
-      return { face: color!, lip: edge(color!), border: color!, text: onFace(color!) };
-  }
-}
+type Look = { face: string; pressed: string; text: string };
+const LOOKS: Record<ButtonKind, Look> = {
+  primary: { face: roles.brand, pressed: roles.brandPressed, text: roles.onBrand },
+  dark: { face: roles.ink, pressed: roles.ink, text: roles.onBrand },
+  secondary: { face: roles.surface, pressed: roles.surface, text: roles.ink },
+  plain: { face: 'transparent', pressed: 'transparent', text: roles.ink },
+};
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
  * The app's one button: a flat pill. It shrinks a little as the finger lands, with a light haptic, and
  * springs back on release. All on the UI thread. Reduce Motion: it dims instead.
- * Disabled: soft grey, inkFaint label, no haptic.
+ * Disabled: an empty face with a faint label, no haptic.
  */
 export function Button({
   label,
   children,
   icon,
   iconRight,
-  iconColor,
-  variant: variantProp,
-  kind,
-  color,
-  textColor: textColorProp,
+  kind = 'primary',
+  danger = false,
   trailing,
   size = 'large',
   loading = false,
   fit = true,
-  radius: r = radii.button,
-  depth: depthProp,
   style,
   faceStyle,
   haptic = 'tap',
@@ -133,18 +82,13 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const large = size === 'large';
-  // Pick the look: an explicit variant, or one that fits the face color.
-  const variant: ButtonVariant | 'custom' = variantProp ?? kind ?? (color && color !== roles.brand ? 'custom' : 'primary');
-  const ghost = variant === 'ghost' || variant === 'plain';
-  const look = lookFor(variant, color);
+  const plain = kind === 'plain';
+  const look = LOOKS[kind];
   const inactive = !!disabled;
-  // Flat: no edge under any button.
-  const depth = depthProp ?? 0;
-  const press = usePress({ scale: PRESS.base, drop: depth });
-
-  const face = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.face;
-  const border = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.border;
-  const labelColor = inactive ? roles.inkFaint : (textColorProp ?? look.text);
+  const press = usePress({ scale: PRESS.base });
+  const labelColor = inactive ? roles.ink3 : danger ? roles.danger : look.text;
+  // Orange gets a touch darker under the finger.
+  const face = useAnimatedStyle(() => ({ backgroundColor: inactive ? (plain ? 'transparent' : roles.empty) : interpolateColor(press.pressed.get(), [0, 1], [look.face, look.pressed]) }));
 
   // Loading: the content fades out (it keeps its width) and three dots fade in.
   const reduce = useReducedMotion();
@@ -177,32 +121,24 @@ export function Button({
         if (haptic && haptic !== 'tap' && haptic !== 'select') haptics.press(haptic);
         onPress?.(e);
       }}
-      style={[{ paddingBottom: depth }, ghost && styles.ghost, style, press.style]}
+      style={[plain && styles.plain, style, press.style]}
     >
-      {depth > 0 && <View style={[styles.edge, { top: depth, borderRadius: r, backgroundColor: look.lip }]} />}
       <Animated.View
         style={[
           styles.face,
-          {
-            backgroundColor: face,
-            borderRadius: r,
-            minHeight: large ? layout.buttonHeight : layout.buttonHeightMedium,
-            paddingHorizontal: ghost ? 8 : large ? 24 : 18,
-            borderColor: border,
-            borderWidth: 0,
-            justifyContent: trailing ? 'space-between' : 'center',
-          },
+          kind === 'secondary' && !inactive && styles.hairline,
+          { minHeight: large ? layout.button : layout.buttonSmall, paddingHorizontal: plain ? 8 : large ? 24 : 16, justifyContent: trailing ? 'space-between' : 'center' },
           faceStyle,
-          press.faceStyle,
+          face,
         ]}
       >
         <Animated.View style={[styles.content, !fit && styles.whole, { justifyContent: trailing ? 'space-between' : 'center' }, contentFade]}>
           {children ?? (
             <>
               <View style={[styles.main, !fit && styles.whole]}>
-                {icon && <Icon name={icon} size={large ? 20 : 18} color={inactive ? labelColor : (iconColor ?? labelColor)} weight="semibold" />}
+                {icon && <Icon name={icon} size={large ? 20 : 18} color={labelColor} weight="semibold" />}
                 {typeof label === 'object' ? label : label ? (
-                  <Text style={[typeScale.headline, { color: labelColor, textAlign: 'center', flexShrink: fit ? 1 : 0 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
+                  <Text style={[typography.headline, { color: labelColor, textAlign: 'center', flexShrink: fit ? 1 : 0 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
                     {label}
                   </Text>
                 ) : null}
@@ -240,13 +176,13 @@ function Dot({ index, color, reduce }: { index: number; color: string; reduce: b
 }
 
 const styles = StyleSheet.create({
-  edge: { position: 'absolute', left: 0, right: 0, bottom: 0, borderCurve: 'continuous' },
-  face: { flexDirection: 'row', alignItems: 'center', borderCurve: 'continuous' },
-  content: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexShrink: 1 },
+  face: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.full, borderCurve: 'continuous' },
+  hairline: { borderWidth: 1, borderColor: roles.hairline },
+  content: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, flexShrink: 1 },
   // fit={false}: the label keeps its full width (the button around it grows instead).
   whole: { flexShrink: 0 },
-  ghost: { alignSelf: 'center' },
-  dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: radii.chip },
+  plain: { alignSelf: 'center' },
+  dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: radii.full },
 });

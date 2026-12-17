@@ -5,6 +5,7 @@
  * one, and "Keep it going" heads home.
  * Reduce Motion: no confetti, no bounce; things simply fade in.
  */
+import { Chip } from '../components/ui/Chip';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -15,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { Icon } from '../components/Icon';
 import { Mascot } from '../components/mascot/Fox';
-import { CountUp, Glow, PopIn, SpeechBubble, Tag } from '../components/night';
+import { CountUp, Glow, PopIn, SpeechBubble } from '../components/night';
 import { MILESTONE_LINES, foxLine } from '../components/mascot/lineBank';
 import { streakSticker } from '../data/stickers';
 import { useFoxMemory } from '../lib/foxContext';
@@ -27,7 +28,7 @@ import { longestStreak, weekStart } from '../lib/progress';
 import { playSound } from '../lib/sounds';
 import { useStats } from '../state/stats';
 import { useTomorrowDinner } from '../lib/tonightPick';
-import { fonts, night, roles, useTheme, typography, radii } from '../theme';
+import { fonts, radii, roles, typography, useTheme } from '../theme';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui/Button';
 import { SwipeDown } from '../components/SwipeDown';
@@ -83,25 +84,25 @@ export default function StreakScreen() {
     <View style={{ flex: 1, backgroundColor: roles.brand }}>
       <StatusBar style="light" animated />
       {/* The whole screen glows: orange to amber. */}
-      <LinearGradient colors={[roles.brandLip, roles.brand, roles.streak]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[roles.brandPressed, roles.brand, roles.streak]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       {/* The content scrolls on short phones (only then, so a swipe down closes the page); the buttons stay pinned and fully visible. */}
       <ScrollView scrollEnabled={content > frame + 1} onLayout={(e) => setFrame(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
       <SpeechBubble tail="down" center style={{ alignSelf: 'center', maxWidth: 330 }}>
         {line}
       </SpeechBubble>
-      <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 18 }}>
-        <Glow size={fox * 1.7} color={roles.brandSoft} opacity={0.9} />
+      <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 20 }}>
+        <Glow size={fox * 1.7} color={roles.foxCircle} opacity={0.9} />
         <Mascot pose={milestone ? 'champion' : 'celebration'} size={fox} mood="lively" entrance="drop" delay={120} shadow says="streakExtended" testID="streak-fox" />
       </View>
       <Animated.View entering={celebrateIn(200, reduceMotion)} style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
-        <CountUp to={streak} from={Math.max(0, streak - 1)} delay={350} style={[styles.number, { color: night.onBright }]} />
-        <Text style={[styles.label, { color: night.onBright }]}>day streak</Text>
+        <CountUp to={streak} from={Math.max(0, streak - 1)} delay={350} style={[styles.number, { color: roles.onBrand }]} />
+        <Text style={[styles.label, { color: roles.onBrand }]}>day streak</Text>
         {milestone && (
-          <PopIn delay={650} style={{ marginTop: 10 }}>
-            <Tag label={newSticker ? `${streak}-day milestone · New sticker: ${milestone.name}` : `${streak}-day milestone`} accent="saffron" />
+          <PopIn delay={650} style={{ marginTop: 12 }}>
+            <Chip label={newSticker ? `${streak}-day milestone · New sticker: ${milestone.name}` : `${streak}-day milestone`} />
           </PopIn>
         )}
-        <Text style={[t.type.headline, { color: t.colors.label, marginTop: 8, textAlign: 'center' }]}>
+        <Text style={[t.type.headline, { color: t.c.ink, marginTop: 8, textAlign: 'center' }]}>
           {streak > 1 && streak >= best ? 'Your longest yet. Leftovers count too.' : 'Leftovers count too.'}
         </Text>
       </Animated.View>
@@ -112,9 +113,9 @@ export default function StreakScreen() {
       </View>
       <TomorrowLine />
       </ScrollView>
-      <View style={[styles.buttons, { paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-        <Button color={roles.surface} icon="share" accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
-        <Button color={roles.surface} label="Keep it going" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
+      <View style={[styles.buttons, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+        <Button kind="secondary" icon="share" accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
+        <Button kind="secondary" label="Keep it going" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
       </View>
       {/* Confetti over everything, once. */}
       <ConfettiBurst count={milestone ? 64 : 36} />
@@ -141,13 +142,13 @@ function TomorrowLine() {
       testID="streak-tomorrow"
     >
       <View style={{ flexShrink: 1, alignItems: 'center' }}>
-        <Text style={[t.type.body, { color: t.colors.label, ...fonts.semibold, textAlign: 'center' }]} numberOfLines={1}>
-          <Text style={{ color: t.colors.label, ...fonts.regular }}>{'Tomorrow: '}</Text>
+        <Text style={[t.type.body, { color: t.c.ink, ...fonts.semibold, textAlign: 'center' }]} numberOfLines={1}>
+          <Text style={{ color: t.c.ink, ...fonts.regular }}>{'Tomorrow: '}</Text>
           {recipe.title}
         </Text>
-        {have > 0 && <Text style={[t.type.subhead, { color: t.colors.label, marginTop: 2 }]}>{`${have} of ${needed} at home`}</Text>}
+        {have > 0 && <Text style={[t.type.callout, { color: t.c.ink, marginTop: 4 }]}>{`${have} of ${needed} at home`}</Text>}
       </View>
-      <Icon name="chevronRight" size={13} color={t.colors.label} />
+      <Icon name="chevronRight" size={13} color={t.c.ink} />
     </PressableScale>
   );
 }
@@ -165,28 +166,28 @@ function DayCircle({ letter, done, today, index }: { letter: string; done: boole
   const fill = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 1.5), transform: [{ scale: 0.6 + 0.4 * v.get() }] }));
   return (
     <View style={styles.day}>
-      <View style={[styles.ring, today && { borderColor: night.pink }]}>
-        <View style={[styles.circle, { backgroundColor: night.card }]}>
+      <View style={[styles.ring, today && { borderColor: roles.ink }]}>
+        <View style={[styles.circle, { backgroundColor: roles.surface }]}>
           {done && (
             <Animated.View style={[StyleSheet.absoluteFill, styles.circleFill, fill]}>
-              <Icon name="check" size={18} color={night.onBright} />
+              <Icon name="check" size={18} color={roles.onBrand} />
             </Animated.View>
           )}
         </View>
       </View>
-      <Text style={[t.type.label, { color: t.colors.label, ...typography.footnote, marginTop: 8, ...(today ? fonts.semibold : fonts.regular) }]}>{letter}</Text>
+      <Text style={[t.type.caption, { color: t.c.ink, ...typography.footnote, marginTop: 8, ...(today ? fonts.semibold : fonts.regular) }]}>{letter}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  number: { ...typography.display },
-  label: { ...typography.largeTitle, marginTop: -4 },
-  week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 26 },
+  number: { ...typography.count },
+  label: { ...typography.display, marginTop: -4 },
+  week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
   day: { alignItems: 'center', flex: 1 },
-  ring: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 34, height: 34, borderRadius: radii.chip, overflow: 'hidden' },
-  circleFill: { backgroundColor: night.saffron, alignItems: 'center', justifyContent: 'center', borderRadius: radii.card },
+  ring: { width: 44, height: 44, borderRadius: radii.full, borderWidth: 2.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 34, height: 34, borderRadius: radii.full, overflow: 'hidden' },
+  circleFill: { backgroundColor: roles.streak, alignItems: 'center', justifyContent: 'center', borderRadius: radii.card },
   buttons: { flexDirection: 'row', gap: 12 },
-  tomorrow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, minHeight: 44, paddingHorizontal: 8 },
+  tomorrow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 24, minHeight: 44, paddingHorizontal: 8 },
 });

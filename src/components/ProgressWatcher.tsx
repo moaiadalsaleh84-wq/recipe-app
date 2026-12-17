@@ -4,7 +4,7 @@ import { levelStickers, levelSticker } from '../data/stickers';
 import { BADGES, XP, levelFor } from '../lib/progress';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { pop } from '../theme';
+import { roles } from '../theme';
 import { useCelebrate } from './Celebration';
 
 /**
@@ -77,8 +77,8 @@ export function ProgressWatcher() {
       const b = newlyEarned[0];
       celebrate(
         newlyEarned.length === 1
-          ? { kind: 'badge', title: 'New badge!', message: `${b.title}: ${b.hint.charAt(0).toLowerCase()}${b.hint.slice(1)}.`, icon: b.icon, badgeId: b.id, color: pop.leaf, also }
-          : { kind: 'badge', title: `${newlyEarned.length} new badges!`, message: `${newlyEarned.map((x) => x.title).join(', ')}.`, icon: b.icon, badgeId: b.id, color: pop.leaf, also },
+          ? { kind: 'badge', title: 'New badge!', message: `${b.title}: ${b.hint.charAt(0).toLowerCase()}${b.hint.slice(1)}.`, icon: b.icon, badgeId: b.id, color: roles.success, also }
+          : { kind: 'badge', title: `${newlyEarned.length} new badges!`, message: `${newlyEarned.map((x) => x.title).join(', ')}.`, icon: b.icon, badgeId: b.id, color: roles.success, also },
       );
       return;
     }
@@ -87,7 +87,7 @@ export function ProgressWatcher() {
       setLastLevel(level);
       if (cooking) return;
       const sticker = levelSticker(level);
-      celebrate({ kind: 'level', title: `Level ${level}!`, message: `You’re now a ${title}.${sticker ? ` New sticker: ${sticker.name}.` : ''}`, icon: 'crown', color: pop.white });
+      celebrate({ kind: 'level', title: `Level ${level}!`, message: `You’re now a ${title}.${sticker ? ` New sticker: ${sticker.name}.` : ''}`, icon: 'crown', color: roles.surface });
     } else if (level < fun.lastLevel) {
       setLastLevel(level);
     }

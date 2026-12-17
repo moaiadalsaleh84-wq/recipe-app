@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { PageHeader } from '../components/PageHeader';
 import { isIOS } from '../navigation/screenOptions';
-import { useTheme, radii } from '../theme';
+import { radii, useTheme } from '../theme';
 
 /**
  * PLACEHOLDER privacy policy. Apple requires a privacy policy link in the app and in App Store
@@ -40,21 +40,21 @@ const SECTIONS: { title: string; body: string[] }[] = [
 export default function Privacy() {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       <PageHeader title="Privacy" mode="cancel" inSheet={isIOS} />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.placeholder, { backgroundColor: t.night.tint }]}>
-          <Text style={[t.type.footnote, { color: t.colors.label }]} testID="privacy-placeholder">
+        <View style={[styles.placeholder, { ...t.box }]}>
+          <Text style={[t.type.footnote, { color: t.c.ink }]} testID="privacy-placeholder">
             Placeholder policy for testing. It describes what this version of the app does, but it hasn’t been reviewed by a lawyer yet.
           </Text>
         </View>
         {SECTIONS.map((s) => (
-          <View key={s.title} style={{ marginTop: 22, gap: 8 }}>
-            <Text style={[t.type.title3, { color: t.colors.label }]} accessibilityRole="header">
+          <View key={s.title} style={{ marginTop: 24, gap: 8 }}>
+            <Text style={[t.type.headline, { color: t.c.ink }]} accessibilityRole="header">
               {s.title}
             </Text>
             {s.body.map((p, i) => (
-              <Text key={i} style={[t.type.body, { color: t.colors.label }]}>
+              <Text key={i} style={[t.type.body, { color: t.c.ink }]}>
                 {p}
               </Text>
             ))}
@@ -66,6 +66,6 @@ export default function Privacy() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 60, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  placeholder: { borderRadius: radii.thumbnail, padding: 12 },
+  content: { padding: 16, paddingBottom: 56, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  placeholder: { borderRadius: radii.small, padding: 12 },
 });

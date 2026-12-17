@@ -3,6 +3,7 @@
  * the title, the photo crop (drag the photo, zoom), the tags, cuisine and diet. The server checks
  * admin mode again, rewrites the steps in the app's own words and stores the photo.
  */
+import { IconButton } from '../../components/ui/IconButton';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -10,7 +11,6 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { PageHeader } from '../../components/PageHeader';
 import { PhotoFrame } from '../../components/PhotoFrame';
-import { PopIconButton } from '../../components/pop/PopIconButton';
 import { Text } from '../../components/Text';
 import { useToast } from '../../components/ui/Toast';
 import { Button, Chip, EmptyState } from '../../components/ui';
@@ -21,7 +21,7 @@ import { haptics } from '../../lib/haptics';
 import { MIN_INGREDIENTS, MIN_STEPS, isIncompleteRecipe } from '../../lib/importApi';
 import { photoAsBase64, photoUri } from '../../lib/photos';
 import { useStore } from '../../state/store';
-import { useTheme, radii } from '../../theme';
+import { radii, useTheme } from '../../theme';
 
 const TAGS = ['Quick', 'Crispy', 'Spicy', 'Cheesy', 'Healthy', 'High protein', 'Comfort food', 'One pan', 'Budget', 'Meal prep', 'Sweet', 'Kid friendly'] as const;
 
@@ -134,24 +134,24 @@ export default function PublishScreen() {
     router.back();
   };
 
-  const label = (text: string) => <Text style={[t.type.headline, { color: t.colors.label, marginTop: 20, marginBottom: 8 }]}>{text}</Text>;
+  const label = (text: string) => <Text style={[t.type.headline, { color: t.c.ink, marginTop: 20, marginBottom: 8 }]}>{text}</Text>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.groupedBackground }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       <PageHeader title="Publish to Discover" mode="cancel" inSheet />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" scrollEnabled>
         {live?.status === 'published' && (
-          <Text style={[t.type.headline, { color: t.colors.label, marginBottom: 8 }]} testID="publish-live">
+          <Text style={[t.type.headline, { color: t.c.ink, marginBottom: 8 }]} testID="publish-live">
             This recipe is on Discover now.
           </Text>
         )}
-        <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>Only you see this. The steps are rewritten in the app’s own words when you publish, and “Recipe by {creator || '@creator'}” with a Watch button always shows.</Text>
+        <Text style={[t.type.callout, { color: t.c.ink2 }]}>Only you see this. The steps are rewritten in the app’s own words when you publish, and “Recipe by {creator || '@creator'}” with a Watch button always shows.</Text>
 
         {label('Title')}
-        <TextInput value={title} onChangeText={setTitle} maxLength={120} style={[t.type.input, styles.input, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]} accessibilityLabel="Title" testID="publish-title" />
+        <TextInput value={title} onChangeText={setTitle} maxLength={120} style={[t.type.input, styles.input, { color: t.c.ink }]} accessibilityLabel="Title" testID="publish-title" />
 
         {label('Creator')}
-        <TextInput value={creator} onChangeText={setCreator} autoCapitalize="none" placeholder="@creator" placeholderTextColor={t.colors.tertiaryLabel} style={[t.type.input, styles.input, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]} accessibilityLabel="Creator" />
+        <TextInput value={creator} onChangeText={setCreator} autoCapitalize="none" placeholder="@creator" placeholderTextColor={t.c.ink3} style={[t.type.input, styles.input, { color: t.c.ink }]} accessibilityLabel="Creator" />
 
         {label('Photo')}
         {src ? (
@@ -166,19 +166,19 @@ export default function PublishScreen() {
             }} />
             <GestureDetector gesture={pan}>
               <View accessibilityLabel="Photo crop. Drag to move the photo" testID="publish-crop">
-                <PhotoFrame recipe={preview} radius={24} style={{ width: frameWidth, height: (frameWidth * 3) / 4 }} />
+                <PhotoFrame recipe={preview} radius={radii.card} style={{ width: frameWidth, height: (frameWidth * 3) / 4 }} />
               </View>
             </GestureDetector>
             <View style={styles.zoomRow}>
-              <PopIconButton icon="minus" accessibilityLabel="Zoom out" onPress={() => zoomTo(zoom - 0.25)} />
-              <Text style={[t.type.headline, { color: t.colors.label, minWidth: 64, textAlign: 'center' }]}>{`${zoom.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}×`}</Text>
-              <PopIconButton icon="plus" accessibilityLabel="Zoom in" onPress={() => zoomTo(zoom + 0.25)} />
+              <IconButton icon="minus" label="Zoom out" onPress={() => zoomTo(zoom - 0.25)} />
+              <Text style={[t.type.headline, { color: t.c.ink, minWidth: 64, textAlign: 'center' }]}>{`${zoom.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}×`}</Text>
+              <IconButton icon="plus" label="Zoom in" onPress={() => zoomTo(zoom + 0.25)} />
               <Button label="Reset" size="small" kind="secondary" onPress={() => aspect && (setZoom(1), setCrop(cardCrop(aspect, 1)))} />
             </View>
-            <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>Drag the photo to choose what the card shows.</Text>
+            <Text style={[t.type.footnote, { color: t.c.ink2 }]}>Drag the photo to choose what the card shows.</Text>
           </>
         ) : (
-          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>No photo yet: use “Retry photo” in the ⋯ menu first.</Text>
+          <Text style={[t.type.callout, { color: t.c.ink2 }]}>No photo yet: use “Retry photo” in the ⋯ menu first.</Text>
         )}
 
         {label('Cuisine')}
@@ -203,13 +203,13 @@ export default function PublishScreen() {
         </View>
 
         {incomplete && (
-          <Text style={[t.type.subhead, { color: t.colors.destructive, marginTop: 28 }]} testID="publish-incomplete">
+          <Text style={[t.type.callout, { color: t.c.danger, marginTop: 32 }]} testID="publish-incomplete">
             {incompleteNote}
           </Text>
         )}
         <Button label="Publish to Discover" onPress={() => void publish()} loading={busy} disabled={incomplete} style={{ marginTop: incomplete ? 12 : 28 }} />
         {live?.status === 'published' && (
-          <Button kind="secondary" label="Remove from Discover" textColor={t.c.danger} onPress={() => void remove()} loading={removing} haptic="warning" style={{ marginTop: 12 }} testID="publish-remove" />
+          <Button kind="secondary" label="Remove from Discover" danger onPress={() => void remove()} loading={removing} haptic="warning" style={{ marginTop: 12 }} testID="publish-remove" />
         )}
       </ScrollView>
     </View>
@@ -217,9 +217,9 @@ export default function PublishScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
-  input: { borderRadius: radii.input, paddingHorizontal: 14, minHeight: 48 },
+  content: { padding: 16, paddingBottom: 40 },
+  input: { borderRadius: radii.input, paddingHorizontal: 16, minHeight: 48 },
   measure: { width: 1, height: 1, opacity: 0, position: 'absolute' },
-  zoomRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginBottom: 6 },
+  zoomRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, marginBottom: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

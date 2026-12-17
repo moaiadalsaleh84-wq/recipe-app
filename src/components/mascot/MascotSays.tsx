@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
-import { useTheme } from '../../theme';
+import { radii, useTheme } from '../../theme';
 import { PressableScale } from '../ui/PressableScale';
 import { Mascot, MASCOT_ON } from './Mascot';
 import type { Line } from './lines';
@@ -78,22 +78,22 @@ function Says({ line, onNext, size = 110, layout = 'row', style, hint, onPet, hi
       style={[
         styles.bubble,
         layout === 'row' ? styles.bubbleRow : styles.bubbleColumn,
-        { backgroundColor: t.colors.cell, borderColor: t.colors.border, ...t.chunky.lip },
+        { backgroundColor: t.c.surface, borderColor: t.c.hairline },
       ]}
     >
       {/* tail */}
       {!hideCat && <View
         style={[
           layout === 'row' ? styles.tailLeft : styles.tailBottom,
-          { backgroundColor: t.colors.cell, borderColor: t.colors.border },
+          { backgroundColor: t.c.surface, borderColor: t.c.hairline },
         ]}
       />}
-      <Text style={[t.type.callout, t.noWidows.style, { color: t.colors.label }]} {...t.noWidows.props} testID="cat-line">
+      <Text style={[t.type.callout, t.noWidows.style, { color: t.c.ink }]} {...t.noWidows.props} testID="cat-line">
         {said.slice(0, shown)}
         <Text style={{ color: 'transparent' }}>{said.slice(shown)}</Text>
       </Text>
       {(canExpand || (hint && onNext)) && done && (
-        <Animated.Text entering={FadeIn.duration(200)} style={[t.type.caption1, { color: t.colors.secondaryLabel, marginTop: 4, fontWeight: '600' }]}>
+        <Animated.Text entering={FadeIn.duration(200)} style={[t.type.footnote, { color: t.c.ink2, marginTop: 4, fontWeight: '600' }]}>
           {canExpand ? 'Tap to read the tip' : hint}
         </Animated.Text>
       )}
@@ -116,10 +116,10 @@ function Says({ line, onNext, size = 110, layout = 'row', style, hint, onPet, hi
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  column: { alignItems: 'center', gap: 6 },
-  bubble: { borderWidth: 2, borderRadius: 20, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, justifyContent: 'center' },
+  column: { alignItems: 'center', gap: 8 },
+  bubble: { borderWidth: 2, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, justifyContent: 'center' },
   bubbleRow: {},
   bubbleColumn: { maxWidth: 320 },
-  tailLeft: { position: 'absolute', left: -8, top: '50%', marginTop: -7, width: 14, height: 14, borderLeftWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }] },
-  tailBottom: { position: 'absolute', bottom: -8, left: '50%', marginLeft: -7, width: 14, height: 14, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }] },
+  tailLeft: { position: 'absolute', left: -8, top: '50%', marginTop: -8, width: 14, height: 14, borderLeftWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }] },
+  tailBottom: { position: 'absolute', bottom: -8, left: '50%', marginLeft: -8, width: 14, height: 14, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }] },
 });

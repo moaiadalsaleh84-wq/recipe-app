@@ -1,7 +1,5 @@
 /**
- * Building blocks of the dark redesign, used on every screen so the same thing always looks the
- * same: speech bubbles, mono labels, tag chips, check circles, progress bars,
- * the pink challenge card and round icon buttons.
+ * Small pieces used on many screens: speech bubbles, quiet labels, progress bars, text links, glows.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
@@ -9,24 +7,19 @@ import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, reducedFade, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
-import { card as cardLook, night, roles, sans, shade, type as typeScale, typography, radii } from '../../theme';
+import { radii, roles, sans, typography } from '../../theme';
 import { CountUp } from '../RollingNumber';
-import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 
 /* ------------------------------------------------------------------ */
 /* Text                                                                 */
 /* ------------------------------------------------------------------ */
 
-/** A small UPPERCASE label in IBM Plex Mono ("TONIGHT'S PICK"). Pass text as written; it's uppercased. */
-/**
- * A small label: normal-case grey 13pt ("Week 51 · Challenge", "2 hr timer", "@creator").
- * `caps`: the UPPERCASE eyebrow, at most one per screen (Home's "Tonight's pick").
- */
-export function MonoLabel({ children, color = night.secondary, style, numberOfLines, caps = false }: { children: ReactNode; color?: string; style?: StyleProp<TextStyle>; numberOfLines?: number; caps?: boolean }) {
+/** A small quiet label above or beside something (footnote). `caps`: the uppercase caption ("TONIGHT"), at most one per screen. */
+export function MonoLabel({ children, color = roles.ink2, style, numberOfLines, caps = false }: { children: ReactNode; color?: string; style?: StyleProp<TextStyle>; numberOfLines?: number; caps?: boolean }) {
   return (
-    <Text style={[caps ? typeScale.label : typography.footnote, { color }, style]} numberOfLines={numberOfLines}>
-      {caps && typeof children === 'string' ? children.toUpperCase() : children}
+    <Text style={[caps ? typography.caption : typography.footnote, { color }, style]} numberOfLines={numberOfLines}>
+      {children}
     </Text>
   );
 }
@@ -69,7 +62,7 @@ export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, sty
   const swap = useSwap(text === null ? null : text + '\u0000' + (aside ?? ''), reduce);
   const shownText = swap.shown === null ? text : swap.shown.split('\u0000')[0];
   const shownAside = swap.shown === null ? aside : swap.shown.split('\u0000')[1] || undefined;
-  const ink = [typeScale.bubble, { color: night.text, textAlign: center ? ('center' as const) : ('left' as const) }, textStyle];
+  const ink = [typography.body, { color: roles.ink, textAlign: center ? ('center' as const) : ('left' as const) }, textStyle];
   return (
     <Animated.View entering={bubbleIn(reduce)} exiting={FadeOut.duration(140)} style={[styles.bubble, { transformOrigin: origin }, style, swap.bubbleStyle]}>
       <View style={[styles.tail, pos, sides[tail]]} />
@@ -78,13 +71,13 @@ export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, sty
         <Animated.View style={swap.textStyle}>
           <Text style={ink}>
             {shownText}
-            {shownAside ? <Text style={{ color: night.secondary }}>{` ${shownAside}`}</Text> : null}
+            {shownAside ? <Text style={{ color: roles.ink2 }}>{` ${shownAside}`}</Text> : null}
           </Text>
         </Animated.View>
       ) : (
         <Text style={ink}>
           {children}
-          {aside ? <Text style={{ color: night.secondary }}>{` ${aside}`}</Text> : null}
+          {aside ? <Text style={{ color: roles.ink2 }}>{` ${aside}`}</Text> : null}
         </Text>
       )}
     </Animated.View>
@@ -132,41 +125,6 @@ function bubbleIn(reduce: boolean) {
 const TAIL = 14;
 
 /* ------------------------------------------------------------------ */
-/* Chips                                                                */
-/* ------------------------------------------------------------------ */
-
-export type Accent = 'pink' | 'saffron' | 'green' | 'sky' | 'lilac' | 'amber';
-export const accentOf = (a: Accent) => ({ color: night[a], tint: night[`${a}Tint`], line: a === 'amber' ? night.saffronLine : night[`${a}Line`] });
-
-/** A small white pill with a 1px border and grey text, like the chips: "Italian", "+100 XP", "8 items". */
-export function Tag({ label, size = 'large', onPress, style }: { label: string; /** Ignored: tags are all neutral now. */ accent?: Accent; size?: 'large' | 'small'; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
-  const body = (
-    <View style={[styles.tag, size === 'small' && styles.tagSmall, style]}>
-      <Text style={[size === 'small' ? styles.tagTextSmall : styles.tagText, { color: night.secondary }]} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
-  return onPress ? (
-    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
-      {body}
-    </PressableScale>
-  ) : (
-    body
-  );
-}
-
-
-/* ------------------------------------------------------------------ */
-/* Check circle                                                         */
-/* ------------------------------------------------------------------ */
-
-/**
- * The round check: an empty grey ring, or a green filled circle with a dark check. Checking fills
- * the circle and pops the check in (a small spring); unchecking fades it out. Reduce Motion: a fade.
- */
-
-/* ------------------------------------------------------------------ */
 /* Progress                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -174,7 +132,7 @@ export function Tag({ label, size = 'large', onPress, style }: { label: string; 
  * A rounded progress bar. The fill is the full width of the track and slides in from the left with a
  * spring (a transform, so no layout per frame); the track's rounded clip keeps both ends round.
  */
-export function Bar({ value, color, track = night.track, height = 8, delay = 0, style }: { value: number; color: string; track?: string; height?: number; delay?: number; style?: StyleProp<ViewStyle> }) {
+export function Bar({ value, color, track = roles.empty, height = 8, delay = 0, style }: { value: number; color: string; track?: string; height?: number; delay?: number; style?: StyleProp<ViewStyle> }) {
   const reduceMotion = useReducedMotion();
   const v = Math.max(0, Math.min(1, value));
   const w = useSharedValue(reduceMotion ? v : 0);
@@ -202,7 +160,7 @@ export function Bar({ value, color, track = night.track, height = 8, delay = 0, 
 }
 
 /** Progress in equal segments (cook steps, the 5 challenge dinners). Newly filled ones fill with a spring, one by one. */
-export function Segments({ total, done, from = done, delay = 0, color, track = night.track, height = 6, gap = 6, style }: { total: number; done: number; /** How many were already full: the rest fill when it first shows. */ from?: number; delay?: number; color: string; track?: string; height?: number; gap?: number; style?: StyleProp<ViewStyle> }) {
+export function Segments({ total, done, from = done, delay = 0, color, track = roles.empty, height = 6, gap = 6, style }: { total: number; done: number; /** How many were already full: the rest fill when it first shows. */ from?: number; delay?: number; color: string; track?: string; height?: number; gap?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ flexDirection: 'row', gap }, style]} accessibilityRole="progressbar" accessibilityLabel={`${done} of ${total}`}>
       {Array.from({ length: total }, (_, i) => (
@@ -230,32 +188,13 @@ function Segment({ on, start, delay, color, track, height }: { on: boolean; star
 /* Cards                                                                */
 /* ------------------------------------------------------------------ */
 
-/** The weekly-challenge card: a white card (line border, soft shadow) with dark text and an orange progress bar. */
-export function PinkCard({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
-  const card = (
-    <View style={[styles.pinkFace, style]}>{children}</View>
-  );
-  return onPress ? (
-    <PressableScale onPress={onPress} accessibilityRole="button">
-      {card}
-    </PressableScale>
-  ) : (
-    card
-  );
-}
-
 /** The heading of a part of the ingredients ("Marinade"), the same on every screen that lists them. */
 export function IngredientHeading({ children }: { children: string }) {
   return (
-    <Text style={[typography.headline, { color: night.text, marginTop: 24, marginBottom: 8 }]} accessibilityRole="header">
+    <Text style={[typography.headline, { color: roles.ink, marginTop: 24, marginBottom: 8 }]} accessibilityRole="header">
       {children}
     </Text>
   );
-}
-
-/** A card (surface), radius 20. `bordered` adds the line border. */
-export function Card({ children, style, bordered = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; bordered?: boolean }) {
-  return <View style={[styles.card, bordered && styles.cardBorder, style]}>{children}</View>;
 }
 
 /** Three stats side by side with dividers: colored mono label over a value. */
@@ -265,7 +204,7 @@ export function StatsRow({ items, style }: { items: { label: string; value: stri
       {items.map((it, i) => (
         <View key={it.label} style={[styles.stat, i > 0 && styles.statDivider]} accessible accessibilityLabel={`${it.label}: ${it.value}`}>
           {/* One line always, so the three values stay level. */}
-          <MonoLabel color={night.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <MonoLabel color={roles.ink2} numberOfLines={1} style={{ flexShrink: 1 }}>
             {it.label}
           </MonoLabel>
           {it.count ? (
@@ -281,33 +220,14 @@ export function StatsRow({ items, style }: { items: { label: string; value: stri
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Round buttons                                                        */
-/* ------------------------------------------------------------------ */
-
-/** A 40pt round icon button: surface, or a see-through shade on photos. */
-export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, color = night.text, style }: { icon: IconName; onPress: () => void; label: string; onPhoto?: boolean; size?: number; color?: string; style?: StyleProp<ViewStyle> }) {
-  return (
-    <PressableScale
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={Math.max(6, Math.ceil((44 - size) / 2))}
-      style={[styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: onPhoto ? night.onPhoto : roles.surfaceAlt }, onPhoto && styles.roundOnPhoto, style]}
-    >
-      <Icon name={icon} size={size * 0.45} color={color} />
-    </PressableScale>
-  );
-}
-
 /**
  * A text link ("I’ve got everything", "Not now", "Share list"): one quiet style everywhere, plain
  * medium text with no underline. 44pt to tap.
  * `small` is for links inside a line of help (footnote size). `color` only for meaning (red delete).
  */
-export function TextButton({ label, onPress, color = night.text, small = false, style, testID }: { label: string; onPress: () => void; color?: string; /** Footnote-sized, for links inside a line of help. */ small?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
+export function TextButton({ label, onPress, color = roles.ink, small = false, style, accessibilityLabel, accessibilityRole = 'button', testID }: { label: string; onPress: () => void; color?: string; /** Footnote-sized, for links inside a line of help. */ small?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityRole?: 'button' | 'link'; testID?: string }) {
   return (
-    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[styles.textButton, style]} testID={testID}>
+    <PressableScale onPress={onPress} accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel ?? label} hitSlop={8} style={[styles.textButton, style]} testID={testID}>
       <Text style={[small ? linkSmall : link, { color, textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
     </PressableScale>
   );
@@ -317,7 +237,7 @@ const linkSmall: TextStyle = { ...typography.callout, ...sans.medium };
 
 /** A thin divider line. */
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: night.divider }, style]} />;
+  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: roles.hairline }, style]} />;
 }
 
 /** Fades in and pops a reward chip in after `delay` (rare celebration moments). */
@@ -332,7 +252,7 @@ export function PopIn({ children, delay = 0, style }: { children: ReactNode; del
 }
 
 /** A soft warm glow (radial, fading to the page color) behind a celebrating fox. */
-export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { size: number; color?: string; opacity?: number; style?: StyleProp<ViewStyle> }) {
+export function Glow({ size, color = roles.streak, opacity = 0.16, style }: { size: number; color?: string; opacity?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, style]}>
       <Svg width={size} height={size}>
@@ -349,22 +269,11 @@ export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { s
 }
 
 const styles = StyleSheet.create({
-  bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 1, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },
-  tail: { position: 'absolute', width: TAIL, height: TAIL, backgroundColor: night.card, borderColor: night.edge, transform: [{ rotate: '45deg' }] },
-  tag: { height: 28, paddingHorizontal: 11, backgroundColor: roles.surfaceAlt, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  tagSmall: { height: 24, paddingHorizontal: 9, borderRadius: radii.chip },
-  tagText: { ...typography.footnote },
-  tagTextSmall: { ...typography.footnote },
-  pinkFace: { ...cardLook, paddingVertical: 8, gap: 6 },
-  card: { ...cardLook, paddingVertical: 8 },
-  /** Cards have no border now (white on the page, a soft shadow): kept so `bordered` still works. */
-  cardBorder: {},
+  bubble: { backgroundColor: roles.surface, borderColor: roles.hairline, borderWidth: 1, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 12 },
+  tail: { position: 'absolute', width: TAIL, height: TAIL, backgroundColor: roles.surface, borderColor: roles.hairline, transform: [{ rotate: '45deg' }] },
   stats: { flexDirection: 'row' },
-  stat: { flex: 1, paddingVertical: 14, gap: 6, paddingRight: 8 },
+  stat: { flex: 1, paddingVertical: 16, gap: 8, paddingRight: 8 },
   statDivider: {},
-  statValue: { ...typography.figure, color: night.text },
-  round: { alignItems: 'center', justifyContent: 'center' },
-  /** A soft shadow lifts the white circle off light photos too. */
-  roundOnPhoto: { boxShadow: `0 1px 4px ${shade(0.18)}` },
+  statValue: { ...typography.figure, color: roles.ink },
   textButton: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 },
 });

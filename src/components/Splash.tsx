@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Text } from './Text';
 import { EASE_OUT } from '../motion';
-import { fonts, roles } from '../theme';
+import { roles, typography } from '../theme';
 
 const HOLD_MS = 500;
 const FADE_MS = 280;
@@ -31,5 +31,5 @@ export function Splash() {
 const styles = StyleSheet.create({
   page: { backgroundColor: roles.bg, alignItems: 'center', justifyContent: 'center', zIndex: 2000 },
   // The spacing also follows the last letter: the same room on the left keeps it centered.
-  name: { ...fonts.title, fontSize: 22, lineHeight: 30, letterSpacing: 8, paddingLeft: 8, color: roles.ink },
+  name: { ...typography.title2, letterSpacing: 8, paddingLeft: 8, color: roles.ink },
 });

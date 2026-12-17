@@ -21,7 +21,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Recipe, RecipeImage } from '../data/mock';
 import { recipePhotos } from '../data/recipePhotos';
 import { photoUri } from '../lib/photos';
-import { alpha, pop, roles, serif } from '../theme';
+import { alpha, roles, serif } from '../theme';
 import { isLowResolution } from '../lib/crop';
 import { SwapPhoto } from './SwapPhoto';
 import { Text } from './Text';
@@ -40,7 +40,7 @@ export function cornerRadii(r: number, corners: PhotoCorners): Radii {
     : { borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
 }
 
-const TINTS = [pop.sunshineTint, pop.skyTint, pop.berryTint, pop.leafTint, pop.lilacTint, pop.tomatoTint];
+const TINTS = [roles.empty, roles.empty, roles.empty, roles.empty, roles.empty, roles.empty];
 const placeholderTint = (id: string) => TINTS[[...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
 
 /** The recipe's photo, or a cozy placeholder for recipes added without one. */
@@ -226,5 +226,5 @@ const styles = StyleSheet.create({
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   letter: { ...serif, color: alpha(roles.ink, 0.28) },
   // No outline; a soft surface behind the photo while it loads.
-  frame: { overflow: 'hidden', borderColor: 'transparent', backgroundColor: pop.surface, borderCurve: 'continuous' },
+  frame: { overflow: 'hidden', borderColor: 'transparent', backgroundColor: roles.surface, borderCurve: 'continuous' },
 });

@@ -26,7 +26,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import Animated, { Easing, FadeIn, FadeOut, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
 import { EASE_IN_OUT, EASE_OUT, springs } from '../../motion';
-import { useTheme } from '../../theme';
+import { radii, useTheme } from '../../theme';
 import { Text } from '../Text';
 import { DIZZY_TAPS, DIZZY_WINDOW, PEEK_POSES, happyPose, type FoxReaction, type IdleAction } from './controller';
 import { foxLineNow, type LineVars, type Situation } from './lineBank';
@@ -356,8 +356,8 @@ export function FoxSays({ pose = 'idle', text, size = 48, onPress, style, testID
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={[styles.says, style]} testID={testID} accessibilityLabel={text}>
       <Fox pose={pose} size={size} reacts={reacts} />
-      <View style={[styles.bubble, { backgroundColor: t.night.card, borderColor: t.night.edge }]}>
-        <Text style={[t.type.bubble, { color: t.colors.label }]} numberOfLines={2}>
+      <View style={[styles.bubble, { backgroundColor: t.c.surface, borderColor: t.c.hairline }]}>
+        <Text style={[t.type.body, { color: t.c.ink }]} numberOfLines={2}>
           {text}
         </Text>
       </View>
@@ -369,6 +369,6 @@ const styles = StyleSheet.create({
   perch: { position: 'absolute', zIndex: 2 },
   art: { position: 'absolute', bottom: 0 },
   floor: { position: 'absolute', bottom: -3, backgroundColor: 'rgba(243,239,232,0.07)' },
-  says: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bubble: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 2, borderCurve: 'continuous' },
+  says: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bubble: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous' },
 });

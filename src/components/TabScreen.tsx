@@ -7,13 +7,13 @@
  *   <TabScreen title="Groceries">…</TabScreen>
  *   <TabScreen title="A page" back>…</TabScreen>   a pushed page: a back button above the title
  */
+import { IconButton } from './ui/IconButton';
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { scheduleOnRN } from 'react-native-worklets';
-import { RoundButton } from './night';
 import { Text } from './Text';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, type SharedValue } from 'react-native-reanimated';
 import { enter, MAX_STAGGERED, springs } from '../motion';
@@ -117,7 +117,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
     : undefined;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       {onPhoto && focused ? <StatusBar style={past ? 'dark' : 'light'} animated /> : null}
       <Animated.ScrollView
         {...rest}
@@ -130,7 +130,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         overScrollMode="never"
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
-        style={{ flex: 1, backgroundColor: t.colors.background }}
+        style={{ flex: 1, backgroundColor: t.c.bg }}
         contentContainerStyle={[
           { paddingTop: onPhoto ? 0 : insets.top + 10, paddingHorizontal: t.layout.screen, paddingBottom: tabSpace, width: '100%', maxWidth, alignSelf: 'center' },
           contentContainerStyle,
@@ -138,7 +138,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
       >
         {back && (
           <View style={styles.back}>
-            <RoundButton icon="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+            <IconButton icon="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           </View>
         )}
         {hero ? (
@@ -155,11 +155,11 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         <View style={styles.titleRow}>
           <Animated.View style={[{ flex: 1, transformOrigin: 'left bottom' }, titleStyle]}>
             {kicker ? (
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, ...t.fonts.semibold }]} testID="screen-kicker">
+              <Text style={[t.type.callout, { color: t.c.ink2, ...t.fonts.semibold }]} testID="screen-kicker">
                 {kicker}
               </Text>
             ) : null}
-            <Text style={[t.type.largeTitle, { color: t.colors.label }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            <Text style={[t.type.display, { color: t.c.ink }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {title}
             </Text>
           </Animated.View>
@@ -167,7 +167,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         </View>
         )}
         {sticky ? (
-          <Animated.View onLayout={(e) => stickyTop.set(e.nativeEvent.layout.y)} style={[styles.sticky, { backgroundColor: t.colors.background, marginHorizontal: -t.layout.screen, paddingHorizontal: t.layout.screen }, stickyStyle]}>
+          <Animated.View onLayout={(e) => stickyTop.set(e.nativeEvent.layout.y)} style={[styles.sticky, { backgroundColor: t.c.bg, marginHorizontal: -t.layout.screen, paddingHorizontal: t.layout.screen }, stickyStyle]}>
             <Animated.View entering={enter(0, reduceMotion)}>{sticky}</Animated.View>
           </Animated.View>
         ) : null}
@@ -188,15 +188,15 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
       {overlay}
       {/* Behind the clock: solid, then a short fade (no separate header bar: the big title simply scrolls away). */}
       <Animated.View pointerEvents="none" style={[styles.status, { height: insets.top + 18 }, statusStyle]} testID="screen-status">
-        <TopFade color={t.colors.background} />
+        <TopFade color={t.c.bg} />
       </Animated.View>
       {/* Scrolled: the small bar, so the big header never shows half cut off under the clock. */}
-      <Animated.View pointerEvents="none" style={[styles.bar, { top: 0, height: insets.top + BAR, paddingTop: insets.top, borderBottomColor: t.colors.separator }, barStyle]} testID="screen-bar">
+      <Animated.View pointerEvents="none" style={[styles.bar, { top: 0, height: insets.top + BAR, paddingTop: insets.top, borderBottomColor: t.c.hairline }, barStyle]} testID="screen-bar">
         {/* Nearly solid page color over the blur, so photos and orange buttons under it never tint it. */}
         <BlurView intensity={40} tint={t.isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.background, opacity: 0.94 }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.c.bg, opacity: 0.94 }]} />
         <Animated.View style={barTitleStyle}>
-          <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1}>
+          <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={1}>
             {title}
           </Text>
         </Animated.View>
@@ -235,18 +235,18 @@ function PullDot({ index, y, refreshing }: { index: number; y: SharedValue<numbe
     const grown = reduce ? 1 : interpolate(-y.get(), [16 + index * 12, 46 + index * 12], [0.2, 1], Extrapolation.CLAMP);
     return { transform: [{ translateY: -7 * hop.get() }, { scale: refreshing ? 1 : grown }] };
   });
-  return <Animated.View style={[styles.pullDot, { backgroundColor: t.colors.secondaryLabel }, style]} />;
+  return <Animated.View style={[styles.pullDot, { backgroundColor: t.c.ink2 }, style]} />;
 }
 
 const styles = StyleSheet.create({
   onHero: { position: 'absolute' },
-  pull: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 7 },
+  pull: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8 },
   pullDot: { width: 8, height: 8, borderRadius: 4 },
   back: { flexDirection: 'row', marginBottom: 8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 18, gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 20, gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Above the sections that scroll up under it.
   sticky: { zIndex: 1 },
-  bar: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 64, borderBottomWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  bar: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 56, borderBottomWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });

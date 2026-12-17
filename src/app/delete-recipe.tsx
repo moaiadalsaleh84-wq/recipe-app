@@ -25,14 +25,14 @@ export default function DeleteRecipe() {
   };
   return (
     <FitSheet contentStyle={styles.body} testID="delete-sheet">
-      <Text style={[t.type.title2, { color: t.colors.label }]} accessibilityRole="header">{`Delete ${recipe.title}?`}</Text>
-      <Text style={[t.type.body, { color: t.colors.label }]}>It leaves your recipes and your plan. This can’t be undone.</Text>
-      <Button label="Delete recipe" color={t.c.danger} onPress={onDelete} haptic="warning" testID="confirm-delete" />
-      <Button label="Keep it" variant="secondary" onPress={close} testID="keep-recipe" />
+      <Text style={[t.type.title2, { color: t.c.ink }]} accessibilityRole="header">{`Delete ${recipe.title}?`}</Text>
+      <Text style={[t.type.body, { color: t.c.ink }]}>It leaves your recipes and your plan. This can’t be undone.</Text>
+      <Button label="Delete recipe" kind="secondary" danger onPress={onDelete} haptic="warning" testID="confirm-delete" />
+      <Button label="Keep it" kind="plain" onPress={close} testID="keep-recipe" />
     </FitSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { paddingTop: 28, gap: 14 },
+  body: { paddingTop: 32, gap: 16 },
 });

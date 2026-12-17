@@ -13,8 +13,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { useCelebrating } from '../../../components/Celebration';
 import { Icon, type IconName } from '../../../components/Icon';
-import { EmptyFox } from '../../../components/mascot/EmptyFox';
-import { Bar, Card, Divider, MonoLabel, SwapNumber, Tag, TextButton } from '../../../components/night';
+import { Chip, EmptyState } from '../../../components/ui';
+import { Bar, Divider, MonoLabel, SwapNumber, TextButton } from '../../../components/night';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
 import { useToast } from '../../../components/ui/Toast';
@@ -28,7 +28,7 @@ import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { EASE_OUT, enter, leave, reducedFade, rowDownOut, rowIn, rowsClose, rowShut, springs } from '../../../motion';
 import { useStore } from '../../../state/store';
-import { field as fieldLook, night, roles, useTheme, radii } from '../../../theme';
+import { box, radii, roles, useTheme } from '../../../theme';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
 import { shortName } from '../../../lib/text';
@@ -146,7 +146,7 @@ export default function GroceriesScreen() {
   const toBuy = groups.map((g) => ({ ...g, items: g.items.filter((i) => !i.checked) })).filter((g) => g.items.length);
   const gotIt = groceries.filter((g) => g.checked);
   const gotItSection = gotIt.length ? (
-    <Animated.View key="got-it" layout={rowsClose(reduceMotion)} style={{ marginTop: 28 }} testID="got-it">
+    <Animated.View key="got-it" layout={rowsClose(reduceMotion)} style={{ marginTop: 32 }} testID="got-it">
       <View style={styles.aisleHead}>
         <MonoLabel style={{ flex: 1 }}>
           Got it
@@ -159,7 +159,7 @@ export default function GroceriesScreen() {
 
   const list = toBuy.map((g, gi) => {
     return (
-      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} exiting={leave(reduceMotion)} layout={rowsClose(reduceMotion)} style={{ marginTop: 30 }}>
+      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} exiting={leave(reduceMotion)} layout={rowsClose(reduceMotion)} style={{ marginTop: 32 }}>
         <View style={styles.aisleHead}>
           <MonoLabel style={{ flex: 1 }}>{g.aisle}</MonoLabel>
         </View>
@@ -174,42 +174,42 @@ export default function GroceriesScreen() {
       <TabScreen title="Groceries" scrollToTopTab="groceries" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
         {total > 0 && (
           <View style={styles.progress} accessible accessibilityLabel={allDone ? `All ${total} items bought` : `${done} of ${total} bought, ${left} left`}>
-            <Bar value={done / total} color={night.green} height={7} style={{ flex: 1 }} />
+            <Bar value={done / total} color={roles.success} height={7} style={{ flex: 1 }} />
             <View testID="grocery-progress">
               {/* "8 items"; once you start ticking, "3 of 8" (the count fades over). */}
-              <SwapNumber style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{done === 0 ? `${total} ${total === 1 ? 'item' : 'items'}` : `${done} of ${total}`}</SwapNumber>
+              <SwapNumber style={[t.type.callout, { color: t.c.ink2 }]}>{done === 0 ? `${total} ${total === 1 ? 'item' : 'items'}` : `${done} of ${total}`}</SwapNumber>
             </View>
           </View>
         )}
         {onlyRecipe && (
-          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginTop: 10 }]} numberOfLines={1} testID="grocery-recipe">
+          <Text style={[t.type.callout, { color: t.c.ink2, marginTop: 12 }]} numberOfLines={1} testID="grocery-recipe">
             {`For ${onlyRecipe}`}
           </Text>
         )}
 
         {allDone && quietDone ? (
           <Animated.View entering={enter(0, reduceMotion)} testID="list-finished">
-            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 18 }} testID="start-tonight" />}
+            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 20 }} testID="start-tonight" />}
             {gotItSection}
-            <TextButton label="Clear the list" color={t.colors.destructive} onPress={clearDone} style={{ marginTop: 18 }} />
+            <TextButton label="Clear the list" color={t.c.danger} onPress={clearDone} style={{ marginTop: 20 }} />
           </Animated.View>
         ) : allDone ? (
           <Animated.View entering={enter(0, reduceMotion)} testID="list-done">
-            <View style={{ marginTop: 18 }}>
-              <Card bordered style={styles.doneCard}>
-                <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center' }]}>All done. Time to cook.</Text>
+            <View style={{ marginTop: 20 }}>
+              <View style={styles.doneCard}>
+                <Text style={[t.type.title1, { color: t.c.ink, textAlign: 'center' }]}>All done. Time to cook.</Text>
                 <View style={styles.doneChips}>
-                  <Tag label={`${total} ${total === 1 ? 'item' : 'items'}`} accent="green" />
-                  {dinners > 0 && <Tag label={`${dinners} ${dinners === 1 ? 'dinner' : 'dinners'} covered`} accent="sky" />}
+                  <Chip label={`${total} ${total === 1 ? 'item' : 'items'}`} />
+                  {dinners > 0 && <Chip label={`${dinners} ${dinners === 1 ? 'dinner' : 'dinners'} covered`} />}
                 </View>
-              </Card>
+              </View>
             </View>
-            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 18 }} testID="start-tonight" />}
-            <TextButton label={showBought ? 'Hide bought items' : `Show ${total} bought items`} onPress={() => setShowBought((v) => !v)} style={{ marginTop: 10 }} />
+            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 20 }} testID="start-tonight" />}
+            <TextButton label={showBought ? 'Hide bought items' : `Show ${total} bought items`} onPress={() => setShowBought((v) => !v)} style={{ marginTop: 12 }} />
             {showBought && (
               <Animated.View entering={FadeIn.duration(180)}>
                 {gotItSection}
-                <TextButton label="Clear the list" color={t.colors.destructive} onPress={clearDone} style={{ marginTop: 18 }} />
+                <TextButton label="Clear the list" color={t.c.danger} onPress={clearDone} style={{ marginTop: 20 }} />
               </Animated.View>
             )}
           </Animated.View>
@@ -217,18 +217,13 @@ export default function GroceriesScreen() {
           <>
             <AddItemField />
             {total === 0 ? (
-              <Animated.View entering={enter(0, reduceMotion)} style={styles.empty} testID="list-empty">
-                <EmptyFox />
-                <Text style={[t.type.display, { color: t.colors.label, textAlign: 'center', marginTop: 16 }]}>Nothing to buy yet.</Text>
-                <Text style={[t.type.body, { color: t.colors.label, textAlign: 'center', marginTop: 6 }]}>Add an item above, or let tonight’s dinner write the list.</Text>
-                {tonight && (
-                  <Button
-                    label="Add tonight’s ingredients"
-                    onPress={() => pushOnce({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } })}
-                    style={{ alignSelf: 'stretch', marginTop: 20 }}
-                    testID="list-empty-tonight"
-                  />
-                )}
+              <Animated.View entering={enter(0, reduceMotion)} testID="list-empty">
+                <EmptyState
+                  fox
+                  title="Nothing to buy yet"
+                  message="Add an item above, or let tonight’s dinner write the list."
+                  action={tonight ? { label: 'Add tonight’s ingredients', primary: true, onPress: () => pushOnce({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } }), testID: 'list-empty-tonight' } : undefined}
+                />
               </Animated.View>
             ) : (
               <>
@@ -238,7 +233,7 @@ export default function GroceriesScreen() {
                   {done > 0 && <TextButton label="Clear bought" onPress={clearDone} />}
                   <TextButton label="Share list" onPress={() => void shareList()} />
                 </View>
-                <Text style={[t.type.footnote, { color: t.colors.tertiaryLabel, textAlign: 'center' }]}>Swipe right to tick an item, left to delete it.</Text>
+                <Text style={[t.type.footnote, { color: t.c.ink3, textAlign: 'center' }]}>Swipe right to tick an item, left to delete it.</Text>
               </>
             )}
           </>
@@ -263,15 +258,15 @@ function AddItemField() {
     setText('');
   };
   return (
-    <View style={[styles.addField, { borderColor: focused ? night.lilacLine : 'transparent' }]}>
-      <Icon name="plus" size={22} color={t.colors.label} />
+    <View style={[styles.addField, { borderColor: focused ? roles.ink3 : roles.hairline }]}>
+      <Icon name="plus" size={22} color={t.c.ink} />
       <TextInput
         maxFontSizeMultiplier={1.3}
         value={text}
         onChangeText={setText}
         placeholder="Add an item"
-        placeholderTextColor={t.colors.secondaryLabel}
-        style={[t.type.input, styles.addInput, { color: t.colors.label }]}
+        placeholderTextColor={t.c.ink2}
+        style={[t.type.input, styles.addInput, { color: t.c.ink }]}
         returnKeyType="done"
         submitBehavior="submit"
         onSubmitEditing={add}
@@ -281,7 +276,7 @@ function AddItemField() {
         testID="add-item-input"
       />
       {text.trim().length > 0 ? (
-        <TextButton label="Add" onPress={add} color={night.lilac} style={styles.fieldButton} />
+        <TextButton label="Add" onPress={add} color={roles.ink} style={styles.fieldButton} />
       ) : focused ? (
         <TextButton label="Paste a list" onPress={() => router.push('/add-items')} style={styles.fieldButton} />
       ) : null}
@@ -376,7 +371,7 @@ const GroceryRow = memo(function GroceryRow({ item, hideRecipe, act }: { item: G
         accessibilityLabel={`${item.name}, ${amount}${combined ? ' total' : ''}${sub ? `, for ${names.length > 1 ? names.join(', ') : sub}` : ''}`}
         accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
-        style={{ backgroundColor: night.bg }}
+        style={{ backgroundColor: roles.bg }}
         testID={`grocery-${item.key}`}
       />
     </ReanimatedSwipeable>
@@ -434,18 +429,17 @@ function SwipeAction({ moved, side, color, icon }: { moved: SharedValue<number>;
 }
 
 const styles = StyleSheet.create({
-  progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
-  addField: { ...fieldLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', marginTop: 14 },
-  addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
-  fieldButton: { paddingHorizontal: 10 },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -8 },
+  addField: { ...box, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 20, paddingRight: 8, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', marginTop: 16 },
+  addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 12, outlineStyle: 'none' } as never,
+  fieldButton: { paddingHorizontal: 12 },
   aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
-  footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 18 },
-  empty: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 8 },
-  doneCard: { paddingTop: 28, paddingBottom: 22, alignItems: 'stretch' },
-  doneChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 18 },
+  footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 20 },
+  doneCard: { paddingTop: 32, paddingBottom: 24, alignItems: 'stretch' },
+  doneChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 20 },
   // A row closing after a swipe clips what's inside it.
-  rowBack: { backgroundColor: night.bg },
+  rowBack: { backgroundColor: roles.bg },
   rowClip: { overflow: 'hidden' },
-  swipeAction: { width: '100%', height: '100%', justifyContent: 'center', paddingHorizontal: 28 },
+  swipeAction: { width: '100%', height: '100%', justifyContent: 'center', paddingHorizontal: 32 },
 });
 

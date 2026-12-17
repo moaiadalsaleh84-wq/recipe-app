@@ -32,7 +32,7 @@ export default function CookIngredients() {
 
   return (
     <FitSheet header={<PageHeader title="Ingredients" mode="cancel" cancelLabel="Done" inSheet />} tall={tall} testID="cook-ingredients">
-          <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, marginBottom: 8 }]}>
+          <Text style={[t.type.callout, { color: t.c.ink2, marginBottom: 8 }]}>
             For {servings} {servings === 1 ? 'person' : 'people'}
           </Text>
           {ingredientSections(recipe.ingredients, recipe.stepMeta).map((part) => (

@@ -9,7 +9,7 @@ import { Section, Separator } from '../components/ui';
 import { FAVORITES_ID } from '../data/mock';
 import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';
-import { useTheme, radii } from '../theme';
+import { radii, useTheme } from '../theme';
 import { Checkbox } from '../components/ui/Checkbox';
 
 /** Sheet: tick the cookbooks a recipe belongs to. Changes apply immediately. */
@@ -34,7 +34,7 @@ export default function SaveToCookbook() {
         inSheet
         right={
           <PressableScale onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={styles.done} accessibilityLabel="Done">
-            <Text style={[t.type.headline, { color: t.colors.tint }]}>Done</Text>
+            <Text style={[t.type.headline, { color: t.c.ink }]}>Done</Text>
           </PressableScale>
         }
       />
@@ -55,9 +55,9 @@ export default function SaveToCookbook() {
                     accessibilityLabel={cb.name}
                     style={styles.row}
                   >
-                    <Checkbox checked={inBook} color={t.colors.success} />
-                    <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>{cb.name}</Text>
-                    <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{cb.recipeIds.length}</Text>
+                    <Checkbox checked={inBook} color={t.c.success} />
+                    <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]}>{cb.name}</Text>
+                    <Text style={[t.type.callout, { color: t.c.ink2 }]}>{cb.recipeIds.length}</Text>
                   </PressableScale>
                 </View>
               );
@@ -68,10 +68,10 @@ export default function SaveToCookbook() {
               accessibilityLabel="New cookbook with this recipe"
               style={styles.row}
             >
-              <View style={[styles.plus, { backgroundColor: t.colors.tintSoft }]}>
-                <Icon name="plus" size={15} color={t.colors.tint} weight="bold" />
+              <View style={[styles.plus, { ...t.box }]}>
+                <Icon name="plus" size={15} color={t.c.ink} weight="bold" />
               </View>
-              <Text style={[t.type.body, { color: t.colors.tint, ...t.fonts.semibold }]}>New cookbook…</Text>
+              <Text style={[t.type.body, { color: t.c.ink, ...t.fonts.semibold }]}>New cookbook…</Text>
             </PressableScale>
           </Section>
         )}
@@ -81,7 +81,7 @@ export default function SaveToCookbook() {
 
 const styles = StyleSheet.create({
   content: { paddingTop: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 52 },
-  plus: { width: 26, height: 26, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, minHeight: 52 },
+  plus: { width: 26, height: 26, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
   done: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
 });

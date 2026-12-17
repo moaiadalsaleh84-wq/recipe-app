@@ -13,7 +13,7 @@ export const isIOS = Platform.OS === 'ios';
  */
 export function useTabStackOptions(background: 'plain' | 'grouped') {
   const t = useTheme();
-  const bg = background === 'plain' ? t.colors.background : t.colors.groupedBackground;
+  const bg = t.c.bg;
   return { headerShown: false, contentStyle: { backgroundColor: bg } } as const;
 }
 
@@ -25,10 +25,10 @@ export function ScreenTitle({ title, right }: { title: string; right?: ReactNode
   const t = useTheme();
   const insets = useSafeAreaInsets();
   // On iOS the scroll view's automatic insets already clear the status bar.
-  const top = isIOS ? t.spacing.xs : insets.top + t.spacing.xs;
+  const top = isIOS ? t.space.x2 : insets.top + t.space.x2;
   return (
     <View style={[styles.row, { marginTop: top }]}>
-      <Text style={[t.type.largeTitle, { color: t.colors.label, flex: 1 }]} accessibilityRole="header">
+      <Text style={[t.type.display, { color: t.c.ink, flex: 1 }]} accessibilityRole="header">
         {title}
       </Text>
       {right ? <View style={styles.actions}>{right}</View> : null}
@@ -39,7 +39,7 @@ export function ScreenTitle({ title, right }: { title: string; right?: ReactNode
 /** Padding for the scrolling content of every tab, so all five line up. */
 export function useTabContent() {
   const t = useTheme();
-  return { paddingHorizontal: t.layout.screen, paddingBottom: t.layout.bottom, width: '100%', maxWidth: 700, alignSelf: 'center' } as const;
+  return { paddingHorizontal: t.layout.screen, paddingBottom: 40, width: '100%', maxWidth: 700, alignSelf: 'center' } as const;
 }
 
 const styles = StyleSheet.create({

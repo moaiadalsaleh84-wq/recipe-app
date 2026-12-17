@@ -11,8 +11,7 @@ import { alpha, fonts, roles } from '../../theme';
 
 /**
  * The real iOS tab bar (Liquid Glass on iOS 26): Home · Discover · ＋ Import · Plan · Groceries.
- * Quiet: grey outlines with small SF Pro labels that always fit; the active tab is black and filled (white on
- * Discover). The middle ＋ looks like the others and opens Import; it never becomes the selected tab.
+ * Quiet: grey outlines with small SF Pro labels that always fit; the active tab is orange and filled. The middle ＋ looks like the others and opens Import; it never becomes the selected tab.
  * Every tab tap: a selection haptic.
  * Your recipes are on Home; Profile from the avatar on Home.
  * On Discover's feed the whole bar is in dark mode, so it stays dark whatever photo is showing.
@@ -20,8 +19,8 @@ import { alpha, fonts, roles } from '../../theme';
 export default function TabsLayout() {
   const { onboarded, profile } = useStore();
   const dark = usePathname() === '/explore' && profile.discover !== 'grid';
-  const idle = dark ? alpha(roles.onBrand, 0.62) : roles.inkSoft;
-  const on = dark ? roles.onBrand : roles.ink;
+  const idle = dark ? alpha(roles.onBrand, 0.62) : roles.ink2;
+  const on = roles.brand;
   const { canImport } = useProGate();
   useWebTabBarAtBottom();
 
@@ -32,8 +31,8 @@ export default function TabsLayout() {
     <NativeTabs
       tintColor={on}
       iconColor={{ default: idle, selected: on }}
-      labelStyle={{ default: { ...fonts.medium, fontSize: 10, color: idle }, selected: { ...fonts.semibold, fontSize: 10, color: on } }}
-      backgroundColor={dark ? roles.ink : roles.bg}
+      labelStyle={{ default: { ...fonts.medium, fontSize: 12, color: idle }, selected: { ...fonts.semibold, fontSize: 12, color: on } }}
+      backgroundColor={dark ? roles.night : roles.bg}
       unstable_nativeProps={{ colorScheme: dark ? 'dark' : 'light' }}
       screenListeners={({ navigation, route }) => ({
         tabPress: () => {

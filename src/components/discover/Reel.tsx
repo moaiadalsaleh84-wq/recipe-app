@@ -124,7 +124,7 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
       {/* Touches between the buttons go through to the photo. */}
       <View pointerEvents="box-none" style={styles.over}>
         <View pointerEvents="box-none" style={styles.words} testID={`reel-words-${index}`}>
-          <View pointerEvents="none" style={{ gap: 5 }}>
+          <View pointerEvents="none" style={{ gap: 4 }}>
             {handle ? (
               <View style={styles.from} testID="reel-creator">
                 {from?.logo ? <FontAwesome6 name={from.logo} brand size={14} color={roles.onBrand} /> : from ? <Icon name="sourceWeb" size={14} color={roles.onBrand} weight="bold" /> : null}
@@ -133,13 +133,13 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
                 </Text>
               </View>
             ) : null}
-            <Text style={[typography.largeTitle, styles.white]} numberOfLines={3}>
+            <Text style={[typography.display, styles.white]} numberOfLines={3}>
               {recipe.title}
             </Text>
             {meta ? <Text style={[typography.callout, styles.white]}>{meta}</Text> : null}
           </View>
           <PressableScale onPress={cook} haptic="tap" accessibilityRole="button" accessibilityLabel={`Cook ${recipe.title}`} hitSlop={6} style={styles.cook} testID={`reel-cook-${index}`}>
-            <Text style={[typography.cardTitle, { color: roles.ink }]} maxFontSizeMultiplier={1.3}>
+            <Text style={[typography.headline, { color: roles.ink }]} maxFontSizeMultiplier={1.3}>
               Cook this
             </Text>
           </PressableScale>
@@ -198,17 +198,17 @@ function Zoom({ p, children }: { p: SharedValue<number>; children: ReactNode }) 
 
 const BLEED = `${(-kenBurns.zoom * 100) / 2}%` as const;
 const styles = StyleSheet.create({
-  reel: { width: '100%', overflow: 'hidden', backgroundColor: roles.ink },
+  reel: { width: '100%', overflow: 'hidden', backgroundColor: roles.night },
   zoom: { position: 'absolute', top: BLEED, bottom: BLEED, left: BLEED, right: BLEED },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 150 },
   bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 320 },
   over: { position: 'absolute', left: 20, right: 10, bottom: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   words: { width: '75%', alignItems: 'flex-start', gap: 16 },
-  from: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  from: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   credit: { color: roles.onBrand, ...photoText, flexShrink: 1 },
   white: { color: roles.onBrand, ...photoText },
-  cook: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 22, borderRadius: radii.chip, backgroundColor: roles.surface },
-  rail: { gap: 18 },
+  cook: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 24, borderRadius: radii.full, backgroundColor: roles.surface },
+  rail: { gap: 20 },
   railButton: { width: 56, alignItems: 'center', gap: 4 },
   railIcon: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
 });

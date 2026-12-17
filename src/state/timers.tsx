@@ -22,8 +22,7 @@ import * as engine from '../lib/cookTimers';
 import { haptics } from '../lib/haptics';
 import { applyAlerts, backgroundSupport, listen, notificationPermission, reconnect, requestNotificationPermission, type BackgroundSupport, type TimerControl } from '../lib/timerAlerts';
 import { planAlerts } from '../lib/timerPlan';
-import { pop, useTheme, radii } from '../theme';
-import { Lift } from '../components/pop/Lift';
+import { radii, roles, useTheme, scrim } from '../theme';
 
 const STORAGE_KEY = 'pantry-pop-timers-v1';
 const ASKED_KEY = 'pantry-pop-notifications-asked';
@@ -235,22 +234,20 @@ function RingingBanner({ timers, onStop }: { timers: engine.CookTimer[]; onStop:
   if (!first || path.startsWith('/cook/')) return null;
   return (
     <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)} style={[styles.bannerPos, { top: insets.top + 8 }]} accessibilityRole="alert" testID="global-timer-done">
-      <Lift radius={18}>
-      <View style={[styles.banner, { backgroundColor: t.pop.ink }]}>
+      <View style={[styles.banner, { backgroundColor: t.c.ink }]}>
         <PressableScale onPress={() => router.push({ pathname: '/cook/[id]', params: { id: first.recipeId } })} style={styles.bannerMain} accessibilityLabel={`Time’s up: ${first.label}, ${first.recipeTitle}. Open Cook Mode`}>
-          <Icon name="timer" size={20} color={t.pop.white} weight="bold" />
+          <Icon name="timer" size={20} color={t.c.surface} weight="bold" />
           <View style={{ flex: 1 }}>
-            <Text style={[t.type.headline, { color: t.pop.white }]}>Time’s up: {first.label}</Text>
-            <Text style={[t.type.footnote, { color: t.pop.white }]}>
+            <Text style={[t.type.headline, { color: t.c.surface }]}>Time’s up: {first.label}</Text>
+            <Text style={[t.type.footnote, { color: t.c.surface }]}>
               {first.recipeTitle} · Step {first.step}
             </Text>
           </View>
         </PressableScale>
         <PressableScale onPress={() => onStop(first.id)} accessibilityLabel="Stop alarm" style={styles.stopBtn}>
-          <Text style={[t.type.headline, { color: t.pop.ink }]}>Stop</Text>
+          <Text style={[t.type.headline, { color: t.c.ink }]}>Stop</Text>
         </PressableScale>
       </View>
-      </Lift>
     </Animated.View>
   );
 }
@@ -260,20 +257,18 @@ export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: 
   const t = useTheme();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => onAnswer(false)}>
-      <View style={[styles.scrim, { backgroundColor: t.colors.scrim }]}>
+      <View style={[styles.scrim, { backgroundColor: scrim }]}>
         {/* A tap outside is "Not now". */}
         <Pressable style={StyleSheet.absoluteFill} onPress={() => onAnswer(false)} accessibilityLabel="Not now" testID="ask-outside" />
-        <Lift radius={26} style={styles.sheetLift}>
-          <View style={[styles.sheet, t.floating]} testID="ask-notifications">
-            <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center' }]} accessibilityRole="header">
+          <View style={[styles.sheet, t.box]} testID="ask-notifications">
+            <Text style={[t.type.title2, { color: t.c.ink, textAlign: 'center' }]} accessibilityRole="header">
               Ring when the timer’s done?
             </Text>
-            <Text style={[t.type.body, { color: t.colors.secondaryLabel, textAlign: 'center' }]}>You’ll hear it even when your phone is locked. Only used for timers.</Text>
+            <Text style={[t.type.body, { color: t.c.ink2, textAlign: 'center' }]}>You’ll hear it even when your phone is locked. Only used for timers.</Text>
             <Button label="Allow notifications" icon="timer" onPress={() => { haptics.select(); onAnswer(true); }} style={{ marginTop: 16 }} />
-            <Button label="Not now" variant="plain" onPress={() => onAnswer(false)} accessibilityLabel="Not now, keep the timer in the app" />
-            <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, textAlign: 'center' }]}>You can change this anytime in Settings → Notifications.</Text>
+            <Button label="Not now" kind="plain" onPress={() => onAnswer(false)} accessibilityLabel="Not now, keep the timer in the app" />
+            <Text style={[t.type.footnote, { color: t.c.ink2, textAlign: 'center' }]}>You can change this anytime in Settings → Notifications.</Text>
           </View>
-        </Lift>
       </View>
     </Modal>
   );
@@ -281,10 +276,9 @@ export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: 
 
 const styles = StyleSheet.create({
   bannerPos: { position: 'absolute', left: 12, right: 12, zIndex: 1000 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radii.card, paddingLeft: 14, paddingRight: 8, minHeight: 60, borderCurve: 'continuous' },
-  bannerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
-  stopBtn: { minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: radii.chip, backgroundColor: pop.white, alignItems: 'center', justifyContent: 'center' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radii.card, paddingLeft: 16, paddingRight: 8, minHeight: 60, borderCurve: 'continuous' },
+  bannerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  stopBtn: { minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: radii.full, backgroundColor: roles.surface, alignItems: 'center', justifyContent: 'center' },
   scrim: { flex: 1, justifyContent: 'center', padding: 20 },
-  sheetLift: { width: '100%', maxWidth: 440, alignSelf: 'center' },
-  sheet: { borderRadius: radii.card, padding: 20, gap: 8, borderCurve: 'continuous' },
+  sheet: { width: '100%', maxWidth: 440, alignSelf: 'center', borderRadius: radii.card, padding: 20, gap: 8, borderCurve: 'continuous' },
 });

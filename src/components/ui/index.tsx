@@ -13,7 +13,7 @@ import { haptics } from '../../lib/haptics';
 import Animated, {
   Easing,
   FadeIn,
-    useAnimatedProps,
+  useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -23,105 +23,21 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import type { HapticKind } from '../../lib/haptics';
-import { alpha, useTheme, pop, roles, sans, typography, radii } from '../../theme';
-import { } from '../../theme/typography';
+import { alpha, box, radii, roles, useTheme } from '../../theme';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EmptyFox } from '../mascot/EmptyFox';
 import { Icon, type IconName } from '../Icon';
 import { PressableScale } from './PressableScale';
 import { Button } from './Button';
-import { SwapNumber } from '../night';
-import { PopIconButton } from '../pop/PopIconButton';
-import { Lift } from '../pop/Lift';
+import { IconButton } from './IconButton';
+import { SwapNumber, TextButton } from '../night';
 
-export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { Button, type ButtonKind, type ButtonProps } from './Button';
 export { Chip } from './Chip';
+export { IconButton } from './IconButton';
+export { OptionRow } from './OptionRow';
+export { TextButton } from '../night';
 
-
-/** A round white button for the top right of a screen (share, settings…). */
-export function HeaderButton({ icon, onPress, accessibilityLabel, disabled }: { icon: IconName; onPress: () => void; accessibilityLabel: string; disabled?: boolean }) {
-  return <PopIconButton icon={icon} onPress={onPress} disabled={disabled} accessibilityLabel={accessibilityLabel} iconSize={19} />;
-}
-
-/* ---------- Button ---------- */
-
-
-/**
- * A text link ("Maybe later", "Not now", "See recipe"): the same link style as night/TextButton
- * (plain medium text, no underline), a 44pt tap area. `small` is for fine print links.
- */
-export function TextButton({ label, onPress, icon, color, small, disabled, style, accessibilityLabel, accessibilityRole = 'button', testID }: { label: string; onPress: () => void; icon?: IconName; color?: string; small?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityRole?: 'button' | 'link'; testID?: string }) {
-  const t = useTheme();
-  const ink = color ?? t.colors.label;
-  return (
-    // Dims the moment your finger lands (on the UI thread), like every other button.
-    <PressableScale
-      onPress={onPress}
-      disabled={disabled}
-
-      accessibilityRole={accessibilityRole}
-      accessibilityLabel={accessibilityLabel ?? label}
-      testID={testID}
-      style={[styles.textButton, style]}
-    >
-      {icon && <Icon name={icon} size={small ? 13 : 16} color={ink} weight="bold" />}
-      <Text style={[small ? styles.textButtonSmall : styles.textButtonLabel, { color: ink, textAlign: 'center' }]}>{label}</Text>
-    </PressableScale>
-  );
-}
-
-
-/** Round icon-only button, e.g. in headers or over photos. */
-export function IconButton({
-  icon,
-  onPress,
-  accessibilityLabel,
-  color,
-  background,
-  size = 44,
-  iconSize = 18,
-  disabled,
-  style,
-  haptic = 'tap',
-  onLongPress,
-  onPressOut,
-}: {
-  haptic?: HapticKind | null;
-  /** Held down (after 350 ms). */
-  onLongPress?: () => void;
-  onPressOut?: () => void;
-  icon: IconName;
-  onPress: () => void;
-  accessibilityLabel: string;
-  color?: string;
-  background?: string;
-  size?: number;
-  iconSize?: number;
-  disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const t = useTheme();
-  return (
-    <PressableScale
-      onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={350}
-      onPressOut={onPressOut}
-      disabled={disabled}
-      haptic={haptic}
-      accessibilityLabel={accessibilityLabel}
-      hitSlop={size < 44 ? (44 - size) / 2 : 0}
-      style={[
-        { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' },
-        background ? { backgroundColor: background } : null,
-        style,
-      ]}
-    >
-      <Icon name={icon} size={iconSize} color={color ?? t.colors.tint} weight="semibold" />
-    </PressableScale>
-  );
-}
 
 /* ---------- Stepper (servings, goals) ---------- */
 
@@ -195,7 +111,7 @@ export function Stepper({
   return (
     // Outline only, like a text input: it is a control you adjust, not a button to press.
     <View
-      style={[styles.stepper, { backgroundColor: t.colors.fill, borderRadius: t.radius.pill }]}
+      style={[styles.stepper, { ...t.box, borderRadius: t.radii.full }]}
       accessible={!editing}
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -206,15 +122,15 @@ export function Stepper({
         if (e.nativeEvent.actionName === 'decrement' && value > min) onChange(Math.max(min, value - step));
       }}
     >
-      <IconButton
+      <IconButton plain
         icon="minus"
         haptic="select"
-        accessibilityLabel={`Decrease ${label}`}
+        label={`Decrease ${label}`}
         disabled={value <= min || editing}
         onPress={() => onChange(Math.max(min, value - step))}
         onLongPress={() => startRepeat(-1)}
         onPressOut={stopRepeat}
-        color={t.colors.label}
+        color={t.c.ink}
       />
       {editing ? (
         <TextInput
@@ -229,29 +145,29 @@ export function Stepper({
           maxLength={5}
           maxFontSizeMultiplier={1.3}
           accessibilityLabel={`Type your ${label}`}
-          style={[t.type.headline, styles.stepperValue, styles.stepperInput, { color: t.colors.label, borderColor: t.pop.sky }]}
+          style={[t.type.headline, styles.stepperValue, styles.stepperInput, { color: t.c.ink, borderColor: t.c.ink2 }]}
           testID="stepper-input"
         />
       ) : editable ? (
         <PressableScale onPress={() => setEditing(true)} haptic={null} accessibilityRole="button" accessibilityLabel={`${num(value)}. Tap to type your ${label}`} hitSlop={8}>
           <View style={styles.stepperNumber} testID="stepper-value">
-            <SwapNumber style={[t.type.headline, { color: t.colors.label }]}>{num(value)}</SwapNumber>
+            <SwapNumber style={[t.type.headline, { color: t.c.ink }]}>{num(value)}</SwapNumber>
           </View>
         </PressableScale>
       ) : (
         <View style={styles.stepperNumber} testID="stepper-value">
-          <SwapNumber style={[t.type.headline, { color: t.colors.label }]}>{num(value)}</SwapNumber>
+          <SwapNumber style={[t.type.headline, { color: t.c.ink }]}>{num(value)}</SwapNumber>
         </View>
       )}
-      <IconButton
+      <IconButton plain
         icon="plus"
         haptic="select"
-        accessibilityLabel={`Increase ${label}`}
+        label={`Increase ${label}`}
         disabled={value >= max || editing}
         onPress={() => onChange(Math.min(max, value + step))}
         onLongPress={() => startRepeat(1)}
         onPressOut={stopRepeat}
-        color={t.colors.label}
+        color={t.c.ink}
       />
     </View>
   );
@@ -267,7 +183,7 @@ const TICK_LENGTH = 16;
  * A check mark whose line draws in from left to right (200 ms) when it appears. No scaling.
  * With Reduce Motion it's simply there.
  */
-export function DrawnCheck({ size = 14, color = pop.ink, delay = 0 }: { size?: number; color?: string; delay?: number }) {
+export function DrawnCheck({ size = 14, color = roles.ink, delay = 0 }: { size?: number; color?: string; delay?: number }) {
   const reduceMotion = useReducedMotion();
   const drawn = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
@@ -317,12 +233,12 @@ export function ProgressBar({ value, color, track, height = 8, label }: { /** 0 
     <View
       onLayout={(e) => trackW.set(e.nativeEvent.layout.width)}
       // Flat: a light track, the colored fill, no outline.
-      style={{ height: bar, borderRadius: bar / 2, backgroundColor: track ?? t.colors.track, overflow: 'hidden' }}
+      style={{ height: bar, borderRadius: bar / 2, backgroundColor: track ?? t.c.empty, overflow: 'hidden' }}
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
     >
-      <Animated.View style={[{ height: bar, borderRadius: bar / 2, backgroundColor: color ?? t.colors.success, overflow: 'hidden' }, fill]}>
+      <Animated.View style={[{ height: bar, borderRadius: bar / 2, backgroundColor: color ?? t.c.success, overflow: 'hidden' }, fill]}>
         {!reduceMotion && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -2, bottom: -2, left: 0, width: SHINE_W, backgroundColor: alpha(roles.onBrand, 0.5) }, shineStyle]} />}
       </Animated.View>
     </View>
@@ -351,8 +267,8 @@ export function Ring({ value, size = 56, stroke = 6, color, track, children, lab
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? t.colors.fillStrong} strokeWidth={stroke} fill="none" />
-        <AnimatedCircle cx={size / 2} cy={size / 2} r={r} stroke={color ?? t.colors.success} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c} ${c}`} animatedProps={arc} transform={`rotate(-90 ${size / 2} ${size / 2})`} opacity={pct > 0 ? 1 : 0} />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? t.c.empty} strokeWidth={stroke} fill="none" />
+        <AnimatedCircle cx={size / 2} cy={size / 2} r={r} stroke={color ?? t.c.success} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c} ${c}`} animatedProps={arc} transform={`rotate(-90 ${size / 2} ${size / 2})`} opacity={pct > 0 ? 1 : 0} />
       </Svg>
       {children}
     </View>
@@ -375,7 +291,7 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const band = useAnimatedStyle(() => ({ transform: [{ translateX: -w * 0.6 + sweep.get() * w * 1.6 }] }));
   return (
     // Fades in (180 ms) rather than popping onto the page.
-    <Animated.View entering={FadeIn.duration(imageFade.duration)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: roles.surfaceAlt, borderRadius: radii.thumbnail, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
+    <Animated.View entering={FadeIn.duration(imageFade.duration)} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ ...box, borderRadius: radii.small, borderCurve: 'continuous', overflow: 'hidden' }, style]}>
       {!reduceMotion && w > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: w * 0.6, backgroundColor: alpha(roles.ink, 0.05) }, band]} />}
     </Animated.View>
   );
@@ -388,17 +304,16 @@ export function SectionHeader({ title, subtitle, action, right, style }: { title
   const t = useTheme();
   return (
     <View style={[styles.sh, style]}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[t.type.title2, { color: t.colors.label }]} accessibilityRole="header">
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[t.type.title2, { color: t.c.ink }]} accessibilityRole="header">
           {title}
         </Text>
         {/* Never one word alone on the last line. */}
-        {subtitle ? <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{noWidow(subtitle)}</Text> : null}
+        {subtitle ? <Text style={[t.type.callout, { color: t.c.ink2 }]}>{noWidow(subtitle)}</Text> : null}
       </View>
       {action && (
         <PressableScale onPress={action.onPress} accessibilityLabel={`${action.label}: ${title}`} style={styles.shAction}>
-          <Text style={[t.type.subhead, { color: t.colors.tint, ...t.fonts.semibold }]}>{action.label}</Text>
-          <Icon name="chevronRight" size={12} color={t.colors.tint} weight="bold" />
+          <Text style={[t.type.callout, { color: t.c.ink2 }]}>{action.label}</Text>
         </PressableScale>
       )}
       {right}
@@ -408,6 +323,7 @@ export function SectionHeader({ title, subtitle, action, right, style }: { title
 
 /* ---------- Empty state ---------- */
 
+/** Nothing here (yet): a small fox or an icon, one line in the serif, one quiet line, one button. Never a full page. */
 export function EmptyState({
   icon,
   title,
@@ -415,40 +331,35 @@ export function EmptyState({
   action,
   secondary,
   fox = false,
+  children,
 }: {
-  icon: IconName;
+  icon?: IconName;
   title: string;
-  message: string;
-  /** The ONE pre-selected next step. */
-  action?: { label: string; onPress: () => void; icon?: IconName };
-  /** A quieter alternative, as a text link under it. */
-  secondary?: { label: string; onPress: () => void };
-  /** The calm sleeping fox instead of the icon circle (a place with nothing in it yet; never an error). */
+  message?: string;
+  /** The ONE next step. Dark unless it's the screen's main action (`primary`). */
+  action?: { label: string; onPress: () => void; icon?: IconName; primary?: boolean; testID?: string };
+  /** A quieter alternative, as words under it. */
+  secondary?: { label: string; onPress: () => void; testID?: string };
+  /** The sleeping fox: a place with nothing in it yet. Never for an error. */
   fox?: boolean;
+  /** Anything else under the message (a few words to try). */
+  children?: ReactNode;
 }) {
   const t = useTheme();
   return (
     <View style={styles.empty} accessibilityRole="summary">
-      {fox ? (
-        <EmptyFox size={96} />
-      ) : (
-        <View style={[styles.emptyIcon, { backgroundColor: t.colors.tintSoft }]}>
-          <Icon name={icon} size={36} color={t.colors.tint} weight="semibold" />
-        </View>
-      )}
-      <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center' }]}>{title}</Text>
-      <Text style={[t.type.callout, t.noWidows.style, { color: t.colors.secondaryLabel, textAlign: 'center', maxWidth: 290 }]} {...t.noWidows.props}>
-        {message}
+      {fox ? <EmptyFox /> : icon ? <Icon name={icon} size={32} color={t.c.ink2} /> : null}
+      <Text style={[t.type.title2, { color: t.c.ink, textAlign: 'center', marginTop: 12 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+        {title}
       </Text>
-      {action && (
-        // Its own row, so the button's size never depends on the text above it.
-        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 10 }}>
-          <Button label={action.label} icon={action.icon} onPress={action.onPress} variant="filled" size="medium" style={{ alignSelf: 'auto' }} />
-        </View>
-      )}
-      {secondary && (
-        <TextButton label={secondary.label} onPress={secondary.onPress} accessibilityRole="link" />
-      )}
+      {message ? (
+        <Text style={[t.type.callout, t.noWidows.style, { color: t.c.ink2, textAlign: 'center', maxWidth: 290 }]} {...t.noWidows.props}>
+          {message}
+        </Text>
+      ) : null}
+      {children}
+      {action && <Button label={action.label} icon={action.icon} onPress={action.onPress} kind={action.primary ? 'primary' : 'dark'} style={{ marginTop: 16 }} testID={action.testID} />}
+      {secondary && <TextButton label={secondary.label} onPress={secondary.onPress} testID={secondary.testID} />}
     </View>
   );
 }
@@ -464,22 +375,20 @@ export function Section({ title, footer, children, right, tight = false }: { tit
     <View style={{ marginBottom: tight ? 4 : t.layout.section }}>
       {(title || right) && (
         <View style={styles.sectionHeader}>
-          {title && <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{title}</Text>}
+          {title && <Text style={[t.type.title2, { color: t.c.ink, flex: 1 }]}>{title}</Text>}
           {right}
         </View>
       )}
       {/* No box: rows sit on the page, and their own 16pt sides are pulled out so they line up with the title. */}
-      <Lift radius={t.layout.cardRadius}>
         <View style={[styles.sectionBody, { marginHorizontal: -SECTION_INSET }]}>{children}</View>
-      </Lift>
-      {footer && <Text style={[t.type.footnote, styles.sectionFooter, { color: t.colors.secondaryLabel }]}>{footer}</Text>}
+      {footer && <Text style={[t.type.footnote, styles.sectionFooter, { color: t.c.ink2 }]}>{footer}</Text>}
     </View>
   );
 }
 
 export function Separator({ inset = 16 }: { inset?: number }) {
   const t = useTheme();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.separator, marginLeft: inset }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.c.hairline, marginLeft: inset }} />;
 }
 
 /* ---------- Search field (Android and web; iOS uses the native header search bar) ---------- */
@@ -489,14 +398,14 @@ export function SearchField({ value, onChangeText, placeholder, style, onFocus, 
   const [focused, setFocused] = useState(false);
   return (
     // 48 high, a soft fill and no border; a thin grey line while you type.
-    <View style={[styles.search, { backgroundColor: t.colors.fill, borderRadius: radii.input, borderColor: focused ? t.night.pinkLine : 'transparent' }, style]}>
-      <Icon name="search" size={18} color={t.colors.label} weight="semibold" />
+    <View style={[styles.search, { ...t.box, borderRadius: radii.input, borderColor: focused ? t.c.ink3 : t.c.hairline }, style]}>
+      <Icon name="search" size={18} color={t.c.ink} weight="semibold" />
       <TextInput maxFontSizeMultiplier={1.3}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={t.colors.secondaryLabel}
-        style={[t.type.input, styles.searchInput, { color: t.colors.label }]}
+        placeholderTextColor={t.c.ink2}
+        style={[t.type.input, styles.searchInput, { color: t.c.ink }]}
         returnKeyType="search"
         clearButtonMode="never"
         autoCorrect={false}
@@ -512,58 +421,30 @@ export function SearchField({ value, onChangeText, placeholder, style, onFocus, 
         {...rest}
       />
       {value.length > 0 && (
-        <IconButton icon="closeCircle" accessibilityLabel="Clear search" onPress={() => onChangeText('')} color={t.colors.tertiaryLabel} size={44} iconSize={17} />
+        <IconButton plain icon="closeCircle" label="Clear search" onPress={() => onChangeText('')} color={t.c.ink3} iconSize={17} />
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  textButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
-  textButtonLabel: { ...typography.body, ...sans.medium, flexShrink: 1 },
-  textButtonSmall: { ...typography.callout, ...sans.medium },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 16,
-  },
   // A hit slop of 2 above and below makes the tap area 44.
-  chipBordered: { minHeight: 40 },
   // In a grid: content starts on the left and the label can take the rest of the width.
-  chipFill: { justifyContent: 'flex-start', paddingHorizontal: 12 },
-  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  buttonLarge: { minHeight: 54, paddingHorizontal: 24 },
-  buttonMedium: { minHeight: 46, paddingHorizontal: 20 },
   // Every stepper is the same width (150), so stacked ones line up.
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minWidth: 150, borderRadius: radii.chip, borderCurve: 'continuous', paddingHorizontal: 2 },
-  stepperDivider: { width: StyleSheet.hairlineWidth, height: 18 },
-  counting: { position: 'absolute', top: 0, left: 0, right: 0 },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minWidth: 150, borderRadius: radii.full, borderCurve: 'continuous', paddingHorizontal: 4 },
   stepperValue: { minWidth: 36, textAlign: 'center', fontVariant: ['tabular-nums'] },
   stepperNumber: { minWidth: 36, alignItems: 'center' },
-  stepperInput: { minWidth: 64, paddingVertical: 4, paddingHorizontal: 6, borderBottomWidth: 2 },
+  stepperInput: { minWidth: 64, paddingVertical: 4, paddingHorizontal: 8, borderBottomWidth: 2 },
   // Rounded squares: the tick pops in on a basil fill.
   empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
-  print: { borderRadius: radii.card, borderWidth: 1, padding: 5, paddingBottom: 14, borderCurve: 'continuous' },
-  printPhoto: { flex: 1, borderRadius: radii.thumbnail },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  // 32 above every section, 12 between its title and its content. (Buttons on the right bring their own 44pt height.)
-  sh: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 32, marginBottom: 12 },
-  shAction: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingLeft: 8 },
-  emptyIcon: { width: 96, height: 96, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  emptyIconInner: { width: 72, height: 72, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  // 40 above every section, 12 between its title and its content.
+  sh: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 40, marginBottom: 12 },
+  shAction: { minHeight: 44, justifyContent: 'center', marginVertical: -12 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, minHeight: 28 },
   sectionBody: { borderCurve: 'continuous' },
   // Lines up with the card's left edge.
   sectionFooter: { paddingHorizontal: 0, marginTop: 8 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderCurve: 'continuous', paddingLeft: 14, minHeight: 48, borderWidth: 1 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 12, borderCurve: 'continuous', paddingLeft: 16, minHeight: 48, borderWidth: 1 },
   searchInput: { flex: 1, alignSelf: 'stretch', minHeight: 44, paddingVertical: 0, outlineStyle: 'none' } as never,
 });
 
@@ -579,7 +460,7 @@ function clock() {
 const SEG_MOVE = { duration: 320, dampingRatio: 1 };
 
 /**
- * Two or three options in a pill ("Metric | US"). Tap an option, or slide the yellow thumb across
+ * Two or three options in a pill ("Metric | US"). Tap an option, or slide the ink pill across
  * with your finger: it follows the finger and settles on the nearest option when you let go.
  */
 export function Segmented<T extends string>({
@@ -660,11 +541,11 @@ export function Segmented<T extends string>({
   const thumbStyle = useAnimatedStyle(() => ({ width: thumbW.get(), transform: [{ translateX: thumbX.get() }] }));
   const wordsStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -thumbX.get() }] }));
   const first = slots[0];
-  const face = [t.type.footnote, t.fonts.semibold, { fontSize: small ? 13 : 14 }];
+  const face = [t.type.footnote, t.fonts.semibold];
 
   return (
     <GestureDetector gesture={slide}>
-      <View style={[segStyles.wrap, { backgroundColor: t.colors.fill, borderColor: t.colors.border }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View style={[segStyles.wrap, t.box]} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {/* The thumb and the options share this inner box, so the thumb lines up exactly with the
             option it sits behind (measured and placed from the same corner). */}
         <View style={segStyles.track}>
@@ -692,21 +573,21 @@ export function Segmented<T extends string>({
                   return next;
                 });
               }}
-              // Until the thumb is ready, the chosen option draws its own yellow pill.
-              style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: t.stroke.thin, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.night.cream, borderColor: t.night.cream }]}
+              // Until the thumb is ready, the chosen option draws its own pill.
+              style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: 1, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.c.ink, borderColor: t.c.ink }]}
             >
-              <Text style={[face, { color: selected && !measured ? t.night.onBright : t.colors.secondaryLabel }]}>{o.label}</Text>
+              <Text style={[face, { color: selected && !measured ? t.c.onBrand : t.c.ink2 }]}>{o.label}</Text>
             </PressableScale>
           );
         })}
         {/* The pill is a window: the same words in white, at the same spots, seen only where the pill is. So every
             word can be read at every moment of the slide, whatever the finger does. */}
         {measured && first && (
-          <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.night.cream }, thumbStyle]}>
+          <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.c.ink }, thumbStyle]}>
             <Animated.View style={[StyleSheet.absoluteFill, wordsStyle]}>
               {options.map((o, i) => (
                 <View key={o.value} style={[segStyles.word, { left: slots[i]!.x, width: slots[i]!.w, height: first.h }]}>
-                  <Text style={[face, { color: t.night.onBright }]} numberOfLines={1}>
+                  <Text style={[face, { color: t.c.onBrand }]} numberOfLines={1}>
                     {o.label}
                   </Text>
                 </View>
@@ -721,13 +602,13 @@ export function Segmented<T extends string>({
 }
 
 const segStyles = StyleSheet.create({
-  wrap: { flexDirection: 'row', borderRadius: radii.chip, padding: 3, borderWidth: 0, borderCurve: 'continuous' },
+  wrap: { flexDirection: 'row', borderRadius: radii.full, padding: 4, borderCurve: 'continuous' },
   track: { flexDirection: 'row' },
   // The pill on the chosen option.
-  thumb: { position: 'absolute', left: 0, borderRadius: radii.chip, borderCurve: 'continuous', overflow: 'hidden' },
+  thumb: { position: 'absolute', left: 0, borderRadius: radii.full, borderCurve: 'continuous', overflow: 'hidden' },
   word: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center' },
   // 34 + 2 × 3 padding + 2 × 2 border = 44 tall.
-  itemSmall: { minHeight: 34, minWidth: 48, paddingHorizontal: 10 },
+  itemSmall: { minHeight: 34, minWidth: 48, paddingHorizontal: 12 },
   // 38 + the 3pt padding above and below = 44 to tap.
-  item: { minHeight: 38, minWidth: 60, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  item: { minHeight: 38, minWidth: 60, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
 });

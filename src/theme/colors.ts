@@ -1,87 +1,78 @@
 /**
- * Colors: warm white, black and soft grey. The fox's orange is only for the ONE main action of a
- * screen (and the fox's own moments: streaks, badges, celebrations). Other colors only carry meaning: success (checks, "cooked"), streak (the flame, nothing else), danger (errors, delete).
- * No pink, purple or blue anywhere.
+ * Colour (Round 6). Warm white, ink and hairlines. `brand` is only for the ONE main action of a screen, the heart and
+ * the active tab. The fox, badges, confetti, the streak flame and Dinner's served keep their own colours.
  *
- * Warm light mode is the default; dark mode has the same roles and follows the phone's setting
- * (read when the app starts, see theme/index.ts).
+ * Light is the default; dark has the same roles and stays for later (see below).
  */
 import { Appearance } from 'react-native';
 
 export type ColorRoles = {
-  /** The page background: warm white. Things sit straight on it, with space between them instead of boxes. */
+  /** The page: warm white. */
   bg: string;
-  /** Things that float: menus, pop-ups, buttons on photos. */
+  /** Cards, sheets, rows, fields. On the page it always has a hairline (`box` in theme/index). */
   surface: string;
-  /** Soft grey: input fields, quiet buttons, chips. */
-  surfaceAlt: string;
-  /** The one tint for boxes: info, warnings and Pro, with ink text. Nothing else is tinted. */
-  tint: string;
-  /** Hairlines and borders. */
-  line: string;
-  /** The 1px border of secondary buttons. */
-  border: string;
-  /** Main text. */
+  /** Primary text, black buttons, selected things. */
   ink: string;
   /** Secondary text. */
-  inkSoft: string;
-  /** Placeholders, disabled text. */
-  inkFaint: string;
-  /** Primary buttons, the active tab, progress. */
+  ink2: string;
+  /** Tertiary text, placeholders. */
+  ink3: string;
+  /** 1 px borders and dividers (see-through). */
+  hairline: string;
   brand: string;
-  /** The 3D bottom edge of brand buttons. */
-  brandLip: string;
-  /** Selected chips, highlights. */
-  brandSoft: string;
-  /** Checks, "cooked". */
+  brandPressed: string;
+  /** Checks. */
   success: string;
-  successLip: string;
+  /** Discover's and Cook mode's dark background. */
+  night: string;
+
+  /* Meaning, not decoration. */
   /** The streak flame, and only the streak. */
   streak: string;
   /** Errors and delete. */
   danger: string;
-  /** Text and icons on a brand, success or streak fill. */
+  /** Text and icons on ink, brand, success or a photo. */
   onBrand: string;
+  /** The soft circle behind the fox. */
+  foxCircle: string;
+  /** Something that isn't there yet: a photo still loading, the empty part of a progress bar, a button that's off. */
+  empty: string;
 };
 
 export const light: ColorRoles = {
-  bg: '#FCFBF9',
+  bg: '#FBF8F4',
   surface: '#FFFFFF',
-  surfaceAlt: '#F1EFEC',
-  tint: '#F1EFEC',
-  line: '#E9E6E2',
-  border: '#E2DED9',
-  ink: '#12100E',
-  inkSoft: '#6F6A64',
-  inkFaint: '#9C968F',
+  ink: '#151311',
+  ink2: '#6B645D',
+  ink3: '#A59D94',
+  hairline: 'rgba(21,19,17,0.08)',
   brand: '#FF5A1F',
-  brandLip: '#D4430F',
-  brandSoft: '#FFE3D6',
-  success: '#22B36B',
-  successLip: '#198C53',
+  brandPressed: '#E94E15',
+  success: '#2F9E5C',
+  night: '#0F0E0D',
   streak: '#FFA51F',
   danger: '#D93A3F',
   onBrand: '#FFFFFF',
+  foxCircle: '#FFE3D6',
+  empty: '#EEEAE5',
 };
 
 export const dark: ColorRoles = {
   bg: '#151210',
   surface: '#1F1A17',
-  surfaceAlt: '#2A2420',
-  tint: '#2A2420',
-  line: '#332C27',
-  border: '#3D352F',
   ink: '#FFF6EE',
-  inkSoft: '#B8ADA4',
-  inkFaint: '#7A7068',
+  ink2: '#B8ADA4',
+  ink3: '#7A7068',
+  hairline: 'rgba(255,246,238,0.12)',
   brand: '#FF6A33',
-  brandLip: '#C9430F',
-  brandSoft: '#3A2218',
+  brandPressed: '#E94E15',
   success: '#2FC27A',
-  successLip: '#1E8F57',
+  night: '#0F0E0D',
   streak: '#FFB43A',
   danger: '#FF6369',
   onBrand: '#FFFFFF',
+  foxCircle: '#3A2218',
+  empty: '#2A2420',
 };
 
 /**
@@ -100,14 +91,6 @@ export const colors: ColorRoles = isDark ? dark : light;
 export function alpha(hex: string, a: number): string {
   const n = parseInt(hex.slice(1, 7), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-}
-
-/** `hex` mixed over `base` at `a` (0–1), as a solid hex (soft tints that aren't see-through). */
-export function mix(hex: string, a: number, base: string = colors.bg): string {
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [r, g, b] = p(hex);
-  const [R, G, B] = p(base);
-  return `#${[r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a)].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 }
 
 /** Photo shades and scrims: the ink color, see-through. */

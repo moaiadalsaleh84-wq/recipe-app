@@ -5,7 +5,7 @@ import type { Recipe } from '../data/mock';
 import { prefetchHero } from '../lib/prefetch';
 import { pushOnce } from '../lib/pushOnce';
 import { duration, nb } from '../lib/text';
-import { typography, useTheme } from '../theme';
+import { radii, typography, useTheme } from '../theme';
 import { Icon } from './Icon';
 import { PhotoFrame } from './PhotoFrame';
 import { Text } from './Text';
@@ -43,21 +43,21 @@ export function RecipeRow({
   return (
     <View style={styles.row}>
       <PressableScale onPressIn={() => prefetchHero(recipe)} onPress={onPress ?? (() => openRecipe(recipe.id))} accessibilityLabel={`${recipe.title}, ${metaLines ? metaLines.join(', ') : (subtitle ?? meta(recipe))}`} accessibilityHint={accessibilityHint} style={styles.rowMain}>
-        <PhotoFrame recipe={recipe} iconSize={24} radius={16} square style={{ width: thumb, height: thumb }} />
-        <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-          {label ? <Text style={[styles.metaLine, { color: t.colors.secondaryLabel, ...typography.footnote }]} numberOfLines={1}>{label}</Text> : null}
-          <Text style={[t.type.title3, t.noWidows.balanced, { color: t.colors.label }]} numberOfLines={2} {...t.noWidows.props}>{recipe.title}</Text>
+        <PhotoFrame recipe={recipe} iconSize={24} radius={radii.input} square style={{ width: thumb, height: thumb }} />
+        <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
+          {label ? <Text style={[styles.metaLine, { color: t.c.ink2, ...typography.footnote }]} numberOfLines={1}>{label}</Text> : null}
+          <Text style={[t.type.headline, t.noWidows.balanced, { color: t.c.ink }]} numberOfLines={2} {...t.noWidows.props}>{recipe.title}</Text>
           {metaLines ? (
             metaLines.map((line) => (
-              <Text key={line} style={[styles.metaLine, { color: t.colors.secondaryLabel }]}>
+              <Text key={line} style={[styles.metaLine, { color: t.c.ink2 }]}>
                 {line}
               </Text>
             ))
           ) : (
-            <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]} numberOfLines={1}>{subtitle ?? meta(recipe)}</Text>
+            <Text style={[t.type.footnote, { color: t.c.ink2 }]} numberOfLines={1}>{subtitle ?? meta(recipe)}</Text>
           )}
         </View>
-        {!trailing && <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />}
+        {!trailing && <Icon name="chevronRight" size={14} color={t.c.ink3} weight="semibold" />}
       </PressableScale>
       {trailing}
     </View>
@@ -67,5 +67,5 @@ export function RecipeRow({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingRight: 8 },
   metaLine: { ...typography.callout },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingLeft: 12, paddingRight: 8, minHeight: 84 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12, paddingLeft: 12, paddingRight: 8, minHeight: 84 },
 });
