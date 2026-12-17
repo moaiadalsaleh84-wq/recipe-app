@@ -469,13 +469,16 @@ export function Segmented<T extends string>({
   onChange,
   label,
   small,
+  wide,
 }: {
-  options: { label: string; value: T }[];
+  options: { label: string; value: T; testID?: string }[];
   value: T;
   onChange: (v: T) => void;
   label: string;
   /** A compact version (the tap area stays 44 tall). */
   small?: boolean;
+  /** As wide as the page, every option the same width (a page's tabs). */
+  wide?: boolean;
 }) {
   const t = useTheme();
   const reduceMotion = useReducedMotion();
@@ -545,7 +548,7 @@ export function Segmented<T extends string>({
 
   return (
     <GestureDetector gesture={slide}>
-      <View style={[segStyles.wrap, t.box]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View style={[segStyles.wrap, t.box, wide && segStyles.wide]} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {/* The thumb and the options share this inner box, so the thumb lines up exactly with the
             option it sits behind (measured and placed from the same corner). */}
         <View style={segStyles.track}>
@@ -554,6 +557,7 @@ export function Segmented<T extends string>({
           return (
             <PressableScale
               key={o.value}
+              testID={o.testID}
               onPress={() => {
                 if (clock() - slidAt.get() < 350) return;
                 onChange(o.value);
@@ -574,7 +578,7 @@ export function Segmented<T extends string>({
                 });
               }}
               // Until the thumb is ready, the chosen option draws its own pill.
-              style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: 1, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.c.ink, borderColor: t.c.ink }]}
+              style={[segStyles.item, small && segStyles.itemSmall, wide && segStyles.itemWide, { borderWidth: 1, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.c.ink, borderColor: t.c.ink }]}
             >
               <Text style={[face, { color: selected && !measured ? t.c.onBrand : t.c.ink2 }]}>{o.label}</Text>
             </PressableScale>
@@ -603,7 +607,9 @@ export function Segmented<T extends string>({
 
 const segStyles = StyleSheet.create({
   wrap: { flexDirection: 'row', borderRadius: radii.full, padding: 4, borderCurve: 'continuous' },
-  track: { flexDirection: 'row' },
+  track: { flexDirection: 'row', flexGrow: 1 },
+  wide: { alignSelf: 'stretch' },
+  itemWide: { flex: 1, paddingHorizontal: 4 },
   // The pill on the chosen option.
   thumb: { position: 'absolute', left: 0, borderRadius: radii.full, borderCurve: 'continuous', overflow: 'hidden' },
   word: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center' },

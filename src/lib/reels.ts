@@ -68,5 +68,5 @@ export function liftForText(fit: PhotoFit, text: readonly TextBand[], clear: num
   const at = (f: number) => fit.top + f * fit.drawnHeight - cut;
   const inTheWay = text.filter((b) => at(b.bottom) > clear && at(b.top) < page);
   if (!inTheWay.length) return 0;
-  return Math.round(Math.min(page * MAX_LIFT, Math.max(...inTheWay.map((b) => at(b.bottom))) - clear));
+  return Math.min(Math.floor(page * MAX_LIFT), Math.ceil(Math.max(...inTheWay.map((b) => at(b.bottom))) - clear));
 }

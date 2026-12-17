@@ -88,18 +88,18 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
       {/* The name truncates; "· Watch" always stays visible. */}
       {name ? (
         <>
-          <Text style={[t.type.body, { color: t.c.ink2, flexShrink: 1 }]} numberOfLines={1}>
+          <Text style={[t.type.callout, { color: t.c.ink2, flexShrink: 1 }]} numberOfLines={1}>
             {'Recipe by '}
             <Text style={{ color: t.c.ink, ...t.fonts.semibold }} testID="creator-handle">
               {name}
             </Text>
           </Text>
-          <Text style={[t.type.body, { color: t.c.ink2, flexShrink: 0 }]}>{` · ${action}`}</Text>
+          <Text style={[t.type.callout, { color: t.c.ink2, flexShrink: 0 }]}>{` · ${action}`}</Text>
         </>
       ) : (
-        <Text style={[t.type.body, { color: t.c.ink2, flexShrink: 1 }]} numberOfLines={1}>{`${action} the original`}</Text>
+        <Text style={[t.type.callout, { color: t.c.ink2, flexShrink: 1 }]} numberOfLines={1}>{`${action} the original`}</Text>
       )}
-      <Icon name="chevronRight" size={13} color={t.c.ink2} />
+      <Icon name="chevronRight" size={12} color={t.c.ink2} />
     </PressableScale>
   );
 }
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   // Up to the camera button (44 wide + 12 + a 12 gap), so "From @name on TikTok" fits.
   stickerSpot: { position: 'absolute', left: 12, bottom: 12, right: 68, alignItems: 'flex-start' },
   cameraSpot: { position: 'absolute', right: 12, bottom: 12 },
-  byRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, alignSelf: 'flex-start' },
+  byRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, alignSelf: 'flex-start' },
   hintWrap: { marginTop: 12, alignSelf: 'flex-start', maxWidth: 300 },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radii.small, paddingLeft: 16, paddingRight: 8, paddingVertical: 8, minHeight: 44 },
   hintClose: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
