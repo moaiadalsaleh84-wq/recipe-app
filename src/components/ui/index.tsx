@@ -3,7 +3,7 @@
  * All tappable pieces are at least 44pt and give press + haptic feedback.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { Text } from '../Text';
 import { noWidow, num } from '../../lib/text';
 import { imageFade, springs } from '../../motion';
@@ -13,8 +13,7 @@ import { haptics } from '../../lib/haptics';
 import Animated, {
   Easing,
   FadeIn,
-  ReduceMotion,
-  useAnimatedProps,
+    useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -26,7 +25,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { HapticKind } from '../../lib/haptics';
 import { alpha, useTheme, pop, roles, sans, typography, radii } from '../../theme';
-import { numberLine } from '../../theme/typography';
+import { } from '../../theme/typography';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EmptyFox } from '../mascot/EmptyFox';
 import { Icon, type IconName } from '../Icon';
@@ -360,56 +359,6 @@ export function Ring({ value, size = 56, stroke = 6, color, track, children, lab
   );
 }
 
-/**
- * A number that counts up or down to its new value (500ms, eased). The counting is only a show: a timer
- * always puts the real number there at the end, so it can never stay at 0 if frames are missed while the
- * app is starting. With Reduce Motion it just shows the new number. 1,000+ get a thousands separator.
- */
-export function AnimatedNumber({ value, style, duration = 500, prefix = '', suffix = '', testID }: { value: number; style?: StyleProp<TextStyle>; duration?: number; prefix?: string; suffix?: string; testID?: string }) {
-  const reduceMotion = useReducedMotion();
-  const [counting, setCounting] = useState(0);
-  const at = useRef(0);
-  useEffect(() => {
-    const from = at.current;
-    const start = Date.now();
-    let frame = 0;
-    const show = (v: number) => {
-      at.current = v;
-      setCounting(v);
-    };
-    const tick = () => {
-      const p = Math.min(1, (Date.now() - start) / duration);
-      show(Math.round(from + (value - from) * (1 - (1 - p) ** 3)));
-      if (p < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    const end = setTimeout(() => {
-      cancelAnimationFrame(frame);
-      show(value);
-    }, duration + 100);
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(end);
-    };
-  }, [value, duration]);
-  const n = reduceMotion ? value : counting;
-  const flat = StyleSheet.flatten([{ fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }, style]) ?? {};
-  const roomy: TextStyle = { ...flat, lineHeight: Math.max(flat.lineHeight ?? 0, numberLine(flat.fontSize ?? 16)) };
-  const finalText = `${prefix}${num(value)}${suffix}`;
-  return (
-    // An invisible copy of the final text gives the size; the counting text sits exactly on top. Plain
-    // text, not a text field: iOS cut the tops of the digits off in a field.
-    <View accessible accessibilityLabel={finalText} testID={testID ? `${testID}-box` : undefined}>
-      <Text style={[roomy, { opacity: 0 }]} numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden>
-        {finalText}
-      </Text>
-      <Text style={[roomy, styles.counting]} numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden testID={testID}>
-        {`${prefix}${num(n)}${suffix}`}
-      </Text>
-    </View>
-  );
-}
-
 /* ---------- Skeleton ---------- */
 
 /**
@@ -709,7 +658,9 @@ export function Segmented<T extends string>({
       if (slidAt.get() > clock()) slidAt.set(clock());
     });
   const thumbStyle = useAnimatedStyle(() => ({ width: thumbW.get(), transform: [{ translateX: thumbX.get() }] }));
+  const wordsStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -thumbX.get() }] }));
   const first = slots[0];
+  const face = [t.type.footnote, t.fonts.semibold, { fontSize: small ? 13 : 14 }];
 
   return (
     <GestureDetector gesture={slide}>
@@ -717,12 +668,6 @@ export function Segmented<T extends string>({
         {/* The thumb and the options share this inner box, so the thumb lines up exactly with the
             option it sits behind (measured and placed from the same corner). */}
         <View style={segStyles.track}>
-        {measured && first && (
-          <Animated.View
-            pointerEvents="none"
-            style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.night.cream, borderColor: t.night.cream, borderBottomColor: t.night.creamEdge, borderWidth: 2 }, thumbStyle]}
-          />
-        )}
         {options.map((o, i) => {
           const selected = o.value === value;
           return (
@@ -750,43 +695,39 @@ export function Segmented<T extends string>({
               // Until the thumb is ready, the chosen option draws its own yellow pill.
               style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: t.stroke.thin, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.night.cream, borderColor: t.night.cream }]}
             >
-              <SegLabel label={o.label} on={selected} style={[t.type.footnote, t.fonts.semibold, { fontSize: small ? 13 : 14 }]} color={t.colors.secondaryLabel} onColor={t.night.onBright} />
+              <Text style={[face, { color: selected && !measured ? t.night.onBright : t.colors.secondaryLabel }]}>{o.label}</Text>
             </PressableScale>
           );
         })}
+        {/* The pill is a window: the same words in white, at the same spots, seen only where the pill is. So every
+            word can be read at every moment of the slide, whatever the finger does. */}
+        {measured && first && (
+          <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.night.cream }, thumbStyle]}>
+            <Animated.View style={[StyleSheet.absoluteFill, wordsStyle]}>
+              {options.map((o, i) => (
+                <View key={o.value} style={[segStyles.word, { left: slots[i]!.x, width: slots[i]!.w, height: first.h }]}>
+                  <Text style={[face, { color: t.night.onBright }]} numberOfLines={1}>
+                    {o.label}
+                  </Text>
+                </View>
+              ))}
+            </Animated.View>
+          </Animated.View>
+        )}
         </View>
       </View>
     </GestureDetector>
   );
 }
 
-/** An option's word. It sits above the sliding pill, and its colour fades over (150 ms) as the pill arrives under it. */
-function SegLabel({ label, on, style, color, onColor }: { label: string; on: boolean; style: StyleProp<TextStyle>; color: string; onColor: string }) {
-  const p = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    p.set(withTiming(on ? 1 : 0, { duration: 150, reduceMotion: ReduceMotion.Never }));
-  }, [on, p]);
-  const off = useAnimatedStyle(() => ({ opacity: 1 - p.get() }));
-  const chosen = useAnimatedStyle(() => ({ opacity: p.get() }));
-  return (
-    <View>
-      <Animated.View style={off}>
-        <Text style={[style, { color }]}>{label}</Text>
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, chosen]} accessible={false} aria-hidden>
-        <Text style={[style, { color: onColor }]}>{label}</Text>
-      </Animated.View>
-    </View>
-  );
-}
-
 const segStyles = StyleSheet.create({
   wrap: { flexDirection: 'row', borderRadius: radii.chip, padding: 3, borderWidth: 0, borderCurve: 'continuous' },
   track: { flexDirection: 'row' },
-  // The yellow pill behind the chosen option (slides; childless, so animating its width is cheap).
-  thumb: { position: 'absolute', zIndex: 0, left: 0, borderRadius: radii.chip, borderCurve: 'continuous' },
+  // The pill on the chosen option.
+  thumb: { position: 'absolute', left: 0, borderRadius: radii.chip, borderCurve: 'continuous', overflow: 'hidden' },
+  word: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center' },
   // 34 + 2 × 3 padding + 2 × 2 border = 44 tall.
   itemSmall: { minHeight: 34, minWidth: 48, paddingHorizontal: 10 },
   // 38 + the 3pt padding above and below = 44 to tap.
-  item: { zIndex: 1, minHeight: 38, minWidth: 60, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
+  item: { minHeight: 38, minWidth: 60, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center', borderCurve: 'continuous' },
 });

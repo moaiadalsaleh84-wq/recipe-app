@@ -1,7 +1,7 @@
 /**
  * Numbers that change. Two ways, and only these two:
  * - `CountUp`: digits that roll, for the big moments only (the streak, XP and meals on Dinner's served,
- *   celebrations, +1 min and Reset on a timer).
+ *   celebrations). Never a timer: those are plain text.
  * - `SwapNumber`: everything small ("7 of 26 at home", "Add 11", the step number): the whole line fades
  *   in with a tiny slide.
  * Both: a number at rest is plain text with no transform at all, so it can never stay offset; and a new
@@ -20,9 +20,9 @@ const ROLL_REST = ROLL_MS * 1.5 + 20;
 type Change = { id: number; from: string; to: string; up: boolean; moving: boolean };
 
 /** Follows `value`. `moving` until `rest` ms after a change; a change during that time doesn't move. */
-function useChange(value: string, { from, up = true, still = false, rest }: { from?: string; up?: boolean; still?: boolean; rest: number }) {
+function useChange(value: string, { from, up = true, rest }: { from?: string; up?: boolean; rest: number }) {
   const [c, setC] = useState<Change>({ id: 0, from: from ?? value, to: value, up, moving: from !== undefined && from !== value });
-  if (c.to !== value) setC({ id: c.id + 1, from: c.to, to: value, up, moving: !still && !c.moving });
+  if (c.to !== value) setC({ id: c.id + 1, from: c.to, to: value, up, moving: !c.moving });
   useEffect(() => {
     if (!c.moving) return;
     const timer = setTimeout(() => setC((now) => (now.id === c.id ? { ...now, moving: false } : now)), rest);
@@ -43,8 +43,6 @@ type CountUpProps = {
   style?: StyleProp<TextStyle>;
   /** Words around the number ("3-day streak"). */
   format?: (n: number) => string;
-  /** Only roll when the number goes up (a timer: +1 min and Reset roll, the seconds just change). */
-  upOnly?: boolean;
   testID?: string;
 };
 
@@ -53,7 +51,7 @@ type CountUpProps = {
  * in from below as the old one leaves at the top (going down: the other way round), without overshoot.
  * Digits that stay the same don't move. Reduce Motion: the new digit fades in.
  */
-export function CountUp({ to, from, delay = 0, style, format = String, upOnly = false, testID }: CountUpProps) {
+export function CountUp({ to, from, delay = 0, style, format = String, testID }: CountUpProps) {
   const scale = useFontScale();
   const { face, h } = useMemo(() => {
     const flat = StyleSheet.flatten(style) ?? {};
@@ -81,7 +79,7 @@ export function CountUp({ to, from, delay = 0, style, format = String, upOnly = 
           );
         }
         const old = before?.[before.length - 1 - place];
-        return <DigitCell key={`d${place}`} digit={c} from={before ? (old && isDigit(old) ? old : '') : undefined} up={seen.up} still={upOnly && !seen.up} h={h} delay={delay} style={face} />;
+        return <DigitCell key={`d${place}`} digit={c} from={before ? (old && isDigit(old) ? old : '') : undefined} up={seen.up} h={h} delay={delay} style={face} />;
       })}
     </View>
   );
@@ -91,8 +89,8 @@ const isDigit = (c: string) => /^[0-9]$/.test(c);
 /** "3 of 12" → "3", " of ", "1", "2": digits on their own, the words between them whole (their spaces kept). */
 const split = (s: string) => (s.match(/[0-9]|[^0-9]+/g) ?? []).map((x) => x.replace(/ /g, ' '));
 
-function DigitCell({ digit, from, up, still, h, delay, style }: { digit: string; from?: string; up: boolean; still: boolean; h: number; delay: number; style: TextStyle }) {
-  const c = useChange(digit, { from, up, still, rest: delay + ROLL_REST });
+function DigitCell({ digit, from, up, h, delay, style }: { digit: string; from?: string; up: boolean; h: number; delay: number; style: TextStyle }) {
+  const c = useChange(digit, { from, up, rest: delay + ROLL_REST });
   const face = [style, { height: h }];
   return (
     <View style={{ height: h, overflow: 'hidden' }} {...hidden}>

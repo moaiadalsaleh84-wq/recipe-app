@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -25,7 +25,7 @@ export type MenuRow = {
  * that corner with a spring; closing plays it back (faster), then the Modal goes. Tapping outside
  * closes it. Reduce Motion: fades only.
  */
-export function Popover({ visible, onClose, style, children }: { visible: boolean; onClose: () => void; style: StyleProp<ViewStyle>; children: ReactNode }) {
+export function Popover({ visible, onClose, style, origin = 'top right', children }: { origin?: string; visible: boolean; onClose: () => void; style: StyleProp<ViewStyle>; children: ReactNode }) {
   const t = useTheme();
   const reduce = useReducedMotion();
   // Stays mounted while it closes.
@@ -53,20 +53,27 @@ export function Popover({ visible, onClose, style, children }: { visible: boolea
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim }, backdrop]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close menu" />
       </Animated.View>
-      <Animated.View style={[style, { transformOrigin: 'top right' }, menu]}>{children}</Animated.View>
+      <Animated.View style={[style, { transformOrigin: origin }, menu]}>{children}</Animated.View>
     </Modal>
   );
 }
 
 /**
  * A small floating menu anchored near the top right of the screen (the + menu, sort options).
- * Tapping outside closes it.
+ * With `at`, it opens there instead (a card you press and hold), kept on the screen. Tapping outside closes it.
  */
-export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boolean; onClose: () => void; rows: MenuRow[]; top?: number; label: string }) {
+export function Menu({ visible, onClose, rows, top = 64, at, label }: { at?: { x: number; y: number } | null; visible: boolean; onClose: () => void; rows: MenuRow[]; top?: number; label: string }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  // It closes where it opened, so the last spot is kept.
+  const [spot, setSpot] = useState(at);
+  if (at && at !== spot) setSpot(at);
+  const place = spot
+    ? { width: CARD_MENU, right: undefined, left: Math.max(16, Math.min(spot.x, width - CARD_MENU - 16)), top: Math.max(insets.top + 8, Math.min(spot.y, height - insets.bottom - 8 - rows.length * 50 - 12)) }
+    : { top: insets.top + top };
   return (
-    <Popover visible={visible} onClose={onClose} style={[styles.menu, { top: insets.top + top }]}>
+    <Popover visible={visible} onClose={onClose} origin={spot ? 'top left' : undefined} style={[styles.menu, place]}>
       <Lift radius={20}>
         <View style={[styles.menuFace, floating]} accessibilityRole="menu" accessibilityLabel={label}>
           {rows.map((r, i) => (
@@ -95,6 +102,9 @@ export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boo
     </Popover>
   );
 }
+
+/** The width of a card's menu. */
+const CARD_MENU = 240;
 
 const styles = StyleSheet.create({
   menu: { position: 'absolute', right: 16, width: 300, maxWidth: '92%' },

@@ -7,8 +7,7 @@
  */
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { BlurView } from 'expo-blur';
-import { Link } from 'expo-router';
-import { memo, Children, type ReactElement, type ReactNode } from 'react';
+import { memo, useRef, useState, Children, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { balanceColumns } from '../../lib/columns';
@@ -27,6 +26,7 @@ import { radii, roles, shade, typography } from '../../theme';
 import { useDiscoverSave, useDiscoverSaved, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import { HeartPop } from '../Feel';
 import { Icon, type IconName } from '../Icon';
+import { Menu } from '../Menu';
 import { MonoLabel } from '../night';
 import { PhotoFrame } from '../PhotoFrame';
 import { Text } from '../Text';
@@ -124,66 +124,62 @@ export function useAddToPlan() {
   };
 }
 
-/** The card's press-and-hold menu (iPhone): cook it, put it on the plan (the next free dinner), favorite it. */
-function useCardActions(recipe: Recipe) {
+/**
+ * The card's press-and-hold menu: cook it, put it on the plan (the next free dinner), favorite it. It's the app's
+ * own menu, next to the card: the phone's one lifted a copy of the card over itself, with a ghost of the title.
+ */
+function CardMenu({ recipe, at, onClose }: { recipe: Recipe; at: { x: number; y: number } | null; onClose: () => void }) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const toggleFavorite = useToggleFavorite();
   const addToPlan = useAddToPlan();
-  return {
-    fav,
-    cook: () => pushOnce({ pathname: '/cook/[id]', params: { id: recipe.id } }),
-    addToPlan: () => addToPlan(recipe.id),
-    favorite: () => toggleFavorite(recipe.id),
+  const pick = (run: () => void) => () => {
+    onClose();
+    run();
   };
+  return (
+    <Menu
+      visible={!!at}
+      at={at}
+      onClose={onClose}
+      label={recipe.title}
+      rows={[
+        { label: 'Cook', icon: 'pot', onPress: pick(() => pushOnce({ pathname: '/cook/[id]', params: { id: recipe.id } })) },
+        { label: 'Add to plan', icon: 'calendar', onPress: pick(() => addToPlan(recipe.id)) },
+        { label: fav ? 'Remove from favorites' : 'Favorite', icon: fav ? 'heartFill' : 'heart', onPress: pick(() => toggleFavorite(recipe.id)) },
+      ]}
+    />
+  );
 }
 
-/**
- * A recipe of the app or of yours. Tap opens it; on iPhone the photo zooms into the recipe page and
- * press-and-hold shows Cook, Add to plan and Favorite. Elsewhere press-and-hold saves it to Favorites.
- */
+/** A recipe of the app or of yours. Tap opens its page (a plain push); press and hold shows Cook, Add to plan and Favorite. */
 export const RecipeCard = memo(function RecipeCard({ recipe, width, aspect = GRID_ASPECT, meta, heart = true }: { recipe: Recipe; width: number; aspect?: number; meta?: string; heart?: boolean }) {
-  const actions = useCardActions(recipe);
-  const photo = (
-    <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
-      {recipe.source && recipe.source !== 'pantry-pop' ? <SourceBadge source={recipe.source} /> : null}
-    </PhotoFrame>
-  );
+  const card = useRef<ComponentRef<typeof View>>(null);
+  // Where the menu opens. `held` keeps it around once used, so it can also close nicely.
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [held, setHeld] = useState(false);
+  const hold = () => {
+    haptics.press('medium');
+    card.current?.measureInWindow((x, y) => {
+      setHeld(true);
+      setMenu({ x: x + 12, y: y + 12 });
+    });
+  };
   const line = meta ?? cardMeta(recipe);
-  const label = `${recipe.title}, ${line}`;
   return (
-    <View style={{ width }} testID={`tile-${recipe.id}`}>
-      {Platform.OS === 'ios' ? (
-        <Link href={{ pathname: '/recipe/[id]', params: { id: recipe.id } }} asChild>
-          <Link.Trigger>
-            <PressableScale scaleTo={PRESS.card} onPressIn={() => prefetchHero(recipe)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold for more">
-              <Link.AppleZoom>{photo}</Link.AppleZoom>
-              <CardText title={recipe.title} meta={line} />
-            </PressableScale>
-          </Link.Trigger>
-          <Link.Menu>
-            <Link.MenuAction icon="frying.pan" onPress={actions.cook}>
-              Cook
-            </Link.MenuAction>
-            <Link.MenuAction icon="calendar.badge.plus" onPress={actions.addToPlan}>
-              Add to plan
-            </Link.MenuAction>
-            <Link.MenuAction icon={actions.fav ? 'heart.slash' : 'heart'} onPress={actions.favorite}>
-              {actions.fav ? 'Remove from Favorites' : 'Favorite'}
-            </Link.MenuAction>
-          </Link.Menu>
-        </Link>
-      ) : (
-        <PressableScale scaleTo={PRESS.card} onPressIn={() => prefetchHero(recipe)} onPress={() => pushOnce({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={actions.favorite} {...saveAction(actions.fav ? 'Remove from favorites' : 'Save to favorites', actions.favorite)} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens the recipe. Press and hold to save it">
-          {photo}
-          <CardText title={recipe.title} meta={line} />
-        </PressableScale>
-      )}
+    <View ref={card} collapsable={false} style={{ width }} testID={`tile-${recipe.id}`}>
+      <PressableScale scaleTo={PRESS.card} onPressIn={() => prefetchHero(recipe)} onPress={() => pushOnce({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={hold} accessibilityActions={[{ name: 'longpress', label: 'More' }]} onAccessibilityAction={hold} accessibilityRole="button" accessibilityLabel={`${recipe.title}, ${line}`} accessibilityHint="Opens the recipe. Press and hold for more">
+        <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
+          {recipe.source && recipe.source !== 'pantry-pop' ? <SourceBadge source={recipe.source} /> : null}
+        </PhotoFrame>
+        <CardText title={recipe.title} meta={line} />
+      </PressableScale>
       {/* Beside the card's button, not inside it (a button in a button confuses screen readers). */}
       {heart && (
         <View style={styles.heartSpot}>
           <FavoriteHeart recipe={recipe} />
         </View>
       )}
+      {held && <CardMenu recipe={recipe} at={menu} onClose={() => setMenu(null)} />}
     </View>
   );
 });

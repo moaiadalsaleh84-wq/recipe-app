@@ -153,9 +153,12 @@ Where things live:
 
 ### Motion (Round 5, Part 1: few animations, each one perfect)
 - **Numbers** (`components/RollingNumber.tsx`): `CountUp` rolls, only for big moments (streak, XP and meals on
-  Dinner's served, celebrations, recap, a timer's +1 min and Reset). Small counts use `SwapNumber` (120 ms fade, 4pt); the
+  Dinner's served, celebrations, recap). Small counts use `SwapNumber` (120 ms fade, 4pt); the
   step number uses `Swap` (180 ms, 10pt). At rest a number is plain text; a change while it still moves just shows.
-- A timer's seconds never roll (`upOnly`).
+- Timers are plain text with equally wide digits: nothing about them rolls or fades. Profile's numbers are plain too: right from the first frame.
+- A recipe card opens with a plain push. No Apple zoom and no native press-and-hold preview (both showed ghosts): `CardMenu` is our own menu.
+- A step in Cook mode never moves: pages that fit don't scroll, nothing bounces, and timers from other steps sit beside the step number.
+- `Segmented`: the pill is a window with the same words in white inside it, so no word is ever hidden while it slides.
 - On tabs that stay mounted, pass the number through `useFocusedValue` so it changes once you're back to see it.
 - Small pieces in `components/Feel.tsx`: `FadeUp`, `HeartPop` (pop + 6 dots), `SelectPop`, `FloatHeart`.
 - `StruckText` (`ui/Checkbox`) draws the strike-through left to right; the browser just shows a struck line.
@@ -179,7 +182,7 @@ Where things live:
 - **The store:** `useStore()` notes what a component reads and redraws it only when that changes. Tabs and pages you can't see catch
   up 250 ms after the last tap, or as soon as you go somewhere. Saving to the phone (turning it all into text) waits 500 ms.
 - **The heart off never deletes and never asks.** A recipe saved from Discover is marked `unsaved`: hidden, but its notes, plan and
-  history stay, and the heart brings it back. Deleting is only in the recipe's ⋯ menu. Two taps on a Discover photo save it.
+  history stay, and the heart brings it back. Deleting is only in the recipe's ⋯ menu. One tap on a Discover photo opens it at once; only the heart saves (the owner's call: no double tap).
 - `pushOnce` (`lib/pushOnce.ts`) for opening recipes, Cook mode and sheets, so a double tap never opens two.
 - A long list in a `FitSheet` gets `tall={useTooTall(rows, rowHeight)}`, so it opens once, at full height.
 - `prefetchHero` (`lib/prefetch.ts`) loads a recipe page's photo as your finger lands, or while it's next in the feed.

@@ -333,38 +333,42 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
             </View>
           )}
 
-          {elsewhere.length > 0 && (
-            <Animated.View entering={FadeIn.duration(motionDuration.base)} exiting={FadeOut.duration(120)} style={ns.timerPills} testID="timer-pills">
-              {elsewhere.map((tm) => {
-                const ringingHere = tm.status === 'ringing';
-                const where = tm.label === PREHEAT_LABEL ? PREHEAT_LABEL : `Step ${tm.step}`;
-                const time = ringingHere ? 'Time’s up' : clock(secondsLeft(tm, now));
-                return (
-                  <PressableScale
-                    key={tm.id}
-                    onPress={() => (tm.step === page ? undefined : go(tm.step))}
-                    haptic="select"
-                    accessibilityRole="button"
-                    accessibilityLabel={`${where} timer, ${ringingHere ? 'time’s up' : `${time} left`}. Go to step ${tm.step}`}
-                    style={[ns.skyPill, { backgroundColor: ringingHere ? roles.ink : roles.surfaceAlt }]}
-                    testID="timer-pill"
-                  >
-                    <Text style={[ns.skyPillText, { color: ringingHere ? roles.onBrand : roles.ink, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
-                  </PressableScale>
-                );
-              })}
-            </Animated.View>
-          )}
-
           {/* The step number fades over as the step changes. */}
           {onStep && (
-            <View style={ns.bigNumberBox} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={ns.bigNumberBox}>
+              <View style={{ flex: 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Swap value={`${page}`} slide={10} ms={180}>
                 <View style={ns.bigNumber}>
                   <Text style={[ns.number, { color: night.pink }]} testID="step-number">{twoDigits(page)}</Text>
                   <Text style={[ns.numberOf, { color: t.colors.secondaryLabel, marginBottom: 5 * fontScale }]}>{`/ ${twoDigits(steps.length)}`}</Text>
                 </View>
               </Swap>
+              </View>
+              {/* Timers going in other steps sit beside the number, so the step under it never moves when one starts or ends. */}
+              {elsewhere.length > 0 && (
+                <Animated.View entering={FadeIn.duration(motionDuration.base)} exiting={FadeOut.duration(120)} style={ns.timerPills} testID="timer-pills">
+                  <ScrollView horizontal bounces={false} showsHorizontalScrollIndicator={false} contentContainerStyle={ns.timerPillsRow}>
+                  {elsewhere.map((tm) => {
+                    const ringingHere = tm.status === 'ringing';
+                    const where = tm.label === PREHEAT_LABEL ? PREHEAT_LABEL : `Step ${tm.step}`;
+                    const time = ringingHere ? 'Time’s up' : clock(secondsLeft(tm, now));
+                    return (
+                      <PressableScale
+                        key={tm.id}
+                        onPress={() => (tm.step === page ? undefined : go(tm.step))}
+                        haptic="select"
+                        accessibilityRole="button"
+                        accessibilityLabel={`${where} timer, ${ringingHere ? 'time’s up' : `${time} left`}. Go to step ${tm.step}`}
+                        style={[ns.skyPill, { backgroundColor: ringingHere ? roles.ink : roles.surfaceAlt }]}
+                        testID="timer-pill"
+                      >
+                        <Text style={[ns.skyPillText, { color: ringingHere ? roles.onBrand : roles.ink, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
+                      </PressableScale>
+                    );
+                  })}
+                  </ScrollView>
+                </Animated.View>
+              )}
             </View>
           )}
 
@@ -483,7 +487,8 @@ const twoDigits = (n: number) => String(n).padStart(2, '0');
 
 /**
  * A page of Cook mode: it scrolls on its own over a soft fade, with its timer (if any) pinned underneath, always in view.
- * It always opens at the top: once you've left a step it goes back up, out of sight.
+ * A step that fits doesn't scroll or bounce at all, so its text stays exactly where it is; a longer one scrolls
+ * without bouncing. It always opens at the top: once you've left a step it goes back up, out of sight.
  */
 function StepPage({ active, timer, children }: { active: boolean; timer?: ReactNode; children: ReactNode }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -492,10 +497,14 @@ function StepPage({ active, timer, children }: { active: boolean; timer?: ReactN
     const id = setTimeout(() => scroll.current?.scrollTo({ y: 0, animated: false }), 400);
     return () => clearTimeout(id);
   }, [active]);
+  const [room, setRoom] = useState(0);
+  const [tall, setTall] = useState(0);
+  // The space under the text (for the fade) doesn't count: only words that don't fit make it scroll.
+  const scrolls = room > 0 && tall - FADE > room;
   return (
     <View style={{ flex: 1, backgroundColor: night.bg }}>
       <View style={{ flex: 1 }}>
-        <ScrollView ref={scroll} style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
+        <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={scrolls} bounces={false} alwaysBounceVertical={false} overScrollMode="never" showsVerticalScrollIndicator={scrolls} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={ns.content}>
           {children}
         </ScrollView>
         <LinearGradient pointerEvents="none" colors={[alpha(roles.bg, 0), night.bg]} style={styles.fadeBottom} />
@@ -568,8 +577,10 @@ function NightTimer({ label, seconds, timer: tm, here, step, now, first, onStart
         <MonoLabel color={ringing ? night.pink : night.sky} numberOfLines={1}>
           {ringing ? `Time’s up · ${title}` : title}
         </MonoLabel>
-        {/* The seconds just change (equally wide digits, so nothing shifts); +1 min and Reset roll. Always one line: an hour or more ("1:00:00") is smaller. */}
-        <CountUp to={done ? 0 : left} upOnly format={clock} style={left >= 3600 && !done ? clockLong : clockFace} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined} />
+        {/* Plain text, always: a timer never rolls or fades (equally wide digits, so nothing shifts). One line: an hour or more ("1:00:00") is smaller. */}
+        <Text style={left >= 3600 && !done ? clockLong : clockFace} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
+          {clock(done ? 0 : left)}
+        </Text>
         <View style={ns.drainTrack}>
           <Animated.View style={[ns.drainFill, { backgroundColor: ringing ? night.pink : night.sky }, drainStyle]} />
         </View>
@@ -873,7 +884,8 @@ const ns = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: FADE + 16 },
   pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
   readyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
-  timerPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6 },
+  timerPills: { position: 'absolute', right: 0, bottom: 0, maxWidth: '68%' },
+  timerPillsRow: { gap: 8, paddingRight: 20 },
   skyPill: { height: 36, paddingHorizontal: 14, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   skyPillText: { ...typography.headline },
   bigNumber: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },

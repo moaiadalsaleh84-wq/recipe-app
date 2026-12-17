@@ -2,15 +2,14 @@
  * Small moving pieces shared by several screens (the springs and helpers they use live in src/motion.ts):
  *   FadeUp      a block that fades up 8pt after a delay
  *   HeartPop    the heart's pop and its burst of 6 dots
- *   BigHeart    the big heart of a double tap on a photo
  *   SelectPop   a quick pop when something becomes the chosen one
  *   FloatHeart  one small heart that floats up and fades
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { EASE_OUT, popTo, reducedFade } from '../motion';
-import { photoIcon, roles } from '../theme';
+import { roles } from '../theme';
 import { Icon } from './Icon';
 
 /** Fades in while rising 8pt, once, `delay` ms after it appears. Reduce Motion: a short fade. */
@@ -67,26 +66,6 @@ function BurstDot({ index, burst, reach }: { index: number; burst: SharedValue<n
     return { opacity: p <= 0 || p >= 1 ? 0 : 1 - p * p, transform: [{ translateX: x * (0.35 + 0.65 * p) }, { translateY: y * (0.35 + 0.65 * p) }, { scale: 1 - 0.6 * p }] };
   });
   return <Animated.View style={[styles.dot, { backgroundColor: index % 2 ? roles.streak : roles.brand }, style]} />;
-}
-
-/** Two taps on a photo: a big heart pops in the middle and fades. Give it a new `key` to play again. Reduce Motion: it only fades. */
-export function BigHeart() {
-  const reduce = useReducedMotion();
-  const scale = useSharedValue(reduce ? 1 : 0.4);
-  const opacity = useSharedValue(0);
-  useEffect(() => {
-    const keep = { reduceMotion: ReduceMotion.Never };
-    if (!reduce) scale.set(withSpring(1, { damping: 11, stiffness: 320, mass: 0.6 }));
-    opacity.set(withSequence(withTiming(1, { duration: 80, ...keep }), withDelay(380, withTiming(0, { duration: 220, ...keep }), ReduceMotion.Never)));
-  }, [reduce, scale, opacity]);
-  const style = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ scale: scale.get() }] }));
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center, styles.over]} testID="big-heart">
-      <Animated.View style={[photoIcon, style]}>
-        <Icon name="heartFill" size={112} color={roles.brand} />
-      </Animated.View>
-    </View>
-  );
 }
 
 /** Pops its child when `on` turns true (the chosen answer). */

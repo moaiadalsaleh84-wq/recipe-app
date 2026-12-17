@@ -5,12 +5,11 @@
  */
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import type { Recipe } from '../../data/mock';
 import type { DiscoverCardData } from '../../lib/discoverApi';
-import { haptics } from '../../lib/haptics';
 import { pushOnce } from '../../lib/pushOnce';
 import { prefetchHero } from '../../lib/prefetch';
 import { shareText } from '../../lib/shareText';
@@ -20,7 +19,7 @@ import { kenBurns, PRESS } from '../../motion';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
 import { photoIcon, photoText, radii, roles, shade, typography } from '../../theme';
 import { useDiscoverSave, useDiscoverSaved, useLoadDiscover } from '../DiscoverCard';
-import { BigHeart, HeartPop } from '../Feel';
+import { HeartPop } from '../Feel';
 import { Icon } from '../Icon';
 import { Text } from '../Text';
 import { PressableScale } from '../ui/PressableScale';
@@ -55,8 +54,6 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
   const saved = card ? mine : favorite;
   const [busy, setBusy] = useState(false);
   const zoom = useKenBurns(active);
-  // The big heart in the middle of the photo, once per double tap.
-  const [hearts, setHearts] = useState(0);
 
   /** One thing at a time while a creator's recipe is being fetched. */
   const once = async (run: () => Promise<void>) => {
@@ -85,29 +82,6 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
     });
   // On or off with the tap. Off never deletes anything, so nothing asks first.
   const onSave = () => (card ? toggle(card.id, card.sourceUrl) : toggleFavorite(recipe.id));
-  // One tap on the photo opens the recipe, two save it (never take it out). So one tap waits a moment for a second.
-  const second = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(
-    () => () => {
-      clearTimeout(second.current);
-      second.current = undefined;
-    },
-    [active],
-  );
-  const onPhoto = () => {
-    if (second.current !== undefined) {
-      clearTimeout(second.current);
-      second.current = undefined;
-      setHearts((n) => n + 1);
-      if (saved) haptics.tap();
-      else onSave();
-      return;
-    }
-    second.current = setTimeout(() => {
-      second.current = undefined;
-      void open();
-    }, DOUBLE_TAP_MS);
-  };
   // The plan holds your own recipes, so a creator's is saved first.
   const plan = () =>
     once(async () => {
@@ -132,22 +106,20 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
   return (
     <View style={[styles.reel, { height }]} testID={`reel-${index}`}>
       <PressableScale
-        onPress={onPhoto}
+        onPress={open}
         onPressIn={() => prefetchHero(recipe)}
         haptic={null}
         scaleTo={PRESS.card}
         style={StyleSheet.absoluteFill}
         accessibilityRole="button"
         accessibilityLabel={[recipe.title, meta, handle ? `by ${handle}` : null].filter(Boolean).join(', ')}
-        accessibilityHint="Opens the recipe. Tap twice to save it. Swipe up for the next one"
+        accessibilityHint="Opens the recipe. Swipe up for the next one"
         testID={`reel-photo-${index}`}
       >
         <ReelPhoto recipe={recipe} width={width} height={height} wrap={(photo) => <Zoom p={zoom}>{photo}</Zoom>} />
       </PressableScale>
       <LinearGradient pointerEvents="none" colors={[shade(0.45), shade(0)]} style={styles.topShade} />
       <LinearGradient pointerEvents="none" colors={[shade(0), shade(0.5), shade(0.85)]} locations={[0, 0.55, 1]} style={styles.bottomShade} />
-
-      {hearts > 0 && <BigHeart key={hearts} />}
 
       {/* Touches between the buttons go through to the photo. */}
       <View pointerEvents="box-none" style={styles.over}>
@@ -201,9 +173,6 @@ function RailButton({ label, accessibilityLabel, on, haptic = 'tap', onPress, ch
     </PressableScale>
   );
 }
-
-/** Two taps on the photo within this time are a double tap. */
-const DOUBLE_TAP_MS = 240;
 
 /**
  * The slow zoom of a still photo, there and back, while `active`. It stops where it is when you swipe on, so

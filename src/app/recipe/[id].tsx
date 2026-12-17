@@ -4,7 +4,7 @@
  * at home), Steps and Nutrition. At the bottom: "Add 3 to list" (what's missing) and
  * "Start cooking", over a soft fade.
  */
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { withProfiler } from '../../lib/devProfiler';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -253,14 +253,11 @@ function RecipeScreen() {
 
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior="never" keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
         <View style={{ width, height: heroHeight }} testID="hero">
-          {/* Where a recipe card's photo zooms to (iPhone, iOS 18+). */}
-          <Link.AppleZoomTarget>
             <PhotoFrame recipe={recipe} hero iconSize={64} radius={0} style={{ width, height: heroHeight }}>
               {/* A soft shade behind the clock and the buttons only. */}
               <LinearGradient pointerEvents="none" colors={[shade(0.35), shade(0)]} style={[styles.heroTop, { height: insets.top + 64 }]} />
               {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
             </PhotoFrame>
-          </Link.AppleZoomTarget>
           {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" color={t.pop.white} onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
         </View>
 

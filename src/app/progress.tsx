@@ -10,20 +10,19 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { EmptyFox } from '../components/mascot/EmptyFox';
-import { Card, CountUp, MonoLabel, RoundButton } from '../components/night';
-import { useFocusedValue } from '../lib/useFocusedValue';
+import { Card, MonoLabel, RoundButton } from '../components/night';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PopCard, PopIconButton } from '../components/pop';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
-import { AnimatedNumber, Button, IconButton, ProgressBar, Section, SectionHeader, Separator } from '../components/ui';
+import { Button, IconButton, ProgressBar, Section, SectionHeader, Separator } from '../components/ui';
 import { goalsOn } from '../data/mock';
 import { showPaywall, useProGate } from '../lib/pro';
 import { BADGES, type Badge } from '../lib/progress';
 import { Medallion } from '../components/Medallion';
 import { LinearGradient } from 'expo-linear-gradient';
-import { nb, noWidow } from '../lib/text';
+import { nb, noWidow, num } from '../lib/text';
 import { useTonightPick } from '../lib/tonightPick';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
@@ -37,7 +36,6 @@ export default function ProfileScreen() {
   const toast = useToast();
   const { cooked, getRecipe, goals, customRecipes, plan, favorites, fun, profile } = useStore();
   const { streak, freezesLeft, todaySafe } = useStats();
-  const shownStreak = useFocusedValue(streak);
   const { tonight } = useTonightPick();
   const { isPro, offerPro } = useProGate();
   const [allHistory, setAllHistory] = useState(false);
@@ -122,7 +120,7 @@ export default function ProfileScreen() {
           <View style={styles.streakHead} accessible accessibilityLabel={`${streak > 0 ? `${streak}-day streak` : 'No streak yet'}${streak > 0 && freezesLeft > 0 ? `, ${freezesLeft} freeze ready` : ''}. ${streakLine}`} testID="streak-card">
             <Icon name="flame" filled={streak > 0} size={streak > 0 ? 30 : 24} color={streak > 0 ? night.onBright : night.tertiary} />
             <View style={styles.streakCount} testID="streak-count">
-              <CountUp to={shownStreak} format={(n) => (n > 0 ? `${n}-day streak` : 'No streak yet')} style={[streak > 0 ? t.type.title2 : t.type.title3, { color: streak > 0 ? night.onBright : t.colors.label }]} />
+              <Text style={[streak > 0 ? t.type.title2 : t.type.title3, { color: streak > 0 ? night.onBright : t.colors.label }]}>{streak > 0 ? `${streak}-day streak` : 'No streak yet'}</Text>
             </View>
             {streak > 0 && freezesLeft > 0 && (
               <View style={[styles.pill, { backgroundColor: night.card, borderColor: roles.border }]} testID="streak-freeze">
@@ -266,7 +264,7 @@ function KitchenStat({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.kitchenCol}>
       <View style={styles.kitchenTop}>
-        <AnimatedNumber value={value} style={[styles.kitchenNum, { color: t.pop.ink }]} />
+        <Text style={[styles.kitchenNum, { color: t.pop.ink }]}>{num(value)}</Text>
       </View>
       <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.colors.secondaryLabel }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
@@ -282,7 +280,7 @@ function GoalRow({ label, goalName, unit, eaten, goal, color, onEdit }: { label:
     <View style={styles.goal}>
       <View style={styles.goalLine}>
         <Text style={[t.type.headline, { color: t.colors.label, flex: 1, minWidth: 0 }]}>{label}</Text>
-        <AnimatedNumber value={eaten} suffix={` of ${nb(goal, unit)}`} style={[t.type.footnote, { color: t.colors.secondaryLabel }]} />
+        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{`${num(eaten)} of ${nb(goal, unit)}`}</Text>
         <IconButton icon="edit" accessibilityLabel={`Edit your ${goalName}`} color={t.colors.secondaryLabel} iconSize={14} size={36} onPress={onEdit} />
       </View>
       <ProgressBar value={eaten / goal} color={color} height={8} label={`${label} today`} />
