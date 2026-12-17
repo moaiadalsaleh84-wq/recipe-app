@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Recipe } from '../src/data/mock.ts';
-import { fitPhoto, isCheap, MAX_STRETCH, weave } from '../src/lib/reels.ts';
+import { fitPhoto, isCheap, liftForText, MAX_STRETCH, weave } from '../src/lib/reels.ts';
 
 const r = (...names: string[]) => ({ ingredients: names.map((name) => ({ name })) }) as unknown as Recipe;
 
@@ -36,4 +36,19 @@ test('photos: full screen when sharp enough, never stretched when not', () => {
     assert.ok(f.width <= page.width && f.height <= page.height && f.top >= 0 && f.left >= 0);
   }
   assert.equal(fitPhoto({ width: 1014, height: 1473 }, page, 3).width, 393);
+});
+
+test('text burned into a cover: the photo moves up until the recipe’s name is clear of it', () => {
+  const page = { width: 393, height: 756 };
+  const fit = fitPhoto({ width: 1179, height: 2094 }, page, 3);
+  const clear = 540;
+  const bottomOf = (f: number) => fit.top + f * fit.drawnHeight - (fit.drawnHeight - fit.height) / 2;
+  const low = { top: 0.7, bottom: 0.75 };
+  const lift = liftForText(fit, [low], clear, page.height);
+  assert.ok(lift > 0 && Math.abs(bottomOf(low.bottom) - lift - clear) <= 1);
+  // Higher up, or no text at all: it stays where it is.
+  assert.equal(liftForText(fit, [{ top: 0.1, bottom: 0.2 }], clear, page.height), 0);
+  assert.equal(liftForText(fit, [], clear, page.height), 0);
+  // Never so far that the dish is gone.
+  assert.ok(liftForText(fit, [{ top: 0.9, bottom: 0.99 }], 300, page.height) <= page.height * 0.3);
 });

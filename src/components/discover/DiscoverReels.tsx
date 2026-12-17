@@ -6,6 +6,8 @@
  * color as photos go by. The older grid is DiscoverGrid (Settings → Discover).
  */
 import NetInfo from '@react-native-community/netinfo';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,7 +24,7 @@ import { useTonightPick } from '../../lib/tonightPick';
 import { onTabReselect, useTabBarTop } from '../../navigation/tabs';
 import { useStore } from '../../state/store';
 import { useWarmDiscover } from '../DiscoverCard';
-import { photoIcon, roles, typography } from '../../theme';
+import { photoGlass, photoIcon, radii, roles, shade, typography } from '../../theme';
 import { Icon } from '../Icon';
 import { EmptyFox } from '../mascot/EmptyFox';
 import { Text } from '../Text';
@@ -139,7 +141,7 @@ export function DiscoverReels() {
       const i = Math.min(Math.max(raw, 0), Math.max(0, total - 1));
       if (i === last.current) return;
       last.current = i;
-      if (swiped.current) haptics.tap();
+      if (swiped.current) haptics.select();
       setAt({ feed, index: i });
     },
     [feed, total],
@@ -217,7 +219,10 @@ export function DiscoverReels() {
         </Animated.ScrollView>
       )}
 
-      <View pointerEvents="box-none" style={[styles.top, { top: Math.max(insets.top, 12) + 4 }]}>
+      {/* Glass, so the words read on any photo; they fade out at the right edge where more are waiting. */}
+      <View style={[styles.top, nothing && styles.topPlain, { top: Math.max(insets.top, 12) + 4 }]} testID="feed-filters">
+        {!nothing && <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFill} />}
+        {!nothing && <View style={[StyleSheet.absoluteFill, { backgroundColor: photoGlass }]} />}
         <PressableScale onPress={() => pushOnce('/discover-search')} haptic="tap" style={styles.searchButton} accessibilityLabel="Search recipes" testID="feed-search-open">
           <View style={photoIcon}>
             <Icon name="search" size={22} color={roles.onBrand} />
@@ -228,6 +233,7 @@ export function DiscoverReels() {
             <Chip key={c.id} label={c.label} plain onPhoto selected={chip === c.id} onPress={() => setChip(c.id)} testID={`feed-chip-${c.id}`} />
           ))}
         </ScrollView>
+        {!nothing && <LinearGradient pointerEvents="none" colors={[shade(0), shade(0.6)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.more} />}
       </View>
     </View>
   );
@@ -236,7 +242,9 @@ export function DiscoverReels() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: roles.night, overflow: 'hidden' },
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-  top: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center' },
-  searchButton: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
-  chips: { alignItems: 'center', gap: 20, paddingHorizontal: 8, minHeight: 44 },
+  top: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', borderRadius: radii.full, borderCurve: 'continuous', overflow: 'hidden' },
+  topPlain: { backgroundColor: roles.ink },
+  more: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 40 },
+  searchButton: { width: 44, height: 44, marginLeft: 4, alignItems: 'center', justifyContent: 'center' },
+  chips: { alignItems: 'center', gap: 20, paddingLeft: 4, paddingRight: 32, minHeight: 44 },
 });

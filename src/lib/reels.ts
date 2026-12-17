@@ -52,3 +52,21 @@ export function fitPhoto(photo: { width: number; height: number }, page: { width
   const height = Math.min(page.height, Math.round(h * scale));
   return { full: false, left: (page.width - width) / 2, top: Math.round((page.height - height) * 0.4), width, height, drawnHeight: h * scale };
 }
+
+/** Where text was burned into a cover: its top and bottom edge, as fractions of the whole picture. */
+export type TextBand = { top: number; bottom: number };
+
+/** The furthest a photo moves up for its text. Further would leave too little of the dish. */
+const MAX_LIFT = 0.3;
+
+/**
+ * How far up (pt) the photo has to move so that text in the cover ends above `clear`, the top of the recipe's
+ * own name on the page. 0 when nothing is in the way. Where the photo ends it fades into the dark.
+ */
+export function liftForText(fit: PhotoFit, text: readonly TextBand[], clear: number, page: number): number {
+  const cut = (fit.drawnHeight - fit.height) / 2;
+  const at = (f: number) => fit.top + f * fit.drawnHeight - cut;
+  const inTheWay = text.filter((b) => at(b.bottom) > clear && at(b.top) < page);
+  if (!inTheWay.length) return 0;
+  return Math.round(Math.min(page * MAX_LIFT, Math.max(...inTheWay.map((b) => at(b.bottom))) - clear));
+}
