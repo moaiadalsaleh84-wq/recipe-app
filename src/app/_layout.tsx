@@ -122,6 +122,7 @@ export default function RootLayout() {
                     transparentModal (Cook mode paints its own background): iOS keeps the page under it alive, so closing never shows a blank white page. */}
                 <Stack.Screen name="cook/[id]" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
                 {/* Your recipes (no longer a tab: it opens from Home). */}
+                <Stack.Screen name="your-recipes" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="cookbook/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="plan-picker" options={sheet} />
                 <Stack.Screen name="add-to-list" options={{ ...fitSheet, sheetGrabberVisible: false }} />

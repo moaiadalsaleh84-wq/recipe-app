@@ -47,14 +47,17 @@ export function useTonightPick(shift = 0) {
     return dinners.length ? dinners : all;
   }, [allRecipes, pantry, profile.diets, goal, ratings]);
 
-  const tonight: TonightPick | undefined = useMemo(() => {
-    // The planned dinner comes first; "another idea" (shift) moves on to the day's picks.
-    if (planned && shift === 0) return { ...withMatch(planned, pantry), fromPlan: true };
-    const p = pickForDay(picks, dayNumber() + shift);
+  // The planned dinner first, then the day's three picks: "another idea" (shift) moves through them, never the same one twice in a row.
+  const ideas: TonightPick[] = useMemo(() => {
+    const n = Math.min(3, picks.length);
+    const day = Array.from({ length: n }, (_, i) => ({ ...pickForDay(picks, dayNumber() + i)!, fromPlan: false }));
+    if (planned) return [{ ...withMatch(planned, pantry), fromPlan: true }, ...day.filter((p) => p.recipe.id !== planned.id)];
+    if (day.length) return day;
     // No pick that fits: the first main dish (never a dessert, snack or breakfast), else nothing.
     const main = allRecipes.find((r) => r.category === 'Dinner') ?? allRecipes.find((r) => r.category === 'Lunch');
-    return p ? { ...p, fromPlan: false } : main ? { ...withMatch(main, pantry), fromPlan: false } : undefined;
-  }, [planned, picks, pantry, allRecipes, shift]);
+    return main ? [{ ...withMatch(main, pantry), fromPlan: false }] : [];
+  }, [planned, picks, pantry, allRecipes]);
+  const tonight = ideas.length ? ideas[shift % ideas.length] : undefined;
 
   /** Tomorrow's pick (a different recipe than tonight when possible). */
   const tomorrow = useMemo(() => {
@@ -65,7 +68,7 @@ export function useTonightPick(shift = 0) {
     return picks.find((x) => x.recipe.id !== tonight?.recipe.id);
   }, [picks, tonight]);
 
-  return { tonight, tomorrow, picks };
+  return { tonight, ideas, tomorrow, picks };
 }
 
 function withMatch(recipe: Recipe, pantry: string[]): Pick {

@@ -23,12 +23,6 @@ export function rescueDinners(recipes: Recipe[], pantry: string[], diets: readon
   return { limit: 20, list: [] };
 }
 
-/** A short note for a rescue dinner row: "15 min · 5 ingredients". */
-export function rescueNote(r: Recipe) {
-  const n = r.ingredients.length;
-  return `${r.minutes} min · ${n} ingredient${n === 1 ? '' : 's'}`;
-}
-
 /** The dinner you'd be eating leftovers of: the latest one cooked before today (last 3 days). */
 export function lastNightsDinner(cooked: CookedEntry[], getRecipe: (id: string) => Recipe | undefined, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
