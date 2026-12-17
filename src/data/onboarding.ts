@@ -1,7 +1,6 @@
 /**
- * Onboarding answers and what's built from them. Every answer is used: your name on Home, the goal
- * shapes the first pick and the paywall, the diet filters picks, recipes open sized for your
- * household, and the dinner moment sets when the daily reminder comes (if you say yes).
+ * Onboarding answers and what's built from them. Every answer is used: your name on Home, what matters
+ * to you shapes the picks and the paywall, the diet filters picks, and recipes open sized for your household.
  */
 import type { IconName } from '../components/Icon';
 
@@ -10,7 +9,7 @@ export type Goal = 'healthier' | 'muscle' | 'save' | 'home' | 'waste' | 'learn';
 export type Profile = {
   /** What the cats call you. */
   name: string;
-  /** One goal from onboarding (a list so older saved profiles with several still work). */
+  /** What matters to you, from onboarding: as many as you like, the first one picked first. */
   goals: Goal[];
   /** Diet choices from onboarding (see dietOptions). Empty = no preference. */
   diets: DietPref[];
@@ -31,9 +30,8 @@ export type Profile = {
   foxName?: string;
 };
 
-/** The fox's suggested name, and a few more to pick from. */
+/** The fox's suggested name (Settings changes it). */
 export const DEFAULT_FOX_NAME = 'Pip';
-export const FOX_NAME_IDEAS = ['Pip', 'Maple', 'Rusty', 'Toast', 'Ember'] as const;
 /** The fox's name: yours, or the suggested one. */
 export const foxNameOf = (p: Pick<Profile, 'foxName'>) => p.foxName?.trim() || DEFAULT_FOX_NAME;
 
@@ -62,14 +60,6 @@ export const householdOptions: { size: number; big: string; label: string }[] = 
   { size: 2, big: '2', label: 'Two of us' },
   { size: 4, big: '3–4', label: 'Family' },
   { size: 6, big: '5+', label: 'A crowd' },
-];
-
-/** When the dinner question hits; the reminder comes at this time. */
-export const dinnerMoments: { time: string; title: string; detail: string }[] = [
-  { time: '16:00', title: 'Around 4 pm', detail: 'Planning after lunch' },
-  { time: '17:00', title: 'Around 5 pm', detail: 'On the way home' },
-  { time: '18:00', title: 'Around 6 pm', detail: 'Standing at the fridge' },
-  { time: '19:30', title: 'After 7 pm', detail: 'Late and hungry' },
 ];
 
 /** "18:00" → "6 pm", "19:30" → "7:30 pm". */

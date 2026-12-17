@@ -63,8 +63,8 @@ export const canMostlyMake = (r: Recipe, pantry: string[]) => {
 export const cookableCount = (recipes: Recipe[], pantry: string[], diets: readonly string[] = []) =>
   recipes.filter((r) => fitsDiet(r, diets) && canMostlyMake(r, pantry)).length;
 
-/** Does a recipe suit the goal? Get in shape: high protein. Learn to cook: easy. Eat healthier: lighter. */
-function suitsGoal(r: Recipe, goal: Goal | undefined) {
+/** Does a recipe suit a goal? Get in shape: high protein. Learn to cook: easy. Eat healthier: lighter. */
+function suitsGoal(r: Recipe, goal: Goal) {
   if (goal === 'muscle') return (r.tags as readonly string[]).includes('High protein') || r.nutrition.protein >= 30;
   if (goal === 'learn') return r.difficulty === 'Easy';
   if (goal === 'healthier') return r.calories <= 600;
@@ -92,7 +92,7 @@ export function tasteScore(r: Recipe, ratings: Ratings, all: Recipe[]): { score:
 
 /**
  * Tonight's picks, best first: fits the diet, a main (not dessert), 45 minutes or less if any fit;
- * then the goal (Get in shape → high protein, Learn to cook → easy, Eat healthier → lighter,
+ * then your goals, the more it suits the better (Get in shape → high protein, Learn to cook → easy, Eat healthier → lighter,
  * Save money → fewest missing ingredients first), then your taste (ratings), then the best pantry
  * match, then the quickest.
  */
@@ -107,11 +107,13 @@ export function rankPicks({
   recipes: Recipe[];
   pantry: string[];
   diets: readonly string[];
-  goal?: Goal;
+  /** One goal, or everything that matters to you. */
+  goal?: Goal | readonly Goal[];
   maxMinutes?: number;
   /** Ratings from your cooking history (see tasteScore). */
   ratings?: Ratings;
 }): Pick[] {
+  const goals: readonly Goal[] = !goal ? [] : typeof goal === 'string' ? [goal] : goal;
   // Main dishes only (lunch or dinner): never a dessert, a snack or breakfast.
   const mains = recipes.filter((r) => (r.category === 'Dinner' || r.category === 'Lunch') && fitsDiet(r, diets));
   const quick = mains.filter((r) => r.minutes <= maxMinutes);
@@ -119,13 +121,13 @@ export function rankPicks({
   const scored = pool.map((recipe) => {
     const m = pantryMatch(recipe, pantry);
     const taste = tasteScore(recipe, ratings, recipes);
-    return { recipe, have: m.have, needed: m.needed, ratio: m.needed ? m.have / m.needed : 0, missing: m.needed - m.have, fit: suitsGoal(recipe, goal) ? 1 : 0, taste: taste.score, loved: taste.loved };
+    return { recipe, have: m.have, needed: m.needed, ratio: m.needed ? m.have / m.needed : 0, missing: m.needed - m.have, fit: goals.filter((g) => suitsGoal(recipe, g)).length, taste: taste.score, loved: taste.loved };
   });
   scored.sort(
     (a, b) =>
       b.fit - a.fit ||
       b.taste - a.taste ||
-      (goal === 'save' ? a.missing - b.missing || b.ratio - a.ratio : b.ratio - a.ratio || a.missing - b.missing) ||
+      (goals.includes('save') ? a.missing - b.missing || b.ratio - a.ratio : b.ratio - a.ratio || a.missing - b.missing) ||
       a.recipe.minutes - b.recipe.minutes ||
       a.recipe.title.localeCompare(b.recipe.title),
   );

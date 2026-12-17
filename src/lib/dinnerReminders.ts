@@ -86,7 +86,7 @@ export type ReminderInput = {
   recipes: Recipe[];
   pantry: string[];
   diets: readonly string[];
-  goal?: Goal;
+  goal?: Goal | readonly Goal[];
   /** ISO dates of cooked meals. */
   cookedDates: string[];
   /** The 8 pm streak saver (Settings). */

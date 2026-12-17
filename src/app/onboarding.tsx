@@ -1,59 +1,54 @@
 /**
- * First launch, in about a minute:
- *   Welcome → Name → The fox’s name → Goal → Cooking for → Diet → Dinner moment
- *   → Building (the first pick is worked out here) → First pick → that recipe. (Reminders: the fox asks after your first dinner.)
+ * First launch, five screens in about a minute:
+ *   Welcome → Name → What matters to you → Who's eating + diet → tonight's pick (worked out while three checks tick)
+ *   → that recipe. (Reminders: Home asks after your first dinner. The fox's name: Settings.)
  *
- * Rules: one-answer questions move on by themselves (no checkboxes, no Continue); several-answer
- * questions have checkmarks and a Continue. Every answer is saved as it's given, and the current
- * step is saved too, so closing the app mid-way resumes on the same step.
+ * Every answer is saved as it's given, and the current step is saved too, so closing the app mid-way
+ * resumes on the same step.
  */
 import { IconButton } from '../components/ui/IconButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBar } from '../components/BottomBar';
 import { Chip } from '../components/ui/Chip';
 import { OptionRow } from '../components/ui/OptionRow';
 import { PressableScale } from '../components/ui/PressableScale';
-import { DrawnCheck } from '../components/ui';
-import { Icon, type IconName } from '../components/Icon';
+import { CardStack } from '../components/ui/CardStack';
+import { Icon } from '../components/Icon';
 import { isImported } from '../components/ImportCredit';
 import { Text } from '../components/Text';
-import { useToast } from '../components/ui/Toast';
-import { DEFAULT_FOX_NAME, FOX_NAME_IDEAS, dietOptions, dinnerMoments, goalOptions, householdOptions, type Goal } from '../data/onboarding';
+import { dietOptions, goalOptions, householdOptions, type Goal } from '../data/onboarding';
 import { track } from '../lib/analytics';
 import { haptics } from '../lib/haptics';
 import { rankPicks, type Pick } from '../lib/onboardingPicks';
-import { restore } from '../lib/purchases';
 import { nb, noWidow, duration as cookTime } from '../lib/text';
-import { duration, EASE_OUT, riseIn, uiEase } from '../motion';
+import { duration, EASE_OUT, fadeInReduced, reducedFade, springs, uiEase } from '../motion';
 import { useStore } from '../state/store';
 import { box, noWidows, radii, roles, typography, useTheme } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
-import { FOX_SIZE, Fox, Mascot } from '../components/mascot/Fox';
-import { SpeechBubble } from '../components/night';
+import { Fox, Mascot } from '../components/mascot/Fox';
 import { Button } from '../components/ui/Button';
 
-const SCREENS = ['welcome', 'name', 'foxname', 'goal', 'household', 'diet', 'dinner', 'building', 'pick'] as const;
+const SCREENS = ['welcome', 'name', 'goal', 'household', 'building', 'pick'] as const;
 type Screen = (typeof SCREENS)[number];
-/** Which of the 7 progress segments each screen fills (0 = no bar). */
-const SEGMENT: Record<Screen, number> = { welcome: 0, name: 1, foxname: 2, goal: 3, household: 4, diet: 5, dinner: 6, building: 0, pick: 7 };
-const SEGMENTS = 7;
+/** How far along each screen is, for the line at the top (0 = no line). */
+const PROGRESS: Record<Screen, number> = { welcome: 0, name: 1 / 4, goal: 2 / 4, household: 3 / 4, building: 0, pick: 1 };
 
 /** Where the current step is kept, so a closed app resumes on it. */
-const STEP_KEY = 'pantry-pop-onboarding-step-v2';
+const STEP_KEY = 'pantry-pop-onboarding-step-v3';
+/** When the dinner reminder would come, if you say yes to it later (Home asks, Settings changes it). */
+const REMINDER_TIME = '17:00';
 
-const ADVANCE_MS = 350;
 /** Space between the progress row and each step's title. */
 const TITLE_GAP = 24;
 
 export default function Onboarding() {
   const insets = useSafeAreaInsets();
-  const { profile, setProfile, completeOnboarding, allRecipes, pro, setPro } = useStore();
-  const toast = useToast();
+  const { profile, setProfile, completeOnboarding, allRecipes } = useStore();
 
   const [screen, setScreen] = useState<Screen | null>(null);
   const [picks, setPicks] = useState<Pick[] | null>(null);
@@ -91,96 +86,51 @@ export default function Onboarding() {
     setHistory((h) => h.slice(0, -1));
     setBackwards(true);
     // Never back into the "building" moment: straight to the step before it.
-    setScreen(prev === 'building' ? 'dinner' : prev);
+    setScreen(prev === 'building' ? 'household' : prev);
   };
 
   const name = profile.name.trim().split(/\s+/)[0] ?? '';
-  const goal = profile.goals[0] as Goal | undefined;
   const servings = profile.household ?? 2;
 
   // Imported recipes (and their pictures and credits) are never used in onboarding.
-  const computePicks = () => rankPicks({ recipes: allRecipes.filter((r) => !isImported(r)), pantry: [], diets: profile.diets, goal });
+  const computePicks = () => rankPicks({ recipes: allRecipes.filter((r) => !isImported(r)), pantry: [], diets: profile.diets, goal: profile.goals });
 
   const finish = (recipeId: string | undefined) => {
     track('onboarding_step_completed', { step: 'pick' });
+    // The reminder stays off: Home offers it after your first dinner.
+    if (!profile.dinnerTime) setProfile({ dinnerTime: REMINDER_TIME, reminder: { ...profile.reminder, enabled: profile.reminder?.enabled ?? false, time: REMINDER_TIME } });
     completeOnboarding();
     void AsyncStorage.removeItem(STEP_KEY).catch(() => {});
     haptics.success();
     router.replace({ pathname: '/paywall', params: { source: 'onboarding', ...(recipeId ? { then: recipeId } : {}) } });
   };
 
-  const [restoring, setRestoring] = useState(false);
-  const onRestore = async () => {
-    setRestoring(true);
-    try {
-      const ent = await restore(pro);
-      if (ent) {
-        setPro(ent);
-        completeOnboarding();
-        void AsyncStorage.removeItem(STEP_KEY).catch(() => {});
-        toast({ message: 'Welcome back! Pro is restored.', icon: 'crown' });
-        router.replace('/');
-      } else {
-        toast({ message: 'No account found. Let’s set up!', tone: 'info' });
-      }
-    } catch {
-      toast({ message: 'Can’t reach the App Store', tone: 'warning' });
-    } finally {
-      setRestoring(false);
-    }
-  };
-
   if (!screen) return <View style={{ flex: 1, backgroundColor: roles.bg }} />;
 
-  const segment = SEGMENT[screen];
-  // The same calm page as the rest of the app, so the white cards stand out.
-  const bg = roles.bg;
+  const progress = PROGRESS[screen];
 
   let body: ReactNode;
   switch (screen) {
     case 'welcome':
-      body = <Welcome onStart={next} onRestore={onRestore} restoring={restoring} />;
+      body = <Welcome onStart={next} />;
       break;
     case 'name':
       body = <NameStep value={profile.name} onChange={(v) => setProfile({ name: v })} onDone={next} />;
       break;
-    case 'foxname':
-      body = <FoxNameStep you={name} value={profile.foxName ?? DEFAULT_FOX_NAME} onChange={(v) => setProfile({ foxName: v })} onDone={next} />;
-      break;
     case 'goal':
-      body = (
-        <GoalStep
-          name={name}
-          selected={goal}
-          onPick={(g) => {
-            setProfile({ goals: [g] });
-            setTimeout(next, ADVANCE_MS);
-          }}
-        />
-      );
+      body = <GoalStep name={name} selected={profile.goals} onChange={(goals) => setProfile({ goals })} onDone={next} />;
       break;
     case 'household':
       body = (
-        <HouseholdStep
-          selected={profile.household}
-          onPick={(size) => {
-            setProfile({ household: size });
-            setTimeout(next, ADVANCE_MS);
-          }}
-        />
-      );
-      break;
-    case 'diet':
-      body = <DietStep diets={profile.diets} onChange={(diets) => setProfile({ diets })} onDone={next} />;
-      break;
-    case 'dinner':
-      body = (
-        <DinnerStep
-          selected={profile.dinnerTime}
-          onPick={(time) => {
-            // The reminder stays off: the fox offers it after your first dinner.
-            setProfile({ dinnerTime: time, reminder: { enabled: profile.reminder?.enabled ?? false, time } });
-            setTimeout(next, ADVANCE_MS);
+        <TableStep
+          size={servings}
+          onSize={(household) => setProfile({ household })}
+          diets={profile.diets}
+          onDiets={(diets) => setProfile({ diets })}
+          onDone={() => {
+            // Kept even if you never touched it: 2 is already picked.
+            setProfile({ household: servings });
+            next();
           }}
         />
       );
@@ -193,23 +143,21 @@ export default function Onboarding() {
       break;
   }
 
+  // The pick takes over from the checks on the same screen: its photo and title do the arriving.
+  const entering = screen === 'welcome' || (screen === 'pick' && !backwards) ? undefined : reduceMotion ? fadeInReduced() : screen === 'building' ? FadeIn.duration(duration.base) : uiEase((backwards ? SlideInLeft : SlideInRight).duration(duration.base));
   return (
-    <View style={{ flex: 1, backgroundColor: bg }}>
-      {segment > 0 && (
+    <View style={{ flex: 1, backgroundColor: roles.bg }}>
+      {progress > 0 && (
         <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
           <IconButton icon="back" label={screen === 'name' ? 'Back to the start' : 'Previous question'} onPress={back} />
-          {/* Setup is done on First pick: no progress bar there, just the way back. */}
-          {screen !== 'pick' && <ProgressBar filled={segment} />}
+          <ProgressLine value={progress} />
+          {/* As wide as the back button, so the line sits in the middle. */}
+          <View style={styles.headerEnd} />
         </View>
       )}
-        <Animated.View
-          key={screen}
-          // The welcome screen choreographs its own entrance (see Welcome), so it doesn't fade as a whole.
-          entering={screen === 'welcome' ? undefined : reduceMotion || screen === 'building' ? FadeIn.duration(duration.base) : uiEase((backwards ? SlideInLeft : SlideInRight).duration(duration.base))}
-          style={{ flex: 1 }}
-        >
-          {body}
-        </Animated.View>
+      <Animated.View key={screen} entering={entering} style={{ flex: 1 }}>
+        {body}
+      </Animated.View>
     </View>
   );
 }
@@ -218,12 +166,18 @@ export default function Onboarding() {
 /* Shared pieces                                                        */
 /* ------------------------------------------------------------------ */
 
-function ProgressBar({ filled }: { filled: number }) {
+/** The thin line at the top: it grows as you go. */
+function ProgressLine({ value }: { value: number }) {
+  const reduce = useReducedMotion();
+  const p = useSharedValue(Math.max(0, value - 1 / 4));
+  useEffect(() => {
+    p.set(reduce ? value : withTiming(value, { duration: 320, easing: EASE_OUT }));
+  }, [value, reduce, p]);
+  const fill = useAnimatedStyle(() => ({ width: `${p.get() * 100}%` }));
+  const step = Math.round(value * 4);
   return (
-    <View style={styles.bar} accessibilityRole="progressbar" accessibilityLabel={`Step ${filled} of ${SEGMENTS}`} accessibilityValue={{ min: 0, max: SEGMENTS, now: filled }}>
-      {Array.from({ length: SEGMENTS }, (_, i) => (
-        <View key={i} testID={i < filled ? 'ob-seg-done' : 'ob-seg'} style={[styles.segment, { backgroundColor: i < filled ? roles.ink : roles.empty }]} />
-      ))}
+    <View style={styles.line} accessibilityRole="progressbar" accessibilityLabel={`Step ${step} of 4`} accessibilityValue={{ min: 0, max: 4, now: step }} testID="ob-progress">
+      <Animated.View style={[styles.lineFill, fill]} />
     </View>
   );
 }
@@ -255,87 +209,61 @@ function Step({ title, subtitle, children, footer, contentStyle }: { title: stri
   );
 }
 
-/** The white check in a circle on a picked option. */
-/** The circle fades in (150 ms) and the tick draws itself in. No scaling. */
-function CheckBadge({ dark }: { dark?: boolean }) {
-  const reduceMotion = useReducedMotion();
-  return (
-    <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(150)} style={[styles.badge, { backgroundColor: dark ? roles.ink : roles.surface }]}>
-      <DrawnCheck size={dark ? 15 : 17} color={dark ? roles.surface : roles.ink} delay={60} />
-    </Animated.View>
-  );
-}
-
-/** One-answer step: remembers the tap for the 350ms before moving on, and ignores further taps. */
-function useOneTap<T>(initial: T | null | undefined, onPick: (v: T) => void) {
-  const [picked, setPicked] = useState<T | null>(initial ?? null);
-  const locked = useRef(false);
-  return {
-    picked,
-    pick: (v: T) => {
-      if (locked.current) return;
-      locked.current = true;
-      setPicked(v);
-      haptics.tap();
-      onPick(v);
-    },
-  };
-}
-
 /* ------------------------------------------------------------------ */
-/* 0. Welcome                                                           */
+/* 1. Welcome                                                           */
 /* ------------------------------------------------------------------ */
 
-
-/**
- * Welcome (redesign screen 01): the wordmark, the fox saying hi, the promise and one button.
- * "I already have an account" is hidden until accounts exist (owner's call, Nov 2026).
- */
-function Welcome({ onStart }: { onStart: () => void; onRestore: () => void; restoring: boolean }) {
+/** The fox waving hello, the promise and one button. ("I already have an account" waits until accounts exist: the owner's call.) */
+function Welcome({ onStart }: { onStart: () => void }) {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
-  // 266pt tall on a 6.1" iPhone, smaller on short phones so everything fits without scrolling.
-  const foxSize = Math.round(Math.min(266, height * 0.31));
+  const reduce = useReducedMotion();
+  const bar = useBottomBar();
+  // Smaller on short phones, so everything fits without scrolling.
+  const foxSize = Math.round(Math.min(280, height * 0.34));
+  const arrive = useSharedValue(0);
+  useEffect(() => {
+    arrive.set(reduce ? withTiming(1, reducedFade) : withSpring(1, WAVE_IN));
+  }, [reduce, arrive]);
+  const fox = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, arrive.get() * 2)), transform: [{ scale: reduce ? 1 : 0.9 + 0.1 * arrive.get() }] }));
   return (
-    <View style={{ flex: 1, paddingTop: insets.top + 14, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20, backgroundColor: t.c.bg }}>
-      <Text style={[styles.wordmark, { color: t.c.ink }]} accessibilityRole="header" accessibilityLabel="Pantry Pop">
-        pantry pop
-      </Text>
-      <View style={{ flex: 1 }} />
-      <Animated.View entering={reduceMotion ? FadeIn.duration(200).delay(250) : riseIn(420, reduceMotion, 8, 360)} style={{ alignSelf: 'center', maxWidth: 300 }}>
-        <SpeechBubble tail="down" center>
-          Hi! Let’s figure out dinner together.
-        </SpeechBubble>
-      </Animated.View>
-      <Mascot pose="hello" size={foxSize} delay={120} shadow style={{ alignSelf: 'center', marginTop: 16 }} testID="welcome-fox" />
-      <Animated.View entering={riseIn(520, reduceMotion, 12)}>
-        <Text style={[t.type.display, { color: t.c.ink, textAlign: 'center', marginTop: 24, ...typography.display }]}>Dinner, sorted.</Text>
-      </Animated.View>
-      <Animated.View entering={riseIn(580, reduceMotion, 8, 380)}>
-        <Text style={[t.type.body, { color: t.c.ink2, textAlign: 'center', marginTop: 12, paddingHorizontal: 20 }, t.noWidows.style]} {...t.noWidows.props}>
+    <View style={{ flex: 1 }}>
+      <View style={[styles.welcome, { paddingBottom: bar.height }]}>
+        <Animated.View style={fox}>
+          <Mascot pose="hello" size={foxSize} popIn={false} shadow testID="welcome-fox" />
+        </Animated.View>
+        <Text style={[t.type.display, styles.centered, { color: t.c.ink, marginTop: 32 }]} accessibilityRole="header">
+          Dinner, sorted.
+        </Text>
+        <Text style={[t.type.callout, styles.centered, { color: t.c.ink2, marginTop: 12, maxWidth: 300 }, t.noWidows.style]} {...t.noWidows.props}>
           Save recipes from TikTok, plan your week and cook step by step.
         </Text>
-      </Animated.View>
-      <View style={{ flex: 1, minHeight: 24 }} />
-      <Animated.View entering={riseIn(640, reduceMotion, 6, 340)}>
-        <Button label="Get started" onPress={onStart} testID="ob-start" />
-      </Animated.View>
+      </View>
+      <BottomBar bar={bar} flat>
+        <Button label="Get started" onPress={onStart} style={{ flex: 1 }} testID="ob-start" />
+      </BottomBar>
     </View>
   );
 }
+/** The fox arriving on Welcome. */
+const WAVE_IN = { duration: 500, dampingRatio: 0.6 };
 
 /* ------------------------------------------------------------------ */
-/* 1. Name                                                              */
+/* 2. Name                                                              */
 /* ------------------------------------------------------------------ */
 
 function NameStep({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: () => void }) {
   const has = value.trim().length > 0;
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  // The keyboard opens by itself; asked again once the page has slid in, in case the slide swallowed it.
+  useEffect(() => {
+    const id = setTimeout(() => field.current?.focus(), duration.base + 50);
+    return () => clearTimeout(id);
+  }, []);
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Step title="What should we call you?" subtitle="So your kitchen feels like yours." footer={<Button label={has ? 'Continue' : 'Skip'} kind={has ? 'primary' : 'secondary'} onPress={onDone} testID="ob-name-next" />}>
-        <TextInput maxFontSizeMultiplier={1.3}
+        <TextInput ref={field} maxFontSizeMultiplier={1.3}
           value={value}
           onChangeText={onChange}
           placeholder="Your first name"
@@ -357,161 +285,83 @@ function NameStep({ value, onChange, onDone }: { value: string; onChange: (v: st
 }
 
 /* ------------------------------------------------------------------ */
-/* 1b. The fox's name                                                   */
+/* 3. What matters to you (several answers)                             */
 /* ------------------------------------------------------------------ */
 
-/**
- * "And what should I be called?" The fox waves; his suggested name is filled in, with a few more
- * to tap. Used in his lines and in your notifications.
- */
-function FoxNameStep({ you, value, onChange, onDone }: { you: string; value: string; onChange: (v: string) => void; onDone: () => void }) {
-  const name = value.trim() || DEFAULT_FOX_NAME;
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Step
-        title={you ? `Nice to meet you, ${you}! What should you call me?` : 'What should you call me?'}
-        subtitle="I’m the fox who’ll cook with you. Pick a name, or keep mine."
-        footer={<Button label={`Hi, ${name}!`} onPress={onDone} testID="ob-fox-next" />}
-      >
-        <Mascot pose="hello" size={FOX_SIZE.side} shadow style={{ alignSelf: 'center', marginBottom: 20 }} testID="ob-fox" />
-        <TextInput
-          maxFontSizeMultiplier={1.3}
-          value={value}
-          onChangeText={onChange}
-          placeholder={DEFAULT_FOX_NAME}
-          placeholderTextColor={roles.ink2}
-          autoCapitalize="words"
-          returnKeyType="next"
-          onSubmitEditing={onDone}
-          maxLength={16}
-          accessibilityLabel="The fox's name"
-          style={styles.input}
-          testID="ob-fox-name"
-        />
-        <View style={[styles.wrap, { marginTop: 16 }]}>
-          {FOX_NAME_IDEAS.map((n) => (
-            <Chip key={n} label={n} selected={value.trim() === n} onPress={() => onChange(n)} />
-          ))}
-        </View>
-      </Step>
-    </KeyboardAvoidingView>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 2. Goal                                                              */
-/* ------------------------------------------------------------------ */
-
-function GoalStep({ name, selected, onPick }: { name: string; selected: Goal | undefined; onPick: (g: Goal) => void }) {
-  const { picked, pick } = useOneTap<Goal>(null, onPick);
-  const shown = picked ?? selected;
+function GoalStep({ name, selected, onChange, onDone }: { name: string; selected: Goal[]; onChange: (g: Goal[]) => void; onDone: () => void }) {
+  const toggle = (g: Goal) => onChange(selected.includes(g) ? selected.filter((x) => x !== g) : [...selected, g]);
+  const any = selected.length > 0;
   return (
     <Step
-      title={name ? `What brings you here, ${name}?` : 'What brings you here?'}
-      subtitle="Pick one. We’ll tailor every pick to it."
+      title={name ? `What matters to you, ${name}?` : 'What matters to you?'}
+      subtitle="Pick as many as you like."
+      footer={<Button label={any ? 'Continue' : 'Skip'} kind={any ? 'primary' : 'secondary'} onPress={onDone} testID="ob-goal-next" />}
     >
-      <View style={{ gap: 12 }} accessibilityRole="radiogroup">
+      <View style={{ gap: 12 }}>
         {goalOptions.map((g) => (
-          <OptionRow key={g.id} label={g.label} icon={g.icon} selected={shown === g.id} onPress={() => pick(g.id)} />
+          <OptionRow key={g.id} multi label={g.label} icon={g.icon} selected={selected.includes(g.id)} onPress={() => toggle(g.id)} testID={`ob-goal-${g.id}`} />
         ))}
       </View>
-      <Text style={[styles.hint, { marginTop: 16 }]}>Tap one to continue</Text>
     </Step>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 3. Cooking for                                                       */
+/* 4. Who's eating, and what they eat                                   */
 /* ------------------------------------------------------------------ */
 
-function HouseholdStep({ selected, onPick }: { selected: number | null; onPick: (n: number) => void }) {
-  const { picked, pick } = useOneTap<number>(null, onPick);
-  const shown = picked ?? selected;
+function TableStep({ size, onSize, diets, onDiets, onDone }: { size: number; onSize: (n: number) => void; diets: readonly string[]; onDiets: (d: string[]) => void; onDone: () => void }) {
   return (
-    <Step title={'Who are you cooking for?'} subtitle="Every recipe opens sized for you.">
-      <View style={styles.grid} accessibilityRole="radiogroup">
+    <Step title="Who’s eating?" subtitle="Recipes open sized for you." footer={<Button label="Continue" onPress={onDone} testID="ob-diet-next" />}>
+      <View style={styles.tiles} accessibilityRole="radiogroup">
         {householdOptions.map((h) => (
-          <PressableScale key={h.size} onPress={() => pick(h.size)} haptic={null} accessibilityRole="radio" aria-checked={shown === h.size} accessibilityLabel={`${h.label}, ${h.big}`} style={[styles.tile, shown === h.size && { borderColor: roles.ink }]}>
-            <Text style={styles.big}>{h.big}</Text>
-            <Text style={styles.rowLabel}>{h.label}</Text>
-            {shown === h.size ? (
-              <View style={{ position: 'absolute', top: 10, right: 10 }}>
-                <CheckBadge dark />
-              </View>
-            ) : null}
-          </PressableScale>
+          <SizeTile key={h.size} big={h.big} label={h.label} on={size === h.size} onPress={() => onSize(h.size)} />
         ))}
       </View>
-    </Step>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 4. Diet (several answers)                                            */
-/* ------------------------------------------------------------------ */
-
-function DietStep({ diets, onChange, onDone }: { diets: readonly string[]; onChange: (d: string[]) => void; onDone: () => void }) {
-  const [none, setNone] = useState(false);
-  const toggle = (d: string) => {
-    setNone(false);
-    onChange(diets.includes(d) ? diets.filter((x) => x !== d) : [...diets, d]);
-  };
-  return (
-    <Step title="Anything we should keep in mind?" subtitle="Suggestions will only include recipes that fit." footer={<Button label="Continue" onPress={onDone} testID="ob-diet-next" />}>
-      <Chip
-        label="No preference"
-        selected={none && diets.length === 0}
-        onPress={() => {
-          setNone(true);
-          onChange([]);
-        }}
-        style={{ alignSelf: 'flex-start' }}
-      />
+      <Text style={styles.h2} accessibilityRole="header">
+        Anything to keep in mind?
+      </Text>
       <View style={styles.wrap}>
         {dietOptions.map((d) => (
-          <Chip key={d} label={d} selected={diets.includes(d)} onPress={() => toggle(d)} />
+          <Chip key={d} label={d} selected={diets.includes(d)} onPress={() => onDiets(diets.includes(d) ? diets.filter((x) => x !== d) : [...diets, d])} />
         ))}
       </View>
     </Step>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* 5. Dinner moment                                                     */
-/* ------------------------------------------------------------------ */
-
-function DinnerStep({ selected, onPick }: { selected: string | null; onPick: (t: string) => void }) {
-  const { picked, pick } = useOneTap<string>(null, onPick);
-  const shown = picked ?? selected;
+/** One of the four numbers. Picked: ink, like a chip. */
+function SizeTile({ big, label, on, onPress }: { big: string; label: string; on: boolean; onPress: () => void }) {
   return (
-    <Step title={'When do you decide what’s for\u00A0dinner?'} subtitle="We’ll have an idea ready before it does.">
-      <View style={{ gap: 12 }} accessibilityRole="radiogroup">
-        {dinnerMoments.map((m) => (
-          <OptionRow key={m.time} label={m.title} detail={m.detail} selected={shown === m.time} onPress={() => pick(m.time)} />
-        ))}
-      </View>
-    </Step>
+    <PressableScale onPress={onPress} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${label}, ${big}`} style={[styles.tile, on && styles.tileOn]} testID={`ob-size-${big}`}>
+      <Text style={[typography.title2, { color: on ? roles.onBrand : roles.ink }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+        {big}
+      </Text>
+    </PressableScale>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 6. Reminder (the friendly ask before iOS asks)                       */
+/* 5. Tonight's pick: the checks, then the reveal                       */
 /* ------------------------------------------------------------------ */
+
+/** The three checks tick this far apart. */
+const TICK_MS = 250;
 
 function Building({ servings, onCompute, onDone }: { servings: number; onCompute: () => void; onDone: () => void }) {
   const [done, setDone] = useState(0);
-  const lines = ['Matching your goal', `Sizing recipes for ${servings === 1 ? nb(1, 'person') : nb(servings, 'people')}`, 'Picking tonight’s dinner'];
+  const lines = ['Matching what matters to you', `Sizing recipes for ${servings === 1 ? nb(1, 'person') : nb(servings, 'people')}`, 'Picking tonight’s dinner'];
   const finished = useRef(false);
   useEffect(() => {
     // The first pick is worked out here, while the lines tick off.
     onCompute();
-    const timers = [400, 800, 1200].map((ms, i) => setTimeout(() => setDone(i + 1), ms));
+    const timers = [1, 2, 3].map((n) => setTimeout(() => setDone(n), 200 + n * TICK_MS));
     timers.push(
       setTimeout(() => {
         if (finished.current) return;
         finished.current = true;
         onDone();
-      }, 1600),
+      }, 200 + 5 * TICK_MS),
     );
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -523,8 +373,8 @@ function Building({ servings, onCompute, onDone }: { servings: number; onCompute
       <View style={{ gap: 16, marginTop: 32, alignSelf: 'center' }}>
         {lines.map((line, i) => (
           <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={[styles.badge, { backgroundColor: i < done ? roles.success : roles.surface }]}>{i < done ? <Icon name="check" size={15} color={roles.onBrand} weight="bold" /> : null}</View>
-            <Text style={[styles.rowLabel, { ...typography.body, color: i < done ? roles.ink : roles.ink2 }]}>{line}</Text>
+            <CheckDot on={i < done} />
+            <Text style={[typography.body, { color: i < done ? roles.ink : roles.ink2 }]}>{line}</Text>
           </View>
         ))}
       </View>
@@ -532,140 +382,109 @@ function Building({ servings, onCompute, onDone }: { servings: number; onCompute
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* 8. First pick                                                        */
-/* ------------------------------------------------------------------ */
+/** The circle that turns green with a check. */
+function CheckDot({ on }: { on: boolean }) {
+  const reduce = useReducedMotion();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    if (on) p.set(reduce ? withTiming(1, reducedFade) : withSpring(1, springs.pop));
+  }, [on, reduce, p]);
+  const fill = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, p.get() * 2)), transform: [{ scale: reduce ? 1 : 0.4 + 0.6 * p.get() }] }));
+  return (
+    <View style={styles.dot}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.dotFill, fill]}>
+        <Icon name="check" size={14} color={roles.onBrand} weight="bold" />
+      </Animated.View>
+    </View>
+  );
+}
 
 const MAX_SHUFFLES = 5;
 
-/** One card of the pile: on top, waiting behind (a little smaller, its photo peeking out on the right), or sliding off to the left. */
-function DeckCard({ k, pos, top, pick, servings }: { k: number; pos: SharedValue<number>; top: boolean; pick: Pick; servings: number }) {
-  const { width } = useWindowDimensions();
-  const style = useAnimatedStyle(() => {
-    const d = k - pos.get();
-    const behind = Math.min(1, Math.max(0, d));
-    return { transform: [{ translateX: d < 0 ? d * width : 20 * behind }, { scale: 1 - 0.05 * behind }] };
-  });
+/** One dish of the pile. `reveal` (0 to 1) grows the first one's photo from 92% and slides its name up 12pt. */
+function DishCard({ pick, servings, top, photo, reveal }: { pick: Pick; servings: number; top: boolean; /** The photo's height. */ photo: number; reveal: SharedValue<number> }) {
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: 0.92 + 0.08 * reveal.get() }] }));
+  const rise = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, reveal.get())), transform: [{ translateY: 12 * (1 - reveal.get()) }] }));
+  const facts = [cookTime(pick.recipe.minutes), pick.recipe.difficulty, `For\u00A0${servings}`].filter(Boolean).join(' · ');
   return (
-    <Animated.View
-      pointerEvents={top ? 'auto' : 'none'}
-      accessibilityElementsHidden={!top}
-      importantForAccessibility={top ? 'auto' : 'no-hide-descendants'}
-      aria-hidden={!top}
-      style={[{ zIndex: 100 - k, backgroundColor: roles.bg }, !top && styles.deckUnder, style]}
-    >
-      <View testID={top ? 'ob-pick-card' : undefined}>
-        <PhotoFrame recipe={pick.recipe} radius={radii.card} style={{ height: 240 }} />
-        {/* Always room for a two-line name, so the page keeps its height from card to card. */}
-        <View style={styles.deckText}>
-          <Text style={styles.cardTitle} numberOfLines={2} testID={top ? 'ob-pick-title' : undefined}>
-            {pick.recipe.title}
-          </Text>
-          <View style={[styles.wrap, { marginTop: 12, gap: 8 }]}>
-            <Tag icon="clock" label={cookTime(pick.recipe.minutes)} />
-            <Tag icon="people" label={`For\u00A0${servings}`} />
-            <Tag icon="fridge" label={pick.have > 0 ? `You have ${pick.have} of\u00A0${pick.needed}` : nb(pick.needed, 'ingredients')} />
-          </View>
-        </View>
-      </View>
-    </Animated.View>
+    <View testID={top ? 'ob-pick-card' : undefined} style={{ backgroundColor: roles.bg }}>
+      <Animated.View style={grow}>
+        <PhotoFrame recipe={pick.recipe} radius={radii.card} style={{ height: photo }} />
+      </Animated.View>
+      {/* Always room for a two-line name, so the page keeps its height from card to card. */}
+      <Animated.View style={[styles.dishText, rise]}>
+        <Text style={styles.title} numberOfLines={2} testID={top ? 'ob-pick-title' : undefined}>
+          {pick.recipe.title}
+        </Text>
+        <Text style={styles.facts}>{facts}</Text>
+      </Animated.View>
+    </View>
   );
 }
 
 function FirstPick({ name, servings, picks, onCook }: { name: string; servings: number; picks: Pick[]; onCook: (id: string | undefined) => void }) {
-  const reduceMotion = useReducedMotion();
+  const reduce = useReducedMotion();
+  const { height } = useWindowDimensions();
   const bar = useBottomBar();
   const [i, setI] = useState(0);
   const pool = picks.slice(0, MAX_SHUFFLES);
   const pick = pool[i % Math.max(1, pool.length)];
-  // Which card is on top; between two numbers one is sliding away. Tapping again mid-way just carries on.
-  const pos = useSharedValue(0);
+  const reveal = useSharedValue(0);
+  useEffect(() => {
+    reveal.set(reduce ? 1 : withSpring(1, REVEAL));
+  }, [reduce, reveal]);
   const another = () => {
-    if (pool.length < 2) return;
     haptics.select();
-    setI(i + 1);
-    pos.set(reduceMotion ? i + 1 : withTiming(i + 1, { duration: 300, easing: EASE_OUT }));
+    setI((n) => n + 1);
   };
-  // The one leaving, the one on top and the one peeking out behind it.
-  const deck = pool.length > 1 ? [i - 1, i, i + 1].filter((k) => k >= 0) : [i];
-
-  const more = pick ? picks.filter((p) => p !== pick && p.needed > 0 && p.have / p.needed >= 0.5) : [];
-  const thumbs = (more.length ? more : picks.filter((p) => p !== pick)).slice(0, 2);
-
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ paddingTop: TITLE_GAP, paddingHorizontal: 20, paddingBottom: bar.space }} showsVerticalScrollIndicator={false}>
-        <Text style={styles.small}>{name ? `All set, ${name}. Your kitchen is ready.` : 'All set. Your kitchen is ready.'}</Text>
-        <Text style={[styles.title, { marginTop: 4 }]} accessibilityRole="header">
-          Here’s tonight’s pick
+        <Text style={styles.caption} accessibilityRole="header">
+          {name ? `Tonight’s pick for ${name}` : 'Tonight’s pick'}
         </Text>
         {pick ? (
-          <View style={{ marginTop: 20 }}>
-            {deck.map((k) => (
-              <DeckCard key={k} k={k} pos={pos} top={k === i} pick={pool[k % pool.length]} servings={servings} />
-            ))}
-          </View>
+          <CardStack
+            index={i}
+            count={pool.length}
+            peek={20}
+            style={{ marginTop: 12 }}
+            render={(k, top) => <DishCard pick={pool[k % pool.length]} servings={servings} top={top} photo={Math.round(Math.max(220, Math.min(460, height * 0.47)))} reveal={reveal} />}
+          />
         ) : (
-          <Text style={[styles.subtitle, { marginTop: 20 }]}>Add a few recipes and we’ll pick one for you every night.</Text>
-        )}
-        {more.length > 0 && (
-          <View style={styles.moreRow}>
-            <View style={{ width: 44 + (thumbs.length - 1) * 22, height: 44 }}>
-              {thumbs.map((p, k) => (
-                <PhotoFrame key={p.recipe.id} recipe={p.recipe} radius={radii.small} iconSize={18} square style={[styles.thumb, { left: k * 22, zIndex: 2 - k }]} />
-              ))}
-            </View>
-            <Text style={[styles.rowLabel, { flex: 1 }]}>+{more.length} more you can make this{' '}week</Text>
-          </View>
+          <Text style={[styles.subtitle, { marginTop: 12 }]}>Add a few recipes and we’ll pick one for you every night.</Text>
         )}
       </ScrollView>
       <BottomBar bar={bar} direction="column">
-        <Button label="Cook this tonight" haptic="medium" icon="play" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
-        {pool.length > 1 && <Button label="Show me another" kind="secondary" icon="shuffle" size="small" onPress={another} haptic={null} testID="ob-another" />}
+        <Button label="Cook this tonight" haptic="medium" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
+        {pool.length > 1 && <Button label="Show me another" kind="plain" size="small" onPress={another} haptic={null} testID="ob-another" />}
       </BottomBar>
     </View>
   );
 }
-
-function Tag({ icon, label }: { icon: IconName; label: string }) {
-  return (
-    <View style={styles.tag}>
-      <Icon name={icon} size={14} color={roles.ink} weight="bold" />
-      <Text style={styles.tagText}>{label}</Text>
-    </View>
-  );
-}
+/** The dish arriving. */
+const REVEAL = { duration: 400, dampingRatio: 0.7 };
 
 /* ------------------------------------------------------------------ */
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  bar: { flex: 1, flexDirection: 'row', gap: 4, height: 4 },
-  segment: { flex: 1, borderRadius: radii.small },
+  headerEnd: { width: 44 },
+  line: { flex: 1, height: 3, borderRadius: radii.full, backgroundColor: roles.empty, overflow: 'hidden' },
+  lineFill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: radii.full, backgroundColor: roles.ink },
+  welcome: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  centered: { textAlign: 'center' },
   title: { ...typography.title1, color: roles.ink },
-  subtitle: { ...typography.body, color: roles.ink2, marginTop: 8 },
-  small: { ...typography.callout, color: roles.ink2 },
-  hint: { ...typography.footnote, color: roles.ink2, textAlign: 'center', paddingVertical: 8 },
-  wordmark: { ...typography.title1, textAlign: 'center', letterSpacing: -0.3 },
-  input: {
-    height: 60,
-    borderRadius: radii.input,
-    paddingHorizontal: 20,
-    ...typography.body,
-    color: roles.ink,
-    ...box,
-  },
-  rowLabel: { ...typography.headline, color: roles.ink },
-  badge: { width: 26, height: 26, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  tile: { ...box, borderWidth: 1.5, borderRadius: radii.card, width: '47%', flexGrow: 1, height: 150, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  big: { ...typography.display, color: roles.ink },
+  subtitle: { ...typography.callout, color: roles.ink2, marginTop: 8 },
+  caption: { ...typography.caption, color: roles.ink2 },
+  h2: { ...typography.title2, color: roles.ink, marginTop: 40 },
+  input: { ...box, ...typography.input, height: 56, borderRadius: radii.input, paddingHorizontal: 20, color: roles.ink },
+  dot: { width: 26, height: 26, borderRadius: radii.full, borderWidth: 1.5, borderColor: roles.ink3 },
+  dotFill: { margin: -1.5, borderRadius: radii.full, backgroundColor: roles.success, alignItems: 'center', justifyContent: 'center' },
+  tiles: { flexDirection: 'row', gap: 12 },
+  tile: { ...box, flex: 1, height: 72, borderRadius: radii.input, alignItems: 'center', justifyContent: 'center' },
+  tileOn: { backgroundColor: roles.ink, borderColor: roles.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
-  cardTitle: { ...typography.title2, color: roles.ink },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 },
-  tagText: { ...typography.footnote, color: roles.ink },
-  deckUnder: { position: 'absolute', top: 0, left: 0, right: 0 },
-  deckText: { paddingTop: 16, minHeight: 16 + (typography.title2.lineHeight ?? 28) * 2 + 12 + 36 },
-  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
-  thumb: { position: 'absolute', top: 0, width: 44, height: 44 },
+  dishText: { paddingTop: 16, minHeight: 16 + 34 * 2 + 8 + 18 },
+  facts: { ...typography.footnote, color: roles.ink2, marginTop: 8 },
 });

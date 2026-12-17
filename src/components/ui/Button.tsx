@@ -4,7 +4,7 @@ import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useShar
 import { Text } from '../Text';
 import { usePress, PRESS } from '../../motion';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { layout, radii, roles, typography } from '../../theme';
+import { layout, onNight, radii, roles, typography } from '../../theme';
 import { durations } from '../../theme/motion';
 import { Icon, type IconName } from '../Icon';
 
@@ -26,6 +26,8 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   kind?: ButtonKind;
   /** It deletes something: a red label (on secondary or plain). */
   danger?: boolean;
+  /** On the dark background (Cook mode): secondary and plain turn see-through with white words. */
+  onDark?: boolean;
   /** Text on the right end, e.g. "7 to buy" (the label moves to the left). */
   trailing?: string;
   /** 52 tall. `small` (44) is for a button inside a row or a card. */
@@ -53,6 +55,9 @@ const LOOKS: Record<ButtonKind, Look> = {
   plain: { face: 'transparent', pressed: 'transparent', text: roles.ink },
 };
 
+const NIGHT: Look = { face: onNight.surface, pressed: onNight.surface, text: onNight.ink };
+const NIGHT_PLAIN: Look = { face: 'transparent', pressed: 'transparent', text: onNight.ink };
+
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
@@ -67,6 +72,7 @@ export function Button({
   iconRight,
   kind = 'primary',
   danger = false,
+  onDark = false,
   trailing,
   size = 'large',
   loading = false,
@@ -83,10 +89,10 @@ export function Button({
 }: ButtonProps) {
   const large = size === 'large';
   const plain = kind === 'plain';
-  const look = LOOKS[kind];
+  const look = onDark && plain ? NIGHT_PLAIN : onDark && kind === 'secondary' ? NIGHT : LOOKS[kind];
   const inactive = !!disabled;
   const press = usePress({ scale: PRESS.base });
-  const labelColor = inactive ? roles.ink3 : danger ? roles.danger : look.text;
+  const labelColor = inactive ? (onDark ? onNight.ink3 : roles.ink3) : danger ? roles.danger : look.text;
   // Orange gets a touch darker under the finger.
   const face = useAnimatedStyle(() => ({ backgroundColor: inactive ? (plain ? 'transparent' : roles.empty) : interpolateColor(press.pressed.get(), [0, 1], [look.face, look.pressed]) }));
 
@@ -127,6 +133,7 @@ export function Button({
         style={[
           styles.face,
           kind === 'secondary' && !inactive && styles.hairline,
+          onDark && kind === 'secondary' && styles.hairlineDark,
           { minHeight: large ? layout.button : layout.buttonSmall, paddingHorizontal: plain ? 8 : large ? 24 : 16, justifyContent: trailing ? 'space-between' : 'center' },
           faceStyle,
           face,
@@ -178,6 +185,7 @@ function Dot({ index, color, reduce }: { index: number; color: string; reduce: b
 const styles = StyleSheet.create({
   face: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.full, borderCurve: 'continuous' },
   hairline: { borderWidth: 1, borderColor: roles.hairline },
+  hairlineDark: { borderColor: onNight.hairline },
   content: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, flexShrink: 1 },
   // fit={false}: the label keeps its full width (the button around it grows instead).

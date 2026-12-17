@@ -38,7 +38,7 @@ export function useTonightPick(shift = 0) {
     return out;
   }, [cooked]);
   const planned = getRecipe(plan[todayIndex()]?.Dinner);
-  const goal = profile.goals[0] as Goal | undefined;
+  const goal = profile.goals as Goal[];
   // Tonight's pick is always a dinner (Explore may call a dish "Lunch"; then it's not tonight's
   // dinner). Only when no dinner fits do the other mains come in.
   const picks = useMemo(() => {

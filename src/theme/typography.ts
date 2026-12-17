@@ -47,14 +47,16 @@ export const typography = {
   caption: face(12, 16, sans.medium, { letterSpacing: 0.2, textTransform: 'uppercase' }),
 
   /* Numbers, and the two things the table above doesn't cover. Always SF, always tabular. */
-  /** 24 / 32: the step you're cooking, readable from the counter. */
-  step: face(24, 32, sans.medium, { letterSpacing: -0.2 }),
+  /** 28 / 36 serif: the step you're cooking, readable from the counter. */
+  step: face(28, 36, serif, { letterSpacing: -0.3 }),
+  /** 30 / 36 serif: a recipe's name over a full-screen photo (Discover). */
+  reel: face(30, 36, serif, { letterSpacing: -0.5, ...balanced }),
   /** 15 / 20: amounts in a list. */
   amount: face(15, 20, sans.regular, tabular),
   /** 22 / 28: a number that matters. */
   figure: face(22, 28, sans.semibold, { ...tabular, letterSpacing: -0.3 }),
-  /** 48 / 62 */
-  timer: face(48, 62, sans.semibold, { ...tabular, letterSpacing: -1 }),
+  /** 44 / 56 */
+  timer: face(44, 56, sans.semibold, { ...tabular, letterSpacing: -1 }),
   /** 72 / 92: the one number of a celebration. */
   count: face(72, 92, sans.bold, { ...tabular, letterSpacing: -1.5 }),
   /** What you type on one line. No lineHeight or letterSpacing on purpose: on iPhone either one can cut off the hint text. */

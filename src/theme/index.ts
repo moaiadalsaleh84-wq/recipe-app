@@ -39,6 +39,18 @@ export const photoIcon = (Platform.OS === 'web' ? { filter: `drop-shadow(0 1px 4
 /** The dark glass under a button on a photo (over a blur). */
 export const photoGlass = 'rgba(0,0,0,0.35)';
 
+/* ---------- On `night` (Cook mode) ---------- */
+
+/** What the roles are on the dark background: white words, see-through white surfaces and lines. */
+export const onNight = {
+  ink: c.onBrand,
+  ink2: 'rgba(255,255,255,0.66)',
+  ink3: 'rgba(255,255,255,0.42)',
+  hairline: 'rgba(255,255,255,0.14)',
+  surface: 'rgba(255,255,255,0.08)',
+  empty: 'rgba(255,255,255,0.18)',
+} as const;
+
 /** The shade over the page behind a menu or a pop-up. */
 export const scrim = isDark ? 'rgba(0,0,0,0.6)' : shade(0.4);
 

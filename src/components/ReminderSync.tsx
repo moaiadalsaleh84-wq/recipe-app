@@ -14,11 +14,11 @@ export function ReminderSync() {
   const saver = !!profile.streakSaver;
   const streak = useStats().streak;
   const fox = foxNameOf(profile);
-  const key = [enabled, time, tone, fox, saver, streak, pantry.join('|'), profile.diets.join('|'), profile.goals[0] ?? '', cooked.length, allRecipes.length].join('#');
+  const key = [enabled, time, tone, fox, saver, streak, pantry.join('|'), profile.diets.join('|'), profile.goals.join('|'), cooked.length, allRecipes.length].join('#');
   useEffect(() => {
     if (!hydrated) return;
     const id = setTimeout(() => {
-      void syncDinnerReminders({ enabled, time, recipes: allRecipes, pantry, diets: profile.diets, goal: profile.goals[0], cookedDates: cooked.map((c) => c.date), streakSaver: saver, streak, tone, fox });
+      void syncDinnerReminders({ enabled, time, recipes: allRecipes, pantry, diets: profile.diets, goal: profile.goals, cookedDates: cooked.map((c) => c.date), streakSaver: saver, streak, tone, fox });
     }, 800);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
