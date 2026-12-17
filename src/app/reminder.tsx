@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Divider, MonoLabel, RoundButton, TextButton } from '../components/night';
+import { MonoLabel, RoundButton, TextButton } from '../components/night';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { timeLabel, type ReminderTone } from '../data/onboarding';
@@ -21,7 +21,7 @@ import { useReminderPermission } from '../lib/useReminderPermission';
 import { Icon } from '../components/Icon';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { card as cardLook, night, useTheme, typography, radii } from '../theme';
+import { floating, night, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
 import { Button } from '../components/ui/Button';
 
@@ -98,10 +98,10 @@ export default function ReminderScreen() {
               <Button key={o.id} kind={on ? 'selected' : 'secondary'} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.label}, ${o.detail}`} onPress={() => setTone(o.id)} haptic="select" style={{ flex: 1 }} faceStyle={styles.optionFace} testID={`tone-${o.id}`}>
                 {/* One column: the button lays its content out in a row, which ran the two texts into each other. */}
                 <View style={styles.optionText}>
-                <Text style={[styles.optionLabel, { color: on ? night.pink : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                <Text style={[styles.optionLabel, { color: on ? night.onBright : t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                   {o.label}
                 </Text>
-                <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} numberOfLines={1}>
+                <Text style={[t.type.footnote, { color: on ? night.onBright : t.colors.secondaryLabel }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {o.detail}
                 </Text>
                 </View>
@@ -126,8 +126,7 @@ export default function ReminderScreen() {
             </View>
           ))}
         </Animated.View>
-        <Divider style={{ marginTop: 22 }} />
-        <View style={styles.timeRow}>
+        <View style={[styles.timeRow, { marginTop: 22 }]}>
           <Text style={[t.type.item, { color: t.colors.label, flex: 1 }]}>Remind me at</Text>
           <RoundButton icon="minus" label="30 minutes earlier" onPress={() => setTime((x) => shift(x, -30))} size={34} />
           <Text style={[t.type.mono, styles.time, { color: t.colors.label }]} testID="reminder-time">
@@ -152,11 +151,11 @@ const styles = StyleSheet.create({
   off: { marginTop: 18, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionFace: { minHeight: 64, flexDirection: 'column', gap: 0, paddingHorizontal: 6 },
-  optionText: { alignItems: 'center', flexShrink: 1 },
+  optionText: { alignItems: 'center', flexShrink: 1, width: '100%' },
   optionLabel: { ...typography.headline },
-  notif: { ...cardLook, flexDirection: 'row', gap: 14, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
+  notif: { ...floating, flexDirection: 'row', gap: 14, padding: 14, borderRadius: radii.card, borderCurve: 'continuous' },
   appIcon: { width: 38, height: 38, borderRadius: radii.small, alignItems: 'center', justifyContent: 'center' },
-  appIconText: { ...typography.callout, color: night.onPink },
+  appIconText: { ...typography.callout, color: night.onBright },
   notifHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
   time: { minWidth: 86, textAlign: 'center', ...typography.body },

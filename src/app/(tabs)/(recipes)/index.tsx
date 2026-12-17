@@ -7,11 +7,12 @@
  * The weekly challenge is a small row at the bottom; once there's a reward to claim it moves to the top.
  */
 import { router } from 'expo-router';
+import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { Bar, CountUp, Divider, MonoLabel, RoundButton, SwapNumber, TextButton } from '../../../components/night';
+import { Bar, Divider, MonoLabel, SwapNumber, TextButton } from '../../../components/night';
 import { YourRecipes } from '../../../components/home/YourRecipes';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
@@ -31,7 +32,7 @@ import { AT_RISK_HOUR, lastNightsDinner, rescueDinners, rescueNote } from '../..
 import { useTomorrowDinner, useTonightPick } from '../../../lib/tonightPick';
 import { useNow, useStats } from '../../../state/stats';
 import { useStore } from '../../../state/store';
-import { card as cardLook, shade, useTheme, typography, radii } from '../../../theme';
+import { shade, useTheme, typography, radii } from '../../../theme';
 import { Chip } from '../../../components/ui/Chip';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { Button } from '../../../components/ui/Button';
@@ -94,12 +95,17 @@ function HomeView({ now, atRisk, onLeftovers }: { now: Date; atRisk: boolean; on
   };
   const { challenge, challengeClaimed } = stats;
   const claim = challenge.complete && !challengeClaimed;
+  // Tonight's dinner fills the top of the screen (shorter on a small phone, so its name and button show too).
+  const { width, height } = useWindowDimensions();
+  const heroHeight = Math.round(Math.min(width * 1.12, height * 0.5));
+  const pick = !done && !atRisk ? tonight?.recipe : undefined;
   const title = done ? (firstName ? `Hi, ${firstName}` : 'Hi there') : firstName ? `What’s for dinner, ${firstName}?` : 'What’s for dinner?';
 
   return (
     <TabScreen
       title="Home"
-      headerTop={<HomeTop />}
+      headerTop={<HomeTop onPhoto={!!pick} />}
+      hero={pick ? { height: heroHeight, node: <TonightPhoto recipe={pick} height={heroHeight} /> } : undefined}
       header={<HomeTitle title={title} />}
       scrollToTopTab="(recipes)"
       onRefresh={done || atRisk ? undefined : async () => another()}
@@ -107,33 +113,38 @@ function HomeView({ now, atRisk, onLeftovers }: { now: Date; atRisk: boolean; on
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
-      <ImportBar />
       {claim ? <ChallengeRow done={challenge.done} goal={challenge.goal} claim /> : null}
-      {done ? <TonightDone /> : atRisk ? <TonightAtRisk now={now} onLeftovers={onLeftovers} /> : tonight ? <TonightCard recipe={tonight.recipe} onAnother={another} /> : null}
+      {done ? <TonightDone /> : atRisk ? <TonightAtRisk now={now} onLeftovers={onLeftovers} /> : pick ? <Tonight recipe={pick} onAnother={another} /> : null}
+      <CopiedLink />
       {done ? <ReminderAsk /> : null}
       <YourRecipes />
+      <ImportBlock />
       {claim ? null : <ChallengeRow done={challenge.done} goal={challenge.goal} />}
     </TabScreen>
   );
 }
 
 /** Home's top: your avatar (opens Profile) on the left, the streak on the right (only once it's 1 or more). */
-function HomeTop() {
+function HomeTop({ onPhoto }: { onPhoto: boolean }) {
   const t = useTheme();
   const { profile } = useStore();
   const { streak } = useStats();
   const shownStreak = useFocusedValue(streak);
-  const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
+  const initial = profile.name.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase();
   return (
       <View style={styles.topRow}>
-        <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={4} style={[styles.avatar, { backgroundColor: t.night.lilac }]} testID="home-avatar">
-          <Text style={[styles.avatarText, { color: t.night.onBright }]}>{(firstName[0] ?? '·').toUpperCase()}</Text>
+        <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={4} style={[styles.avatar, { backgroundColor: onPhoto ? t.c.surface : t.c.ink }]} testID="home-avatar">
+          {/* Your own initial (from your name in Profile). No name yet: a person. */}
+          {initial ? <Text style={[styles.avatarText, { color: onPhoto ? t.c.ink : t.c.onBrand }]}>{initial}</Text> : <Icon name="person" size={19} color={onPhoto ? t.c.ink : t.c.onBrand} />}
         </PressableScale>
         <View style={{ flex: 1 }} />
         {streak >= 1 && (
-          <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={`${streak} day streak. Open your profile`} style={styles.streak} hitSlop={6} testID="home-streak">
-            <Icon name="flameFill" size={17} color={t.night.saffron} />
-            <CountUp to={shownStreak} delay={350} style={[typography.headline, { color: t.night.text }]} />
+          <PressableScale onPress={() => router.push('/progress')} accessibilityRole="button" accessibilityLabel={`${streak} day streak. Open your profile`} style={[styles.streak, onPhoto && styles.streakOnPhoto]} hitSlop={6} testID="home-streak">
+            {/* On a photo: a soft dark, blurred pill, so it reads on any picture. */}
+            {onPhoto && <BlurView intensity={28} tint="dark" style={StyleSheet.absoluteFill} />}
+            {onPhoto && <View style={[StyleSheet.absoluteFill, { backgroundColor: shade(0.42) }]} />}
+            <Icon name="flameFill" size={15} color={t.night.saffron} />
+            <Text style={[typography.cardTitle, { color: onPhoto ? t.c.onBrand : t.c.ink }]} numberOfLines={1}>{`${shownStreak}-day streak`}</Text>
           </PressableScale>
         )}
       </View>
@@ -143,33 +154,40 @@ function HomeTop() {
 function HomeTitle({ title }: { title: string }) {
   const t = useTheme();
   return (
-    <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 14, marginBottom: 14 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+    <Text style={[t.type.largeTitle, { color: t.colors.label, marginTop: 22, marginBottom: 8 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
       {title}
     </Text>
   );
 }
 
-/** Where recipes come in: looks like a field, opens Import. A copied link is offered as one tap under it. */
-function ImportBar() {
-  const t = useTheme();
+/** A link you just copied, offered as one tap. */
+function CopiedLink() {
   const toast = useToast();
-  const { canImport } = useProGate();
   const { offer, take } = useCopiedLink();
-  const open = () => (canImport ? router.push('/import') : showPaywall('imports'));
   const takeLink = async () => {
     const link = await take();
     if (link) router.push({ pathname: '/import', params: { url: link, auto: '1' } });
     else toast({ message: 'Couldn’t read the link', tone: 'warning' });
   };
+  return offer ? <Chip label="Import the link you copied?" icon="paste" toggle={false} onPress={() => void takeLink()} style={styles.copied} testID="home-copied" /> : null;
+}
+
+/** Where recipes come in: paste a link, or write your own. */
+function ImportBlock() {
+  const t = useTheme();
+  const { canImport, canAddRecipe } = useProGate();
   return (
-    <View>
-      <PressableScale onPress={open} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Import a recipe. Paste a TikTok, Instagram or recipe link" style={styles.importBar} testID="home-import">
-        <Icon name="link" size={20} color={t.colors.secondaryLabel} />
-        <Text style={[t.type.callout, { color: t.colors.secondaryLabel, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          Paste a TikTok, Instagram or recipe link
-        </Text>
-      </PressableScale>
-      {offer && <Chip label="Import the link you copied?" icon="paste" toggle={false} onPress={() => void takeLink()} style={styles.copied} testID="home-copied" />}
+    <View style={styles.import}>
+      <Text style={[t.type.title2, { color: t.colors.label }]} accessibilityRole="header">
+        Found a recipe online?
+      </Text>
+      <Text style={[t.type.callout, t.noWidows.style, { color: t.colors.secondaryLabel, marginTop: 8 }]} {...t.noWidows.props}>
+        Paste a TikTok, Instagram or website link and it becomes a recipe you can cook.
+      </Text>
+      <View style={styles.acts}>
+        <Button kind="dark" label="Paste a link" fit={false} onPress={() => (canImport ? router.push('/import') : showPaywall('imports'))} accessibilityLabel="Import a recipe. Paste a TikTok, Instagram or recipe link" testID="home-import" />
+        <TextButton label="Write your own" color={t.colors.secondaryLabel} onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={styles.act} testID="home-write" />
+      </View>
     </View>
   );
 }
@@ -178,28 +196,31 @@ function ImportBar() {
 /* Tonight                                                              */
 /* ------------------------------------------------------------------ */
 
-/** Tonight's pick: one big photo with the title on it and one button. The round button (or pulling down) gives another idea. */
-function TonightCard({ recipe, onAnother }: { recipe: Recipe; onAnother: () => void }) {
+/** Tonight's dinner fills the top of the page. Tap it to open the recipe. */
+function TonightPhoto({ recipe, height }: { recipe: Recipe; height: number }) {
+  return (
+    <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={1} accessibilityRole="button" accessibilityLabel={`Tonight’s pick: ${recipe.title}, ${recipe.minutes} min, ${recipe.difficulty}. Open the recipe`} style={{ width: '100%', height }} testID="home-photo">
+      <PhotoFrame hero radius={0} iconSize={64} recipe={recipe} style={StyleSheet.absoluteFill} />
+      {/* Behind the clock, your avatar and the streak. */}
+      <LinearGradient pointerEvents="none" colors={[shade(0.42), shade(0)]} style={styles.photoShade} />
+    </PressableScale>
+  );
+}
+
+/** Under the photo: its name, big, and the one button. "Show another" (or pulling down) gives another idea. */
+function Tonight({ recipe, onAnother }: { recipe: Recipe; onAnother: () => void }) {
   const t = useTheme();
-  const white = t.night.onBright;
   return (
     <View style={styles.tonight} testID="home-tonight">
-      <PressableScale onPress={() => openRecipe(recipe.id)} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Tonight’s pick: ${recipe.title}, ${recipe.minutes} min, ${recipe.difficulty}. Open the recipe`} style={StyleSheet.absoluteFill}>
-        <PhotoFrame radius={0} recipe={recipe} style={StyleSheet.absoluteFill} />
-        <LinearGradient pointerEvents="none" colors={[shade(0), shade(0.5), shade(0.86)]} locations={[0, 0.45, 1]} style={styles.tonightShade} />
-        <View style={styles.tonightText}>
-          <Text style={[t.type.title2, { color: white }, t.noWidows.balanced]} numberOfLines={2} {...t.noWidows.props}>
-            {recipe.title}
-          </Text>
-        </View>
-      </PressableScale>
-      <View style={styles.tonightRow} pointerEvents="box-none">
-        <Text style={[t.type.headline, { color: white, flexShrink: 1 }]} numberOfLines={1} pointerEvents="none">
-          {`${recipe.minutes} min · ${recipe.difficulty}`}
-        </Text>
+      <Text style={[t.type.callout, { color: t.colors.secondaryLabel }]}>Tonight</Text>
+      <Text style={[t.type.largeTitle, t.noWidows.balanced, { color: t.colors.label, marginTop: 4 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" {...t.noWidows.props}>
+        {recipe.title}
+      </Text>
+      <Text style={[t.type.callout, { color: t.colors.secondaryLabel, marginTop: 6 }]}>{`${recipe.minutes} min · ${recipe.difficulty}`}</Text>
+      <View style={styles.acts}>
         <Button label="Cook tonight" onPress={() => startCooking(recipe.id)} fit={false} testID="home-cook" />
+        <TextButton label="Show another" color={t.colors.secondaryLabel} onPress={onAnother} style={styles.act} testID="home-another" />
       </View>
-      <RoundButton icon="shuffle" label="Another idea" onPhoto onPress={onAnother} style={styles.another} />
     </View>
   );
 }
@@ -284,7 +305,7 @@ function ChallengeRow({ done, goal, claim = false }: { done: number; goal: numbe
   // It changes and grows once you're back on Home to see it.
   const shownDone = useFocusedValue(done);
   const row = (
-    <View style={[styles.challenge, { marginTop: claim ? 14 : 32 }, claim && { backgroundColor: t.night.tint, shadowOpacity: 0, elevation: 0 }]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
+    <View style={[styles.challenge, { marginTop: claim ? 18 : 40 }, claim && [styles.claim, { backgroundColor: t.night.tint }]]} testID={claim ? 'challenge-claim' : 'challenge-row'}>
       <Icon name="trophy" filled={claim} size={20} color={claim ? t.night.saffron : t.colors.secondaryLabel} />
       <Text style={[t.type.headline, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {claim ? 'Challenge done! Claim it' : `${goal} dinners this week`}
@@ -321,10 +342,10 @@ function TonightAtRisk({ now, onLeftovers }: { now: Date; onLeftovers: () => voi
   const rescue = rescueDinners(allRecipes, pantry, profile.diets);
   return (
     <View style={{ marginTop: 18 }}>
-      <View style={[styles.riskCard, { backgroundColor: t.night.tint }]} testID="streak-at-risk">
+      <View style={styles.riskCard} testID="streak-at-risk">
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[t.type.title2, { color: t.colors.label }]}>{`Keep your ${streak}-day streak`}</Text>
-          <Text style={[t.type.body, { color: t.colors.label, marginTop: 4 }]}>Cook something quick before midnight. Leftovers count too.</Text>
+          <Text style={[t.type.body, { color: t.colors.secondaryLabel, marginTop: 6 }]}>Cook something quick before midnight. Leftovers count too.</Text>
         </View>
       </View>
 
@@ -343,7 +364,7 @@ function TonightAtRisk({ now, onLeftovers }: { now: Date; onLeftovers: () => voi
                 {rescueNote(recipe)}
               </Text>
               {have > 0 && (
-                <Text style={[t.type.subhead, { color: have >= needed ? t.night.green : t.colors.secondaryLabel, fontFamily: t.fonts.interSemi }]} numberOfLines={1}>
+                <Text style={[t.type.subhead, { color: have >= needed ? t.night.green : t.colors.secondaryLabel, ...t.fonts.semibold }]} numberOfLines={1}>
                   {have} of {needed} at home
                 </Text>
               )}
@@ -404,25 +425,25 @@ function LeftoversView({ now, onBack }: { now: Date; onBack: () => void }) {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingLeft: 10 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingLeft: 10 },
+  streakOnPhoto: { paddingHorizontal: 13, borderRadius: radii.chip, overflow: 'hidden' },
   avatar: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   avatarText: { ...typography.headline },
-  importBar: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radii.input, borderCurve: 'continuous' },
-  copied: { alignSelf: 'flex-start', marginTop: 10 },
-  // The photo fills the card's top; the corners are the card's own.
-  tonight: { ...cardLook, marginTop: 18, height: 260, borderRadius: radii.card, borderCurve: 'continuous', overflow: 'hidden' },
-  tonightShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 200 },
-  // Over the photo: the title, then the facts with the button beside them.
-  tonightText: { position: 'absolute', left: 16, right: 16, bottom: 76 },
-  tonightRow: { position: 'absolute', left: 16, right: 16, bottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  another: { position: 'absolute', top: 10, right: 10 },
-  doneCard: { ...cardLook, marginTop: 18, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
+  import: { marginTop: 48 },
+  copied: { alignSelf: 'flex-start', marginTop: 16 },
+  photoShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 150 },
+  tonight: { marginTop: 22 },
+  // One main button with a quiet choice beside it, each on one line.
+  acts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 20 },
+  act: { flexShrink: 0 },
+  doneCard: { marginTop: 10 },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },
   tomorrowRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
-  challenge: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
-  askCard: { ...cardLook, marginTop: 14, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 14 },
+  challenge: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
+  claim: { paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous' },
+  askCard: { marginTop: 24, gap: 12 },
   askButtons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  riskCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
+  riskCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rescueRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   thumb: { width: 52, height: 52 },
   centerBody: { textAlign: 'center', marginTop: 10, paddingHorizontal: 12 },

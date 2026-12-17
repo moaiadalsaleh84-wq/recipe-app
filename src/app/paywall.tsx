@@ -178,13 +178,13 @@ function PaywallScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      {/* Top bar: in the layout above the scroll view, so nothing shows under it. An ink line once scrolled. */}
+      {/* Top bar: in the layout above the scroll view, so nothing shows under it. A thin line once scrolled. */}
       <View
-        style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: t.colors.background, borderBottomColor: scrolled ? t.pop.ink : 'transparent' }]}
+        style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: t.colors.background, borderBottomColor: scrolled ? t.colors.separator : 'transparent' }]}
       >
         <PopIconButton icon="close" accessibilityLabel="Close" accessibilityHint={source === 'onboarding' ? 'Continue with the free version' : undefined} onPress={close} />
         <PressableScale onPress={onRestore} style={styles.restore} accessibilityLabel="Restore purchases" disabled={!!busy}>
-          <Text style={[t.type.subhead, { color: t.colors.tint, fontFamily: t.fonts.black }]}>{busy === 'restore' ? 'Checking…' : 'Restore'}</Text>
+          <Text style={[t.type.subhead, { color: t.colors.tint, ...t.fonts.semibold }]}>{busy === 'restore' ? 'Checking…' : 'Restore'}</Text>
         </PressableScale>
       </View>
       <ScrollView
@@ -199,7 +199,7 @@ function PaywallScreen() {
 
         {/* Benefits, most relevant first */}
         <Lift radius={22} style={styles.cardLift}>
-          <View style={[styles.card, { backgroundColor: t.colors.cell, ...t.chunky.card }]}>
+          <View style={[styles.card]}>
             {benefits.map((b, k) => (
               <Animated.View key={b.title} entering={FadeInDown.delay(80 * k).duration(300)} style={styles.benefit}>
                 <View style={[styles.benefitIcon, { backgroundColor: t.colors.tintSoft, borderColor: t.colors.border }]}>
@@ -238,7 +238,7 @@ function PaywallScreen() {
         {/* Transparent trial timeline: knowing exactly what happens builds trust */}
         {trial > 0 && (
           <Lift radius={22} style={styles.cardLift}>
-            <Animated.View entering={FadeIn.duration(250)} style={[styles.card, { backgroundColor: t.colors.cell, ...t.chunky.card }]}>
+            <Animated.View entering={FadeIn.duration(250)} style={[styles.card]}>
               <Text style={[t.type.headline, { color: t.colors.label, marginBottom: 10 }]}>How your free trial works</Text>
               <TimelineRow icon="crown" title="Today" detail="Everything unlocked. Cook, plan and track with no limits." first />
               <TimelineRow icon="notes" title={`Day\u00A0${Math.max(1, trial - 2)}`} detail="We’ll send you a reminder that your trial is ending." />
@@ -262,7 +262,7 @@ function PaywallScreen() {
       <TopFade />
 
       {/* Sticky purchase area: price and renewal terms are always visible next to the button */}
-      <BottomBar color={t.colors.background} border direction="column" style={{ gap: 0 }}>
+      <BottomBar color={t.colors.background} direction="column" style={{ gap: 0 }}>
         <Button
           label={trial ? `Start my ${trial}-day free trial` : `Subscribe for ${money(selected.price)}/${selected.period}`}
           loading={busy === 'buy'}
@@ -331,10 +331,10 @@ function PlanCard({ id, selected, onPress, title, price, note, badge }: { id: Pl
         aria-checked={selected}
         accessibilityLabel={`${title} plan, ${price}. ${note}${badge ? `. ${badge}` : ''}`}
         testID={`plan-${id}`}
-        style={[styles.plan, { backgroundColor: selected ? t.night.tint : t.colors.cell, borderColor: selected ? t.pop.ink : t.colors.border }]}
+        style={[styles.plan, { backgroundColor: selected ? 'transparent' : t.night.tint, borderColor: selected ? t.pop.ink : t.night.tint }]}
       >
-        <View style={[styles.radio, { borderColor: t.colors.border, backgroundColor: t.colors.cell }]}>
-          {selected && <View style={[styles.radioDot, { backgroundColor: t.pop.sunshine, borderColor: t.colors.border }]} />}
+        <View style={[styles.radio, { borderColor: selected ? t.pop.ink : t.colors.tertiaryLabel }]}>
+          {selected && <View style={[styles.radioDot, { backgroundColor: t.pop.ink }]} />}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.planTop}>
@@ -359,12 +359,12 @@ function TimelineRow({ icon, title, detail, first, last }: { icon: IconName; tit
     <View style={styles.tlRow}>
       <View style={styles.tlRail}>
         {!last && <View style={[styles.tlLine, { backgroundColor: t.colors.border }]} />}
-        <View style={[styles.tlDot, { backgroundColor: first ? t.pop.sunshine : t.colors.cell, borderColor: t.colors.border }]}>
+        <View style={[styles.tlDot, { backgroundColor: first ? t.pop.ink : t.night.tint }]}>
           <Icon name={icon} size={18} color={first ? night.onBright : t.pop.ink} weight="bold" />
         </View>
       </View>
       <View style={{ flex: 1, paddingTop: 2, paddingBottom: last ? 0 : 18 }}>
-        <Text style={[t.type.subhead, { color: t.colors.label, fontFamily: t.fonts.black }]}>{title}</Text>
+        <Text style={[t.type.subhead, { color: t.colors.label, ...t.fonts.semibold }]}>{title}</Text>
         <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginTop: 1 }]}>{detail}</Text>
       </View>
     </View>
@@ -401,8 +401,8 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
         <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 28 }}>
           {benefits.slice(0, 3).map((b, i) => (
             <Animated.View key={b.title} entering={row(i)}>
-              <View style={[styles.unlocked, { backgroundColor: t.pop.white, ...t.chunky.card }]}>
-                <View style={[styles.unlockedIcon, { backgroundColor: t.pop.white, borderColor: t.colors.border }]}>
+              <View style={[styles.unlocked, ]}>
+                <View style={[styles.unlockedIcon, t.field]}>
                   <Icon name={b.icon} size={18} color={t.pop.ink} weight="bold" />
                 </View>
                 <Text style={[t.type.headline, { color: t.pop.ink, flex: 1 }]}>{b.title}</Text>
@@ -422,26 +422,26 @@ function Welcome({ onDone, trialEndsAt, name, benefits }: { onDone: () => void; 
 const styles = StyleSheet.create({
   crown: { width: 112, height: 112, borderRadius: radii.chip, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   unlocked: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radii.card, paddingHorizontal: 14, paddingVertical: 12 },
-  unlockedIcon: { width: 36, height: 36, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  unlockedIcon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   // Above the scroll content, solid white, so nothing shows through it.
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: 2 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   restore: { minHeight: 44, minWidth: 64, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
   content: { paddingHorizontal: 20, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  card: { borderRadius: radii.card, padding: 16, gap: 14, borderCurve: 'continuous' },
-  cardLift: { marginTop: 24 },
+  card: { gap: 18 },
+  cardLift: { marginTop: 30 },
   // Icons line up with the top of the title, not the middle of the block.
   benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  benefitIcon: { width: 40, height: 40, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radii.card, borderWidth: 2.5, borderCurve: 'continuous' },
+  benefitIcon: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radii.card, borderWidth: 2, borderCurve: 'continuous' },
   planTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  planPrice: { ...typography.title2 },
-  radio: { width: 26, height: 26, borderRadius: radii.chip, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 12, height: 12, borderRadius: radii.chip, borderWidth: 1.5 },
+  planPrice: { ...typography.figure },
+  radio: { width: 26, height: 26, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 12, height: 12, borderRadius: radii.chip },
   tlRow: { flexDirection: 'row', gap: 14 },
   tlRail: { width: 44, alignItems: 'center' },
-  tlDot: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tlDot: { width: 44, height: 44, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   // From this icon's center down past the row's end into the next row, to the next icon's center.
-  tlLine: { position: 'absolute', top: 22, bottom: -22, width: 3, left: 20.5 },
+  tlLine: { position: 'absolute', top: 22, bottom: -22, width: 2, left: 21 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 16, flexWrap: 'wrap' },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   free: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },

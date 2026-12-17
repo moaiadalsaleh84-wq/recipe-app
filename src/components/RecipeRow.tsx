@@ -30,7 +30,7 @@ export function RecipeRow({
   subtitle?: string;
   trailing?: ReactNode;
   accessibilityHint?: string;
-  /** Meta on its own lines instead of `subtitle` (Nunito 700, 15, muted), e.g. ["Breakfast", "40 min · 410 kcal"]. */
+  /** Meta on its own lines instead of `subtitle` (15, muted), e.g. ["Breakfast", "40 min · 410 kcal"]. */
   metaLines?: string[];
   /** A small label above the title ("Dinner"). */
   label?: string;

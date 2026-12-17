@@ -25,7 +25,7 @@ import { recipeMatches, searchWords } from '../../lib/recipeSearch';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { useTonightPick } from '../../lib/tonightPick';
 import { useStore } from '../../state/store';
-import { card as cardLook, night, useTheme, radii } from '../../theme';
+import { field as fieldLook, night, useTheme, radii } from '../../theme';
 import { PressableScale } from '../ui/PressableScale';
 import { useToast } from '../ui/Toast';
 import { enter } from '../../motion';
@@ -259,7 +259,7 @@ export function DiscoverGrid() {
 }
 
 const styles = StyleSheet.create({
-  search: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous' },
+  search: { ...fieldLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous' },
   searchInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
   chipScroll: { marginTop: 16, marginHorizontal: -20 },
   chips: { gap: 10, paddingHorizontal: 20 },

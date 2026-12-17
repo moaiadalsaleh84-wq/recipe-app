@@ -6,7 +6,7 @@ import { TextButton } from '../components/night';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { useStore } from '../state/store';
-import { night, radii, useTheme } from '../theme';
+import { radii, useTheme } from '../theme';
 
 /**
  * "My notes" for a recipe: a small native sheet from the recipe page's notes row (the field used to
@@ -68,7 +68,7 @@ export default function RecipeNotes() {
         placeholderTextColor={t.colors.tertiaryLabel}
         multiline
         accessibilityLabel={`My notes for ${recipe.title}`}
-        style={[t.type.body, styles.field, { color: t.colors.label, backgroundColor: t.night.card }]}
+        style={[t.type.body, styles.field, { color: t.colors.label, ...t.field }]}
         testID="notes-field"
       />
     </FitSheet>
@@ -77,5 +77,5 @@ export default function RecipeNotes() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16 },
-  field: { minHeight: 140, maxHeight: 220, borderRadius: radii.input, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', borderWidth: 2, borderColor: night.edge, outlineStyle: 'none' } as never,
+  field: { minHeight: 140, maxHeight: 220, borderRadius: radii.input, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', outlineStyle: 'none' } as never,
 });

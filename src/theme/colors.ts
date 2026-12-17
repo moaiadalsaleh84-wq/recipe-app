@@ -1,6 +1,6 @@
 /**
- * Colors: one brand color (the fox's orange), one ink, warm neutrals. Other colors only carry
- * meaning: success (checks, "cooked"), streak (the flame, nothing else), danger (errors, delete).
+ * Colors: warm white, black and soft grey. The fox's orange is only for the ONE main action of a
+ * screen (and the fox's own moments: streaks, badges, celebrations). Other colors only carry meaning: success (checks, "cooked"), streak (the flame, nothing else), danger (errors, delete).
  * No pink, purple or blue anywhere.
  *
  * Warm light mode is the default; dark mode has the same roles and follows the phone's setting
@@ -9,11 +9,11 @@
 import { Appearance } from 'react-native';
 
 export type ColorRoles = {
-  /** The page background: calm, a little grey, so white cards stand out. */
+  /** The page background: warm white. Things sit straight on it, with space between them instead of boxes. */
   bg: string;
-  /** Cards. */
+  /** Things that float: menus, pop-ups, buttons on photos. */
   surface: string;
-  /** Chips, input backgrounds. */
+  /** Soft grey: input fields, quiet buttons, chips. */
   surfaceAlt: string;
   /** The one tint for boxes: info, warnings and Pro, with ink text. Nothing else is tinted. */
   tint: string;
@@ -45,22 +45,22 @@ export type ColorRoles = {
 };
 
 export const light: ColorRoles = {
-  bg: '#F7F2EC',
+  bg: '#FCFBF9',
   surface: '#FFFFFF',
-  surfaceAlt: '#FFF1E6',
-  tint: '#FFF1E6',
-  line: '#F0E4D7',
-  border: '#E8DED4',
-  ink: '#1F1A17',
-  inkSoft: '#6E645D',
-  inkFaint: '#A89D94',
+  surfaceAlt: '#F1EFEC',
+  tint: '#F1EFEC',
+  line: '#E9E6E2',
+  border: '#E2DED9',
+  ink: '#12100E',
+  inkSoft: '#6F6A64',
+  inkFaint: '#9C968F',
   brand: '#FF5A1F',
   brandLip: '#D4430F',
   brandSoft: '#FFE3D6',
   success: '#22B36B',
   successLip: '#198C53',
   streak: '#FFA51F',
-  danger: '#E5484D',
+  danger: '#D93A3F',
   onBrand: '#FFFFFF',
 };
 

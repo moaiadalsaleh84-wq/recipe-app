@@ -9,16 +9,17 @@ import { durations } from '../../theme/motion';
 import { Icon, type IconName } from '../Icon';
 
 /**
- * primary   brand face, white label, brandLip edge (THE main action, one per screen)
- * secondary surface face, ink label, line border, darker edge
- * success   success face, white label, successLip edge
+ * primary   orange, white label (THE main action, only one per screen)
+ * dark      black, white label (any other main button)
+ * secondary soft grey, ink label (the quiet choice)
+ * success   green, white label
  * ghost     text only (ink)
- * selected  surfaceAlt face, ink border and label ("Loved it")
+ * selected  black, white label ("Loved it")
  * Older names still work: filled = primary, tinted = secondary, plain = ghost, reward.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'success' | 'ghost' | 'selected' | 'filled' | 'tinted' | 'plain' | 'reward';
+export type ButtonVariant = 'primary' | 'dark' | 'secondary' | 'success' | 'ghost' | 'selected' | 'filled' | 'tinted' | 'plain' | 'reward';
 /** Older name for the variants PopButton took. */
-export type PopButtonKind = 'primary' | 'secondary' | 'selected';
+export type PopButtonKind = 'primary' | 'dark' | 'secondary' | 'selected';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   /** The text on the button (or a rolling number, with its own text style: then give an accessibilityLabel). */
@@ -38,15 +39,15 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   textColor?: string;
   /** Text on the right end, e.g. "7 to buy" (the label moves to the left). */
   trailing?: string;
-  /** large = 56 tall (main actions), medium = 44 tall ('small' is the older name). */
+  /** large = 52 tall (main actions), medium = 44 tall ('small' is the older name). */
   size?: 'large' | 'medium' | 'small';
   /** False: the label always stays at its full 17pt (two buttons side by side keep the same text size). */
   fit?: boolean;
   /** Shows three bouncing dots in place of the label; the width stays the same. Not tappable. */
   loading?: boolean;
-  /** Corner radius (default 16). */
+  /** Corner radius (default: a pill). */
   radius?: number;
-  /** Height of the 3D edge (default 4). */
+  /** Height of a 3D edge (default 0: flat). */
   depth?: number;
   /** Layout of the whole button (margins, flex, width). */
   style?: StyleProp<ViewStyle>;
@@ -81,14 +82,15 @@ function lookFor(variant: ButtonVariant | 'custom', color?: string): Look {
       return { face: roles.brand, lip: roles.brandLip, border: roles.brand, text: roles.onBrand };
     case 'secondary':
     case 'tinted':
-      // White and flat: a 1px border, ink text, no 3D edge.
-      return { face: roles.surface, lip: 'transparent', border: roles.border, text: roles.ink };
+      return { face: roles.surfaceAlt, lip: 'transparent', border: roles.surfaceAlt, text: roles.ink };
+    case 'dark':
+      return { face: roles.ink, lip: 'transparent', border: roles.ink, text: roles.onBrand };
     case 'success':
       return { face: roles.success, lip: roles.successLip, border: roles.success, text: roles.onBrand };
     case 'reward':
       return { face: roles.streak, lip: edge(roles.streak), border: roles.streak, text: roles.onBrand };
     case 'selected':
-      return { face: roles.surfaceAlt, lip: 'transparent', border: roles.ink, text: roles.ink };
+      return { face: roles.ink, lip: 'transparent', border: roles.ink, text: roles.onBrand };
     case 'ghost':
     case 'plain':
       return { face: 'transparent', lip: 'transparent', border: 'transparent', text: roles.ink };
@@ -100,10 +102,9 @@ function lookFor(variant: ButtonVariant | 'custom', color?: string): Look {
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * The app's one button (Duolingo style): a face on a 4pt bottom edge. As the finger lands, the face
- * springs down 4pt onto the edge so the edge disappears (spring: damping 18, stiffness 500), with a
- * light haptic; it springs back on release. All on the UI thread. Reduce Motion: it dims instead.
- * Disabled: surfaceAlt face, inkFaint label, no edge, no haptic.
+ * The app's one button: a flat pill. It shrinks a little as the finger lands, with a light haptic, and
+ * springs back on release. All on the UI thread. Reduce Motion: it dims instead.
+ * Disabled: soft grey, inkFaint label, no haptic.
  */
 export function Button({
   label,
@@ -133,13 +134,12 @@ export function Button({
 }: ButtonProps) {
   const large = size === 'large';
   // Pick the look: an explicit variant, or one that fits the face color.
-  const variant: ButtonVariant | 'custom' = variantProp ?? kind ?? (color && color !== roles.brand ? (color === roles.bg || color === roles.surface ? 'secondary' : 'custom') : 'primary');
+  const variant: ButtonVariant | 'custom' = variantProp ?? kind ?? (color && color !== roles.brand ? 'custom' : 'primary');
   const ghost = variant === 'ghost' || variant === 'plain';
   const look = lookFor(variant, color);
   const inactive = !!disabled;
-  // Secondary buttons are flat (no edge), but keep the same room below so rows stay level.
-  const flat = variant === 'secondary' || variant === 'tinted' || variant === 'selected';
-  const depth = ghost || inactive || flat ? 0 : (depthProp ?? 4);
+  // Flat: no edge under any button.
+  const depth = depthProp ?? 0;
   const press = usePress({ scale: PRESS.base, drop: depth, dim: ghost ? 0.3 : 0 });
 
   const face = inactive ? (ghost ? 'transparent' : roles.surfaceAlt) : look.face;
@@ -177,7 +177,7 @@ export function Button({
         if (haptic && haptic !== 'tap' && haptic !== 'select') haptics.press(haptic);
         onPress?.(e);
       }}
-      style={[{ paddingBottom: flat && !inactive ? (depthProp ?? 4) : depth }, ghost && styles.ghost, style, press.style]}
+      style={[{ paddingBottom: depth }, ghost && styles.ghost, style, press.style]}
     >
       {depth > 0 && <View style={[styles.edge, { top: depth, borderRadius: r, backgroundColor: look.lip }]} />}
       <Animated.View
@@ -187,9 +187,9 @@ export function Button({
             backgroundColor: face,
             borderRadius: r,
             minHeight: large ? layout.buttonHeight : layout.buttonHeightMedium,
-            paddingHorizontal: ghost ? 8 : large ? 20 : 14,
+            paddingHorizontal: ghost ? 8 : large ? 24 : 18,
             borderColor: border,
-            borderWidth: ghost ? 0 : flat && !inactive ? 1 : 2,
+            borderWidth: 0,
             justifyContent: trailing ? 'space-between' : 'center',
           },
           faceStyle,

@@ -1,9 +1,9 @@
 /**
  * The design tokens for Pantry Pop. The values live in this folder, one file per kind:
- *   colors.ts      warm light (default) and dark palettes: one brand orange, one ink, warm neutrals
- *   typography.ts  Nunito only (600–900), no monospace; tabular digits for numbers and timers
+ *   colors.ts      warm white, black, soft grey; orange only for the one main action
+ *   typography.ts  Newsreader (serif) for titles, SF Pro for everything else
  *   spacing.ts     the 4-pt grid and screen layout
- *   radius.ts      corner radii (card 20, button 16, input 14, chip full, thumbnail 14)
+ *   radius.ts      corner radii (card 18, buttons and chips full, input 14, thumbnail 12)
  *   motion.ts      springs, durations, the easing curve
  *   haptics.ts     which haptic for which kind of moment
  *
@@ -19,9 +19,9 @@ import { popSpring, pressSpring, spring } from '../motion';
 import { alpha, colors as c, dark as darkColors, isDark, light as lightColors, mix, shade } from './colors';
 import { radii } from './radius';
 import { layout as layoutTokens, space } from './spacing';
-import { nunito, tabular, typography } from './typography';
+import { sans, serif, tabular, typography } from './typography';
 
-export { alpha, mix, shade, radii, space, typography, nunito, tabular };
+export { alpha, mix, shade, radii, space, typography, sans, serif, tabular };
 export { colors as roles } from './colors';
 export { isDark as isDarkScheme } from './colors';
 
@@ -229,37 +229,11 @@ export const cook = {
 /* Type                                                                 */
 /* ------------------------------------------------------------------ */
 
-/** Every older font name is Nunito now (one family, no monospace). */
-export const fonts = {
-  condensed: nunito.extrabold,
-  title: nunito.extrabold,
-  titleSemi: nunito.bold,
-  titleMedium: nunito.bold,
-  titleHeavy: nunito.extrabold,
-  /** Was IBM Plex Mono: Nunito now; numbers get tabular digits from the styles. */
-  mono: nunito.bold,
-  monoSemi: nunito.extrabold,
-  inter: nunito.semibold,
-  interMedium: nunito.semibold,
-  interSemi: nunito.bold,
-  interBold: nunito.extrabold,
-  heading: nunito.extrabold,
-  headingSemi: nunito.bold,
-  body: nunito.semibold,
-  black: nunito.black,
-  serif: nunito.black,
-  serifBold: nunito.black,
-  serifMedium: nunito.bold,
-  regular: nunito.semibold,
-  medium: nunito.semibold,
-  semibold: nunito.bold,
-  bold: nunito.bold,
-  extrabold: nunito.extrabold,
-  display: nunito.extrabold,
-  displayBold: nunito.extrabold,
-  displayMedium: nunito.bold,
-  rounded: nunito.bold,
-};
+/**
+ * Faces to spread over a type style when only the weight (or font) changes: `[t.type.body, t.fonts.semibold]`.
+ * `title` is the serif.
+ */
+export const fonts = { ...sans, title: serif } as const;
 
 /**
  * Stops a single word from sitting alone on the last line. Spread both onto a <Text>:
@@ -297,17 +271,17 @@ export const type = {
   footnote: typography.footnote,
   caption1: typography.footnote,
   caption2: typography.footnote,
-  /** Was the small mono label: the eyebrow now. */
+  /** A small quiet label. */
   label: typography.eyebrow,
   /** Amounts and times: tabular digits instead of monospace. */
   mono: { ...typography.callout, ...tabular },
   /** Tab bar labels. */
-  tab: { fontSize: 13, lineHeight: 17, fontFamily: nunito.bold, fontWeight: 'normal' },
+  tab: { fontSize: 11, lineHeight: 14, ...sans.medium },
   /**
    * Text you type into a one-line field. No letterSpacing and no lineHeight on purpose: on iPhone
    * either one can cut off the last letter of the hint text or push the text off center.
    */
-  input: { fontSize: 17, fontFamily: nunito.semibold, fontWeight: 'normal' },
+  input: { fontSize: 17, ...sans.regular },
 } as const satisfies Record<string, TextStyle>;
 
 /* ------------------------------------------------------------------ */
@@ -359,12 +333,23 @@ export const motion = {
   toastDuration: 2000,
 } as const;
 
-/** The 3D edge under buttons (4pt). Cards are flat. */
-export const depth = { button: 4, small: 4, card: 0 } as const;
+/** Everything is flat: no 3D edges. */
+export const depth = { button: 0, small: 0, card: 0 } as const;
 
-/** Cards: pure white, no border, a two-layer soft shadow (light mode), so they stand out from the page. */
-const cardShadow: ViewStyle = isDark ? {} : { boxShadow: `0 1px 2px ${alpha(c.ink, 0.04)}, 0 4px 14px ${alpha(c.ink, 0.06)}` };
-export const card: ViewStyle = { backgroundColor: c.surface, ...cardShadow };
+/**
+ * Cards sit straight on the page: no box, no border, no shadow. Space separates things.
+ * (Give them no side padding, so they line up with the titles.)
+ */
+export const card: ViewStyle = { backgroundColor: 'transparent' };
+/** White words straight on a photo: a soft shadow keeps them readable on bright ones. */
+export const photoText: TextStyle = { textShadowColor: shade(0.55), textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 };
+/** The same for icons. */
+export const photoIcon = (Platform.OS === 'web' ? { filter: `drop-shadow(0 1px 4px ${shade(0.55)})` } : { shadowColor: c.ink, shadowOpacity: 0.55, shadowRadius: 5, shadowOffset: { width: 0, height: 1 } }) as ViewStyle;
+/** Something you type into or tap like a field: a soft grey fill. */
+export const field: ViewStyle = { backgroundColor: c.surfaceAlt };
+/** Things that float over the page (menus, pop-ups, messages): white with a soft, wide shadow. */
+const floatShadow: ViewStyle = isDark ? {} : { boxShadow: `0 1px 3px ${alpha(c.ink, 0.06)}, 0 10px 34px ${alpha(c.ink, 0.14)}` };
+export const floating: ViewStyle = { backgroundColor: c.surface, ...floatShadow };
 
 function makeTheme() {
   /** Face and label colors for each kind of button. */
@@ -373,8 +358,8 @@ function makeTheme() {
     success: { face: c.success, lip: c.successLip, label: c.onBrand, border: c.success },
     reward: { face: c.streak, lip: edge(c.streak), label: c.onBrand, border: c.streak },
     info: { face: c.surface, lip: edge(c.surface), label: c.ink, border: c.line },
-    /** The quiet button: white and flat, a 1px border, ink text, no edge. */
-    secondary: { face: c.surface, lip: 'transparent', label: c.ink, border: c.border },
+    /** The quiet button: soft grey, ink text. */
+    secondary: { face: c.surfaceAlt, lip: 'transparent', label: c.ink, border: c.surfaceAlt },
   } as const;
   return {
     isDark: isDark as boolean,
@@ -402,10 +387,12 @@ function makeTheme() {
     card,
     chunky: {
       lip: {} as ViewStyle,
-      card: { ...cardShadow } as ViewStyle,
+      card: {} as ViewStyle,
       button: (_color?: string): ViewStyle => ({}),
     },
-    shadow: { card: cardShadow, floating: cardShadow },
+    floating,
+    field,
+    shadow: { floating: floatShadow },
   };
 }
 

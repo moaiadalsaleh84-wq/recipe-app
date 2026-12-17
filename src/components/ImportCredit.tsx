@@ -90,7 +90,7 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
         <>
           <Text style={[t.type.body, { color: t.colors.secondaryLabel, flexShrink: 1 }]} numberOfLines={1}>
             {'Recipe by '}
-            <Text style={{ color: t.colors.label, fontFamily: t.fonts.interSemi }} testID="creator-handle">
+            <Text style={{ color: t.colors.label, ...t.fonts.semibold }} testID="creator-handle">
               {name}
             </Text>
           </Text>
@@ -111,7 +111,7 @@ export function ImportHint({ onClose, video }: { onClose: () => void; video: boo
   return (
     <Animated.View entering={FadeIn.duration(reduceMotion ? duration.fast : duration.base)} exiting={FadeOut.duration(duration.fast)} style={styles.hintWrap} testID="import-hint" accessibilityLiveRegion="polite">
       <View style={[styles.hint, { backgroundColor: t.pop.ink }]}>
-        <Text style={[t.type.subhead, { color: pop.white, flex: 1, fontFamily: t.fonts.semibold }]}>{video ? 'Tap to watch the original video' : 'Tap to open the original recipe'}</Text>
+        <Text style={[t.type.subhead, { color: pop.white, flex: 1, ...t.fonts.semibold }]}>{video ? 'Tap to watch the original video' : 'Tap to open the original recipe'}</Text>
         <PressableScale onPress={onClose} hitSlop={8} accessibilityLabel="Close hint" style={styles.hintClose}>
           <Icon name="close" size={13} color={pop.white} weight="bold" />
         </PressableScale>

@@ -234,7 +234,7 @@ export function RecipeCardSkeleton({ width, aspect = GRID_ASPECT, label }: { wid
   );
 }
 
-/** Roughly one title letter's width (15pt Nunito 800): enough to tell one line from two. */
+/** Roughly one title letter's width (15pt semibold): enough to tell one line from two. */
 const LETTER = 8;
 const TITLE_LINE = 20;
 const ROW_GAP = 18;

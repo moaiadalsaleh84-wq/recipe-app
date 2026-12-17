@@ -113,8 +113,8 @@ export default function StreakScreen() {
       <TomorrowLine />
       </ScrollView>
       <View style={[styles.buttons, { paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-        <Button kind="secondary" icon="share" iconColor={night.sky} accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
-        <Button kind="secondary" label="Keep it going" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
+        <Button color={roles.surface} icon="share" accessibilityLabel="Share your streak" onPress={share} style={{ width: 64 }} faceStyle={{ paddingHorizontal: 0 }} />
+        <Button color={roles.surface} label="Keep it going" onPress={done} style={{ flex: 1 }} testID="streak-committed" />
       </View>
       {/* Confetti over everything, once. */}
       <ConfettiBurst count={milestone ? 64 : 36} />
@@ -141,8 +141,8 @@ function TomorrowLine() {
       testID="streak-tomorrow"
     >
       <View style={{ flexShrink: 1, alignItems: 'center' }}>
-        <Text style={[t.type.body, { color: t.colors.label, fontFamily: fonts.interSemi, textAlign: 'center' }]} numberOfLines={1}>
-          <Text style={{ color: t.colors.label, fontFamily: fonts.inter }}>{'Tomorrow: '}</Text>
+        <Text style={[t.type.body, { color: t.colors.label, ...fonts.semibold, textAlign: 'center' }]} numberOfLines={1}>
+          <Text style={{ color: t.colors.label, ...fonts.regular }}>{'Tomorrow: '}</Text>
           {recipe.title}
         </Text>
         {have > 0 && <Text style={[t.type.subhead, { color: t.colors.label, marginTop: 2 }]}>{`${have} of ${needed} at home`}</Text>}
@@ -174,7 +174,7 @@ function DayCircle({ letter, done, today, index }: { letter: string; done: boole
           )}
         </View>
       </View>
-      <Text style={[t.type.label, { color: t.colors.label, ...typography.footnote, marginTop: 8, fontFamily: today ? fonts.monoSemi : fonts.mono }]}>{letter}</Text>
+      <Text style={[t.type.label, { color: t.colors.label, ...typography.footnote, marginTop: 8, ...(today ? fonts.semibold : fonts.regular) }]}>{letter}</Text>
     </View>
   );
 }

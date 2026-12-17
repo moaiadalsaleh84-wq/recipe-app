@@ -17,7 +17,7 @@ import { duration } from '../../lib/text';
 import { useToggleFavorite } from '../../lib/useFavorite';
 import { kenBurns, PRESS } from '../../motion';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
-import { radii, roles, shade, typography } from '../../theme';
+import { photoIcon, photoText, radii, roles, shade, typography } from '../../theme';
 import { useDiscoverSave, useLoadDiscover } from '../DiscoverCard';
 import { HeartPop } from '../Feel';
 import { Icon } from '../Icon';
@@ -135,7 +135,7 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
                 </Text>
               </View>
             ) : null}
-            <Text style={[typography.title1, styles.white]} numberOfLines={3}>
+            <Text style={[typography.largeTitle, styles.white]} numberOfLines={3}>
               {recipe.title}
             </Text>
             {meta ? <Text style={[typography.callout, styles.white]}>{meta}</Text> : null}
@@ -149,14 +149,14 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
         <View pointerEvents="box-none" style={styles.rail}>
           <RailButton label={savedId ? 'Saved' : 'Save'} accessibilityLabel={savedId ? (card ? 'Saved. Delete your copy' : 'Remove from favorites') : `Save ${recipe.title}`} on={!!savedId} onPress={onSave} testID={`reel-save-${index}`}>
             <HeartPop on={!!savedId}>
-              <Icon name={savedId ? 'heartFill' : 'heart'} size={24} color={savedId ? roles.brand : roles.onBrand} />
+              <Icon name={savedId ? 'heartFill' : 'heart'} size={29} color={roles.onBrand} />
             </HeartPop>
           </RailButton>
           <RailButton label="Plan" accessibilityLabel="Add to plan" onPress={() => void plan()} testID={`reel-plan-${index}`}>
-            <Icon name="calendar" size={22} color={roles.onBrand} />
+            <Icon name="calendar" size={27} color={roles.onBrand} />
           </RailButton>
           <RailButton label="Share" accessibilityLabel={`Share ${recipe.title}`} onPress={() => void share()} testID={`reel-share-${index}`}>
-            <Icon name="share" size={21} color={roles.onBrand} />
+            <Icon name="share" size={26} color={roles.onBrand} />
           </RailButton>
         </View>
       </View>
@@ -164,11 +164,11 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
   );
 });
 
-/** A white icon on a see-through dark circle, with its name under it (44pt and more to tap). */
+/** A white icon with its name under it; a soft shadow keeps it visible on bright photos (44pt and more to tap). */
 function RailButton({ label, accessibilityLabel, on, onPress, children, testID }: { label: string; accessibilityLabel: string; on?: boolean; onPress: () => void; children: ReactNode; testID: string }) {
   return (
     <PressableScale onPress={onPress} haptic="tap" scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={accessibilityLabel} aria-pressed={on} style={styles.railButton} testID={testID}>
-      <View style={styles.railIcon}>{children}</View>
+      <View style={[styles.railIcon, photoIcon]}>{children}</View>
       <Text style={[typography.footnote, styles.white]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
         {label}
       </Text>
@@ -207,13 +207,13 @@ const styles = StyleSheet.create({
   zoom: { position: 'absolute', top: BLEED, bottom: BLEED, left: BLEED, right: BLEED },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 150 },
   bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 320 },
-  over: { position: 'absolute', left: 16, right: 10, bottom: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  words: { width: '75%', alignItems: 'flex-start', gap: 14 },
+  over: { position: 'absolute', left: 20, right: 10, bottom: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  words: { width: '75%', alignItems: 'flex-start', gap: 16 },
   from: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  credit: { color: roles.onBrand, flexShrink: 1 },
-  white: { color: roles.onBrand },
+  credit: { color: roles.onBrand, ...photoText, flexShrink: 1 },
+  white: { color: roles.onBrand, ...photoText },
   cook: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 22, borderRadius: radii.chip, backgroundColor: roles.surface },
-  rail: { gap: 14 },
+  rail: { gap: 18 },
   railButton: { width: 56, alignItems: 'center', gap: 4 },
-  railIcon: { width: 48, height: 48, borderRadius: radii.chip, backgroundColor: shade(0.45), alignItems: 'center', justifyContent: 'center' },
+  railIcon: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
 });

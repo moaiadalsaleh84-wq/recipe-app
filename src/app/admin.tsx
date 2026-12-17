@@ -106,7 +106,7 @@ export default function AdminScreen() {
                   <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{r.status === 'reported' ? 'Hidden from Discover until you decide.' : `Now: ${r.status}`}</Text>
                   <View style={{ flexDirection: 'row', gap: 10 }}>
                     <Button label="Restore" size="small" color={pop.leaf} onPress={() => void resolve(r, 'restore')} style={{ flex: 1 }} />
-                    <Button label="Remove" size="small" color={pop.white} onPress={() => void resolve(r, 'remove')} style={{ flex: 1 }} />
+                    <Button label="Remove" size="small" kind="secondary" onPress={() => void resolve(r, 'remove')} style={{ flex: 1 }} />
                   </View>
                 </PopCard>
               ))

@@ -13,7 +13,7 @@ import { PressableScale } from './ui/PressableScale';
 import { Text } from './Text';
 import { ProgressBar } from './ui';
 import { useStore } from '../state/store';
-import { card as cardLook, useTheme, radii } from '../theme';
+import { useTheme, radii } from '../theme';
 
 type Props = {
   /** Opens importing (the same as the Import button). */
@@ -61,7 +61,7 @@ export function WelcomeChecklist({ onImport, onCookbook, onCook }: Props) {
               {` · ${doneCount} of ${steps.length}`}
             </Text>
           </Text>
-          <ProgressBar value={doneCount / steps.length} color={t.pop.sunshine} track={t.pop.white} height={8} label="Getting started" />
+          <ProgressBar value={doneCount / steps.length} color={t.pop.ink} track={t.colors.track} height={8} label="Getting started" />
         </View>
         <Icon name="chevronRight" size={14} color={t.colors.secondaryLabel} weight="bold" />
       </PressableScale>
@@ -70,6 +70,6 @@ export function WelcomeChecklist({ onImport, onCookbook, onCook }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
   icon: { width: 36, height: 36, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
 });

@@ -24,7 +24,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { HapticKind } from '../../lib/haptics';
-import { alpha, useTheme, pop, roles, typography, radii } from '../../theme';
+import { alpha, useTheme, pop, roles, sans, typography, radii } from '../../theme';
 import { numberLine } from '../../theme/typography';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EmptyFox } from '../mascot/EmptyFox';
@@ -49,11 +49,8 @@ export function HeaderButton({ icon, onPress, accessibilityLabel, disabled }: { 
 
 /**
  * A text link ("Maybe later", "Not now", "See recipe"): the same link style as night/TextButton
- * (cream Inter SemiBold, soft underline), a 44pt tap area. `small` is for fine print links.
+ * (plain medium text, no underline), a 44pt tap area. `small` is for fine print links.
  */
-/** The underline: the link's color at 45% (hex colors only). */
-const soft = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? `${c}73` : c);
-
 export function TextButton({ label, onPress, icon, color, small, disabled, style, accessibilityLabel, accessibilityRole = 'button', testID }: { label: string; onPress: () => void; icon?: IconName; color?: string; small?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; accessibilityRole?: 'button' | 'link'; testID?: string }) {
   const t = useTheme();
   const ink = color ?? t.colors.label;
@@ -70,7 +67,7 @@ export function TextButton({ label, onPress, icon, color, small, disabled, style
       style={[styles.textButton, style]}
     >
       {icon && <Icon name={icon} size={small ? 13 : 16} color={ink} weight="bold" />}
-      <Text style={[small ? styles.textButtonSmall : styles.textButtonLabel, { color: ink, textDecorationLine: 'underline', textDecorationColor: soft(ink) }]}>{label}</Text>
+      <Text style={[small ? styles.textButtonSmall : styles.textButtonLabel, { color: ink, textAlign: 'center' }]}>{label}</Text>
     </PressableScale>
   );
 }
@@ -200,7 +197,7 @@ export function Stepper({
   return (
     // Outline only, like a text input: it is a control you adjust, not a button to press.
     <View
-      style={[styles.stepper, { backgroundColor: t.colors.cell, ...t.chunky.card, borderRadius: t.radius.pill }]}
+      style={[styles.stepper, { backgroundColor: t.colors.fill, borderRadius: t.radius.pill }]}
       accessible={!editing}
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -452,7 +449,7 @@ export function SectionHeader({ title, subtitle, action, right, style }: { title
       </View>
       {action && (
         <PressableScale onPress={action.onPress} accessibilityLabel={`${action.label}: ${title}`} style={styles.shAction}>
-          <Text style={[t.type.subhead, { color: t.colors.tint, fontFamily: t.fonts.bold }]}>{action.label}</Text>
+          <Text style={[t.type.subhead, { color: t.colors.tint, ...t.fonts.semibold }]}>{action.label}</Text>
           <Icon name="chevronRight" size={12} color={t.colors.tint} weight="bold" />
         </PressableScale>
       )}
@@ -508,23 +505,24 @@ export function EmptyState({
   );
 }
 
-/* ---------- Grouped list section (iOS inset grouped style) ---------- */
+/* ---------- A titled list: rows straight on the page ---------- */
 
-export function Section({ title, footer, children, right }: { title?: string; footer?: string; children: ReactNode; right?: ReactNode }) {
+/** The side padding rows bring along. */
+const SECTION_INSET = 16;
+
+export function Section({ title, footer, children, right, tight = false }: { title?: string; footer?: string; children: ReactNode; right?: ReactNode; /** One row of a list of settings: no wide gap under it. */ tight?: boolean }) {
   const t = useTheme();
   return (
-    <View style={{ marginBottom: t.layout.section }}>
+    <View style={{ marginBottom: tight ? 4 : t.layout.section }}>
       {(title || right) && (
         <View style={styles.sectionHeader}>
           {title && <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]}>{title}</Text>}
           {right}
         </View>
       )}
-      {/* The outline sits on the one shared shadow; the inner view clips rows to the rounded corners. */}
+      {/* No box: rows sit on the page, and their own 16pt sides are pulled out so they line up with the title. */}
       <Lift radius={t.layout.cardRadius}>
-        <View style={[styles.sectionBody, { backgroundColor: t.colors.cell, borderRadius: t.layout.cardRadius, ...t.chunky.card }]}>
-          <View style={{ borderRadius: t.layout.cardRadius - 2.5, overflow: 'hidden', borderCurve: 'continuous' }}>{children}</View>
-        </View>
+        <View style={[styles.sectionBody, { marginHorizontal: -SECTION_INSET }]}>{children}</View>
       </Lift>
       {footer && <Text style={[t.type.footnote, styles.sectionFooter, { color: t.colors.secondaryLabel }]}>{footer}</Text>}
     </View>
@@ -542,8 +540,8 @@ export function SearchField({ value, onChangeText, placeholder, style, onFocus, 
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   return (
-    // 48 high, a soft fill and no border; a 2px sky border while you type.
-    <View style={[styles.search, { backgroundColor: t.colors.fill, borderRadius: t.radius.md, borderColor: focused ? t.pop.sky : 'transparent' }, style]}>
+    // 48 high, a soft fill and no border; a thin grey line while you type.
+    <View style={[styles.search, { backgroundColor: t.colors.fill, borderRadius: radii.input, borderColor: focused ? t.night.pinkLine : 'transparent' }, style]}>
       <Icon name="search" size={18} color={t.colors.label} weight="semibold" />
       <TextInput maxFontSizeMultiplier={1.3}
         value={value}
@@ -574,8 +572,8 @@ export function SearchField({ value, onChangeText, placeholder, style, onFocus, 
 
 const styles = StyleSheet.create({
   textButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
-  textButtonLabel: { ...typography.headline, flexShrink: 1 },
-  textButtonSmall: { ...typography.footnote },
+  textButtonLabel: { ...typography.body, ...sans.medium, flexShrink: 1 },
+  textButtonSmall: { ...typography.callout, ...sans.medium },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -617,7 +615,7 @@ const styles = StyleSheet.create({
   sectionBody: { borderCurve: 'continuous' },
   // Lines up with the card's left edge.
   sectionFooter: { paddingHorizontal: 0, marginTop: 8 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderCurve: 'continuous', paddingLeft: 14, minHeight: 48, borderWidth: 2 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderCurve: 'continuous', paddingLeft: 14, minHeight: 48, borderWidth: 1 },
   searchInput: { flex: 1, alignSelf: 'stretch', minHeight: 44, paddingVertical: 0, outlineStyle: 'none' } as never,
 });
 
@@ -754,7 +752,7 @@ export function Segmented<T extends string>({
               // Until the thumb is ready, the chosen option draws its own yellow pill.
               style={[segStyles.item, small && segStyles.itemSmall, { borderWidth: t.stroke.thin, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.night.cream, borderColor: t.night.cream }]}
             >
-              <Text style={[t.type.footnote, { color: selected ? t.night.onBright : t.colors.secondaryLabel, fontFamily: selected ? t.fonts.black : t.fonts.bold, fontSize: small ? 13 : 14 }]}>{o.label}</Text>
+              <Text style={[t.type.footnote, { color: selected ? t.night.onBright : t.colors.secondaryLabel, ...t.fonts.semibold, fontSize: small ? 13 : 14 }]}>{o.label}</Text>
             </PressableScale>
           );
         })}
@@ -765,7 +763,7 @@ export function Segmented<T extends string>({
 }
 
 const segStyles = StyleSheet.create({
-  wrap: { flexDirection: 'row', borderRadius: radii.chip, padding: 3, borderWidth: 2, borderCurve: 'continuous' },
+  wrap: { flexDirection: 'row', borderRadius: radii.chip, padding: 3, borderWidth: 0, borderCurve: 'continuous' },
   track: { flexDirection: 'row' },
   // The yellow pill behind the chosen option (slides; childless, so animating its width is cheap).
   thumb: { position: 'absolute', left: 0, borderRadius: radii.chip, borderCurve: 'continuous' },

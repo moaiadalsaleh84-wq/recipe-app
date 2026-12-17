@@ -47,7 +47,7 @@ export default function CookbookEdit() {
 
   return (
     <FitSheet header={<PageHeader title={existing ? 'Rename cookbook' : 'New cookbook'} mode="cancel" inSheet />} contentStyle={styles.body} testID="cookbook-sheet">
-        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginBottom: 8, fontFamily: t.fonts.display, fontWeight: 'normal', ...typography.callout }]}>Name</Text>
+        <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, marginBottom: 8, ...t.fonts.semibold, ...typography.callout }]}>Name</Text>
         <TextInput maxFontSizeMultiplier={1.3}
           value={name}
           onChangeText={setName}
@@ -58,7 +58,7 @@ export default function CookbookEdit() {
           onSubmitEditing={save}
           maxLength={40}
           accessibilityLabel="Cookbook name"
-          style={[t.type.input, styles.input, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]}
+          style={[t.type.input, styles.input, { color: t.colors.label, ...t.field }]}
         />
         <Button label={existing ? 'Save' : 'Create cookbook'} icon={existing ? 'check' : 'plus'} onPress={save} disabled={!valid} style={{ marginTop: 20 }} />
     </FitSheet>

@@ -9,7 +9,7 @@ import Animated, { FadeIn, FadeOut, Keyframe, useAnimatedStyle, useReducedMotion
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { EASE_OUT, PRESS, reducedFade, springs } from '../../motion';
 import { PressableScale } from '../ui/PressableScale';
-import { card as cardLook, night, roles, shade, type as typeScale, typography, radii } from '../../theme';
+import { card as cardLook, night, roles, sans, shade, type as typeScale, typography, radii } from '../../theme';
 import { CountUp } from '../RollingNumber';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
@@ -58,10 +58,10 @@ export function SpeechBubble({ children, tail, tailAt = 0.5, center = false, sty
     : { top: along, marginTop: -TAIL / 2, left: out };
   // The rotated square shows two bordered sides: the two facing outward.
   const sides: Record<TailSide, ViewStyle> = {
-    down: { borderRightWidth: 2, borderBottomWidth: 2 },
-    up: { borderLeftWidth: 2, borderTopWidth: 2 },
-    right: { borderRightWidth: 2, borderTopWidth: 2 },
-    left: { borderLeftWidth: 2, borderBottomWidth: 2 },
+    down: { borderRightWidth: 1, borderBottomWidth: 1 },
+    up: { borderLeftWidth: 1, borderTopWidth: 1 },
+    right: { borderRightWidth: 1, borderTopWidth: 1 },
+    left: { borderLeftWidth: 1, borderBottomWidth: 1 },
   };
   // Grows out of the tail's side, toward the fox.
   const origin = tail === 'down' ? 'bottom' : tail === 'up' ? 'top' : tail;
@@ -294,7 +294,7 @@ export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, 
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={Math.max(6, Math.ceil((44 - size) / 2))}
-      style={[styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: onPhoto ? night.onPhoto : night.card }, onPhoto && styles.roundOnPhoto, style]}
+      style={[styles.round, { width: size, height: size, borderRadius: size / 2, backgroundColor: onPhoto ? night.onPhoto : roles.surfaceAlt }, onPhoto && styles.roundOnPhoto, style]}
     >
       <Icon name={icon} size={size * 0.45} color={color} />
     </PressableScale>
@@ -302,23 +302,23 @@ export function RoundButton({ icon, onPress, label, onPhoto = false, size = 40, 
 }
 
 /**
- * A text link ("I’ve got everything", "Not now", "Share list"): one clear style everywhere, cream
- * Inter SemiBold with a soft underline, so it never reads as a disabled heading. 44pt to tap.
+ * A text link ("I’ve got everything", "Not now", "Share list"): one quiet style everywhere, plain
+ * medium text with no underline. 44pt to tap.
  * `small` is for links inside a line of help (footnote size). `color` only for meaning (red delete).
  */
 export function TextButton({ label, onPress, color = night.text, small = false, style, testID }: { label: string; onPress: () => void; color?: string; /** Footnote-sized, for links inside a line of help. */ small?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
   return (
     <PressableScale onPress={onPress} scaleTo={PRESS.small} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[styles.textButton, style]} testID={testID}>
-      <Text style={[small ? linkSmall : link, { color, textDecorationColor: /^#[0-9a-f]{6}$/i.test(color) ? `${color}73` : color }]}>{label}</Text>
+      <Text style={[small ? linkSmall : link, { color, textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
     </PressableScale>
   );
 }
-const link: TextStyle = { ...typography.headline, textDecorationLine: 'underline' };
-const linkSmall: TextStyle = { ...link, ...typography.footnote };
+const link: TextStyle = { ...typography.body, ...sans.medium };
+const linkSmall: TextStyle = { ...typography.callout, ...sans.medium };
 
 /** A thin divider line. */
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ height: 1, backgroundColor: night.divider }, style]} />;
+  return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: night.divider }, style]} />;
 }
 
 /** Fades in and pops a reward chip in after `delay` (rare celebration moments). */
@@ -350,20 +350,20 @@ export function Glow({ size, color = night.saffron, opacity = 0.16, style }: { s
 }
 
 const styles = StyleSheet.create({
-  bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 2, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },
+  bubble: { backgroundColor: night.card, borderColor: night.edge, borderWidth: 1, borderRadius: radii.card, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 12 },
   tail: { position: 'absolute', width: TAIL, height: TAIL, backgroundColor: night.card, borderColor: night.edge, transform: [{ rotate: '45deg' }] },
-  tag: { height: 28, paddingHorizontal: 10, backgroundColor: night.card, borderWidth: 1, borderColor: roles.border, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  tag: { height: 28, paddingHorizontal: 11, backgroundColor: roles.surfaceAlt, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   tagSmall: { height: 24, paddingHorizontal: 9, borderRadius: radii.chip },
   tagText: { ...typography.footnote },
   tagTextSmall: { ...typography.footnote },
-  pinkFace: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 6 },
-  card: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16 },
+  pinkFace: { ...cardLook, paddingVertical: 8, gap: 6 },
+  card: { ...cardLook, paddingVertical: 8 },
   /** Cards have no border now (white on the page, a soft shadow): kept so `bordered` still works. */
   cardBorder: {},
-  stats: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: night.divider },
+  stats: { flexDirection: 'row' },
   stat: { flex: 1, paddingVertical: 14, gap: 6, paddingRight: 8 },
-  statDivider: { borderLeftWidth: 1, borderLeftColor: night.divider, paddingLeft: 14 },
-  statValue: { ...typography.title2, color: night.text },
+  statDivider: {},
+  statValue: { ...typography.figure, color: night.text },
   round: { alignItems: 'center', justifyContent: 'center' },
   /** A soft shadow lifts the white circle off light photos too. */
   roundOnPhoto: { boxShadow: `0 1px 4px ${shade(0.18)}` },

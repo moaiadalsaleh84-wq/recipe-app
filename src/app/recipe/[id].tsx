@@ -24,7 +24,7 @@ import { EmptyState } from '../../components/ui';
 import { ImportHint, ImportedPhotoOverlay, RecipeByRow, chooseOwnPhoto, isImported, useOpenLink } from '../../components/ImportCredit';
 import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
 import { HeartPop } from '../../components/Feel';
-import { Bar, Divider, IngredientHeading, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
+import { Bar, IngredientHeading, MonoLabel, RoundButton, SwapNumber } from '../../components/night';
 import { goalsOn, type Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { playSound } from '../../lib/sounds';
@@ -40,7 +40,7 @@ import { ingredientSections } from '../../lib/ingredientSections';
 import { isStaple, pantryHas } from '../../lib/pantry';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
-import { alpha, card as cardLook, fonts, night, roles, shade, useTheme, typography, radii } from '../../theme';
+import { alpha, field, floating, fonts, night, roles, shade, useTheme, typography, radii } from '../../theme';
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { useAdminMode } from '../../lib/discoverApi';
@@ -60,7 +60,7 @@ const LINE_CLEAR = alpha(roles.line, 0);
 function RecipeScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const toast = useToast();
   const toggleFavorite = useToggleFavorite();
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
@@ -91,8 +91,9 @@ function RecipeScreen() {
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.set(e.contentOffset.y);
   });
-  // The photo: full width, a little taller than 4:5 of the width (393 → 322pt, like the mockup).
-  const heroHeight = Math.round(width * 0.82);
+  // The photo is the hero: nearly half the screen, but short enough that the name and the facts show above the
+  // buttons on every phone. (Imported and own photos keep 4:3-ish, so a small one is never blown up.)
+  const heroHeight = Math.round(Math.min(width * (typeof recipe?.image === 'number' ? 1 : 0.82), height * 0.46));
   // Once the photo has scrolled up under the buttons, a solid bar fades in behind them.
   const barThreshold = Math.max(80, heroHeight - insets.top - 56);
   const barStyle = useAnimatedStyle(() => {
@@ -210,7 +211,11 @@ function RecipeScreen() {
     : null;
 
   // The one row of facts. (No calories known: left out, never "0 kcal".)
-  const facts = [duration(recipe.minutes), recipe.calories > 0 ? nb(recipe.calories, 'kcal') : null, recipe.difficulty].filter((x): x is string => !!x);
+  const facts = [
+    { label: 'Time', value: duration(recipe.minutes) },
+    ...(recipe.calories > 0 ? [{ label: 'Calories', value: nb(recipe.calories, 'kcal') }] : []),
+    ...(recipe.difficulty ? [{ label: 'Level', value: recipe.difficulty as string }] : []),
+  ];
 
   // Everything else lives in the ⋯ menu, which only shows when there's something in it.
   const menuRows = [
@@ -260,7 +265,7 @@ function RecipeScreen() {
               {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
             </PhotoFrame>
           </Link.AppleZoomTarget>
-          {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
+          {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" color={t.pop.white} onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
         </View>
 
         {/* Everything is here from the first frame: the page never slides in empty. */}
@@ -283,10 +288,15 @@ function RecipeScreen() {
             </>
           )}
           {!imported && !!recipe.sourceUrl && <SourceLink url={recipe.sourceUrl} onOpen={() => openLink(recipe.sourceUrl)} />}
-          <View style={styles.facts} accessible accessibilityLabel={facts.join(', ')} testID="recipe-facts">
-            <Text style={[t.type.headline, { color: t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-              {facts.join('  ·  ')}
-            </Text>
+          <View style={styles.facts} accessible accessibilityLabel={facts.map((f) => `${f.label}: ${f.value}`).join(', ')} testID="recipe-facts">
+            {facts.map((f) => (
+              <View key={f.label}>
+                <Text style={[t.type.figure, { color: t.colors.label }]} numberOfLines={1}>
+                  {f.value}
+                </Text>
+                <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>{f.label}</Text>
+              </View>
+            ))}
           </View>
           {estimatedLine && (
             <PressableScale onPress={() => setEstOpen((o) => !o)} haptic="select" scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${estimatedLine}. ${estOpen ? 'Hide' : 'Show'} why`} aria-expanded={estOpen} hitSlop={8} style={styles.estLine} testID="estimated-line">
@@ -333,7 +343,6 @@ function RecipeScreen() {
                 const home = staple || atHome(ing.name);
                 return (
                   <View key={`${ing.id}-${i}`}>
-                    <Divider />
                     <PressableScale
                       onPress={staple ? undefined : () => toggleHome(ing.name)}
                       haptic={null}
@@ -371,7 +380,6 @@ function RecipeScreen() {
             <View testID="tab-steps">
               {recipe.steps.map((step, i) => (
                 <View key={i}>
-                  {i > 0 && <Divider />}
                   <View style={styles.step} accessible accessibilityLabel={`Step ${i + 1}. ${stepFor(step)}`}>
                     <Text style={[t.type.mono, { color: night.pink, width: 30 }]}>{String(i + 1).padStart(2, '0')}</Text>
                     <View style={{ flex: 1, gap: 4 }}>
@@ -395,7 +403,7 @@ function RecipeScreen() {
                 onPress={() => router.push({ pathname: '/recipe-notes', params: { id: recipe.id } })}
                 accessibilityRole="button"
                 accessibilityLabel={notes[recipe.id] ? `My notes: ${notes[recipe.id]}. Edit` : 'Add a note'}
-                style={[styles.notesRow, { backgroundColor: t.night.card }]}
+                style={styles.notesRow}
                 testID="notes-row"
               >
                 <Icon name="notes" size={20} color={t.colors.secondaryLabel} />
@@ -432,23 +440,22 @@ function RecipeScreen() {
         {/* Both labels at the full 17pt, never cut: "Add 19", or a short "List" when nothing is missing, is
             as wide as its text needs; Start cooking takes the rest. */}
         <Button
-          kind="secondary"
-          icon="cart"
-          label={missing > 0 ? <SwapNumber style={[t.type.headline, { color: t.colors.label }]}>{`Add ${missing}`}</SwapNumber> : 'List'}
+          kind="dark"
+          label={missing > 0 ? <SwapNumber style={[t.type.headline, { color: t.c.onBrand }]}>{`Add ${missing} to list`}</SwapNumber> : 'Add to list'}
           fit={false}
           accessibilityLabel={missing > 0 ? `Add the ${missing} missing ingredients to your list` : 'Add ingredients to your list'}
           onPress={() => router.push({ pathname: '/add-to-list', params: { recipe: recipe.id, servings: String(servings) } })}
           style={{ flexShrink: 0 }}
-          faceStyle={{ paddingHorizontal: 16 }}
+          faceStyle={{ paddingHorizontal: 20 }}
           testID="add-missing"
         />
-        <Button label="Start cooking" fit={false} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1 }} faceStyle={{ paddingHorizontal: 12 }} testID="cook-now" />
+        <Button label="Start cooking" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} style={{ flex: 1 }} faceStyle={{ paddingHorizontal: 12 }} testID="cook-now" />
       </View>
     </View>
   );
 }
 
-/** Ingredients · Steps · Nutrition, with a pink line under the open one. */
+/** Ingredients · Steps · Nutrition: plain words, the open one black. */
 function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
   const t = useTheme();
   const tabs: { id: Tab; label: string }[] = [
@@ -470,8 +477,7 @@ function Tabs({ value, onChange }: { value: Tab; onChange: (t: Tab) => void }) {
             style={styles.tab}
             testID={`tab-${x.id}`}
           >
-            <Text style={[styles.tabText, { color: on ? t.colors.label : t.colors.secondaryLabel }]}>{x.label}</Text>
-            <View style={[styles.tabLine, { backgroundColor: on ? night.pink : 'transparent' }]} />
+            <Text style={[styles.tabText, on && fonts.semibold, { color: on ? t.colors.label : t.colors.secondaryLabel }]}>{x.label}</Text>
           </PressableScale>
         );
       })}
@@ -517,7 +523,7 @@ function SourceLink({ url, onOpen }: { url: string; onOpen: () => void }) {
   return (
     <PressableScale onPress={onOpen} accessibilityRole="link" accessibilityLabel={`Open original recipe at ${hostOf(url)}`} style={styles.source}>
       <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}>
-        Original at <Text style={{ color: t.colors.label, fontFamily: fonts.interSemi }}>{hostOf(url)}</Text>
+        Original at <Text style={{ color: t.colors.label, ...fonts.semibold }}>{hostOf(url)}</Text>
       </Text>
       <Icon name="chevronRight" size={13} color={t.colors.secondaryLabel} />
     </PressableScale>
@@ -536,7 +542,7 @@ function Nutrition({ recipe, proteinGoal }: { recipe: Recipe; proteinGoal?: numb
   ];
   return (
     <View style={{ paddingTop: 16, gap: 18 }} testID="tab-nutrition" accessible accessibilityLabel={`${recipe.calories} calories, ${protein} grams protein, ${carbs} grams carbs, ${fat} grams fat per serving`}>
-      <Text style={[t.type.display, { color: t.colors.label }]}>
+      <Text style={[t.type.figure, { fontSize: 32, lineHeight: 41, color: t.colors.label }]}>
         {nb(recipe.calories, 'kcal')}
         <Text style={[t.type.body, { color: t.colors.secondaryLabel }]}> per serving</Text>
       </Text>
@@ -583,8 +589,8 @@ function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: 
   return (
     // Springs out of the ⋯ button's corner (top right) and back.
     <Popover visible={visible} onClose={onClose} style={[styles.menu, { top }]}>
-        <View style={[styles.menuFace, { backgroundColor: t.night.card, borderColor: t.night.edge }]} accessibilityRole="menu">
-          {rows.map((r, i) => (
+        <View style={styles.menuFace} accessibilityRole="menu">
+          {rows.map((r) => (
             <PressableScale
               key={r.label}
               onPress={() => {
@@ -594,7 +600,7 @@ function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: 
               accessibilityLabel={r.label}
               accessibilityRole="menuitem"
               scaleTo={0.98}
-              style={[styles.menuRow, i > 0 && { borderTopWidth: 1, borderTopColor: t.colors.separator }]}
+              style={styles.menuRow}
             >
               <Icon name={r.icon} size={18} color={r.destructive ? t.colors.destructive : night.pink} />
               <Text style={[t.type.body, { color: r.destructive ? t.colors.destructive : t.colors.label, flex: 1 }]}>{r.label}</Text>
@@ -613,31 +619,30 @@ const hostOf = (url: string) => {
 const styles = StyleSheet.create({
   heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
-  body: { paddingHorizontal: 20, paddingTop: 16 },
+  body: { paddingHorizontal: 20, paddingTop: 20 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, alignSelf: 'flex-start' },
-  facts: { marginTop: 8 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32, rowGap: 10, marginTop: 14 },
   estLine: { marginTop: 10, alignSelf: 'flex-start' },
   estRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tabs: { flexDirection: 'row', gap: 24, marginTop: 22, borderBottomWidth: 1, borderBottomColor: night.divider },
-  tab: { paddingTop: 6, minHeight: 44, justifyContent: 'space-between' },
-  tabText: { ...typography.headline },
-  tabLine: { height: 3, borderRadius: radii.chip, marginTop: 10, marginBottom: -1 },
+  tabs: { flexDirection: 'row', gap: 24, marginTop: 26 },
+  tab: { minHeight: 44, justifyContent: 'center' },
+  tabText: { ...typography.body, fontSize: 18 },
   servingsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepperText: { minWidth: 92, alignItems: 'center' },
-  ingredient: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 },
+  ingredient: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 50, paddingVertical: 7 },
   ingLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   amount: { minWidth: 48, maxWidth: 110, ...typography.body, textAlign: 'right' },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
-  h2: { marginTop: 32, marginBottom: 12 },
-  notesRow: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 14, borderCurve: 'continuous' },
+  h2: { marginTop: 44, marginBottom: 14 },
+  notesRow: { ...field, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 14, borderCurve: 'continuous' },
   controls: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1 },
   controlsRight: { flexDirection: 'row', gap: 10 },
   menu: { position: 'absolute', right: 16, width: 260, maxWidth: '90%' },
-  menuFace: { borderRadius: radii.button, overflow: 'hidden', borderCurve: 'continuous', borderWidth: 2 },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 54 },
-  bottom: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 4, backgroundColor: night.bg },
-  fade: { position: 'absolute', left: 0, right: 0, top: -44, height: 44 },
+  menuFace: { ...floating, borderRadius: radii.menu, borderCurve: 'continuous', paddingVertical: 6 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 48 },
+  bottom: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 4, backgroundColor: night.bg },
+  fade: { position: 'absolute', left: 0, right: 0, top: -40, height: 40 },
 });
 
 export default withProfiler('Recipe', RecipeScreen);

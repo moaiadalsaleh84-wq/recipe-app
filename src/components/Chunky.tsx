@@ -3,7 +3,7 @@ import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } 
 import { PRESS, usePress } from '../motion';
 import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../lib/haptics';
-import { depth as DEPTH, pop, radius as RADIUS, stroke } from '../theme';
+import { depth as DEPTH, pop, radius as RADIUS } from '../theme';
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
   children: ReactNode;
@@ -26,8 +26,8 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * The app's pressable surface (the engine behind Button-style controls): a colored face with a
- * thick ink outline on a solid ink shadow. While pressed, the face moves down onto the shadow.
+ * The app's pressable surface (the engine behind Button-style controls): a flat colored face that
+ * shrinks a little while pressed.
  */
 export function Chunky({ children, face, radius, depth = DEPTH.button, style, faceStyle, haptic = null, disabled, onPressIn, onPressOut, onPress, ...rest }: Props) {
   const r = radius ?? RADIUS.md;
@@ -53,8 +53,8 @@ export function Chunky({ children, face, radius, depth = DEPTH.button, style, fa
       }}
       style={[{ paddingBottom: depth }, style, press.style]}
     >
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: depth, borderRadius: r, backgroundColor: pop.ink, borderCurve: 'continuous' }} />
-      <Animated.View style={[{ backgroundColor: disabled ? pop.lilacTint : face, borderRadius: r, borderWidth: stroke.thick, borderColor: pop.line, borderCurve: 'continuous' }, faceStyle, press.faceStyle]}>{children}</Animated.View>
+      {depth > 0 && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: depth, borderRadius: r, backgroundColor: pop.ink, borderCurve: 'continuous' }} />}
+      <Animated.View style={[{ backgroundColor: disabled ? pop.lilacTint : face, borderRadius: r, borderCurve: 'continuous' }, faceStyle, press.faceStyle]}>{children}</Animated.View>
     </AnimatedPressable>
   );
 }

@@ -43,7 +43,7 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
     <View style={[styles.card, { backgroundColor: night.tint }]} testID="admin-publish">
       <View style={styles.head}>
         <Icon name="crown" size={16} color={pop.ink} weight="bold" />
-        <Text style={[t.type.footnote, { color: pop.ink, fontFamily: t.fonts.black, flex: 1 }]}>Admin · only you see this</Text>
+        <Text style={[t.type.footnote, { color: pop.ink, ...t.fonts.semibold, flex: 1 }]}>Admin · only you see this</Text>
       </View>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
@@ -71,8 +71,8 @@ export function AdminPublishCard({ recipe }: { recipe: Recipe }) {
       </View>
       {published && (
         <View style={styles.buttons}>
-          <Button label="Edit" accessibilityLabel="Edit and publish again" size="small" color={pop.white} onPress={openPublish} style={{ flex: 1 }} />
-          <Button label="Unpublish" size="small" color={pop.white} onPress={() => void unpublish()} testID="admin-unpublish" />
+          <Button label="Edit" accessibilityLabel="Edit and publish again" size="small" kind="secondary" onPress={openPublish} style={{ flex: 1 }} />
+          <Button label="Unpublish" size="small" kind="secondary" onPress={() => void unpublish()} testID="admin-unpublish" />
         </View>
       )}
     </View>

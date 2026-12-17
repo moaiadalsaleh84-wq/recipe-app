@@ -46,7 +46,7 @@ import { useClipboardHasText } from '../lib/clipboardText';
 import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
 import { FREE_LIMITS, useStore } from '../state/store';
-import { card as cardLook, night, roles, useTheme, typography, radii } from '../theme';
+import { field as fieldLook, night, roles, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui/Button';
@@ -438,7 +438,7 @@ export default function ImportScreen() {
           <Animated.View entering={FadeIn.duration(200)} accessibilityLiveRegion="polite" testID="import-loading">
             {/* The picture and the credited creator as soon as we have them. */}
             <View style={styles.sourceRow}>
-              <PhotoFrame uri={preview?.imageUrl && !previewFailed ? preview.imageUrl : null} radius={14} placeholderColor={night.card} onError={() => setPreviewFailed(true)} style={styles.sourcePhoto} testID={preview?.imageUrl && !previewFailed ? 'loading-thumb' : undefined} />
+              <PhotoFrame uri={preview?.imageUrl && !previewFailed ? preview.imageUrl : null} radius={14} placeholderColor={roles.surfaceAlt} onError={() => setPreviewFailed(true)} style={styles.sourcePhoto} testID={preview?.imageUrl && !previewFailed ? 'loading-thumb' : undefined} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 {handle || preview?.credit?.siteName ? (
                   <View testID="loading-credit">
@@ -608,7 +608,7 @@ function StageLine({ label, index, state }: { label: string; index: number; stat
   return (
     <View style={styles.stage} testID={`stage-${index}`} accessibilityLabel={`${label}${state === 'done' ? ', done' : state === 'active' ? ', working' : ''}`}>
       <Text style={[t.type.mono, { color: numColor, width: 34, ...typography.callout }]}>{String(index + 1).padStart(2, '0')}</Text>
-      <Text style={[t.type.item, { flex: 1, color: state === 'todo' ? t.colors.tertiaryLabel : state === 'active' ? t.colors.label : t.colors.secondaryLabel, fontFamily: state === 'active' ? t.fonts.interSemi : t.fonts.inter }]}>{label}</Text>
+      <Text style={[t.type.item, { flex: 1, color: state === 'todo' ? t.colors.tertiaryLabel : state === 'active' ? t.colors.label : t.colors.secondaryLabel, ...(state === 'active' ? t.fonts.semibold : t.fonts.regular) }]}>{label}</Text>
       {state === 'done' && (
         <PopIn>
           <Icon name="check" size={18} color={night.green} />
@@ -630,11 +630,11 @@ const styles = StyleSheet.create({
   headerCenter: { flex: 1, alignItems: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   helpRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
-  help: { ...cardLook, borderRadius: radii.thumbnail, padding: 12, borderCurve: 'continuous' },
-  inputWrap: { ...cardLook, borderRadius: radii.input, padding: 14, borderCurve: 'continuous' },
+  help: { paddingVertical: 8, borderCurve: 'continuous' },
+  inputWrap: { ...fieldLook, borderRadius: radii.input, padding: 14, borderCurve: 'continuous' },
   input: { minHeight: 120, textAlignVertical: 'top', outlineStyle: 'none' } as never,
   inputActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 },
-  pasteBtn: { backgroundColor: roles.surface, borderWidth: 1, borderColor: roles.border, flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: radii.chip },
+  pasteBtn: { backgroundColor: roles.surface, flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: radii.chip },
   notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: radii.thumbnail, marginBottom: 12 },
   offer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingLeft: 16, borderRadius: radii.card, marginBottom: 14, borderCurve: 'continuous' },
   sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },

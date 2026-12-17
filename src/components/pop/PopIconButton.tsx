@@ -4,7 +4,7 @@ import { Text } from '../Text';
 import { PRESS, usePress } from '../../motion';
 import Animated from 'react-native-reanimated';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { pop, typography, radii } from '../../theme';
+import { pop, roles, typography, radii } from '../../theme';
 import { onFace } from '../ui/Button';
 import { Icon, type IconName } from '../Icon';
 
@@ -14,7 +14,7 @@ type Props = {
   /** Required: every icon-only button needs a name for VoiceOver. */
   accessibilityLabel: string;
   accessibilityHint?: string;
-  /** Face color (default white). */
+  /** Face color (default soft grey). */
   color?: string;
   iconColor?: string;
   /** Diameter (default 44, never smaller than the 44pt tap target). */
@@ -36,7 +36,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  * A round icon button, like every icon button in the app: a flat 40pt white circle with an ink icon
  * (no border, no 3D edge). Shrinks to 96% while pressed. 40 to look at, 44+ to tap.
  */
-export function PopIconButton({ icon, onPress, accessibilityLabel, accessibilityHint, color = pop.white, iconColor: iconColorProp, size = 40, iconSize, badge, disabled, haptic = null, style, testID, children }: Props) {
+export function PopIconButton({ icon, onPress, accessibilityLabel, accessibilityHint, color = roles.surfaceAlt, iconColor: iconColorProp, size = 40, iconSize, badge, disabled, haptic = null, style, testID, children }: Props) {
   const depth = 0;
   const press = usePress({ scale: PRESS.small, drop: depth });
   const d = size;

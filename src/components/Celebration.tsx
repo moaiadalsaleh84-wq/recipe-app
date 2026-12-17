@@ -131,7 +131,7 @@ function CelebrationView({ info, onDone, overTabs }: { info: CelebrationInfo; on
         </Text>
         <Text style={[t.type.headline, styles.center, { color: night.onBright }]}>{info.message}</Text>
         {info.also ? <Text style={[t.type.headline, styles.center, { color: night.onBright }]}>{info.also}</Text> : null}
-        <Button kind="secondary" label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
+        <Button color={roles.surface} label="Continue" onPress={onDone} style={{ alignSelf: 'stretch', marginTop: 8 }} testID="celebration-continue" />
       </Animated.View>
     </Animated.View>
   );

@@ -213,14 +213,14 @@ export default function NewRecipe() {
             onPress={pickPhoto}
             accessibilityLabel={photo ? 'Change photo' : 'Add a photo'}
             // With a photo, the PhotoFrame draws the ink border; the empty box keeps the card look.
-            style={[styles.photo, !photo && { backgroundColor: t.colors.cell, ...t.chunky.card }]}
+            style={[styles.photo, !photo && t.field]}
           >
             {photo ? (
               <PhotoFrame uri={photo} radius={20} onError={() => setPhoto(null)} style={StyleSheet.absoluteFill} />
             ) : (
               <>
                 <Icon name="camera" size={28} color={t.colors.tint} />
-                <Text style={[t.type.subhead, { color: t.colors.tint, fontWeight: 'normal', fontFamily: t.fonts.rounded }]}>Add a photo</Text>
+                <Text style={[t.type.subhead, { color: t.colors.tint, ...t.fonts.semibold }]}>Add a photo</Text>
               </>
             )}
           </PressableScale>
@@ -246,13 +246,13 @@ export default function NewRecipe() {
         </View>
 
         <Lift radius={16} style={{ marginTop: 18 }}>
-          <View style={[styles.row, { backgroundColor: t.colors.cell, ...t.chunky.card }]}>
+          <View style={styles.row}>
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Minutes</Text>
             <Stepper value={minutes} onChange={setMinutes} min={5} max={600} label="minutes" />
           </View>
         </Lift>
-        <Lift radius={16} style={{ marginTop: 10 }}>
-          <View style={[styles.row, { backgroundColor: t.colors.cell, ...t.chunky.card }]}>
+        <Lift radius={16}>
+          <View style={styles.row}>
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Servings</Text>
             <Stepper value={servings} onChange={setServings} label="servings" />
           </View>
@@ -282,7 +282,7 @@ export default function NewRecipe() {
                 keyboardType="decimal-pad"
                 accessibilityLabel={`Ingredient ${i + 1} amount`}
                 placeholderTextColor={t.colors.tertiaryLabel}
-                style={[t.type.input, styles.input, styles.amount, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]}
+                style={[t.type.input, styles.input, styles.amount, { color: t.colors.label, ...t.field }]}
               />
               <TextInput
                 maxFontSizeMultiplier={1.3}
@@ -294,7 +294,7 @@ export default function NewRecipe() {
                 autoCorrect={false}
                 accessibilityLabel={`Ingredient ${i + 1} unit, like g, cup or tbsp`}
                 placeholderTextColor={t.colors.tertiaryLabel}
-                style={[t.type.input, styles.input, styles.unit, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]}
+                style={[t.type.input, styles.input, styles.unit, { color: t.colors.label, ...t.field }]}
               />
               <TextInput
                 maxFontSizeMultiplier={1.3}
@@ -304,7 +304,7 @@ export default function NewRecipe() {
                 maxLength={80}
                 accessibilityLabel={`Ingredient ${i + 1} name`}
                 placeholderTextColor={t.colors.tertiaryLabel}
-                style={[t.type.input, styles.input, styles.name, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]}
+                style={[t.type.input, styles.input, styles.name, { color: t.colors.label, ...t.field }]}
               />
               <PressableScale onPress={() => removeRow(r.key)} accessibilityLabel={`Remove ingredient ${i + 1}`} style={styles.remove} hitSlop={6}>
                 <Icon name="close" size={14} color={t.colors.secondaryLabel} weight="bold" />
@@ -345,7 +345,7 @@ export default function NewRecipe() {
 
 function Label({ text }: { text: string }) {
   const t = useTheme();
-  return <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, fontFamily: t.fonts.display, fontWeight: 'normal', ...typography.callout, marginTop: 16, marginBottom: 8 }]}>{text}</Text>;
+  return <Text style={[t.type.footnote, { color: t.colors.secondaryLabel, ...t.fonts.semibold, ...typography.callout, marginTop: 16, marginBottom: 8 }]}>{text}</Text>;
 }
 
 function Field({ label, hint, multiline, ...props }: TextInputProps & { label: string; hint?: string }) {
@@ -358,7 +358,7 @@ function Field({ label, hint, multiline, ...props }: TextInputProps & { label: s
         multiline={multiline}
         placeholderTextColor={t.colors.tertiaryLabel}
         accessibilityLabel={label}
-        style={[multiline ? t.type.body : t.type.input, styles.input, multiline && styles.multiline, { color: t.colors.label, backgroundColor: t.colors.cell, ...t.chunky.card }]}
+        style={[multiline ? t.type.body : t.type.input, styles.input, multiline && styles.multiline, { color: t.colors.label, ...t.field }]}
       />
       {hint && <Text style={[t.type.caption1, { color: t.colors.secondaryLabel, marginTop: 6, marginLeft: 4 }]}>{hint}</Text>}
     </View>
@@ -378,6 +378,6 @@ const styles = StyleSheet.create({
   photo: { height: 170, borderRadius: radii.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden', borderCurve: 'continuous' },
   input: { minHeight: 50, borderRadius: radii.input, paddingHorizontal: 14, paddingVertical: 12, borderCurve: 'continuous', outlineStyle: 'none' } as never,
   multiline: { minHeight: 130, textAlignVertical: 'top' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, minHeight: 56, borderRadius: radii.card, borderCurve: 'continuous' },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: radii.card, marginBottom: 16 },
 });

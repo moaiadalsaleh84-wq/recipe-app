@@ -27,7 +27,7 @@ import { nb, noWidow } from '../lib/text';
 import { useTonightPick } from '../lib/tonightPick';
 import { useStats } from '../state/stats';
 import { totalsFor, useStore } from '../state/store';
-import { card as cardLook, fonts, night, roles, useTheme, typography, radii } from '../theme';
+import { fonts, night, roles, useTheme, typography, radii } from '../theme';
 import { TopFade } from '../components/TopFade';
 
 const dayKey = (d: Date) => d.toDateString();
@@ -93,7 +93,7 @@ export default function ProfileScreen() {
         </View>
         <View style={styles.top}>
           <View style={[styles.avatar, { backgroundColor: night.lilac }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={[t.type.title1, { color: night.onBright }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
+            <Text style={[t.type.figure, { color: night.onBright }]}>{(firstName[0] ?? '?').toUpperCase()}</Text>
           </View>
           <Text style={[t.type.largeTitle, { color: t.colors.label, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
             {firstName || 'You'}
@@ -103,8 +103,8 @@ export default function ProfileScreen() {
         {/* Free users only, and only after the first "Dinner's served" (offerPro). */}
         {!isPro && offerPro && (
           <PressableScale onPress={() => showPaywall('settings')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Pantry Pop Pro. Unlimited imports and cookbooks" style={styles.proCard} testID="pro-card">
-            <View style={[styles.crown, { borderColor: t.colors.border }]}>
-              <Icon name="crown" size={20} color={roles.brand} />
+            <View style={[styles.crown, t.field]}>
+              <Icon name="crown" size={20} color={roles.ink} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[t.type.headline, { color: t.colors.label }]}>Pantry Pop Pro</Text>
@@ -127,7 +127,7 @@ export default function ProfileScreen() {
             {streak > 0 && freezesLeft > 0 && (
               <View style={[styles.pill, { backgroundColor: night.card, borderColor: roles.border }]} testID="streak-freeze">
                 <Icon name="snowflake" size={14} color={night.sky} />
-                <Text style={[t.type.subhead, { color: night.sky, fontFamily: fonts.interSemi }]}>{`${freezesLeft} freeze ready`}</Text>
+                <Text style={[t.type.subhead, { color: night.sky, ...fonts.semibold }]}>{`${freezesLeft} freeze ready`}</Text>
               </View>
             )}
           </View>
@@ -142,7 +142,7 @@ export default function ProfileScreen() {
           <>
             <SectionHeader title="Your kitchen" />
             {/* Three equal columns: a big number (or the favorite's photo) above a one-line label. */}
-            <PopCard color={night.card} contentStyle={styles.kitchen} testID="your-kitchen">
+            <PopCard contentStyle={styles.kitchen} testID="your-kitchen">
               <KitchenStat value={history.length} label={history.length === 1 ? 'meal cooked' : 'meals cooked'} />
               <KitchenStat value={minutesCooked} label="minutes" />
               {favorite && (
@@ -150,7 +150,7 @@ export default function ProfileScreen() {
                   <View style={styles.kitchenTop}>
                     <PhotoFrame recipe={favorite} radius={12} iconSize={16} square style={{ width: 40, height: 40 }} />
                   </View>
-                  <Text style={[t.type.caption1, styles.kitchenLabel, { color: t.pop.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.colors.secondaryLabel }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                     Favorite
                   </Text>
                 </PressableScale>
@@ -236,7 +236,7 @@ export default function ProfileScreen() {
                       </Text>
                     </View>
                   </PressableScale>
-                  <PopIconButton icon="restart" style={styles.replay} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} accessibilityLabel="Cook again" accessibilityHint={`Cooks ${r.title} again`} />
+                  <PopIconButton icon="restart" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: r.id } })} accessibilityLabel="Cook again" accessibilityHint={`Cooks ${r.title} again`} />
                 </PopCard>
               );
             })}
@@ -269,7 +269,7 @@ function KitchenStat({ value, label }: { value: number; label: string }) {
       <View style={styles.kitchenTop}>
         <AnimatedNumber value={value} style={[styles.kitchenNum, { color: t.pop.ink }]} />
       </View>
-      <Text style={[t.type.caption1, styles.kitchenLabel, { color: t.pop.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+      <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.colors.secondaryLabel }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>
     </View>
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'space-between' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16 },
   avatar: { width: 64, height: 64, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  proCard: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 16, borderRadius: radii.card, borderCurve: 'continuous' },
+  proCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, paddingVertical: 8 },
   streakCard: { marginTop: 14, padding: 18 },
   streakFill: { borderRadius: radii.card, borderCurve: 'continuous' },
   // The streak always shows in full: when there's no room beside it, the freeze pill drops to the next line.
@@ -311,18 +311,16 @@ const styles = StyleSheet.create({
   badgeCount: { fontSize: 13, lineHeight: 17, textAlign: 'center', fontVariant: ['tabular-nums'] },
   // "33 of 285 g" and the Edit button on one line (the button keeps its 44pt tap height without adding space).
   goalLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: -6 },
-  kitchen: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 16, paddingHorizontal: 12 },
+  kitchen: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   // Three equal columns, each centered: a 40pt-high top (big number or the favorite's photo) and a one-line label.
   kitchenCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   kitchenTop: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   kitchenLabel: { textAlign: 'center', alignSelf: 'stretch' },
-  kitchenNum: { ...typography.title1 },
-  emptyHistory: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.card, borderCurve: 'continuous' },
-  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12 },
-  historyMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, minHeight: 76 },
+  kitchenNum: { ...typography.figure, fontSize: 28, lineHeight: 34 },
+  emptyHistory: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
+  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  historyMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 },
   historyThumb: { width: 56, height: 56 },
-  // A white circle on a white card: the thin border keeps the circle visible.
-  replay: { borderWidth: 1, borderColor: roles.border, borderRadius: radii.chip },
-  crown: { width: 44, height: 44, borderRadius: radii.chip, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  crown: { width: 44, height: 44, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   goal: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
 });

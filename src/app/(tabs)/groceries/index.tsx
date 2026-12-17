@@ -27,7 +27,7 @@ import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { EASE_OUT, enter, leave, reducedFade, rowDownOut, rowIn, rowsClose, rowShut, springs } from '../../../motion';
 import { useStore } from '../../../state/store';
-import { card as cardLook, night, roles, useTheme, radii } from '../../../theme';
+import { field as fieldLook, night, roles, useTheme, radii } from '../../../theme';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
 import { shortName } from '../../../lib/text';
@@ -126,7 +126,7 @@ export default function GroceriesScreen() {
   const row = (item: GroceryItem, i: number) => (
     <Animated.View key={item.key} entering={item.checked ? rowIn(reduceMotion) : enter(0, reduceMotion)} exiting={clearing ? undefined : leaving === item.key ? rowShut(reduceMotion) : rowDownOut(reduceMotion)} layout={rowsClose(reduceMotion)} style={styles.rowClip}>
       <SweepOut on={clearing} index={i}>
-        <Divider />
+        {i > 0 && <Divider />}
         <GroceryRow item={item} hideRecipe={!!onlyRecipe} onToggle={(quiet, from) => toggle(item, quiet, from)} onSwipeTick={() => swipedAway(item, () => toggle(item))} onDelete={() => remove(item)} />
       </SweepOut>
     </Animated.View>
@@ -148,7 +148,7 @@ export default function GroceriesScreen() {
 
   const list = toBuy.map((g, gi) => {
     return (
-      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} exiting={leave(reduceMotion)} layout={rowsClose(reduceMotion)} style={{ marginTop: 24 }}>
+      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} exiting={leave(reduceMotion)} layout={rowsClose(reduceMotion)} style={{ marginTop: 30 }}>
         <View style={styles.aisleHead}>
           <MonoLabel style={{ flex: 1 }}>{g.aisle}</MonoLabel>
         </View>
@@ -415,10 +415,10 @@ function SwipeAction({ moved, side, color, icon }: { moved: SharedValue<number>;
 
 const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
-  addField: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', marginTop: 14 },
+  addField: { ...fieldLook, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 18, paddingRight: 6, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', marginTop: 14 },
   addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, outlineStyle: 'none' } as never,
   fieldButton: { paddingHorizontal: 10 },
-  aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
+  aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 18 },
   empty: { alignItems: 'center', paddingTop: 36, paddingHorizontal: 8 },
   doneCard: { paddingTop: 28, paddingBottom: 22, alignItems: 'stretch' },

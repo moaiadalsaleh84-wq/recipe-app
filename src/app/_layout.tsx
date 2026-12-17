@@ -1,6 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -13,6 +12,7 @@ import { ReminderSync } from '../components/ReminderSync';
 import { SoundSync } from '../components/SoundSync';
 import { NotificationTaps } from '../components/NotificationTaps';
 import { ToastProvider } from '../components/ui/Toast';
+import { Splash } from '../components/Splash';
 import { CoverCleaner } from '../components/CoverCleaner';
 import { ImportUpkeep } from '../components/ImportUpkeep';
 import { StoreProvider, useStore } from '../state/store';
@@ -22,6 +22,7 @@ import { LookProvider } from '../components/mascot/look';
 import { FoxBubbleHost } from '../components/mascot/FoxBubble';
 import { FoxVarsSync } from '../components/mascot/FoxVarsSync';
 import { loadAppearance, useTheme } from '../theme';
+import { SERIF } from '../theme/typography';
 import { prefetchFoxArt } from '../lib/prefetch';
 
 // Keep the splash screen up until the fonts are loaded, so text never flashes in the wrong font.
@@ -35,13 +36,10 @@ function Hydrated({ children }: { children: ReactNode }) {
 
 export default function RootLayout() {
   const t = useTheme();
-  // One family: Nunito 600–900 (see theme/typography.ts). If it fails to load, the system font takes over.
+  // The title serif; everything else is SF Pro, the phone's own font (theme/typography.ts).
   // Plus the FontAwesome brand logos for the source badges on recipe cards (TikTok, Instagram, YouTube).
   const [fontsLoaded, fontError] = useFonts({
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
+    [SERIF]: require('../../assets/fonts/Newsreader-Medium.ttf'),
     'FontAwesome6Brands-Regular': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Brands.ttf'),
   });
   useEffect(loadAppearance, []);
@@ -157,6 +155,7 @@ export default function RootLayout() {
         </LookProvider>
         </DevDevice>
       </ThemeProvider>
+      <Splash />
     </GestureHandlerRootView>
   );
 }

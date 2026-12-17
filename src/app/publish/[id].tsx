@@ -21,7 +21,7 @@ import { haptics } from '../../lib/haptics';
 import { MIN_INGREDIENTS, MIN_STEPS, isIncompleteRecipe } from '../../lib/importApi';
 import { photoAsBase64, photoUri } from '../../lib/photos';
 import { useStore } from '../../state/store';
-import { pop, useTheme, radii } from '../../theme';
+import { useTheme, radii } from '../../theme';
 
 const TAGS = ['Quick', 'Crispy', 'Spicy', 'Cheesy', 'Healthy', 'High protein', 'Comfort food', 'One pan', 'Budget', 'Meal prep', 'Sweet', 'Kid friendly'] as const;
 
@@ -173,7 +173,7 @@ export default function PublishScreen() {
               <PopIconButton icon="minus" accessibilityLabel="Zoom out" onPress={() => zoomTo(zoom - 0.25)} />
               <Text style={[t.type.headline, { color: t.colors.label, minWidth: 64, textAlign: 'center' }]}>{`${zoom.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}×`}</Text>
               <PopIconButton icon="plus" accessibilityLabel="Zoom in" onPress={() => zoomTo(zoom + 0.25)} />
-              <Button label="Reset" size="small" color={pop.white} onPress={() => aspect && (setZoom(1), setCrop(cardCrop(aspect, 1)))} />
+              <Button label="Reset" size="small" kind="secondary" onPress={() => aspect && (setZoom(1), setCrop(cardCrop(aspect, 1)))} />
             </View>
             <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>Drag the photo to choose what the card shows.</Text>
           </>

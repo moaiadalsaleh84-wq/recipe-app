@@ -22,7 +22,7 @@ import { PRESS } from '../../motion';
 import { onTabReselect, useTabBarTop } from '../../navigation/tabs';
 import { useStore } from '../../state/store';
 import { useWarmDiscover } from '../DiscoverCard';
-import { radii, roles, shade, typography } from '../../theme';
+import { photoIcon, roles, typography } from '../../theme';
 import { Icon } from '../Icon';
 import { EmptyFox } from '../mascot/EmptyFox';
 import { Text } from '../Text';
@@ -213,11 +213,13 @@ export function DiscoverReels() {
 
       <View pointerEvents="box-none" style={[styles.top, { top: Math.max(insets.top, 12) + 4 }]}>
         <PressableScale onPress={() => router.push('/discover-search')} haptic="tap" scaleTo={PRESS.small} style={styles.searchButton} accessibilityLabel="Search recipes" testID="feed-search-open">
-          <Icon name="search" size={20} color={roles.onBrand} weight="bold" />
+          <View style={photoIcon}>
+            <Icon name="search" size={22} color={roles.onBrand} />
+          </View>
         </PressableScale>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ flex: 1 }}>
           {CHIPS.map((c) => (
-            <Chip key={c.id} label={c.label} small onPhoto selected={chip === c.id} onPress={() => setChip(c.id)} testID={`feed-chip-${c.id}`} />
+            <Chip key={c.id} label={c.label} plain onPhoto selected={chip === c.id} onPress={() => setChip(c.id)} testID={`feed-chip-${c.id}`} />
           ))}
         </ScrollView>
       </View>
@@ -229,6 +231,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: roles.ink, overflow: 'hidden' },
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   top: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center' },
-  searchButton: { width: 44, height: 44, marginLeft: 12, borderRadius: radii.chip, backgroundColor: shade(0.45), alignItems: 'center', justifyContent: 'center' },
-  chips: { alignItems: 'center', gap: 6, paddingHorizontal: 8, minHeight: 44 },
+  searchButton: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
+  chips: { alignItems: 'center', gap: 18, paddingHorizontal: 8, minHeight: 44 },
 });

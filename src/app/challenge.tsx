@@ -93,7 +93,7 @@ export default function ChallengeScreen() {
         </PopIn>
       </View>
       <View style={{ flex: 1 }} />
-      {claimed && !claimedNow ? <Button kind="secondary" label="Done" onPress={home} /> : <Button kind="secondary" label={claimedNow ? 'Claimed!' : 'Claim reward'} onPress={claim} disabled={claimedNow} testID="claim-reward" />}
+      {claimed && !claimedNow ? <Button color={roles.surface} label="Done" onPress={home} /> : <Button color={roles.surface} label={claimedNow ? 'Claimed!' : 'Claim reward'} onPress={claim} disabled={claimedNow} testID="claim-reward" />}
     </View>
     </SwipeDown>
   );

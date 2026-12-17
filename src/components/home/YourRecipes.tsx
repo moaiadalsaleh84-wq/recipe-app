@@ -3,18 +3,16 @@
  * favorites and what you've cooked, in two columns, with a search field and chips (All, TikTok,
  * Instagram, Favorites, Cooked, then your own cookbooks). The app's built-in recipes live in Discover.
  */
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
 import type { Recipe } from '../../data/mock';
 import { useBackgroundImport } from '../../lib/importStatus';
 import { usePrefetchPhotos } from '../../lib/prefetch';
-import { showPaywall, useProGate } from '../../lib/pro';
 import { recipeMatches, searchWords } from '../../lib/recipeSearch';
 import { StagedList } from '../../lib/useRenderInStages';
 import { useStore } from '../../state/store';
-import { card as cardLook, radii, useTheme } from '../../theme';
+import { field, radii, useTheme } from '../../theme';
 import { Icon } from '../Icon';
 import { TextButton } from '../night';
 import { Text } from '../Text';
@@ -24,10 +22,14 @@ import { GridItem, RecipeCard, RecipeCardSkeleton } from '../ui/RecipeCard';
 
 type Filter = 'all' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
 const GAP = 12;
-const ASPECT = 0.89;
+const ASPECT = 0.8;
+/** The row of big photos. */
+const RAIL = 216;
+const RAIL_ASPECT = 0.78;
+const RAIL_MAX = 10;
 
 const EMPTY: Record<string, string> = {
-  all: 'Nothing here yet. Paste a link above and your first recipe lands here.',
+  all: 'Nothing here yet. Your imported, saved and cooked recipes land here.',
   tiktok: 'Recipes you import from TikTok show up here.',
   instagram: 'Recipes you import from Instagram show up here.',
   favorites: 'Tap the heart on a recipe to keep it here.',
@@ -38,12 +40,13 @@ export function YourRecipes() {
   const t = useTheme();
   const { width, height } = useWindowDimensions();
   const { customRecipes, favorites, cooked, cookbooks, getRecipe } = useStore();
-  const { canAddRecipe } = useProGate();
   // An import still running after "Keep browsing": a shimmering tile until it's in.
   const importing = useBackgroundImport();
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [focused, setFocused] = useState(false);
+  // A row of big photos to swipe; "See all" opens it up into a grid with a search field.
+  const [all, setAll] = useState(false);
 
   // How many times each recipe was cooked.
   const times = useMemo(() => {
@@ -96,12 +99,12 @@ export function YourRecipes() {
         <Text style={[t.type.title2, { color: t.colors.label, flex: 1 }]} accessibilityRole="header">
           Your recipes
         </Text>
-        <TextButton label="Write your own" small onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} style={{ paddingHorizontal: 0 }} testID="home-write" />
+        {mine.length > 0 && <TextButton label={all ? 'Show less' : 'See all'} small color={t.colors.secondaryLabel} onPress={() => (setAll(!all), setQ(''))} style={{ paddingHorizontal: 0 }} testID="home-see-all" />}
       </View>
 
       {mine.length > 0 && (
         <>
-          <View style={[styles.search, { borderColor: searching ? t.night.pinkLine : 'transparent' }]}>
+          {all && <View style={[styles.search, { borderColor: searching ? t.night.pinkLine : 'transparent' }]}>
             <Icon name="search" size={20} color={t.colors.secondaryLabel} />
             <TextInput
               value={q}
@@ -121,10 +124,10 @@ export function YourRecipes() {
                 <Icon name="closeCircle" size={20} color={t.colors.tertiaryLabel} />
               </PressableScale>
             ) : null}
-          </View>
+          </View>}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipScroll} contentContainerStyle={styles.chips}>
             {chips.map((c) => (
-              <Chip key={c.id} label={c.label} selected={active === c.id} onPress={() => setFilter(c.id)} testID={`home-chip-${c.id}`} />
+              <Chip key={c.id} plain label={c.label} selected={active === c.id} onPress={() => setFilter(c.id)} testID={`home-chip-${c.id}`} />
             ))}
           </ScrollView>
         </>
@@ -136,6 +139,13 @@ export function YourRecipes() {
           <Text style={[t.type.body, styles.none, { color: t.colors.secondaryLabel }, t.noWidows.style]} {...t.noWidows.props} testID="home-none">
             {words.length ? `No recipe of yours matches “${q.trim()}”.` : book ? 'Nothing in this cookbook yet.' : EMPTY[active]}
           </Text>
+        ) : !all ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.railIn} testID="home-rail">
+            {importing && active === 'all' && <RecipeCardSkeleton width={RAIL} aspect={RAIL_ASPECT} label="Importing…" />}
+            {shown.slice(0, RAIL_MAX).map((r) => (
+              <RecipeCard key={r.id} recipe={r} width={RAIL} aspect={RAIL_ASPECT} meta={meta(r)} heart={false} />
+            ))}
+          </ScrollView>
         ) : (
           <LayoutAnimationConfig skipEntering skipExiting>
           <View style={styles.grid} testID="home-grid">
@@ -159,12 +169,14 @@ export function YourRecipes() {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 32 },
+  section: { marginTop: 48 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  search: { ...cardLook, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous', marginTop: 12 },
+  search: { ...field, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 1, borderCurve: 'continuous', marginTop: 12 },
   searchInput: { flex: 1, minWidth: 0, minHeight: 44, outlineStyle: 'none' } as never,
-  chipScroll: { marginTop: 12, marginHorizontal: -20 },
-  chips: { gap: 8, paddingHorizontal: 20 },
+  chipScroll: { marginTop: 4, marginHorizontal: -20 },
+  rail: { marginHorizontal: -20, marginTop: 10 },
+  railIn: { gap: 14, paddingHorizontal: 20 },
+  chips: { gap: 20, paddingHorizontal: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 22, marginTop: 16 },
-  none: { textAlign: 'center', marginTop: 24, marginBottom: 8, paddingHorizontal: 16 },
+  none: { marginTop: 10 },
 });

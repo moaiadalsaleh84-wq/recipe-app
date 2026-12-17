@@ -15,7 +15,7 @@ import { isoWeek } from '../lib/progress';
 import { recapFor, recapWeek, weekRange } from '../lib/recap';
 import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
-import { card as cardLook, fonts, night, useTheme, typography, radii } from '../theme';
+import { fonts, night, useTheme, typography } from '../theme';
 import { Button } from '../components/ui/Button';
 
 /** The headline, by how many dinners. */
@@ -60,20 +60,20 @@ export default function RecapScreen() {
         {headline(recap.dinners)}
       </Text>
       <View style={styles.grid}>
-        <Stat value={recap.dinners} label={recap.dinners === 1 ? 'dinner cooked' : 'dinners cooked'} color={night.saffron} delay={150} />
-        <Stat value={recap.newRecipes} label={recap.newRecipes === 1 ? 'new recipe tried' : 'new recipes tried'} color={night.sky} delay={230} />
+        <Stat value={recap.dinners} label={recap.dinners === 1 ? 'dinner cooked' : 'dinners cooked'} color={night.text} delay={150} />
+        <Stat value={recap.newRecipes} label={recap.newRecipes === 1 ? 'new recipe tried' : 'new recipes tried'} color={night.text} delay={230} />
         {/* Never a big 0: once the streak has ended, the week's best run instead. */}
         {streak > 0 ? (
-          <Stat value={streak} suffix={streak === 1 ? ' day' : ' days'} label="current streak" color={night.green} delay={310} />
+          <Stat value={streak} suffix={streak === 1 ? ' day' : ' days'} label="current streak" color={night.text} delay={310} />
         ) : (
-          <Stat value={recap.bestRun} suffix={recap.bestRun === 1 ? ' day' : ' days'} label="best streak this week" color={night.green} delay={310} />
+          <Stat value={recap.bestRun} suffix={recap.bestRun === 1 ? ' day' : ' days'} label="best streak this week" color={night.text} delay={310} />
         )}
-        <Stat value={xp} prefix="+" label="XP this week" color={night.lilac} delay={390} />
+        <Stat value={xp} prefix="+" label="XP this week" color={night.text} delay={390} />
       </View>
       {topLine && (
         <PopIn delay={480} style={styles.top}>
           <Text style={[t.type.body, { color: t.colors.label, ...typography.body }]}>
-            <Text style={{ color: night.pink, fontFamily: fonts.interSemi }}>Top dish: </Text>
+            <Text style={{ color: night.pink, ...fonts.semibold }}>Top dish: </Text>
             {topLine}
           </Text>
         </PopIn>
@@ -96,15 +96,15 @@ function Stat({ value, label, color, prefix = '', suffix = '', delay }: { value:
   return (
     <PopIn delay={delay} style={styles.stat}>
       <CountUp to={value} delay={delay + 100} format={(n) => `${prefix}${n}${suffix}`} style={[styles.statValue, { color }]} />
-      <Text style={[t.type.body, { color: t.colors.label }]}>{label}</Text>
+      <Text style={[t.type.subhead, { color: t.colors.secondaryLabel }]}>{label}</Text>
     </PopIn>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 22 },
-  stat: { width: '47.5%', flexGrow: 1, ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, gap: 4 },
-  statValue: { ...typography.largeTitle },
-  top: { ...cardLook, borderRadius: radii.card, borderCurve: 'continuous', padding: 16, marginTop: 14 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 22, marginTop: 28 },
+  stat: { width: '47.5%', flexGrow: 1, gap: 2 },
+  statValue: { ...typography.figure, fontSize: 30, lineHeight: 36 },
+  top: { marginTop: 24 },
 });

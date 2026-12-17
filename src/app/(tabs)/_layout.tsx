@@ -11,16 +11,17 @@ import { alpha, fonts, roles } from '../../theme';
 
 /**
  * The real iOS tab bar (Liquid Glass on iOS 26): Home · Discover · ＋ Import · Plan · Groceries.
- * Monochrome SF Symbols: inactive inkFaint outlines, the active tab brand orange and filled.
- * The middle ＋ is always brand orange and opens Import as a full-screen modal; it never becomes the
- * selected tab (on iOS 27 it gets its own surface in the bar). Every tab tap: a selection haptic.
+ * Quiet: grey outlines with small SF Pro labels that always fit; the active tab is black and filled (white on
+ * Discover). The middle ＋ looks like the others and opens Import; it never becomes the selected tab.
+ * Every tab tap: a selection haptic.
  * Your recipes are on Home; Profile from the avatar on Home.
  * On Discover's feed the whole bar is in dark mode, so it stays dark whatever photo is showing.
  */
 export default function TabsLayout() {
   const { onboarded, profile } = useStore();
   const dark = usePathname() === '/explore' && profile.discover !== 'grid';
-  const idle = dark ? alpha(roles.onBrand, 0.72) : roles.inkFaint;
+  const idle = dark ? alpha(roles.onBrand, 0.62) : roles.inkSoft;
+  const on = dark ? roles.onBrand : roles.ink;
   const { canImport } = useProGate();
   useWebTabBarAtBottom();
 
@@ -29,9 +30,9 @@ export default function TabsLayout() {
 
   return (
     <NativeTabs
-      tintColor={roles.brand}
-      iconColor={{ default: idle, selected: roles.brand }}
-      labelStyle={{ default: { fontFamily: fonts.bold, color: idle }, selected: { fontFamily: fonts.extrabold, color: roles.brand } }}
+      tintColor={on}
+      iconColor={{ default: idle, selected: on }}
+      labelStyle={{ default: { ...fonts.medium, fontSize: 10, color: idle }, selected: { ...fonts.semibold, fontSize: 10, color: on } }}
       backgroundColor={dark ? roles.ink : roles.bg}
       unstable_nativeProps={{ colorScheme: dark ? 'dark' : 'light' }}
       screenListeners={({ navigation, route }) => ({
@@ -54,13 +55,11 @@ export default function TabsLayout() {
       <NativeTabs.Trigger
         name="add"
         disabled
-        prominent
         accessibilityLabel="Import a recipe"
         testID="tab-import"
         listeners={{ tabPress: () => (canImport ? router.push('/import') : showPaywall('imports')) }}
       >
-        {/* Its own colors (an orange circle with a white plus), whatever the tab colors are. */}
-        <NativeTabs.Trigger.Icon src={require('../../../assets/tabs/import.png')} renderingMode="original" />
+        <NativeTabs.Trigger.Icon sf="plus" md="add" />
         <NativeTabs.Trigger.Label>Import</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="plan">
@@ -77,14 +76,14 @@ export default function TabsLayout() {
 
 /**
  * Web only (the browser preview): NativeTabs draws its tabs as a pill floating at the top, over the
- * page titles. Move it to the bottom, where the iPhone's tab bar is.
+ * page titles, too wide for a phone. Move it to the bottom, where the iPhone's tab bar is, each tab the same width.
  */
 function useWebTabBarAtBottom() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined' || document.getElementById('tabs-at-bottom')) return;
     const style = document.createElement('style');
     style.id = 'tabs-at-bottom';
-    style.textContent = '[class*="navigationMenuRoot"] { top: auto !important; bottom: 16px; }';
+    style.textContent = "[class*='navigationMenuRoot'] { top: auto !important; bottom: 0; left: 0; right: 0; transform: none !important; max-width: none !important; height: 49px !important; border-radius: 0 !important; padding: 0 4px !important; } [class*='navigationMenuTrigger'] { flex: 1 1 0; padding: 0 2px !important; background: none !important; } [class*='tabText'] { font-size: 12px !important; }";
     document.head.appendChild(style);
   }, []);
 }

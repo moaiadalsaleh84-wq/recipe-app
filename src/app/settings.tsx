@@ -30,7 +30,7 @@ export default function Settings() {
       <ScrollView contentContainerStyle={{ padding: t.layout.screen }}>
         {/* Pro is offered only after your first "Dinner's served". */}
         {(isPro || offerPro) && (
-          <Section>
+          <Section tight>
           {isPro ? (
             <PressableScale
               onPress={() => Linking.openURL(MANAGE_SUBSCRIPTIONS_URL).catch(() => toast({ message: 'Couldn’t open the link', tone: 'warning' }))}
@@ -38,25 +38,25 @@ export default function Settings() {
               accessibilityLabel="Manage your Pro subscription"
               scaleTo={0.98}
             >
-              <Icon name="crown" size={18} color={t.colors.rewardText} />
+              <Icon name="crown" size={18} color={t.colors.label} />
               <View style={{ flex: 1 }}>
                 <Text style={[t.type.body, { color: t.colors.label }]}>Pro</Text>
                 <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]} testID="pro-status">
                   {trialDaysLeft !== null && trialDaysLeft >= 0 ? `Free trial, ${trialDaysLeft} ${trialDaysLeft === 1 ? 'day' : 'days'} left` : `${pro?.plan === 'yearly' ? 'Yearly' : 'Monthly'} plan`}
                 </Text>
               </View>
-              <Text style={[t.type.subhead, { color: t.colors.tint, fontFamily: t.fonts.display, fontWeight: 'normal' }]}>Manage</Text>
+              <Text style={[t.type.subhead, { color: t.colors.tint, ...t.fonts.semibold }]}>Manage</Text>
             </PressableScale>
           ) : (
             <PressableScale onPress={() => showPaywall('settings')} style={styles.row} accessibilityLabel="Upgrade to Pro" scaleTo={0.98}>
-              <Icon name="crown" size={18} color={t.colors.rewardText} />
+              <Icon name="crown" size={18} color={t.colors.label} />
               <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Upgrade to Pro</Text>
               <Icon name="chevronRight" size={14} color={t.colors.tertiaryLabel} weight="semibold" />
             </PressableScale>
           )}
           </Section>
         )}
-        <Section>
+        <Section tight>
           {/* The name on the left, the choices on the right. (The app is light only, so no Look row.) */}
           <View style={styles.row}>
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Units</Text>
@@ -64,14 +64,14 @@ export default function Settings() {
           </View>
         </Section>
         {/* Discover's two looks: the full-screen feed, or the older page with a grid of cards. */}
-        <Section>
+        <Section tight>
           <View style={styles.row}>
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Discover</Text>
             <Segmented label="Discover" value={profile.discover ?? 'feed'} onChange={(discover: 'feed' | 'grid') => setProfile({ discover })} options={[{ label: 'Feed', value: 'feed' }, { label: 'Grid', value: 'grid' }]} />
           </View>
         </Section>
         {/* The fox's name (set in onboarding): used in his lines and your notifications. */}
-        <Section>
+        <Section tight>
           <View style={styles.row}>
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]} numberOfLines={1}>Fox’s name</Text>
             <TextInput
@@ -90,7 +90,7 @@ export default function Settings() {
           </View>
         </Section>
         {/* Soft sounds for ticks and celebrations (they follow the silent switch). On by default. */}
-        <Section>
+        <Section tight>
           <View style={styles.row}>
             <Icon name="sound" size={18} color={t.colors.label} />
             <View style={{ flex: 1 }}>
@@ -109,7 +109,7 @@ export default function Settings() {
           </View>
         </Section>
         {/* Your diet from onboarding: Home and every pick only show recipes that fit it. */}
-        <Section>
+        <Section tight>
           <View style={styles.dietRow} testID="diet-setting">
             <Text style={[t.type.body, { color: t.colors.label }]}>Diet</Text>
             <Text style={[t.type.footnote, { color: t.colors.secondaryLabel }]}>
@@ -129,7 +129,7 @@ export default function Settings() {
         </Section>
         {/* Pro: daily protein and calorie goals on the You page (moved here from You). */}
         {isPro && (
-          <Section>
+          <Section tight>
             <View style={styles.row}>
               <Icon name="target" size={18} color={t.colors.label} />
               <View style={{ flex: 1 }}>
@@ -148,7 +148,7 @@ export default function Settings() {
             </View>
           </Section>
         )}
-        <Section>
+        <Section tight>
           {/* The time and tone are set in one place: the Reminder screen. */}
           <PressableScale onPress={() => router.push('/reminder')} style={styles.row} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? timeLabel(reminder.time) : 'off'}`} scaleTo={0.98} testID="reminder-row">
             <Icon name="clock" size={18} color={t.colors.label} />
@@ -181,7 +181,7 @@ export default function Settings() {
             />
           </View>
         </Section>
-        <Section>
+        <Section tight>
           {/* Admin mode (the owner): a long press here opens the code screen; the server checks the code. */}
           <PressableScale onPress={() => router.push('/privacy')} onLongPress={() => router.push('/admin')} delayLongPress={1500} style={styles.row} accessibilityLabel="Privacy" scaleTo={0.98}>
             <Text style={[t.type.body, { color: t.colors.label, flex: 1 }]}>Privacy</Text>

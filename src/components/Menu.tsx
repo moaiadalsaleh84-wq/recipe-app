@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EASE_OUT, springs } from '../motion';
-import { useTheme, radii } from '../theme';
+import { floating, useTheme, radii } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './ui/PressableScale';
 import { Lift } from './pop/Lift';
@@ -68,7 +68,7 @@ export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boo
   return (
     <Popover visible={visible} onClose={onClose} style={[styles.menu, { top: insets.top + top }]}>
       <Lift radius={20}>
-        <View style={[styles.menuFace, { backgroundColor: t.colors.elevated, ...t.chunky.card }]} accessibilityRole="menu" accessibilityLabel={label}>
+        <View style={[styles.menuFace, floating]} accessibilityRole="menu" accessibilityLabel={label}>
           {rows.map((r, i) => (
             <PressableScale
               key={r.label}
@@ -76,12 +76,12 @@ export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boo
               accessibilityLabel={r.label}
               accessibilityRole="menuitem"
               aria-selected={r.selected}
-              style={[styles.row, i > 0 && { borderTopWidth: 1.5, borderTopColor: t.colors.separator }]}
+              style={styles.row}
               scaleTo={0.98}
             >
               {r.icon && (
-                <View style={[styles.icon, { backgroundColor: t.colors.tintSoft }]}>
-                  <Icon name={r.icon} size={18} color={t.colors.tint} />
+                <View style={styles.icon}>
+                  <Icon name={r.icon} size={20} color={t.colors.tint} />
                 </View>
               )}
               <View style={{ flex: 1 }}>
@@ -99,7 +99,7 @@ export function Menu({ visible, onClose, rows, top = 64, label }: { visible: boo
 
 const styles = StyleSheet.create({
   menu: { position: 'absolute', right: 16, width: 300, maxWidth: '92%' },
-  menuFace: { borderRadius: radii.button, overflow: 'hidden', borderCurve: 'continuous' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 56 },
-  icon: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
+  menuFace: { borderRadius: radii.menu, paddingVertical: 6, borderCurve: 'continuous' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 50 },
+  icon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
 });

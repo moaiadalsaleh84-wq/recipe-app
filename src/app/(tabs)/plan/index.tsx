@@ -12,7 +12,7 @@ import Animated, { LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, us
 import { ActionSheetIOS, Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { EmptyFox } from '../../../components/mascot/EmptyFox';
-import { Divider, MonoLabel, SwapNumber } from '../../../components/night';
+import { MonoLabel, SwapNumber } from '../../../components/night';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -23,7 +23,7 @@ import { useFocusedValue } from '../../../lib/useFocusedValue';
 import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
 import { useStore } from '../../../state/store';
-import { night, useTheme, typography, radii } from '../../../theme';
+import { field as fieldLook, night, useTheme, typography, radii } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { EASE_OUT, dropIn, duration, reducedFade, springs } from '../../../motion';
 import { Button } from '../../../components/ui/Button';
@@ -111,7 +111,7 @@ export default function PlanScreen() {
           );
         })}
       </View>
-      <Divider style={{ marginTop: 12 }} />
+      <View style={{ height: 10 }} />
     </View>
   );
 
@@ -147,10 +147,9 @@ export default function PlanScreen() {
           });
           const label = d.isToday ? `Tonight · ${d.short} ${d.date}` : `${d.short} ${d.date}`;
           return (
-            <View key={d.index} style={{ marginTop: 18 }}>
+            <View key={d.index} style={{ marginTop: 26 }}>
               <View style={styles.dayHead}>
-                <View style={[styles.headDot, { backgroundColor: d.isToday ? night.pink : night.tertiary }]} />
-                <MonoLabel color={t.colors.label}>
+                <MonoLabel color={d.isToday ? t.colors.label : t.colors.secondaryLabel}>
                   {label}
                 </MonoLabel>
               </View>
@@ -161,7 +160,7 @@ export default function PlanScreen() {
                 </Animated.View>
               ) : (
                 <PressableScale onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={[styles.addRow]} testID={`add-dinner-${d.index}`}>
-                  <View style={[styles.addIcon, { borderColor: night.edge }]}>
+                  <View style={styles.addIcon}>
                     <Icon name="plus" size={18} color={t.colors.secondaryLabel} />
                   </View>
                   <Text style={[t.type.headline, { color: t.colors.secondaryLabel }]}>Add dinner</Text>
@@ -222,17 +221,16 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { flex: 1, alignItems: 'center', gap: 6 },
   dateCircle: { width: 40, height: 40, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
-  date: { ...typography.title2, fontVariant: ['tabular-nums'] },
+  date: { ...typography.headline, fontVariant: ['tabular-nums'] },
   dot: { width: 6, height: 6, borderRadius: radii.chip },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14 },
   legendDot: { width: 7, height: 7, borderRadius: radii.chip },
   legendWord: { flexShrink: 0 },
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  headDot: { width: 9, height: 9, borderRadius: radii.chip },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
   thumb: { width: 48, height: 48 },
   thumbSmall: { width: 40, height: 40 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
-  addIcon: { width: 48, height: 48, borderRadius: radii.small, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  addIcon: { width: 48, height: 48, borderRadius: radii.small, ...fieldLook, alignItems: 'center', justifyContent: 'center' },
   oneLine: { textWrap: 'nowrap' } as object,
 });

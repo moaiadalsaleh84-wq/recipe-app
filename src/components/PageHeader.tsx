@@ -41,7 +41,7 @@ export function PageHeader({
           <IconButton icon="back" accessibilityLabel="Back" onPress={back} color={t.colors.tint} iconSize={19} />
         ) : (
           <PressableScale onPress={back} style={styles.textButton} accessibilityLabel={cancelLabel}>
-            <Text style={[t.type.body, { color: t.colors.tint, fontFamily: t.fonts.semibold }]}>{cancelLabel}</Text>
+            <Text style={[t.type.body, { color: t.colors.tint, ...t.fonts.semibold }]}>{cancelLabel}</Text>
           </PressableScale>
         )}
       </View>
@@ -49,7 +49,7 @@ export function PageHeader({
         <Text style={[t.type.title3, { color: t.colors.label }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityRole="header">
           {title}
         </Text>
-        {subtitle && <Text style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{subtitle}</Text>}
+        {subtitle && <Text numberOfLines={1} style={[t.type.caption1, { color: t.colors.secondaryLabel }]}>{subtitle}</Text>}
       </View>
       <View style={[styles.side, { alignItems: 'flex-end' }]}>
         <View style={styles.right}>{right}</View>

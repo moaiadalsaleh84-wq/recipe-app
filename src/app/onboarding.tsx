@@ -29,7 +29,7 @@ import { restore } from '../lib/purchases';
 import { nb, noWidow, duration as cookTime } from '../lib/text';
 import { duration, riseIn, uiEase } from '../motion';
 import { useStore } from '../state/store';
-import { card as cardLook, fonts, night, noWidows, pop, roles, stroke, useTheme, typography, radii } from '../theme';
+import { card as cardLook, fonts, night, noWidows, pop, roles, useTheme, typography, radii } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { FOX_SIZE, Fox, Mascot } from '../components/mascot/Fox';
 import { SpeechBubble } from '../components/night';
@@ -222,7 +222,7 @@ function ProgressBar({ filled }: { filled: number }) {
   return (
     <View style={styles.bar} accessibilityRole="progressbar" accessibilityLabel={`Step ${filled} of ${SEGMENTS}`} accessibilityValue={{ min: 0, max: SEGMENTS, now: filled }}>
       {Array.from({ length: SEGMENTS }, (_, i) => (
-        <View key={i} testID={i < filled ? 'ob-seg-done' : 'ob-seg'} style={[styles.segment, { backgroundColor: i < filled ? pop.sunshine : pop.white }]} />
+        <View key={i} testID={i < filled ? 'ob-seg-done' : 'ob-seg'} style={[styles.segment, { backgroundColor: i < filled ? pop.ink : pop.track }]} />
       ))}
     </View>
   );
@@ -250,7 +250,7 @@ function Step({ title, subtitle, children, footer, contentStyle }: { title: stri
       {footer ? (
         // A line above the button: when the options scroll, they slide under it cleanly instead of
         // looking cut off.
-        <BottomBar color={bg} border direction="column" style={{ gap: 4 }}>
+        <BottomBar color={bg} direction="column" style={{ gap: 4 }}>
           {footer}
         </BottomBar>
       ) : null}
@@ -415,7 +415,7 @@ function GoalStep({ name, selected, onPick }: { name: string; selected: Goal | u
     >
       <View style={{ gap: 12 }} accessibilityRole="radiogroup">
         {goalOptions.map((g) => (
-          <OptionRow key={g.id} label={g.label} icon={g.icon} tint={pop[g.tint]} selected={shown === g.id} onPress={() => pick(g.id)} />
+          <OptionRow key={g.id} label={g.label} icon={g.icon} selected={shown === g.id} onPress={() => pick(g.id)} />
         ))}
       </View>
       <Text style={[styles.hint, { marginTop: 16 }]}>Tap one to continue</Text>
@@ -423,20 +423,20 @@ function GoalStep({ name, selected, onPick }: { name: string; selected: Goal | u
   );
 }
 
-function OptionRow({ label, detail, icon, tint, selected, fill = pop.sunshine, onPress, testID }: { label: string; detail?: string; icon?: IconName; tint?: string; selected: boolean; fill?: string; onPress: () => void; testID?: string }) {
+function OptionRow({ label, detail, icon, selected, onPress, testID }: { label: string; detail?: string; icon?: IconName; selected: boolean; onPress: () => void; testID?: string }) {
   return (
     <PopCard
       onPress={onPress}
       pressed={selected}
       haptic={null}
-      color={selected ? fill : pop.white}
+      color={roles.surfaceAlt}
       radius={20}
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       testID={testID}
       contentStyle={[styles.row, { minHeight: detail ? 74 : 70 }]}
     >
       {icon ? (
-        <View style={[styles.iconCircle, { backgroundColor: tint }]}>
+        <View style={styles.iconCircle}>
           <Icon name={icon} size={21} color={pop.ink} weight="bold" />
         </View>
       ) : null}
@@ -444,7 +444,7 @@ function OptionRow({ label, detail, icon, tint, selected, fill = pop.sunshine, o
         <Text style={styles.rowLabel}>{label}</Text>
         {detail ? <Text style={[styles.rowDetail, selected && { color: pop.ink }]}>{detail}</Text> : null}
       </View>
-      {selected ? <CheckBadge /> : null}
+      {selected ? <CheckBadge dark /> : null}
     </PopCard>
   );
 }
@@ -465,7 +465,7 @@ function HouseholdStep({ selected, onPick }: { selected: number | null; onPick: 
             onPress={() => pick(h.size)}
             pressed={shown === h.size}
             haptic={null}
-            color={shown === h.size ? pop.sky : pop.white}
+            color={roles.surfaceAlt}
             radius={22}
             accessibilityLabel={`${h.label}, ${h.big}`}
             style={styles.tile}
@@ -475,7 +475,7 @@ function HouseholdStep({ selected, onPick }: { selected: number | null; onPick: 
             <Text style={styles.rowLabel}>{h.label}</Text>
             {shown === h.size ? (
               <View style={{ position: 'absolute', top: 10, right: 10 }}>
-                <CheckBadge />
+                <CheckBadge dark />
               </View>
             ) : null}
           </PopCard>
@@ -520,7 +520,7 @@ function DietStep({ diets, onChange, onDone }: { diets: readonly string[]; onCha
 function DietChip({ label, checked, onPress, style }: { label: string; checked: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Chunky
-      face={checked ? night.tint : pop.white}
+      face={checked ? pop.ink : roles.surfaceAlt}
       depth={0}
       radius={16}
       haptic={null}
@@ -529,10 +529,9 @@ function DietChip({ label, checked, onPress, style }: { label: string; checked: 
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       style={style}
-      faceStyle={[styles.chip, { borderWidth: 1, borderColor: checked ? pop.ink : roles.border }]}
+      faceStyle={styles.chip}
     >
-      {checked ? <CheckBadge dark /> : null}
-      <Text style={styles.chipText}>{label.replace(' ', ' ')}</Text>
+      <Text style={[styles.chipText, checked && { color: roles.onBrand }]}>{label.replace(' ', ' ')}</Text>
     </Chunky>
   );
 }
@@ -548,7 +547,7 @@ function DinnerStep({ selected, onPick }: { selected: string | null; onPick: (t:
     <Step title={'When do you decide what’s for\u00A0dinner?'} subtitle="We’ll have an idea ready before it does.">
       <View style={{ gap: 12 }} accessibilityRole="radiogroup">
         {dinnerMoments.map((m) => (
-          <OptionRow key={m.time} label={m.title} detail={m.detail} fill={pop.berry} selected={shown === m.time} onPress={() => pick(m.time)} />
+          <OptionRow key={m.time} label={m.title} detail={m.detail} selected={shown === m.time} onPress={() => pick(m.time)} />
         ))}
       </View>
     </Step>
@@ -584,7 +583,7 @@ function Building({ servings, onCompute, onDone }: { servings: number; onCompute
       <View style={{ gap: 16, marginTop: 28, alignSelf: 'center' }}>
         {lines.map((line, i) => (
           <View key={line} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={[styles.badge, { backgroundColor: i < done ? pop.leaf : pop.white }]}>{i < done ? <Icon name="check" size={15} color={pop.ink} weight="bold" /> : null}</View>
+            <View style={[styles.badge, { backgroundColor: i < done ? pop.leaf : roles.surfaceAlt }]}>{i < done ? <Icon name="check" size={15} color={roles.onBrand} weight="bold" /> : null}</View>
             <Text style={[styles.rowLabel, { ...typography.body, color: i < done ? pop.ink : pop.inkMuted }]}>{line}</Text>
           </View>
         ))}
@@ -640,17 +639,16 @@ function FirstPick({ name, servings, picks, onCook }: { name: string; servings: 
         </Text>
         {pick ? (
           <Animated.View style={[{ marginTop: 20 }, flip]}>
-            {/* Ink behind the photo, so its soft edges never show a light hairline (see PhotoFrame). */}
-            <PopCard radius={24} color={pop.ink} contentStyle={{ padding: 0 }} testID="ob-pick-card">
-              <PhotoFrame recipe={pick.recipe} radius={21.5} corners="top" edge="bottom" style={{ height: 190 }} />
-              <View style={{ padding: 16, backgroundColor: pop.white, borderBottomLeftRadius: 21.5, borderBottomRightRadius: 21.5 }}>
+            <PopCard radius={24} contentStyle={{ padding: 0 }} testID="ob-pick-card">
+              <PhotoFrame recipe={pick.recipe} radius={18} style={{ height: 240 }} />
+              <View style={{ paddingTop: 16 }}>
                 <Text style={styles.cardTitle} testID="ob-pick-title">
                   {pick.recipe.title}
                 </Text>
                 <View style={[styles.wrap, { marginTop: 12, gap: 8 }]}>
-                  <Tag icon="clock" label={cookTime(pick.recipe.minutes)} color={pop.white} />
-                  <Tag icon="people" label={`For\u00A0${servings}`} color={pop.white} />
-                  <Tag icon="fridge" label={pick.have > 0 ? `You have ${pick.have} of\u00A0${pick.needed}` : nb(pick.needed, 'ingredients')} color={pop.white} />
+                  <Tag icon="clock" label={cookTime(pick.recipe.minutes)} />
+                  <Tag icon="people" label={`For\u00A0${servings}`} />
+                  <Tag icon="fridge" label={pick.have > 0 ? `You have ${pick.have} of\u00A0${pick.needed}` : nb(pick.needed, 'ingredients')} />
                 </View>
               </View>
             </PopCard>
@@ -671,15 +669,15 @@ function FirstPick({ name, servings, picks, onCook }: { name: string; servings: 
       </ScrollView>
       <BottomBar color={night.bg} direction="column">
         <Button label="Cook this tonight" icon="play" onPress={() => onCook(pick?.recipe.id)} testID="ob-cook" />
-        {pool.length > 1 && <Button label="Show me another" icon="shuffle" color={pop.white} size="small" onPress={another} haptic={null} testID="ob-another" />}
+        {pool.length > 1 && <Button label="Show me another" kind="secondary" icon="shuffle" size="small" onPress={another} haptic={null} testID="ob-another" />}
       </BottomBar>
     </View>
   );
 }
 
-function Tag({ icon, label, color }: { icon: IconName; label: string; color: string }) {
+function Tag({ icon, label }: { icon: IconName; label: string }) {
   return (
-    <View style={[styles.tag, { backgroundColor: color }]}>
+    <View style={styles.tag}>
       <Icon name={icon} size={14} color={pop.ink} weight="bold" />
       <Text style={styles.tagText}>{label}</Text>
     </View>
@@ -690,8 +688,8 @@ function Tag({ icon, label, color }: { icon: IconName; label: string; color: str
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  bar: { flex: 1, flexDirection: 'row', gap: 4, height: 14 },
-  segment: { flex: 1, borderRadius: radii.small, borderWidth: 2, borderColor: pop.line },
+  bar: { flex: 1, flexDirection: 'row', gap: 4, height: 4 },
+  segment: { flex: 1, borderRadius: radii.small },
   title: { ...typography.title1, color: pop.ink },
   subtitle: { ...typography.body, color: pop.inkMuted, marginTop: 8 },
   small: { ...typography.callout, color: pop.inkMuted },
@@ -702,24 +700,22 @@ const styles = StyleSheet.create({
   collage: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
   input: {
     height: 60,
-    borderWidth: stroke.thick,
-    borderColor: pop.line,
     borderRadius: radii.card,
     paddingHorizontal: 18,
-    fontFamily: fonts.bold,
+    ...fonts.semibold,
     ...typography.body,
     color: pop.ink,
-    backgroundColor: pop.white,
+    backgroundColor: roles.surfaceAlt,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  iconCircle: { width: 42, height: 42, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  iconCircle: { width: 42, height: 42, borderRadius: radii.chip, backgroundColor: roles.surface, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { ...typography.headline, color: pop.ink },
   rowDetail: { ...typography.footnote, color: pop.inkMuted, marginTop: 1 },
-  badge: { width: 26, height: 26, borderRadius: radii.chip, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 26, height: 26, borderRadius: radii.chip, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   tile: { width: '47%', flexGrow: 1 },
   tileInner: { height: 150, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  big: { ...typography.largeTitle, color: pop.ink },
+  big: { ...typography.figure, fontSize: 34, lineHeight: 40, color: pop.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, paddingVertical: 6 },
   chipText: { ...typography.headline, color: pop.ink },
@@ -727,8 +723,8 @@ const styles = StyleSheet.create({
   notifApp: { ...typography.eyebrow, letterSpacing: 0.5, color: pop.inkMuted },
   notifTitle: { ...typography.headline, color: pop.ink, marginTop: 2 },
   notifBody: { ...typography.callout, color: pop.ink, marginTop: 2 },
-  cardTitle: { ...typography.headline, color: pop.ink },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 2, borderColor: pop.line, borderRadius: radii.thumbnail, paddingHorizontal: 10, paddingVertical: 5 },
+  cardTitle: { ...typography.title2, color: pop.ink },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 8 },
   tagText: { ...typography.footnote, color: pop.ink },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
   thumb: { position: 'absolute', top: 0, width: 44, height: 44 },

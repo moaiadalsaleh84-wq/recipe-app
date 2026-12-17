@@ -20,7 +20,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../../lib/haptics';
-import { card, isDarkScheme, night, radii, roles, typography } from '../../theme';
+import { floating, isDarkScheme, night, radii, roles, typography } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 import { PressableScale } from './PressableScale';
@@ -91,7 +91,7 @@ function Pill({ message, icon, tone = 'success', action }: ToastOptions) {
 const styles = StyleSheet.create({
   wide: { width: '100%' },
   row: { alignItems: 'center', paddingHorizontal: 16 },
-  pill: { ...card, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 9, paddingHorizontal: 18, borderRadius: radii.chip },
+  pill: { ...floating, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 9, paddingHorizontal: 18, borderRadius: radii.chip },
 });
 
 /** Tabs whose top is a big title with no buttons in it. */

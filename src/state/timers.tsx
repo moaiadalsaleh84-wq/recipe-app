@@ -236,12 +236,12 @@ function RingingBanner({ timers, onStop }: { timers: engine.CookTimer[]; onStop:
   return (
     <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)} style={[styles.bannerPos, { top: insets.top + 8 }]} accessibilityRole="alert" testID="global-timer-done">
       <Lift radius={18}>
-      <View style={[styles.banner, { backgroundColor: t.pop.tomato, borderColor: t.colors.border }]}>
+      <View style={[styles.banner, { backgroundColor: t.pop.ink }]}>
         <PressableScale onPress={() => router.push({ pathname: '/cook/[id]', params: { id: first.recipeId } })} style={styles.bannerMain} accessibilityLabel={`Time’s up: ${first.label}, ${first.recipeTitle}. Open Cook Mode`}>
-          <Icon name="timer" size={20} color={t.pop.ink} weight="bold" />
+          <Icon name="timer" size={20} color={t.pop.white} weight="bold" />
           <View style={{ flex: 1 }}>
-            <Text style={[t.type.headline, { color: t.pop.ink }]}>Time’s up: {first.label}</Text>
-            <Text style={[t.type.footnote, { color: t.pop.ink }]}>
+            <Text style={[t.type.headline, { color: t.pop.white }]}>Time’s up: {first.label}</Text>
+            <Text style={[t.type.footnote, { color: t.pop.white }]}>
               {first.recipeTitle} · Step {first.step}
             </Text>
           </View>
@@ -264,7 +264,7 @@ export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: 
         {/* A tap outside is "Not now". */}
         <Pressable style={StyleSheet.absoluteFill} onPress={() => onAnswer(false)} accessibilityLabel="Not now" testID="ask-outside" />
         <Lift radius={26} style={styles.sheetLift}>
-          <View style={[styles.sheet, { backgroundColor: t.colors.background, ...t.chunky.card }]} testID="ask-notifications">
+          <View style={[styles.sheet, t.floating]} testID="ask-notifications">
             <Text style={[t.type.title2, { color: t.colors.label, textAlign: 'center' }]} accessibilityRole="header">
               Ring when the timer’s done?
             </Text>
@@ -281,9 +281,9 @@ export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: 
 
 const styles = StyleSheet.create({
   bannerPos: { position: 'absolute', left: 12, right: 12, zIndex: 1000 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radii.card, borderWidth: 2.5, paddingLeft: 14, paddingRight: 8, minHeight: 60, borderCurve: 'continuous' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radii.card, paddingLeft: 14, paddingRight: 8, minHeight: 60, borderCurve: 'continuous' },
   bannerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
-  stopBtn: { minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: radii.chip, backgroundColor: pop.white, borderWidth: 2, borderColor: pop.line, alignItems: 'center', justifyContent: 'center' },
+  stopBtn: { minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: radii.chip, backgroundColor: pop.white, alignItems: 'center', justifyContent: 'center' },
   scrim: { flex: 1, justifyContent: 'center', padding: 20 },
   sheetLift: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   sheet: { borderRadius: radii.card, padding: 20, gap: 8, borderCurve: 'continuous' },

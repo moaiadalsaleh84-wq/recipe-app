@@ -8,7 +8,7 @@ import { PressableScale } from '../components/ui/PressableScale';
 import { RecipeRow } from '../components/RecipeRow';
 import { EmptyFox } from '../components/mascot/EmptyFox';
 import { useToast } from '../components/ui/Toast';
-import { SearchField, Separator, TextButton } from '../components/ui';
+import { SearchField, TextButton } from '../components/ui';
 import { meals, type Meal, type Recipe } from '../data/mock';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
@@ -44,7 +44,7 @@ export default function PlanPicker() {
 
   // One recycled list (FlashList): a title row, then that group's recipes.
   const items = useMemo<Item[]>(() => {
-    const group = (title: string, list: Recipe[]): Item[] => (list.length ? [{ kind: 'title', key: `t-${title}`, title }, ...list.map((r, i) => ({ kind: 'row' as const, key: r.id, recipe: r, first: i === 0, last: i === list.length - 1 }))] : []);
+    const group = (title: string, list: Recipe[]): Item[] => (list.length ? [{ kind: 'title', key: `t-${title}`, title }, ...list.map((r) => ({ kind: 'row' as const, key: r.id, recipe: r }))] : []);
     return [...group(`Good for ${meal.toLowerCase()}`, suggested), ...group(suggested.length ? 'Other recipes' : 'All recipes', others)];
   }, [meal, suggested, others]);
   // Exact at the default text size; with larger text, rows grow and the list measures them itself.
@@ -57,8 +57,7 @@ export default function PlanPicker() {
         </Text>
       </View>
     ) : (
-      <View style={[styles.cell, { backgroundColor: t.colors.cell, borderColor: t.colors.border }, item.first && styles.cellFirst, item.last && styles.cellLast, fixedSizes && { height: ROW_H }]}>
-        {!item.first && <Separator inset={84} />}
+      <View style={[styles.cell, fixedSizes && { height: ROW_H }]}>
         <RecipeRow recipe={item.recipe} onPress={() => choose(item.recipe)} accessibilityHint={`Adds it to ${meal.toLowerCase()} on ${weekDaysFor()[day].long}`} />
       </View>
     );
@@ -124,18 +123,15 @@ export default function PlanPicker() {
   );
 }
 
-type Item = { kind: 'title'; key: string; title: string } | { kind: 'row'; key: string; recipe: Recipe; first: boolean; last: boolean };
-/** Fixed heights: a group title (with the space above it) and a recipe row (84 + its 2pt borders). */
+type Item = { kind: 'title'; key: string; title: string } | { kind: 'row'; key: string; recipe: Recipe };
+/** Fixed heights: a group title (with the space above it) and a recipe row . */
 const TITLE_H = 56;
 const ROW_H = 86;
 
 const styles = StyleSheet.create({
   search: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
   title: { justifyContent: 'flex-end', paddingBottom: 10, minHeight: TITLE_H },
-  // The group's rows read as one card: side borders on every row, rounded top and bottom ends.
-  cell: { borderLeftWidth: 2, borderRightWidth: 2, overflow: 'hidden', justifyContent: 'center' },
-  cellFirst: { borderTopWidth: 2, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-  cellLast: { borderBottomWidth: 2, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
+  cell: { marginHorizontal: -10, overflow: 'hidden', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
   cancel: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   titleWrap: { flex: 1, alignItems: 'center' },

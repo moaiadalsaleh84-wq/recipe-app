@@ -10,10 +10,12 @@
 import { Children, useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { scheduleOnRN } from 'react-native-worklets';
 import { RoundButton } from './night';
 import { Text } from './Text';
-import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, type SharedValue } from 'react-native-reanimated';
 import { enter, MAX_STAGGERED, springs } from '../motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
@@ -40,6 +42,8 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   header?: ReactNode;
   /** With `header`: a row above it (Home's avatar and streak). It fades out first, before it reaches the clock. */
   headerTop?: ReactNode;
+  /** A photo that fills the top of the page, up behind the clock; `headerTop` sits on it. Replaces the title. */
+  hero?: { height: number; node: ReactNode };
   /** This screen's tab (e.g. "(recipes)"): tapping that tab again scrolls back to the top. */
   scrollToTopTab?: string;
   /** Floats above the page and stays put while it scrolls (e.g. a round + button). */
@@ -50,7 +54,7 @@ type Props = Omit<ScrollViewProps, 'children'> & {
   sticky?: ReactNode;
 };
 
-export function TabScreen({ title, kicker, right = null, back = false, children, maxWidth = 700, header, headerTop, scrollToTopTab, overlay, onRefresh, sticky, contentContainerStyle, ...rest }: Props) {
+export function TabScreen({ title, kicker, right = null, back = false, children, maxWidth = 700, header, headerTop, hero, scrollToTopTab, overlay, onRefresh, sticky, contentContainerStyle, ...rest }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -67,7 +71,18 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
     y.set(e.contentOffset.y);
   });
   // The small bar fades in as the large title slides under it.
-  const fadeAt = header ? BAR : kicker ? TITLE + 20 : TITLE;
+  const fadeAt = hero ? Math.max(BAR, hero.height - insets.top - BAR) : header ? BAR : kicker ? TITLE + 20 : TITLE;
+  const onPhoto = !!hero;
+  // The clock is white while the photo is behind it.
+  const focused = useIsFocused();
+  const [past, setPast] = useState(false);
+  useAnimatedReaction(
+    () => y.get() > fadeAt - 20,
+    (now, was) => {
+      if (now !== was) scheduleOnRN(setPast, now);
+    },
+    [fadeAt],
+  );
   // The big title shrinks and fades as you scroll up.
   const titleStyle = useAnimatedStyle(() => {
     const v = y.get();
@@ -80,10 +95,10 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
   // A custom header is two rows, so each one is gone before it would be half under the clock or the bar.
   const topRowStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 14], [1, 0], Extrapolation.CLAMP) }));
   // Its top row starts right under the clock: no fade over it until you scroll.
-  const statusStyle = useAnimatedStyle(() => ({ opacity: header ? interpolate(y.get(), [0, 14], [0, 1], Extrapolation.CLAMP) : 1 }));
+  const statusStyle = useAnimatedStyle(() => ({ opacity: onPhoto ? interpolate(y.get(), [fadeAt - 40, fadeAt - 10], [0, 1], Extrapolation.CLAMP) : interpolate(y.get(), [0, 14], [0, 1], Extrapolation.CLAMP) }));
   // The small bar, like iOS: its blurred background as soon as anything scrolls under it, its title
   // once the big title has gone.
-  const barStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 24], [0, 1], Extrapolation.CLAMP) }));
+  const barStyle = useAnimatedStyle(() => ({ opacity: onPhoto ? interpolate(y.get(), [fadeAt - 24, fadeAt], [0, 1], Extrapolation.CLAMP) : interpolate(y.get(), [0, 24], [0, 1], Extrapolation.CLAMP) }));
   const barTitleStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [fadeAt - 24, fadeAt], [0, 1], Extrapolation.CLAMP) }));
   // The sticky part: scrolls with the page until it reaches the small bar, then stays right under it
   // (it never slides under the bar's title).
@@ -103,6 +118,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+      {onPhoto && focused ? <StatusBar style={past ? 'dark' : 'light'} animated /> : null}
       <Animated.ScrollView
         {...rest}
         ref={scrollRef}
@@ -116,7 +132,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         automaticallyAdjustContentInsets={false}
         style={{ flex: 1, backgroundColor: t.colors.background }}
         contentContainerStyle={[
-          { paddingTop: insets.top + 10, paddingHorizontal: t.layout.screen, paddingBottom: tabSpace, width: '100%', maxWidth, alignSelf: 'center' },
+          { paddingTop: onPhoto ? 0 : insets.top + 10, paddingHorizontal: t.layout.screen, paddingBottom: tabSpace, width: '100%', maxWidth, alignSelf: 'center' },
           contentContainerStyle,
         ]}
       >
@@ -125,7 +141,12 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
             <RoundButton icon="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           </View>
         )}
-        {header ? (
+        {hero ? (
+          <View style={{ height: hero.height, marginHorizontal: -t.layout.screen }}>
+            {hero.node}
+            {headerTop ? <View pointerEvents="box-none" style={[styles.onHero, { top: insets.top + 10, left: t.layout.screen, right: t.layout.screen }]}>{headerTop}</View> : null}
+          </View>
+        ) : header ? (
           <>
             {headerTop ? <Animated.View style={topRowStyle}>{headerTop}</Animated.View> : null}
             <Animated.View style={[{ transformOrigin: 'left top' }, titleStyle]}>{header}</Animated.View>
@@ -134,7 +155,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         <View style={styles.titleRow}>
           <Animated.View style={[{ flex: 1, transformOrigin: 'left bottom' }, titleStyle]}>
             {kicker ? (
-              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, fontFamily: t.fonts.semibold }]} testID="screen-kicker">
+              <Text style={[t.type.subhead, { color: t.colors.secondaryLabel, ...t.fonts.semibold }]} testID="screen-kicker">
                 {kicker}
               </Text>
             ) : null}
@@ -218,6 +239,7 @@ function PullDot({ index, y, refreshing }: { index: number; y: SharedValue<numbe
 }
 
 const styles = StyleSheet.create({
+  onHero: { position: 'absolute' },
   pull: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 7 },
   pullDot: { width: 8, height: 8, borderRadius: 4 },
   back: { flexDirection: 'row', marginBottom: 8 },

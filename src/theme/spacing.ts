@@ -18,10 +18,10 @@ export const layout = {
   /** Between cards. */
   gap: 12,
   /** Between sections. */
-  section: 28,
+  section: 36,
   cardPadding: 16,
   bottom: 32,
   /** Big buttons (medium: 44). */
-  buttonHeight: 56,
+  buttonHeight: 52,
   buttonHeightMedium: 44,
 } as const;

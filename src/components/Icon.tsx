@@ -4,7 +4,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 
 /**
  * Every icon in the app, as an SF Symbol (iOS) and a Material Symbol (Android and web): one icon set,
- * drawn at one stroke weight (semibold) everywhere. Add new icons here so both platforms stay in sync.
+ * drawn at one stroke weight (medium) everywhere. Add new icons here so both platforms stay in sync.
  * No "magic" sparkle or star icons: every icon names what it does.
  */
 const icons = {
@@ -16,6 +16,7 @@ const icons = {
   heartFill: { ios: 'heart.fill', md: 'favorite' },
   clock: { ios: 'clock', md: 'schedule' },
   flame: { ios: 'flame', md: 'local_fire_department' },
+  person: { ios: 'person.fill', md: 'person' },
   people: { ios: 'person.2', md: 'group' },
   chart: { ios: 'chart.bar', md: 'signal_cellular_alt' },
   /** A goal you aim for (nutrition goals). */
@@ -125,13 +126,13 @@ type Props = {
   filled?: boolean;
   /** The thickest strokes: only for the white icons on badges. */
   heavy?: boolean;
-  /** @deprecated Every icon uses the same stroke weight (semibold); this is ignored. */
+  /** @deprecated Every icon uses the same stroke weight (medium); this is ignored. */
   weight?: 'regular' | 'medium' | 'semibold' | 'bold';
   style?: StyleProp<ViewStyle>;
 };
 
 /** One stroke weight for every icon in the app. */
-const WEIGHT = 'semibold';
+const WEIGHT = 'medium';
 
 export function Icon({ name, size = 20, color, filled = false, heavy = false, style }: Props) {
   const i = icons[name];

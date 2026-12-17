@@ -192,7 +192,7 @@ export default function DiscoverSearch() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: roles.bg },
   top: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
-  field: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingLeft: 14, borderRadius: radii.input, backgroundColor: roles.surface, borderCurve: 'continuous' },
+  field: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingLeft: 14, borderRadius: radii.input, backgroundColor: roles.surfaceAlt, borderCurve: 'continuous' },
   input: { flex: 1, minWidth: 0, minHeight: 48, color: roles.ink, outlineStyle: 'none' } as never,
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   cancel: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 },
