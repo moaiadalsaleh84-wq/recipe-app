@@ -1,5 +1,9 @@
 # Pantry Pop design
 
+> **Older than the app.** The look changed on 17 Dec 2026 to the calm, premium one: see
+> [docs/HANDOFF.md](docs/HANDOFF.md) section 5 and `src/theme/`. Colors, fonts, buttons and boxes below no longer apply; the
+> fox, tone of voice and touch sizes still do.
+
 How the app looks and sounds after the dark redesign (Dec 2026, 22 mockup screens, listed in
 [docs/redesign-spec.md](docs/redesign-spec.md)). **Read this before changing anything visual.**
 If a change isn't asked for, don't make it.

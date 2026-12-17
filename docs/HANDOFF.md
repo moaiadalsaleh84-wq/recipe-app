@@ -17,7 +17,7 @@ build and test it, what was done, and what's still open.
    `notes/README.md` and the notes it lists. `DESIGN.md` is **out of date** (see section 5): the
    code in `src/theme/index.ts` is the truth.
 3. Check it builds: `npx tsc --noEmit`, `npx expo lint`, `node --test scripts/*.test.ts`
-   (164 tests, all passing at handoff).
+   (240 tests, all passing).
 
 ---
 
@@ -122,9 +122,23 @@ build and test it, what was done, and what's still open.
 
 ## 5. The design right now
 
-The dark redesign (22 mockup screens, Dec 2026) is in. **[DESIGN.md](../DESIGN.md) describes it**
-(colors and what each accent means, fonts, buttons, the fox, motion, tone). The code in
-`src/theme/index.ts` stays the truth. Every screen and its copy: `docs/redesign-spec.md`.
+**The premium look (17 Dec 2026, the owner's choice "B"), on every screen.** Inspired by Apple Wallet and NYT Cooking. The
+code in `src/theme/` is the truth; anything below or in DESIGN.md about colors, fonts, boxes or button styles that says
+otherwise is older.
+
+- **Photo first, almost no color:** warm white page `#FCFBF9`, black, greys. **Orange only for the one main action of a screen**
+  (white label on it); any other strong button is black (`kind="dark"`), the quiet choice soft grey (`secondary`) or plain words.
+- **Type:** titles in the serif Newsreader Medium (`assets/fonts/`, `typography.serif`), everything else SF Pro (the phone's own
+  font). Numbers are always SF (`type.figure`), never serif. No Nunito, no uppercase labels.
+- **No boxes:** cards are transparent, rows sit on the page, few lines. Something you type in is a soft grey fill (`field`); only
+  what floats (menus, messages, pop-ups) is white with a soft shadow (`floating`). Words and icons on photos use `photoText` and
+  `photoIcon` (soft shadows). Buttons are flat pills (no 3D edge).
+- **Home** opens with tonight's photo, edge to edge (`TabScreen` `hero`), the avatar (your initial, or a person icon without a name)
+  and the streak in a dark blurred pill on it. "Your recipes" is a sideways row; **See all** opens the grid and the search.
+- **Recipe page:** the buttons stay at the bottom over a soft fade. **Tab bar:** grey labels, the open one black; Import is a plain plus.
+- **The joyful moments stay colorful:** the fox, badges, streak card, confetti, Dinner's served, streak, challenge and level screens.
+- **Opening:** `components/Splash.tsx`, PANTRY POP spaced out on warm white (half a second). The phone's own splash picture before
+  it (app.json: yellow, a placeholder) can only change with a real build.
 
 Where things live:
 - Shared pieces: `src/components/night/` (MonoLabel, StatPills, SpeechBubble, Tag, FilterChip,
@@ -160,7 +174,7 @@ Where things live:
 
 - **Tabs:** Home, Discover, Import, Plan, Groceries. Profile opens from the avatar on Home; Settings is
   the gear on Profile.
-- **Home (Round 2, Part D):** avatar left, streak right; the import bar (and "Import the link you
+- **Home (Round 2, Part D; its look is now the premium one above):** avatar left, streak right; the import bar (and "Import the link you
   copied?" when there's a link on the clipboard); the Tonight card (a 260pt photo, one button, no
   fox); **Your recipes** (search, All · TikTok · Instagram · Favorites · Cooked, then your own
   cookbooks). There is no Cookbook screen any more. The weekly challenge is a small row at the bottom;
@@ -194,9 +208,7 @@ Where things live:
   scrolling) → estimates → tabs. The serving size is on the Nutrition tab.
 - **Ingredients under headings** ("Marinade", "Glaze"; Round 5, Part 2): `src/lib/ingredientSections.ts` works them out from the
   notes and steps a recipe already has. Recipe page, Before you start and the ingredients sheet; groceries still merge.
-- **Round 5, Part 3 (identity):** screen titles 34pt 900, sections 22pt 800, body 17, small text 14 (13 at the least). Real
-  sentences are ink; grey only for secondary info. Home's Tonight card is one 260pt photo with the title and the button on
-  it. Badges are flat hexagons (`components/Medallion.tsx`): each its own
+- **Round 5, Part 3 (identity):** real sentences are ink; grey only for secondary info. Badges are flat hexagons (`components/Medallion.tsx`): each its own
   bright colour (`badgeColor.ts`), one darker edge like the buttons, a bold white icon; a new one pops in. The owner chose
   this over 3D medals: no gradients, gloss or bevels on badges. `Icon` takes `filled` for things that
   are on or earned. Bold orange only on: the streak card (once there's a streak), Dinner's served, celebrations, the streak and
