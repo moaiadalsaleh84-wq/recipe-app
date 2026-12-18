@@ -3,16 +3,17 @@
  * All tappable pieces are at least 44pt and give press + haptic feedback.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import { Text } from '../Text';
+import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { MAX_FONT_SCALE, Text } from '../Text';
 import { noWidow, num } from '../../lib/text';
-import { imageFade, springs } from '../../motion';
+import { imageFade, reducedFade, springs } from '../../motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptics } from '../../lib/haptics';
 import Animated, {
   Easing,
   FadeIn,
+  interpolateColor,
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
@@ -24,6 +25,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { alpha, box, radii, roles, useTheme } from '../../theme';
+import { selectMotion } from '../../theme/motion';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { EmptyFox } from '../mascot/EmptyFox';
 import { Icon, type IconName } from '../Icon';
@@ -456,8 +458,8 @@ function clock() {
   return Date.now();
 }
 
-/** How the Segmented thumb moves to its new spot (no bounce). */
-const SEG_MOVE = { duration: 320, dampingRatio: 1 };
+/** How the Segmented thumb moves to its new spot: a 320 ms spring, no bounce (theme/motion selectMotion). */
+const SEG_MOVE = selectMotion.pill;
 
 /**
  * Two or three options in a pill ("Metric | US"). Tap an option, or slide the ink pill across
@@ -545,7 +547,6 @@ export function Segmented<T extends string>({
       if (slidAt.get() > clock()) slidAt.set(clock());
     });
   const thumbStyle = useAnimatedStyle(() => ({ width: thumbW.get(), transform: [{ translateX: thumbX.get() }] }));
-  const wordsStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -thumbX.get() }] }));
   const first = slots[0];
   const face = [t.type.footnote, t.fonts.semibold];
 
@@ -555,6 +556,10 @@ export function Segmented<T extends string>({
         {/* The thumb and the options share this inner box, so the thumb lines up exactly with the
             option it sits behind (measured and placed from the same corner). */}
         <View style={segStyles.track}>
+        {/* The pill slides behind the words, so it can never cover them; the chosen word turns white (150 ms). */}
+        {measured && first && (
+          <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.c.ink }, thumbStyle]} />
+        )}
         {options.map((o, i) => {
           const selected = o.value === value;
           return (
@@ -580,31 +585,31 @@ export function Segmented<T extends string>({
                   return next;
                 });
               }}
-              // Until the thumb is ready, the chosen option draws its own pill.
+              // Until the pill is ready, the chosen option draws its own.
               style={[segStyles.item, small && segStyles.itemSmall, wide && segStyles.itemWide, cell > 0 && { minWidth: cell }, { borderWidth: 1, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.c.ink, borderColor: t.c.ink }]}
             >
-              <Text style={[face, { color: selected && !measured ? t.c.onBrand : t.c.ink2 }]}>{o.label}</Text>
+              <SegWord label={o.label} on={selected} style={face} off={t.c.ink2} onColor={t.c.onBrand} />
             </PressableScale>
           );
         })}
-        {/* The pill is a window: the same words in white, at the same spots, seen only where the pill is. So every
-            word can be read at every moment of the slide, whatever the finger does. */}
-        {measured && first && (
-          <Animated.View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[segStyles.thumb, { top: first.y, height: first.h, backgroundColor: t.c.ink }, thumbStyle]}>
-            <Animated.View style={[StyleSheet.absoluteFill, wordsStyle]}>
-              {options.map((o, i) => (
-                <View key={o.value} style={[segStyles.word, { left: slots[i]!.x, width: slots[i]!.w, height: first.h }]}>
-                  <Text style={[face, { color: t.c.onBrand }]} numberOfLines={1}>
-                    {o.label}
-                  </Text>
-                </View>
-              ))}
-            </Animated.View>
-          </Animated.View>
-        )}
         </View>
       </View>
     </GestureDetector>
+  );
+}
+
+/** One option's word: grey, or white on the pill, its colour changing in 150 ms (a fade with Reduce Motion too). */
+function SegWord({ label, on, style, off, onColor }: { label: string; on: boolean; style: StyleProp<TextStyle>; off: string; onColor: string }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    v.set(withTiming(on ? 1 : 0, reduce ? reducedFade : { duration: selectMotion.labelMs }));
+  }, [on, reduce, v]);
+  const color = useAnimatedStyle(() => ({ color: interpolateColor(v.get(), [0, 1], [off, onColor]) }));
+  return (
+    <Animated.Text style={[style, color]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+      {label}
+    </Animated.Text>
   );
 }
 
@@ -615,7 +620,6 @@ const segStyles = StyleSheet.create({
   itemWide: { flex: 1, paddingHorizontal: 4 },
   // The pill on the chosen option.
   thumb: { position: 'absolute', left: 0, borderRadius: radii.full, borderCurve: 'continuous', overflow: 'hidden' },
-  word: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center' },
   // 34 + 2 × 3 padding + 2 × 2 border = 44 tall.
   itemSmall: { minHeight: 34, minWidth: 48, paddingHorizontal: 12 },
   // 38 + the 3pt padding above and below = 44 to tap.
