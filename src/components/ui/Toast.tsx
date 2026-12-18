@@ -17,10 +17,13 @@
 import { usePathname } from 'expo-router';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toaster, toast as sonner } from 'sonner-native';
 import { haptics } from '../../lib/haptics';
+import { EASE_OUT, fadeInReduced } from '../../motion';
 import { box, isDarkScheme, radii, roles, typography } from '../../theme';
+import { toastMotion } from '../../theme/motion';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 import { PressableScale } from './PressableScale';
@@ -40,7 +43,27 @@ type ToastOptions = {
 
 /** Every toast shares this id, so a new one updates the one on screen instead of stacking. */
 const ONE_TOAST = 'app-toast';
-const TOAST_MS = 1800;
+const TOAST_MS = toastMotion.stays;
+
+/** Comes in: slides down 12 pt while fading in, 180 ms. */
+function toastIn() {
+  'worklet';
+  const to = { duration: toastMotion.ms, easing: EASE_OUT };
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: -toastMotion.distance }] },
+    animations: { opacity: withTiming(1, to), transform: [{ translateY: withTiming(0, to) }] },
+  };
+}
+/** Goes: back up the same 12 pt while fading out, a little quicker. */
+function toastOut() {
+  'worklet';
+  const to = { duration: 150, easing: EASE_OUT };
+  return {
+    initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
+    animations: { opacity: withTiming(0, to), transform: [{ translateY: withTiming(-toastMotion.distance, to) }] },
+  };
+}
+const TOAST_ANIMATION = { enter: toastIn, exit: toastOut };
 
 const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
 
@@ -71,9 +94,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function Pill({ message, icon, tone = 'success', action }: ToastOptions) {
   const { width } = useWindowDimensions();
+  const reduce = useReducedMotion();
   return (
     <View pointerEvents="box-none" style={[styles.row, { width }]}>
-      <View style={styles.pill} accessibilityRole="alert" testID="toast">
+      {/* With Reduce Motion sonner shows it without moving; it still fades in (150 ms). */}
+      <Animated.View entering={reduce ? fadeInReduced() : undefined} style={styles.pill} accessibilityRole="alert" testID="toast">
         <Icon name={icon ?? TONE_ICON[tone]} size={18} color={TONE_COLOR[tone]} />
         <Text style={[typography.callout, { color: roles.ink, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
           {message}
@@ -90,7 +115,7 @@ function Pill({ message, icon, tone = 'success', action }: ToastOptions) {
             <Text style={[typography.headline, { color: roles.ink }]}>{action.label}</Text>
           </PressableScale>
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -125,6 +150,7 @@ function AppToaster({ tappable }: { tappable: boolean }) {
       duration={TOAST_MS}
       theme={isDarkScheme ? 'dark' : 'light'}
       swipeToDismissDirection="up"
+      animation={TOAST_ANIMATION}
       visibleToasts={1}
     />
   );
