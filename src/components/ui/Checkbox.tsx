@@ -5,13 +5,13 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from '../Text';
 import { roles, typography } from '../../theme';
 import { reducedFade } from '../../motion';
-import { durations, springTokens } from '../../theme/motion';
+import { checkMotion, durations, springTokens } from '../../theme/motion';
 import { PressableScale } from './PressableScale';
 
 
 /**
- * The one check circle (ingredients, groceries, lists). Checking it: the circle fills with
- * `success`, the tick draws in left to right (220 ms) and the circle pops 1 → 1.15 → 1. Unchecking fades
+ * The one check circle (ingredients, groceries, lists). Checking it: the `success` fill springs in
+ * (220 ms, theme/motion checkMotion), the tick draws in left to right (220 ms) and the circle pops 1 → 1.15 → 1. Unchecking fades
  * it back. Reduce Motion: a plain fade, no pop, no drawing.
  * The haptic belongs to whatever toggles it (a light one, see CheckRow).
  */
@@ -27,7 +27,7 @@ export function Checkbox({ checked, size = 28, color = roles.success, checkColor
       return;
     }
     if (checked) {
-      fill.set(withTiming(1, { duration: durations.fast }));
+      fill.set(withSpring(1, checkMotion.fill));
       drawn.set(withTiming(1, { duration: 220, easing: Easing.out(Easing.quad) }));
       scale.set(withSequence(withTiming(1.15, { duration: 110, easing: Easing.out(Easing.quad) }), withSpring(1, springTokens.pop)));
     } else {
@@ -36,7 +36,11 @@ export function Checkbox({ checked, size = 28, color = roles.success, checkColor
     }
   }, [checked, reduce, fill, drawn, scale]);
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
+  // The fill grows out from the middle as it fades in (a spring, so it can overshoot a hair: clamped).
+  const fillStyle = useAnimatedStyle(() => {
+    const v = Math.min(1, Math.max(0, fill.get()));
+    return { opacity: v, transform: [{ scale: reduce ? 1 : 0.5 + 0.5 * v }] };
+  });
   // The tick "draws in" left to right: a window over a still SVG slides open (plain view transforms;
   // no animated SVG props, which crashed the recipe page in Expo Go on iPhone).
   const tickSize = size * 0.62;
@@ -81,7 +85,7 @@ export function StruckText({ on, style, numberOfLines, grow = false, children }:
   const [lines, setLines] = useState<TextLine[]>([]);
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    p.set(withTiming(on ? 1 : 0, reduce ? reducedFade : { duration: on ? 200 : 120, easing: Easing.out(Easing.quad) }));
+    p.set(withTiming(on ? 1 : 0, reduce ? reducedFade : { duration: on ? checkMotion.strikeMs : 120, easing: Easing.out(Easing.quad) }));
   }, [on, reduce, p]);
   const web = Platform.OS === 'web';
   return (

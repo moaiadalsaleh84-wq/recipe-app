@@ -10,6 +10,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { EASE_OUT, popTo, reducedFade } from '../motion';
 import { roles } from '../theme';
+import { heartMotion } from '../theme/motion';
 import { Icon } from './Icon';
 
 /** Fades in while rising 8pt, once, `delay` ms after it appears. Reduce Motion: a short fade. */
@@ -27,7 +28,7 @@ export function FadeUp({ delay = 0, distance = 8, ms = 300, style, children, tes
   );
 }
 
-const DOTS = [0, 1, 2, 3, 4, 5];
+const DOTS = Array.from({ length: heartMotion.dots }, (_, i) => i);
 const DOT = 5;
 
 /** Wrap a heart: when it's turned on it pops (1 → 1.25 → 1) and 6 dots burst out of it. Reduce Motion: nothing moves. */
@@ -38,9 +39,9 @@ export function HeartPop({ on, reach = 22, children }: { on: boolean; /** How fa
   const was = useRef(on);
   useEffect(() => {
     if (on && !was.current && !reduce) {
-      scale.set(popTo(1.25));
+      scale.set(popTo(heartMotion.peak));
       burst.set(0);
-      burst.set(withTiming(1, { duration: 260, easing: EASE_OUT }));
+      burst.set(withTiming(1, { duration: heartMotion.burstMs, easing: EASE_OUT }));
     }
     was.current = on;
   }, [on, reduce, scale, burst]);
