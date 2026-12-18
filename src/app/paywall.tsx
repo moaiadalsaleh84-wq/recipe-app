@@ -12,7 +12,7 @@
  */
 import { IconButton } from '../components/ui/IconButton';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -151,14 +151,25 @@ function PaywallScreen() {
     }
   };
 
+  // What Restore found, said on the button itself for a moment (a message up top covered the title).
+  const [restoreNote, setRestoreNote] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(noteTimer.current), []);
+  const note = (text: string) => {
+    setRestoreNote(text);
+    clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setRestoreNote(null), 3000);
+  };
   const onRestore = async () => {
+    setRestoreNote(null);
     setBusy('restore');
     let ent: Awaited<ReturnType<typeof restore>> = null;
     try {
       ent = await restore(pro);
     } catch {
       setBusy(null);
-      toast({ message: 'Can’t reach the App Store', tone: 'warning' });
+      haptics.warning();
+      note('Can’t reach the App Store');
       return;
     }
     setBusy(null);
@@ -167,7 +178,8 @@ function PaywallScreen() {
       toast({ message: 'Pro restored. Welcome back!', icon: 'crown' });
       close();
     } else {
-      toast({ message: 'No previous purchase found', tone: 'info' });
+      haptics.tap();
+      note('Nothing to restore');
     }
   };
 
@@ -183,8 +195,8 @@ function PaywallScreen() {
         style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: t.c.bg, borderBottomColor: scrolled ? t.c.hairline : 'transparent' }]}
       >
         <IconButton icon="close" label="Close" hint={source === 'onboarding' ? 'Continue with the free version' : undefined} onPress={close} />
-        <PressableScale onPress={onRestore} style={styles.restore} accessibilityLabel="Restore purchases" disabled={!!busy}>
-          <Text style={[t.type.callout, { color: t.c.ink, ...t.fonts.semibold }]}>{busy === 'restore' ? 'Checking…' : 'Restore'}</Text>
+        <PressableScale onPress={onRestore} style={styles.restore} accessibilityLabel={restoreNote ? `Restore purchases. ${restoreNote}` : 'Restore purchases'} accessibilityLiveRegion="polite" disabled={!!busy} testID="restore">
+          <Text style={[t.type.callout, { color: restoreNote ? t.c.ink2 : t.c.ink, ...t.fonts.semibold }]} numberOfLines={1}>{busy === 'restore' ? 'Checking…' : (restoreNote ?? 'Restore')}</Text>
         </PressableScale>
       </View>
       <ScrollView
