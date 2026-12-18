@@ -13,7 +13,7 @@
  * - Worklets only do math on plain numbers: no JS helper calls inside useAnimatedStyle.
  */
 import { Platform } from 'react-native';
-import { springTokens } from './theme/motion';
+import { listEnter, springTokens } from './theme/motion';
 import {
   Easing,
   FadeIn,
@@ -83,10 +83,10 @@ export const springs = {
   snappy: { duration: 300, dampingRatio: 0.86 },
   /** Sheets, menus, modals. */
   sheet: { duration: 340, dampingRatio: 0.88 },
-  /** Progress bars and segments filling. */
-  fill: { duration: 520, dampingRatio: 0.82 },
+  /** Progress bars and segments filling (400 ms: nothing everyday is longer). */
+  fill: { duration: 400, dampingRatio: 0.82 },
   /** A small pop back to rest (a check, the tab icon, a badge). */
-  pop: { duration: 420, dampingRatio: 0.5 },
+  pop: { duration: 400, dampingRatio: 0.5 },
   /** Celebration cards: 0.9 to 1 with a happy bounce. */
   bouncy: { duration: 600, dampingRatio: 0.55 },
   /** The fox dropping or popping in: a real overshoot. */
@@ -160,24 +160,23 @@ export function uiEase<T extends { easing: (e: typeof EASE_OUT) => T }>(builder:
   return Platform.OS === 'web' ? builder : builder.easing(EASE_OUT);
 }
 
-/** Stagger between items appearing one after another (40 ms, at most 6 items). */
-export const STAGGER = 40;
-export const MAX_STAGGERED = 6;
-const STAGGER_DELAYS = [0, 40, 80, 120, 160, 200] as const;
+/** Stagger between items appearing one after another (theme/motion listEnter: 30 ms, at most 8 items). */
+export const STAGGER = listEnter.stagger;
+export const MAX_STAGGERED = listEnter.max;
 
 /**
  * The standard "arrive" animation for screens, sections, cards and rows: fade in while rising 8pt,
- * 260 ms, staggered 40 ms by index (max 6). Only on first open (it's an entering animation, and tab
+ * 220 ms, staggered 30 ms by index (the first 8). Only on first open (it's an entering animation, and tab
  * screens stay mounted, so coming back to a tab doesn't replay it).
  * With Reduce Motion: a plain short fade.
  */
 export function enter(index = 0, reduceMotion = false) {
-  const delay = STAGGER_DELAYS[Math.min(index, MAX_STAGGERED - 1)];
+  const delay = Math.min(index, MAX_STAGGERED - 1) * STAGGER;
   if (reduceMotion) return fadeInReduced();
-  const base = uiEase(FadeInDown.duration(260).delay(delay));
+  const base = uiEase(FadeInDown.duration(listEnter.ms).delay(delay));
   // Phones: start 8pt lower (FadeInDown's default is 25). On web, custom start values make Reanimated
   // position the element absolutely (sections then overlap), so web keeps the default.
-  return Platform.OS === 'web' ? base : base.withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] });
+  return Platform.OS === 'web' ? base : base.withInitialValues({ opacity: 0, transform: [{ translateY: listEnter.rise }] });
 }
 
 /** A list item leaving: fades out quickly while the rest close the gap (see `listLayout`). */
@@ -239,7 +238,7 @@ export const kenBurns = { zoom: 0.05, ms: 14000, easing: Easing.inOut(Easing.sin
  * A one-time entrance (the welcome screen): rises `distance` pt while fading in, `ms` long, after
  * `delay`. Strong ease-out, no overshoot. Reduce Motion: a plain short fade.
  */
-export function riseIn(delay: number, reduceMotion = false, distance = 16, ms = 420) {
+export function riseIn(delay: number, reduceMotion = false, distance = 16, ms = 400) {
   if (reduceMotion) return fadeInReduced();
   return new Keyframe({
     0: { opacity: 0, transform: [{ translateY: distance }] },

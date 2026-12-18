@@ -151,7 +151,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
           </Animated.View>
         ) : null}
         {/* The first time the screen opens, its sections fade in and rise 8pt one after another
-            (40 ms apart, the first 6). Tabs stay mounted, so coming back doesn't replay it. */}
+            (30 ms apart, the first 8). Tabs stay mounted, so coming back doesn't replay it. */}
         {Children.toArray(children).map((child, i) =>
           i < MAX_STAGGERED ? (
             <Animated.View key={i} entering={enter(i, reduceMotion)}>
