@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { floatShadow, layout, onNight, roles, space } from '../theme';
+import { floatShadow, layout, onButter, roles, space } from '../theme';
 
 /**
  * The bar's height, for the content above it:
@@ -24,7 +24,7 @@ type Props = {
   direction?: 'row' | 'column';
   /** Nothing scrolls under it: the page's own color, no shadow. */
   flat?: boolean;
-  /** On the dark background (Cook mode). */
+  /** On the butter background (Cook mode). */
   dark?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -52,5 +52,5 @@ export function BottomBar({ children, bar, direction = 'row', flat = false, dark
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: space.x3, paddingHorizontal: layout.screen, paddingTop: space.x3 },
   tint: { backgroundColor: roles.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: roles.hairline },
-  tintDark: { backgroundColor: roles.night, borderTopColor: onNight.hairline },
+  tintDark: { backgroundColor: roles.butter, borderTopColor: onButter.hairline },
 });

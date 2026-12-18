@@ -6,7 +6,6 @@
  * Reduce Motion: no confetti, no bounce; things simply fade in.
  */
 import { Chip } from '../components/ui/Chip';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -84,7 +83,7 @@ export default function StreakScreen() {
     <View style={{ flex: 1, backgroundColor: roles.brand }}>
       <StatusBar style="light" animated />
       {/* The whole screen glows: orange to amber. */}
-      <LinearGradient colors={[roles.brandPressed, roles.brand, roles.streak]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: roles.brand }]} />
       {/* The content scrolls on short phones (only then, so a swipe down closes the page); the buttons stay pinned and fully visible. */}
       <ScrollView scrollEnabled={content > frame + 1} onLayout={(e) => setFrame(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
       <SpeechBubble tail="down" center style={{ alignSelf: 'center', maxWidth: 330 }}>

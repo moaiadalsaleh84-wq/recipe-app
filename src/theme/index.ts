@@ -1,7 +1,7 @@
 /**
  * The design system (Round 6): the one place every look comes from.
- *   colors.ts      warm white, ink, hairlines; orange only for the one main action
- *   typography.ts  Newsreader (serif) for titles, SF Pro for everything else
+ *   colors.ts      white, ink, and orange, butter and basil as solid blocks
+ *   typography.ts  Bricolage Grotesque ExtraBold for titles, SF Pro for everything else
  *   spacing.ts     the 4-pt grid and screen layout
  *   radius.ts      corner radii: 10, 16, 24, 32, full
  *   motion.ts      springs, durations, the easing curve
@@ -15,13 +15,13 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { alpha, colors as c, dark as darkColors, isDark, light as lightColors, shade } from './colors';
 import { radii } from './radius';
 import { layout, space } from './spacing';
-import { sans, serif, tabular, typography } from './typography';
+import { display, sans, tabular, typography } from './typography';
 
-export { alpha, shade, radii, space, layout, typography, sans, serif, tabular };
+export { alpha, shade, radii, space, layout, typography, sans, display, tabular };
 export { colors as roles, isDark as isDarkScheme } from './colors';
 
-/** SF Pro by weight, and the serif: spread after a type token to change only the face. */
-export const fonts = { ...sans, title: serif } as const;
+/** SF Pro by weight, and the title font: spread after a type token to change only the face. */
+export const fonts = { ...sans, title: display } as const;
 
 /* ---------- Surfaces ---------- */
 
@@ -39,16 +39,16 @@ export const photoIcon = (Platform.OS === 'web' ? { filter: `drop-shadow(0 1px 4
 /** The dark glass under a button on a photo (over a blur). */
 export const photoGlass = 'rgba(0,0,0,0.35)';
 
-/* ---------- On `night` (Cook mode) ---------- */
+/* ---------- On butter (Cook mode is butter yellow) ---------- */
 
-/** What the roles are on the dark background: white words, see-through white surfaces and lines. */
-export const onNight = {
-  ink: c.onBrand,
-  ink2: 'rgba(255,255,255,0.66)',
-  ink3: 'rgba(255,255,255,0.42)',
-  hairline: 'rgba(255,255,255,0.14)',
-  surface: 'rgba(255,255,255,0.08)',
-  empty: 'rgba(255,255,255,0.18)',
+/** What the roles are on the butter background of Cook mode: ink words, see-through ink lines, soft white surfaces. */
+export const onButter = {
+  ink: c.ink,
+  ink2: alpha(c.ink, 0.68),
+  ink3: alpha(c.ink, 0.45),
+  hairline: alpha(c.ink, 0.2),
+  surface: 'rgba(255,255,255,0.6)',
+  empty: alpha(c.ink, 0.14),
 } as const;
 
 /** The shade over the page behind a menu or a pop-up. */

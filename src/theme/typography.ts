@@ -1,6 +1,7 @@
 /**
- * Type (Round 6): two fonts.
- *   Titles   Newsreader Regular, a serif (assets/fonts, free OFL license): screen titles, section titles, recipe names.
+ * Type (Round 7, Bold Pop): two fonts.
+ *   Titles   Bricolage Grotesque ExtraBold (assets/fonts, free OFL license), large and tightly spaced: screen titles,
+ *            section titles, recipe names, the big numbers of Dinner's served.
  *   The rest SF Pro, the iPhone's own font: text, buttons, labels, every number and timer.
  *
  * Use a token as it is. To change only the weight, spread a face after it: `[t.type.body, t.fonts.semibold]`.
@@ -8,7 +9,7 @@
  */
 import { Platform, type TextStyle } from 'react-native';
 
-const SF = Platform.select({ ios: 'System', web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif', default: undefined });
+const SF = Platform.select({ ios: 'System', web: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-display', default: undefined });
 type Face = Pick<TextStyle, 'fontFamily' | 'fontWeight'>;
 
 /** SF Pro by weight. */
@@ -18,9 +19,9 @@ export const sans = {
   semibold: { fontFamily: SF, fontWeight: '600' },
   bold: { fontFamily: SF, fontWeight: '700' },
 } as const satisfies Record<string, Face>;
-/** The title serif (loaded in the root layout under this name). */
-export const SERIF = 'Newsreader-Regular';
-export const serif = { fontFamily: SERIF, fontWeight: 'normal' } as const satisfies Face;
+/** The title font (loaded in the root layout under this name). */
+export const DISPLAY = 'Bricolage-ExtraBold';
+export const display = { fontFamily: DISPLAY, fontWeight: 'normal' } as const satisfies Face;
 
 const face = (fontSize: number, lineHeight: number, font: Face, extra: TextStyle = {}): TextStyle => ({ fontSize, lineHeight, ...font, ...extra });
 /** Titles wrap into lines of similar length on the web (iOS does it with lineBreakStrategyIOS). */
@@ -29,12 +30,12 @@ const balanced = (Platform.OS === 'web' ? { textWrap: 'balance' } : {}) as TextS
 export const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export const typography = {
-  /** 34 / 40 serif: screen titles, tonight's dish. */
-  display: face(34, 40, serif, { letterSpacing: -0.6, ...balanced }),
-  /** 28 / 34 serif: a recipe's title, a question. */
-  title1: face(28, 34, serif, { letterSpacing: -0.4, ...balanced }),
-  /** 22 / 28 serif: section titles. */
-  title2: face(22, 28, serif, balanced),
+  /** 36 / 44 display: screen titles, tonight's dish. */
+  display: face(36, 44, display, { letterSpacing: -0.9, ...balanced }),
+  /** 28 / 34 display: a recipe's title, a question. */
+  title1: face(28, 34, display, { letterSpacing: -0.6, ...balanced }),
+  /** 22 / 28 display: section titles. */
+  title2: face(22, 28, display, { letterSpacing: -0.4, ...balanced }),
   /** 17 / 22 semibold: row titles, buttons. */
   headline: face(17, 22, sans.semibold),
   /** 17 / 24: paragraphs, steps in a list. */
@@ -43,14 +44,14 @@ export const typography = {
   callout: face(15, 20, sans.regular),
   /** 13 / 18: meta (time, kcal). */
   footnote: face(13, 18, sans.regular),
-  /** 12 / 16 medium, uppercase: one small label above something ("TONIGHT"). */
-  caption: face(12, 16, sans.medium, { letterSpacing: 0.2, textTransform: 'uppercase' }),
+  /** 13 / 18 semibold: a small line above something ("Good evening, Sam"). Sentence case, never uppercase. */
+  caption: face(13, 18, sans.semibold),
 
   /* Numbers, and the two things the table above doesn't cover. Always SF, always tabular. */
-  /** 28 / 36 serif: the step you're cooking, readable from the counter. */
-  step: face(28, 36, serif, { letterSpacing: -0.3 }),
-  /** 30 / 36 serif: a recipe's name over a full-screen photo (Discover). */
-  reel: face(30, 36, serif, { letterSpacing: -0.5, ...balanced }),
+  /** 28 / 36 display: the step you're cooking, readable from the counter. */
+  step: face(28, 36, display, { letterSpacing: -0.5 }),
+  /** 30 / 36 display: a recipe's name over a full-screen photo (Discover). */
+  reel: face(30, 36, display, { letterSpacing: -0.6, ...balanced }),
   /** 15 / 20: amounts in a list. */
   amount: face(15, 20, sans.regular, tabular),
   /** 22 / 28: a number that matters. */

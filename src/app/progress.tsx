@@ -22,7 +22,6 @@ import { BADGES, longestStreak, type Badge } from '../lib/progress';
 import { Ring } from '../components/ui/Ring';
 import { PRESS } from '../motion';
 import { Medallion } from '../components/Medallion';
-import { LinearGradient } from 'expo-linear-gradient';
 import { nb, noWidow, num } from '../lib/text';
 import { useTonightPick } from '../lib/tonightPick';
 import { useStats } from '../state/stats';
@@ -126,7 +125,7 @@ export default function ProfileScreen() {
 
         {/* Counting: warm orange to amber, the one bold card here. Not started: a plain card. */}
         <View style={[styles.streakCard, streak === 0 && t.box]}>
-          {streak > 0 && <LinearGradient colors={[roles.brandPressed, roles.brand, roles.streak]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }} style={[StyleSheet.absoluteFill, styles.streakFill]} />}
+          {streak > 0 && <View style={[StyleSheet.absoluteFill, styles.streakFill, { backgroundColor: roles.brand }]} />}
           <View style={styles.streakHead} accessible accessibilityLabel={`${streak > 0 ? `${streak}-day streak` : 'No streak yet'}${streak > 0 && freezesLeft > 0 ? `, ${freezesLeft} freeze ready` : ''}. ${streakLine}`} testID="streak-card">
             <Icon name="flame" filled={streak > 0} size={streak > 0 ? 30 : 24} color={streak > 0 ? roles.onBrand : roles.ink3} />
             <View style={styles.streakCount} testID="streak-count">

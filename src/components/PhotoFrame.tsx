@@ -21,7 +21,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Recipe, RecipeImage } from '../data/mock';
 import { recipePhotos } from '../data/recipePhotos';
 import { photoUri } from '../lib/photos';
-import { alpha, roles, serif } from '../theme';
+import { alpha, display, roles } from '../theme';
 import { isLowResolution } from '../lib/crop';
 import { SwapPhoto } from './SwapPhoto';
 import { Text } from './Text';
@@ -222,7 +222,7 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
 
 const styles = StyleSheet.create({
   noPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: roles.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: roles.hairline },
-  letter: { ...serif, color: alpha(roles.ink, 0.28) },
+  letter: { ...display, color: alpha(roles.ink, 0.28) },
   // No outline; a soft surface behind the photo while it loads.
   frame: { overflow: 'hidden', borderColor: 'transparent', backgroundColor: roles.surface, borderCurve: 'continuous' },
 });

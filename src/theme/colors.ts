@@ -1,6 +1,8 @@
 /**
- * Colour (Round 6). Warm white, ink and hairlines. `brand` is only for the ONE main action of a screen, the heart and
- * the active tab. The fox, badges, confetti, the streak flame and Dinner's served keep their own colours.
+ * Colour (Round 7, Bold Pop). White, black ink and three solid colours: Brio orange, butter yellow and basil green. No
+ * purple, no cream, no gradients. `brand` (orange) is the main action, the heart, the active tab and the Comfort colour;
+ * butter and basil are for solid blocks (see `blocks` in theme/index). Every solid has a darker edge for the 3D press.
+ * The fox, badges, confetti and the streak flame keep their own colours.
  *
  * Light is the default; dark has the same roles and stays for later (see below).
  */
@@ -20,9 +22,14 @@ export type ColorRoles = {
   /** 1 px borders and dividers (see-through). */
   hairline: string;
   brand: string;
+  /** The darker bottom edge under an orange button or block. */
   brandPressed: string;
-  /** Checks. */
+  /** Butter yellow: Quick recipes, the Tonight stats, a highlight. Ink on it. */
+  butter: string;
+  butterEdge: string;
+  /** Basil green: checks, High protein, the recipe page's block. White on it. */
   success: string;
+  successEdge: string;
   /** Discover's and Cook mode's dark background. */
   night: string;
 
@@ -40,21 +47,24 @@ export type ColorRoles = {
 };
 
 export const light: ColorRoles = {
-  bg: '#FBF8F4',
+  bg: '#FFFFFF',
   surface: '#FFFFFF',
-  ink: '#151311',
-  ink2: '#6B645D',
-  ink3: '#A59D94',
-  hairline: 'rgba(21,19,17,0.08)',
+  ink: '#17161A',
+  ink2: '#625F66',
+  ink3: '#9E9BA3',
+  hairline: 'rgba(23,22,26,0.1)',
   brand: '#FF5A1F',
-  brandPressed: '#E94E15',
-  success: '#2F9E5C',
+  brandPressed: '#C8400F',
+  butter: '#FFD23F',
+  butterEdge: '#D6A915',
+  success: '#1FA463',
+  successEdge: '#137A44',
   night: '#0F0E0D',
   streak: '#FFA51F',
   danger: '#D93A3F',
   onBrand: '#FFFFFF',
-  foxCircle: '#FFE3D6',
-  empty: '#EEEAE5',
+  foxCircle: '#FFD23F',
+  empty: '#EEEDF0',
 };
 
 export const dark: ColorRoles = {
@@ -65,8 +75,11 @@ export const dark: ColorRoles = {
   ink3: '#7A7068',
   hairline: 'rgba(255,246,238,0.12)',
   brand: '#FF6A33',
-  brandPressed: '#E94E15',
+  brandPressed: '#C8400F',
+  butter: '#FFD23F',
+  butterEdge: '#D6A915',
   success: '#2FC27A',
+  successEdge: '#137A44',
   night: '#0F0E0D',
   streak: '#FFB43A',
   danger: '#FF6369',

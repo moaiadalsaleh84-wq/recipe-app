@@ -1,20 +1,23 @@
 import { useEffect, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Text } from '../Text';
-import { usePress, PRESS } from '../../motion';
+import { usePress } from '../../motion';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { layout, onNight, radii, roles, typography } from '../../theme';
+import { alpha, layout, onButter, radii, roles, typography } from '../../theme';
 import { durations } from '../../theme/motion';
 import { Icon, type IconName } from '../Icon';
 
 /**
+ * Chunky (Round 7): every filled button sits on a darker bottom edge and presses down 2 pt onto it.
  * primary   orange, white label: THE main action, never two on one screen
+ * butter    butter yellow, ink label: a friendly second action on a colour block
+ * white     white, ink label: the main action ON a colour block (orange, basil), where orange would vanish
  * dark      ink, white label: another main action
- * secondary white with a hairline, ink label: the quiet choice
+ * secondary white with an ink outline, ink label: the quiet choice
  * plain     words only
  */
-export type ButtonKind = 'primary' | 'dark' | 'secondary' | 'plain';
+export type ButtonKind = 'primary' | 'butter' | 'white' | 'dark' | 'secondary' | 'plain';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   /** The text on the button (or a rolling number, with its own text style: then give an accessibilityLabel). */
@@ -26,7 +29,7 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   kind?: ButtonKind;
   /** It deletes something: a red label (on secondary or plain). */
   danger?: boolean;
-  /** On the dark background (Cook mode): secondary and plain turn see-through with white words. */
+  /** On the butter background (Cook mode): secondary and plain turn see-through with ink words. */
   onDark?: boolean;
   /** Text on the right end, e.g. "7 to buy" (the label moves to the left). */
   trailing?: string;
@@ -47,23 +50,28 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   haptic?: HapticKind | null;
 };
 
-type Look = { face: string; pressed: string; text: string };
+/** The darker strip under the face: the button's thickness, and how far it presses down. */
+const EDGE = 4;
+const DROP = 2;
+type Look = { face: string; edge: string; text: string };
 const LOOKS: Record<ButtonKind, Look> = {
-  primary: { face: roles.brand, pressed: roles.brandPressed, text: roles.onBrand },
-  dark: { face: roles.ink, pressed: roles.ink, text: roles.onBrand },
-  secondary: { face: roles.surface, pressed: roles.surface, text: roles.ink },
-  plain: { face: 'transparent', pressed: 'transparent', text: roles.ink },
+  primary: { face: roles.brand, edge: roles.brandPressed, text: roles.onBrand },
+  butter: { face: roles.butter, edge: roles.butterEdge, text: roles.ink },
+  white: { face: roles.surface, edge: alpha(roles.ink, 0.22), text: roles.ink },
+  dark: { face: roles.ink, edge: '#000000', text: roles.onBrand },
+  secondary: { face: roles.surface, edge: alpha(roles.ink, 0.85), text: roles.ink },
+  plain: { face: 'transparent', edge: 'transparent', text: roles.ink },
 };
 
-const NIGHT: Look = { face: onNight.surface, pressed: onNight.surface, text: onNight.ink };
-const NIGHT_PLAIN: Look = { face: 'transparent', pressed: 'transparent', text: onNight.ink };
+const NIGHT: Look = { face: onButter.surface, edge: 'transparent', text: onButter.ink };
+const NIGHT_PLAIN: Look = { face: 'transparent', edge: 'transparent', text: onButter.ink };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * The app's one button: a flat pill. It shrinks a little as the finger lands, with a light haptic, and
- * springs back on release. All on the UI thread. Reduce Motion: it dims instead.
- * Disabled: an empty face with a faint label, no haptic.
+ * The app's one button: a chunky pill on its darker edge. The face presses down 2 pt as the finger lands, with a
+ * light haptic, and springs back on release. All on the UI thread. Reduce Motion: it dims instead.
+ * Disabled: an empty face with a faint label, no edge, no haptic.
  */
 export function Button({
   label,
@@ -91,10 +99,9 @@ export function Button({
   const plain = kind === 'plain';
   const look = onDark && plain ? NIGHT_PLAIN : onDark && kind === 'secondary' ? NIGHT : LOOKS[kind];
   const inactive = !!disabled;
-  const press = usePress({ scale: PRESS.base });
-  const labelColor = inactive ? (onDark ? onNight.ink3 : roles.ink3) : danger ? roles.danger : look.text;
-  // Orange gets a touch darker under the finger.
-  const face = useAnimatedStyle(() => ({ backgroundColor: inactive ? (plain ? 'transparent' : roles.empty) : interpolateColor(press.pressed.get(), [0, 1], [look.face, look.pressed]) }));
+  const press = usePress({ scale: 1, drop: plain ? 0 : DROP });
+  const labelColor = inactive ? (onDark ? onButter.ink3 : roles.ink3) : danger ? roles.danger : look.text;
+  const face = useAnimatedStyle(() => ({ backgroundColor: inactive ? (plain ? 'transparent' : roles.empty) : look.face }));
 
   // Loading: the content fades out (it keeps its width) and three dots fade in.
   const reduce = useReducedMotion();
@@ -129,14 +136,17 @@ export function Button({
       }}
       style={[plain && styles.plain, style, press.style]}
     >
+      <View style={[styles.edge, { backgroundColor: inactive ? 'transparent' : look.edge }]}>
       <Animated.View
         style={[
           styles.face,
-          kind === 'secondary' && !inactive && styles.hairline,
+          plain ? null : styles.onEdge,
+          kind === 'secondary' && !inactive && !onDark && styles.outline,
           onDark && kind === 'secondary' && styles.hairlineDark,
           { minHeight: large ? layout.button : layout.buttonSmall, paddingHorizontal: plain ? 8 : large ? 24 : 16, justifyContent: trailing ? 'space-between' : 'center' },
           faceStyle,
           face,
+          press.faceStyle,
         ]}
       >
         <Animated.View style={[styles.content, !fit && styles.whole, { justifyContent: trailing ? 'space-between' : 'center' }, contentFade]}>
@@ -167,6 +177,7 @@ export function Button({
           </Animated.View>
         )}
       </Animated.View>
+      </View>
     </AnimatedPressable>
   );
 }
@@ -183,9 +194,12 @@ function Dot({ index, color, reduce }: { index: number; color: string; reduce: b
 }
 
 const styles = StyleSheet.create({
+  // The edge is the same pill, a little taller, behind the face.
+  edge: { borderRadius: radii.full, borderCurve: 'continuous' },
   face: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.full, borderCurve: 'continuous' },
-  hairline: { borderWidth: 1, borderColor: roles.hairline },
-  hairlineDark: { borderColor: onNight.hairline },
+  onEdge: { marginBottom: EDGE },
+  outline: { borderWidth: 2, borderColor: roles.ink },
+  hairlineDark: { borderColor: onButter.hairline },
   content: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   main: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, flexShrink: 1 },
   // fit={false}: the label keeps its full width (the button around it grows instead).

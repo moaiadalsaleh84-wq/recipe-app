@@ -34,6 +34,7 @@ import { Button } from './Button';
 import { IconButton } from './IconButton';
 import { SwapNumber, TextButton } from '../night';
 
+export { Block, BLOCKS, type BlockColor } from './Block';
 export { Button, type ButtonKind, type ButtonProps } from './Button';
 export { Chip } from './Chip';
 export { IconButton } from './IconButton';
@@ -325,7 +326,7 @@ export function SectionHeader({ title, subtitle, action, right, style }: { title
 
 /* ---------- Empty state ---------- */
 
-/** Nothing here (yet): a small fox or an icon, one line in the serif, one quiet line, one button. Never a full page. */
+/** Nothing here (yet): a small fox or an icon, one line in the title font, one quiet line, one button. Never a full page. */
 export function EmptyState({
   icon,
   title,

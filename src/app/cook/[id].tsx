@@ -43,11 +43,12 @@ import { amountFor, ingredientLabel } from '../../lib/scale';
 import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
-import { alpha, layout, onNight, radii, roles, typography, useTheme } from '../../theme';
+import { alpha, layout, onButter, radii, roles, typography, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart } from '../../components/Feel';
-import { CountUp, PopIn, Segments } from '../../components/night';
+import { Block } from '../../components/ui/Block';
+import { CountUp, PopIn } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
 import { prefetchHero } from '../../lib/prefetch';
@@ -245,7 +246,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     const stepTimers = timersFor(step);
     return (
       <StepPage bottom={bar.height} active={step === page} timer={stepTimers.length > 0 ? timersOf(step, stepTimers) : null}>
-        <Text style={[t.type.step, t.noWidows.style, { color: onNight.ink }]} {...t.noWidows.props} testID={step === page ? 'cook-step' : undefined} accessibilityRole="header">
+        <Text style={[t.type.step, t.noWidows.style, { color: onButter.ink }]} {...t.noWidows.props} testID={step === page ? 'cook-step' : undefined} accessibilityRole="header">
           {highlight(keepTogether(main)).map((piece, i) => (piece.on ? <Text key={i} style={{ color: roles.brand }}>{piece.text}</Text> : piece.text))}
         </Text>
 
@@ -257,10 +258,10 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               return (
                 // Tap one once it's in the pan: it dims (tap again to undo).
                 <PressableScale key={ing.id} onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" hitSlop={4} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={[ns.chip, on && { opacity: 0.4 }]}>
-                  <Text style={[t.type.callout, { color: onNight.ink, flexShrink: 1 }]} numberOfLines={1}>
+                  <Text style={[t.type.callout, { color: onButter.ink, flexShrink: 1 }]} numberOfLines={1}>
                     {name}
                   </Text>
-                  {qty ? <Text style={[t.type.amount, { color: onNight.ink2 }]}>{qty}</Text> : null}
+                  {qty ? <Text style={[t.type.amount, { color: onButter.ink2 }]}>{qty}</Text> : null}
                 </PressableScale>
               );
             })}
@@ -273,9 +274,9 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : roles.night }}>
+    <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : roles.butter }}>
       {/* Cook mode is dark: a light clock. The Finish page sets its own (light over its photo). */}
-      {page !== last && <StatusBar style="light" animated />}
+      {page !== last && <StatusBar style="dark" animated />}
 
       {page === last ? (
         <Finish
@@ -294,7 +295,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               <IconButton onDark icon="close" label="Exit cook mode" onPress={close} />
             </View>
             <View style={ns.headerCenter} pointerEvents="none">
-              <Text style={[t.type.footnote, { color: onNight.ink2 }]} numberOfLines={1} testID="cook-progress" accessibilityLabel={page ? `${recipe.title}, step ${page} of ${steps.length}` : recipe.title}>
+              <Text style={[t.type.footnote, { color: onButter.ink2 }]} numberOfLines={1} testID="cook-progress" accessibilityLabel={page ? `${recipe.title}, step ${page} of ${steps.length}` : recipe.title}>
                 {recipe.title}
               </Text>
             </View>
@@ -318,7 +319,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
 
           {onStep && (
             <View style={ns.where}>
-              <Text style={[t.type.caption, { color: onNight.ink2 }]} testID="step-number">{`Step ${page} of ${steps.length}`}</Text>
+              <Text style={[t.type.caption, { color: onButter.ink2 }]} testID="step-number">{`Step ${page} of ${steps.length}`}</Text>
               {/* Timers going in other steps sit beside it, so the step under them never moves when one starts or ends. */}
               {elsewhere.length > 0 && (
                 <Animated.View entering={FadeIn.duration(motionDuration.base)} exiting={FadeOut.duration(120)} style={ns.timerPills} testID="timer-pills">
@@ -338,7 +339,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                           style={[ns.pill, ringingHere && ns.pillRinging]}
                           testID="timer-pill"
                         >
-                          <Text style={[t.type.amount, { color: ringingHere ? roles.ink : onNight.ink }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
+                          <Text style={[t.type.amount, { color: ringingHere ? roles.ink : onButter.ink }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
                         </PressableScale>
                       );
                     })}
@@ -353,15 +354,15 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               <StepPager page={page - 1} count={steps.length} onSwipe={(i) => go(i + 1)} renderPage={(i) => stepPage(i + 1)} />
             ) : (
               <StepPage bottom={bar.height} active>
-                <Text style={[t.type.display, { color: onNight.ink, marginTop: 8 }]} accessibilityRole="header">
+                <Text style={[t.type.display, { color: onButter.ink, marginTop: 8 }]} accessibilityRole="header">
                   Gather
                 </Text>
-                <Text style={[t.type.callout, { color: onNight.ink2, marginTop: 8 }]}>Tap each one as you put it on the counter.</Text>
+                <Text style={[t.type.callout, { color: onButter.ink2, marginTop: 8 }]}>Tap each one as you put it on the counter.</Text>
                 {preheat && (
                   <View style={ns.preheat}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[t.type.headline, { color: onNight.ink }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
-                      <Text style={[t.type.footnote, { color: onNight.ink2 }]}>{`Takes about ${Math.round(preheat.seconds / 60)} min`}</Text>
+                      <Text style={[t.type.headline, { color: onButter.ink }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
+                      <Text style={[t.type.footnote, { color: onButter.ink2 }]}>{`Takes about ${Math.round(preheat.seconds / 60)} min`}</Text>
                     </View>
                     <PressableScale
                       onPress={() =>
@@ -377,14 +378,14 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                       style={ns.pill}
                       testID="preheat-start"
                     >
-                      <Text style={[t.type.amount, { color: onNight.ink }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
+                      <Text style={[t.type.amount, { color: onButter.ink }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
                     </PressableScale>
                   </View>
                 )}
                 {gatherParts.map((part) => (
                   <View key={part.title ?? ''}>
                     {part.title && (
-                      <Text style={[t.type.headline, { color: onNight.ink, marginTop: 24 }]} accessibilityRole="header">
+                      <Text style={[t.type.headline, { color: onButter.ink, marginTop: 24 }]} accessibilityRole="header">
                         {part.title}
                       </Text>
                     )}
@@ -399,7 +400,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               </StepPage>
             )}
             {/* Content scrolling up fades out under the step line instead of being cut off. */}
-            <LinearGradient pointerEvents="none" colors={[roles.night, alpha(roles.night, 0)]} style={styles.fadeTop} />
+            <LinearGradient pointerEvents="none" colors={[roles.butter, alpha(roles.butter, 0)]} style={styles.fadeTop} />
           </View>
 
           {/* Footer: back and the one big button. */}
@@ -471,12 +472,12 @@ function StepPage({ active, timer, bottom, children }: { active: boolean; /** Th
   // last line scroll clear of the fade).
   const scrolls = room > 0 && tall > room + 1;
   return (
-    <View style={{ flex: 1, backgroundColor: roles.night }}>
+    <View style={{ flex: 1, backgroundColor: roles.butter }}>
       <View style={{ flex: 1, minHeight: 0 }}>
         <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={scrolls} bounces={false} alwaysBounceVertical={false} overScrollMode="never" indicatorStyle="white" showsVerticalScrollIndicator={scrolls} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, !timer && { paddingBottom: FADE + 16 + bottom }]}>
           {children}
         </ScrollView>
-        {timer ? <LinearGradient pointerEvents="none" colors={[alpha(roles.night, 0), roles.night]} style={styles.fadeBottom} /> : null}
+        {timer ? <LinearGradient pointerEvents="none" colors={[alpha(roles.butter, 0), roles.butter]} style={styles.fadeBottom} /> : null}
       </View>
       {timer ? <View style={[ns.pinnedTimer, { paddingBottom: bottom + 12, flexShrink: 0 }]}>{timer}</View> : null}
     </View>
@@ -504,8 +505,8 @@ function ChefTip({ tip }: { tip: string }) {
     <View style={ns.tip} testID="chef-tip">
       <Icon name="bulb" size={16} color={roles.streak} />
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={[t.type.footnote, t.fonts.semibold, { color: onNight.ink }]}>Chef’s tip</Text>
-        <Text style={[t.type.callout, { color: onNight.ink2 }]}>{tip}</Text>
+        <Text style={[t.type.footnote, t.fonts.semibold, { color: onButter.ink }]}>Chef’s tip</Text>
+        <Text style={[t.type.callout, { color: onButter.ink2 }]}>{tip}</Text>
       </View>
     </View>
   );
@@ -525,10 +526,10 @@ function GatherChip({ name, qty, on, onPress }: { name: string; qty: string; on:
     <PressableScale onPress={onPress} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={ns.gather} testID="gather-chip">
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, ns.gatherOn, fill]} />
       <View style={{ flexShrink: 1, flexGrow: 1 }}>
-        <Text style={[t.type.callout, t.fonts.semibold, { color: onNight.ink }]} numberOfLines={3}>
+        <Text style={[t.type.callout, t.fonts.semibold, { color: onButter.ink }]} numberOfLines={3}>
           {name}
         </Text>
-        {qty ? <Text style={[t.type.footnote, { color: on ? onNight.ink : onNight.ink2 }]} numberOfLines={1}>{qty}</Text> : null}
+        {qty ? <Text style={[t.type.footnote, { color: on ? onButter.ink : onButter.ink2 }]} numberOfLines={1}>{qty}</Text> : null}
       </View>
       <Animated.View style={check}>
         <Icon name="check" size={16} color={roles.onBrand} weight="bold" />
@@ -567,20 +568,20 @@ function TimerRing({ label, seconds, timer: tm, now, size, named, first, onStart
         accessibilityLabel={done ? `${label} timer. Time’s up. Stop` : running ? `${label} timer, ${clock(left)} left. Pause` : ready ? `Start a ${durationLabel(seconds)} timer` : `${label} timer, ${clock(left)} left. Resume`}
         testID={first ? 'timer-main' : undefined}
       >
-        <Ring size={size} stroke={small ? 6 : 8} value={done ? 1 : left / full} ticking={running} color={ringing ? roles.onBrand : roles.brand} track={onNight.empty}>
+        <Ring size={size} stroke={small ? 6 : 8} value={done ? 1 : left / full} ticking={running} color={ringing ? roles.onBrand : roles.brand} track={onButter.empty}>
           {/* Plain text, always: a timer never rolls or fades (equally wide digits, so nothing shifts). */}
-          <Text style={[t.type.timer, { color: onNight.ink, maxWidth: size - 32 }, small && ns.timeSmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.1} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
+          <Text style={[t.type.timer, { color: onButter.ink, maxWidth: size - 32 }, small && ns.timeSmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.1} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
             {clock(done ? 0 : left)}
           </Text>
           <View style={ns.says}>
-            {done ? null : <Icon name={running ? 'pause' : 'play'} size={11} color={onNight.ink2} />}
-            <Text style={[t.type.footnote, { color: ringing ? onNight.ink : onNight.ink2 }]} maxFontSizeMultiplier={1.1}>
+            {done ? null : <Icon name={running ? 'pause' : 'play'} size={11} color={onButter.ink2} />}
+            <Text style={[t.type.footnote, { color: ringing ? onButter.ink : onButter.ink2 }]} maxFontSizeMultiplier={1.1}>
               {says}
             </Text>
           </View>
         </Ring>
       </PressableScale>
-      {named ? <Text style={[t.type.footnote, { color: onNight.ink2 }]}>{durationLabel(seconds)}</Text> : null}
+      {named ? <Text style={[t.type.footnote, { color: onButter.ink2 }]}>{durationLabel(seconds)}</Text> : null}
       {/* Always there, so nothing moves: faded and off until the timer has started. */}
       <View style={ns.timerExtras}>
         <TimerExtra on={started}>
@@ -610,10 +611,12 @@ function TimerExtra({ on, children }: { on: boolean; children: ReactNode }) {
 /** The bar at the bottom: 12 above, a 56pt button on its 4pt edge, 12 below (plus the home indicator). */
 const FINISH_BAR = 84;
 /** One line of news, and the space between two. */
-const ROW = 26;
-const ROW_GAP = 8;
-/** Under the photo, without the lines: the name, the title, "How was it?" and its chips, and the space between. */
-const FINISH_FIXED = 18 + 4 + 41 + 20 + 24 + 22 + 8 + 44 + 16;
+const ROW_GAP = 10;
+/** The orange block without its photo: 12 above the photo (plus the status bar), 12, the name, the title, 18 below, and its 6 pt edge. */
+const FINISH_BLOCK = 12 + 12 + 18 + 44 + 18 + 6;
+/** A butter row of news (12 + a 28 line + 12, and its edge), then the tiles (72 + edge), "How was it?" and its chips. */
+const EXTRA_ROW = 12 + 28 + 12 + 6;
+const FINISH_UNDER = 16 + (72 + 6) + 20 + 28 + 8 + 44 + 8;
 /** The fox's circle, half over the photo's bottom edge. */
 const FOX_SPOT = 88;
 
@@ -697,70 +700,100 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     zoom.set(withTiming(1, { duration: 600, easing: EASE_OUT }));
   }, [zoom]);
   const settle = useAnimatedStyle(() => ({ transform: [{ scale: zoom.get() }] }));
-  // The news, one line after another, 120 ms apart: XP, the streak, a new badge, the week. Then the rarer ones.
-  const news = [
-    <FinishLine key="xp" icon="bolt" color={roles.brand} text={<CountUp to={gained} from={0} delay={LINES_AT + 150} format={(n) => `+${n} XP`} style={[t.type.headline, { color: t.c.ink }]} />} after={`${duration(recipe.minutes)} · ${stats.mealsCooked} ${stats.mealsCooked === 1 ? 'meal' : 'meals'} cooked`} testID="finish-stats" />,
-    stats.streak > 0 && <FinishLine key="streak" lead={<Grow delay={LINES_AT + ROW_STAGGER}><Icon name="flameFill" filled size={20} color={roles.streak} /></Grow>} text={<CountUp to={stats.streak} from={entry?.streakBefore} delay={LINES_AT + ROW_STAGGER + 150} format={(n) => `${n}-day streak`} style={[t.type.headline, { color: t.c.ink }]} />} testID="finish-streak" />,
-    newBadges.length > 0 && <FinishLine key="badge" lead={<Flip delay={LINES_AT + 2 * ROW_STAGGER}><Medallion icon={newBadges[0].icon} id={newBadges[0].id} size={28} /></Flip>} text={`New ${newBadges.length === 1 ? 'badge' : 'badges'}: ${newBadges.map((b) => b.title).join(', ')}`} testID="finish-badge" />,
-    <View key="week" style={styles2.line}>
-      <Text style={[t.type.headline, { color: t.c.ink }]} testID="finish-challenge">{`${done} of ${goal} dinners this week`}</Text>
-      <Segments total={goal} done={done} from={Math.max(0, done - 1)} delay={LINES_AT + 3 * ROW_STAGGER + 150} color={t.c.ink} track={roles.empty} height={6} gap={4} style={{ flex: 1 }} />
-    </View>,
+  // Three coloured tiles with the numbers (XP, the streak, the week), then the rarer news as butter rows: a new badge, a level, a bonus.
+  const extras = [
+    newBadges.length > 0 && <FinishLine key="badge" lead={<Flip delay={LINES_AT + 3 * ROW_STAGGER}><Medallion icon={newBadges[0].icon} id={newBadges[0].id} size={28} /></Flip>} text={`New ${newBadges.length === 1 ? 'badge' : 'badges'}: ${newBadges.map((b) => b.title).join(', ')}`} testID="finish-badge" />,
     newLevel && <FinishLine key="level" icon="star" color={roles.brand} text={`Level ${newLevel.level}: ${newLevel.title}`} testID="finish-level" />,
     bonus?.kind === 'lucky' && <FinishLine key="lucky" icon="bolt" color={roles.brand} text={`Lucky pan: ${bonus.xp} XP extra`} testID="bonus-lucky" />,
     bonus?.kind === 'sticker' && <FinishLine key="sticker" icon="gift" color={roles.brand} text={`New sticker: ${bonus.name}`} testID="bonus-sticker" />,
   ].filter(Boolean);
-  // Worked out once, from the first frame, and kept: the page never changes height. Room for the lines there are (at least
-  // three, plus one when a first badge may still arrive), so no empty gap; more is rare and scrolls.
+  // Worked out once, from the first frame, and kept: the page never changes height. Room for the rows there are (plus one when
+  // a first badge may still arrive), so no empty gap; more is rare and scrolls.
   const [layout] = useState(() => {
-    const rows = Math.max(3, news.length + (newBadges.length === 0 && cooked.length <= 1 ? 1 : 0));
-    const under = FINISH_FIXED + rows * ROW + (rows - 1) * ROW_GAP;
-    return { rows, photoH: Math.round(Math.max(160, Math.min(height * 0.45, height - insets.bottom - FINISH_BAR - under))) };
+    const rows = extras.length + (newBadges.length === 0 && cooked.length <= 1 ? 1 : 0);
+    const under = FINISH_UNDER + rows * (EXTRA_ROW + ROW_GAP);
+    const block = insets.top + FINISH_BLOCK;
+    return { rows, photoH: Math.round(Math.max(140, Math.min((width - 40) * 0.75, height - insets.bottom - FINISH_BAR - block - under))) };
   });
-  const photoStyle = { width, height: layout.photoH };
   // The fox lands, then the confetti.
   const FOX_AT = 200;
 
   return (
     <View style={{ flex: 1, backgroundColor: roles.bg }}>
-      {/* Light over the photo; dark over the pale placeholder. */}
-      <StatusBar style={photo || recipe.image ? 'light' : 'dark'} animated />
-      <View style={[photoStyle, { overflow: 'hidden' }]}>
-        {/* The photo settles from a touch too big. */}
-        <Animated.View style={settle}>
-          <PhotoFrame recipe={before} hero radius={0} iconSize={56} style={photoStyle} />
-        </Animated.View>
-        {/* Your photo pops in over the recipe's, once the camera has slid away. */}
-        {photo && (
-          <PopIn key={photo} delay={taken && Platform.OS !== 'web' ? 350 : 0} style={StyleSheet.absoluteFill}>
-            <PhotoFrame uri={photo} radius={0} accessibilityLabel="Your photo of the dish" style={photoStyle} />
-          </PopIn>
-        )}
-      </View>
-      {/* The fox in his circle (they arrive together), on the photo's bottom right edge. */}
-      <View pointerEvents="none" style={[styles2.foxPlace, { top: layout.photoH - FOX_SPOT / 2 }]}>
-        <PopIn delay={FOX_AT} style={styles2.foxSpot}>
-          <Mascot pose="celebration" size={76} popIn={false} testID="finish-fox" />
-        </PopIn>
+      {/* The block is orange behind the clock. */}
+      <StatusBar style="light" animated />
+      <View style={styles2.edge}>
+        <View style={[styles2.block, { paddingTop: insets.top + 12 }]}>
+          {/* The photo settles from a touch too big. */}
+          <View style={[styles2.photo, { height: layout.photoH }]}>
+            <Animated.View style={settle}>
+              <PhotoFrame recipe={before} hero radius={radii.card} iconSize={56} style={{ width: width - 40, height: layout.photoH }} />
+            </Animated.View>
+            {/* Your photo pops in over the recipe's, once the camera has slid away. */}
+            {photo && (
+              <PopIn key={photo} delay={taken && Platform.OS !== 'web' ? 350 : 0} style={StyleSheet.absoluteFill}>
+                <PhotoFrame uri={photo} radius={radii.card} accessibilityLabel="Your photo of the dish" style={{ width: width - 40, height: layout.photoH }} />
+              </PopIn>
+            )}
+          </View>
+          {/* The fox, over the photo's bottom right corner. */}
+          <View pointerEvents="none" style={[styles2.foxPlace, { top: insets.top + 12 + layout.photoH - FOX_SPOT + 16 }]}>
+            <PopIn delay={FOX_AT} style={styles2.foxSpot}>
+              <Mascot pose="celebration" size={FOX_SPOT} popIn={false} testID="finish-fox" />
+            </PopIn>
+          </View>
+          <Text style={[t.type.footnote, { color: roles.onBrand, marginTop: 12, marginRight: FOX_SPOT }]} numberOfLines={1}>{`${recipe.title} · For ${servings} · ${duration(recipe.minutes)}`}</Text>
+          <Animated.View entering={celebrateIn(60, reduceMotion)}>
+            <Text style={[t.type.display, { color: roles.onBrand, marginRight: FOX_SPOT - 20 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" testID="finish-title">
+              {servedTitle(recipe)}
+            </Text>
+          </Animated.View>
+        </View>
       </View>
       {/* Fits without scrolling; it can only scroll with very large text. */}
       <ScrollView style={styles2.finishScroll} contentContainerStyle={[styles2.finishContent, { paddingBottom: bar.height + 8 }]} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} testID="finish-content">
-        <Text style={[t.type.footnote, { color: t.c.ink2, marginRight: FOX_SPOT + 8 }]} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</Text>
-        <Animated.View entering={celebrateIn(60, reduceMotion)}>
-          <Text style={[t.type.display, { color: t.c.ink, marginTop: 4, marginRight: FOX_SPOT + 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" testID="finish-title">
-            {servedTitle(recipe)}
-          </Text>
-        </Animated.View>
-
-        <View style={[styles2.lines, { minHeight: layout.rows * ROW + (layout.rows - 1) * ROW_GAP }]}>
-          {news.map((line, i) => (
-            <FadeUp key={i} delay={LINES_AT + i * ROW_STAGGER}>
-              {line}
+        <View style={styles2.tiles}>
+          <FadeUp delay={LINES_AT} style={styles2.tile}>
+            <Block color="butter" radius={20} style={styles2.tileIn}>
+              <View testID="finish-stats">
+                <CountUp to={gained} from={0} delay={LINES_AT + 150} format={(n) => `+${n}`} style={[t.type.title1, { color: roles.ink }]} />
+                <Text style={[t.type.footnote, styles2.tileLabel, { color: roles.ink }]}>XP</Text>
+              </View>
+            </Block>
+          </FadeUp>
+          {stats.streak > 0 && (
+            <FadeUp delay={LINES_AT + ROW_STAGGER} style={styles2.tile}>
+              <Block color="orange" radius={20} style={styles2.tileIn}>
+                <View testID="finish-streak">
+                  <View style={styles2.flameRow}>
+                    <CountUp to={stats.streak} from={entry?.streakBefore} delay={LINES_AT + ROW_STAGGER + 150} format={String} style={[t.type.title1, { color: roles.onBrand }]} />
+                    <Grow delay={LINES_AT + ROW_STAGGER}><Icon name="flameFill" filled size={20} color={roles.butter} /></Grow>
+                  </View>
+                  <Text style={[t.type.footnote, styles2.tileLabel, { color: roles.onBrand }]}>day streak</Text>
+                </View>
+              </Block>
+            </FadeUp>
+          )}
+          <FadeUp delay={LINES_AT + 2 * ROW_STAGGER} style={styles2.tile}>
+            <Block color="basil" radius={20} style={styles2.tileIn}>
+              <View testID="finish-challenge" accessible accessibilityLabel={`${done} of ${goal} dinners this week`}>
+                <Text style={[t.type.title1, { color: roles.onBrand }]}>{`${done}/${goal}`}</Text>
+                <Text style={[t.type.footnote, styles2.tileLabel, { color: roles.onBrand }]}>this week</Text>
+              </View>
+            </Block>
+          </FadeUp>
+        </View>
+        <View style={[styles2.extras, { minHeight: layout.rows * EXTRA_ROW + Math.max(0, layout.rows - 1) * ROW_GAP }]}>
+          {extras.map((line, i) => (
+            <FadeUp key={i} delay={LINES_AT + (3 + i) * ROW_STAGGER}>
+              <Block color="butter" radius={18} style={styles2.extra}>
+                {line}
+              </Block>
             </FadeUp>
           ))}
         </View>
 
-        <Text style={[t.type.headline, { color: t.c.ink, marginTop: 24 }]}>How was it?</Text>
+        <Text style={[t.type.title2, { color: t.c.ink, marginTop: 20 }]}>How was it?</Text>
         <View style={styles2.ratings} accessibilityRole="radiogroup" accessibilityLabel="How it was">
           {RATINGS.map((r) => (
             <View key={r.value} style={{ flex: 1 }}>
@@ -800,7 +833,7 @@ function Grow({ delay, children }: { delay: number; children: ReactNode }) {
     if (!reduce) v.set(withDelay(delay, withSpring(1, springs.pop)));
   }, [delay, reduce, v]);
   const s = useAnimatedStyle(() => ({ transform: [{ scale: v.get() }] }));
-  return <Animated.View style={[{ width: 28, alignItems: 'center', transformOrigin: 'bottom' }, s]}>{children}</Animated.View>;
+  return <Animated.View style={[{ width: 18, alignItems: 'center', transformOrigin: 'bottom' }, s]}>{children}</Animated.View>;
 }
 
 /** A new badge turning over into view, like a card. */
@@ -843,12 +876,21 @@ function FinishLine({ icon, color, lead, text, after, testID }: { icon?: IconNam
 const styles2 = StyleSheet.create({
   finishScroll: { flex: 1 },
   finishContent: { paddingHorizontal: 20, paddingTop: 20 },
-  foxPlace: { position: 'absolute', right: 20, width: FOX_SPOT, height: FOX_SPOT, zIndex: 2 },
-  foxSpot: { width: FOX_SPOT, height: FOX_SPOT, borderRadius: FOX_SPOT / 2, backgroundColor: roles.foxCircle, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: roles.bg },
+  edge: { backgroundColor: roles.brandPressed, borderBottomLeftRadius: radii.sheet, borderBottomRightRadius: radii.sheet, borderCurve: 'continuous' },
+  block: { backgroundColor: roles.brand, marginBottom: 6, paddingHorizontal: 20, paddingBottom: 18, borderBottomLeftRadius: radii.sheet, borderBottomRightRadius: radii.sheet, borderCurve: 'continuous' },
+  photo: { overflow: 'hidden', borderRadius: radii.card },
+  foxPlace: { position: 'absolute', right: 28, width: FOX_SPOT, height: FOX_SPOT, zIndex: 2 },
+  foxSpot: { width: FOX_SPOT, height: FOX_SPOT, alignItems: 'center', justifyContent: 'center' },
+  tiles: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  tile: { flex: 1 },
+  tileIn: { paddingHorizontal: 12, paddingVertical: 10 },
+  tileLabel: { fontWeight: '700' },
+  flameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  extras: { gap: ROW_GAP, marginTop: 10 },
+  extra: { paddingHorizontal: 16, paddingVertical: 12 },
   // Always one row: three equal chips.
   ratings: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  lines: { gap: ROW_GAP, marginTop: 20 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: ROW },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
 });
 
 /* ------------------------------------------------------------------ */
@@ -881,22 +923,22 @@ const ns = StyleSheet.create({
   headerSide: { width: 56 },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   segments: { flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingVertical: 4 },
-  segment: { height: 3, borderRadius: radii.full, backgroundColor: onNight.empty, overflow: 'hidden' },
+  segment: { height: 3, borderRadius: radii.full, backgroundColor: onButter.empty, overflow: 'hidden' },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: FADE + 16 },
   pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
   where: { height: 52, paddingLeft: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   timerPills: { flex: 1, minWidth: 0 },
   timerPillsRow: { gap: 8, paddingRight: 20, flexGrow: 1, justifyContent: 'flex-end' },
-  pill: { height: 36, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 1, borderColor: onNight.hairline },
+  pill: { height: 36, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 1, borderColor: onButter.hairline },
   pillRinging: { backgroundColor: roles.onBrand },
   preheat: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginTop: 24 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
   // Two in a row; a tile whose name has a long word grows wider (up to the whole row) so no word ever breaks in two.
   // Outlined, never a filled grey box.
-  gather: { minWidth: '47%', flexGrow: 1, maxWidth: '100%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radii.input, borderCurve: 'continuous', borderWidth: 1, borderColor: onNight.hairline, backgroundColor: 'transparent', overflow: 'hidden' },
+  gather: { minWidth: '47%', flexGrow: 1, maxWidth: '100%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radii.input, borderCurve: 'continuous', borderWidth: 1, borderColor: onButter.hairline, backgroundColor: 'transparent', overflow: 'hidden' },
   gatherOn: { margin: -1, backgroundColor: roles.success },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, maxWidth: '100%', paddingHorizontal: 12, borderRadius: radii.full, borderWidth: 1, borderColor: onNight.hairline, backgroundColor: 'transparent' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, maxWidth: '100%', paddingHorizontal: 12, borderRadius: radii.full, borderWidth: 1, borderColor: onButter.hairline, backgroundColor: 'transparent' },
   tip: { flexDirection: 'row', gap: 12, marginTop: 24 },
   rings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
   ringBlock: { alignItems: 'center', gap: 4 },

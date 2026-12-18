@@ -22,7 +22,7 @@ import { LookProvider } from '../components/mascot/look';
 import { FoxBubbleHost } from '../components/mascot/FoxBubble';
 import { FoxVarsSync } from '../components/mascot/FoxVarsSync';
 import { useTheme } from '../theme';
-import { SERIF } from '../theme/typography';
+import { DISPLAY } from '../theme/typography';
 import { prefetchFoxArt } from '../lib/prefetch';
 
 // Keep the splash screen up until the fonts are loaded, so text never flashes in the wrong font.
@@ -36,10 +36,10 @@ function Hydrated({ children }: { children: ReactNode }) {
 
 export default function RootLayout() {
   const t = useTheme();
-  // The title serif; everything else is SF Pro, the phone's own font (theme/typography.ts).
+  // The title font (Bricolage Grotesque ExtraBold); everything else is SF Pro, the phone's own font (theme/typography.ts).
   // Plus the FontAwesome brand logos for the source badges on recipe cards (TikTok, Instagram, YouTube).
   const [fontsLoaded, fontError] = useFonts({
-    [SERIF]: require('../../assets/fonts/Newsreader-Regular.ttf'),
+    [DISPLAY]: require('../../assets/fonts/BricolageDisplay-ExtraBold.ttf'),
     'FontAwesome6Brands-Regular': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Brands.ttf'),
   });
   const ready = fontsLoaded || !!fontError;

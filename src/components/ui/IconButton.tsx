@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { HapticKind } from '../../lib/haptics';
-import { box, layout, onNight, photoGlass, radii, roles } from '../../theme';
+import { box, layout, onButter, photoGlass, radii, roles } from '../../theme';
 import { Icon, type IconName } from '../Icon';
 import { PressableScale } from './PressableScale';
 
@@ -14,7 +14,7 @@ type Props = {
   onPress: () => void;
   /** Floating on a photo: dark glass over a blur, white icon. */
   onPhoto?: boolean;
-  /** On the dark background (Cook mode): a see-through white circle, white icon. */
+  /** On the butter background (Cook mode): a soft white circle, ink icon. */
   onDark?: boolean;
   /** Just the icon, no circle (inside a row, a field or a header). */
   plain?: boolean;
@@ -33,7 +33,7 @@ type Props = {
 
 /** The one icon button: a 44 pt circle. White with a hairline on the page, dark glass on a photo, or `plain`. */
 export function IconButton({ icon, label, hint, onPress, onPhoto = false, onDark = false, plain = false, color, iconSize = 19, disabled, haptic = 'tap', onLongPress, onPressOut, style, testID, children }: Props) {
-  const ink = disabled ? roles.ink3 : (color ?? (onPhoto || onDark ? roles.onBrand : roles.ink));
+  const ink = disabled ? roles.ink3 : (color ?? (onPhoto ? roles.onBrand : roles.ink));
   return (
     <PressableScale onPress={onPress} onLongPress={onLongPress} delayLongPress={350} onPressOut={onPressOut} disabled={disabled} dimWhenDisabled={false} haptic={haptic} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} style={[styles.circle, !onPhoto && !plain && box, onDark && !plain && styles.dark, style]} testID={testID}>
       {onPhoto && (
@@ -49,6 +49,6 @@ export function IconButton({ icon, label, hint, onPress, onPhoto = false, onDark
 
 const styles = StyleSheet.create({
   circle: { width: layout.tap, height: layout.tap, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
-  dark: { backgroundColor: onNight.surface, borderColor: onNight.hairline },
+  dark: { backgroundColor: onButter.surface, borderColor: onButter.hairline },
   glass: { borderRadius: radii.full, overflow: 'hidden' },
 });

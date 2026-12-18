@@ -6,7 +6,6 @@
  */
 import { Chip } from '../components/ui/Chip';
 import { IconButton } from '../components/ui/IconButton';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -67,7 +66,7 @@ export default function ChallengeScreen() {
     <SwipeDown onClose={home}>
     <View style={{ flex: 1, backgroundColor: roles.brand, paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8, paddingHorizontal: 20 }}>
       <StatusBar style="light" animated />
-      <LinearGradient colors={[roles.brand, roles.brandPressed]} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: roles.brand }]} />
       <ConfettiBurst count={40} />
       {claimedNow && <ConfettiBurst count={28} />}
       <IconButton icon="close" label="Close" onPress={home} />
