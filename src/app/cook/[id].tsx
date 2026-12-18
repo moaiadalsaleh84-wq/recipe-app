@@ -467,17 +467,18 @@ function StepPage({ active, timer, bottom, children }: { active: boolean; /** Th
   }, [active]);
   const [room, setRoom] = useState(0);
   const [tall, setTall] = useState(0);
-  // The space under the text (for the fade) doesn't count: only words that don't fit make it scroll.
-  const scrolls = room > 0 && tall - FADE > room;
+  // Anything that doesn't fit scrolls: words never sit under the fade or the timer (the padding under the text lets the
+  // last line scroll clear of the fade).
+  const scrolls = room > 0 && tall > room + 1;
   return (
     <View style={{ flex: 1, backgroundColor: roles.night }}>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minHeight: 0 }}>
         <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={scrolls} bounces={false} alwaysBounceVertical={false} overScrollMode="never" indicatorStyle="white" showsVerticalScrollIndicator={scrolls} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, !timer && { paddingBottom: FADE + 16 + bottom }]}>
           {children}
         </ScrollView>
         {timer ? <LinearGradient pointerEvents="none" colors={[alpha(roles.night, 0), roles.night]} style={styles.fadeBottom} /> : null}
       </View>
-      {timer ? <View style={[ns.pinnedTimer, { paddingBottom: bottom + 12 }]}>{timer}</View> : null}
+      {timer ? <View style={[ns.pinnedTimer, { paddingBottom: bottom + 12, flexShrink: 0 }]}>{timer}</View> : null}
     </View>
   );
 }
@@ -523,7 +524,7 @@ function GatherChip({ name, qty, on, onPress }: { name: string; qty: string; on:
   return (
     <PressableScale onPress={onPress} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={ns.gather} testID="gather-chip">
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, ns.gatherOn, fill]} />
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flexShrink: 1, flexGrow: 1 }}>
         <Text style={[t.type.callout, t.fonts.semibold, { color: onNight.ink }]} numberOfLines={3}>
           {name}
         </Text>
@@ -709,9 +710,10 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     bonus?.kind === 'lucky' && <FinishLine key="lucky" icon="bolt" color={roles.brand} text={`Lucky pan: ${bonus.xp} XP extra`} testID="bonus-lucky" />,
     bonus?.kind === 'sticker' && <FinishLine key="sticker" icon="gift" color={roles.brand} text={`New sticker: ${bonus.name}`} testID="bonus-sticker" />,
   ].filter(Boolean);
-  // Worked out once, from the screen only, and kept: the page never changes height. Room for six lines (a first dinner has six; more is rare: it scrolls).
+  // Worked out once, from the first frame, and kept: the page never changes height. Room for the lines there are (at least
+  // three, plus one when a first badge may still arrive), so no empty gap; more is rare and scrolls.
   const [layout] = useState(() => {
-    const rows = 6;
+    const rows = Math.max(3, news.length + (newBadges.length === 0 && cooked.length <= 1 ? 1 : 0));
     const under = FINISH_FIXED + rows * ROW + (rows - 1) * ROW_GAP;
     return { rows, photoH: Math.round(Math.max(160, Math.min(height * 0.45, height - insets.bottom - FINISH_BAR - under))) };
   });
@@ -745,7 +747,7 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
       <ScrollView style={styles2.finishScroll} contentContainerStyle={[styles2.finishContent, { paddingBottom: bar.height + 8 }]} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} testID="finish-content">
         <Text style={[t.type.footnote, { color: t.c.ink2, marginRight: FOX_SPOT + 8 }]} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</Text>
         <Animated.View entering={celebrateIn(60, reduceMotion)}>
-          <Text style={[t.type.display, { color: t.c.ink, marginTop: 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" testID="finish-title">
+          <Text style={[t.type.display, { color: t.c.ink, marginTop: 4, marginRight: FOX_SPOT + 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" testID="finish-title">
             {servedTitle(recipe)}
           </Text>
         </Animated.View>
@@ -761,8 +763,10 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         <Text style={[t.type.headline, { color: t.c.ink, marginTop: 24 }]}>How was it?</Text>
         <View style={styles2.ratings} accessibilityRole="radiogroup" accessibilityLabel="How it was">
           {RATINGS.map((r) => (
-            <View key={r.value}>
+            <View key={r.value} style={{ flex: 1 }}>
               <Chip
+                fill
+                style={{ flex: 1 }}
                 label={r.label}
                 icon={r.value === 'amazing' ? 'heart' : undefined}
                 selected={rating === r.value}
@@ -841,7 +845,8 @@ const styles2 = StyleSheet.create({
   finishContent: { paddingHorizontal: 20, paddingTop: 20 },
   foxPlace: { position: 'absolute', right: 20, width: FOX_SPOT, height: FOX_SPOT, zIndex: 2 },
   foxSpot: { width: FOX_SPOT, height: FOX_SPOT, borderRadius: FOX_SPOT / 2, backgroundColor: roles.foxCircle, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: roles.bg },
-  ratings: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  // Always one row: three equal chips.
+  ratings: { flexDirection: 'row', gap: 8, marginTop: 8 },
   lines: { gap: ROW_GAP, marginTop: 20 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: ROW },
 });
@@ -886,11 +891,12 @@ const ns = StyleSheet.create({
   pillRinging: { backgroundColor: roles.onBrand },
   preheat: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginTop: 24 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
-  // Two in a row.
-  gather: { width: '48%', flexGrow: 1, maxWidth: '49.5%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radii.input, borderCurve: 'continuous', borderWidth: 1, borderColor: onNight.hairline, backgroundColor: onNight.surface, overflow: 'hidden' },
+  // Two in a row; a tile whose name has a long word grows wider (up to the whole row) so no word ever breaks in two.
+  // Outlined, never a filled grey box.
+  gather: { minWidth: '47%', flexGrow: 1, maxWidth: '100%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radii.input, borderCurve: 'continuous', borderWidth: 1, borderColor: onNight.hairline, backgroundColor: 'transparent', overflow: 'hidden' },
   gatherOn: { margin: -1, backgroundColor: roles.success },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, maxWidth: '100%', paddingHorizontal: 12, borderRadius: radii.full, borderWidth: 1, borderColor: onNight.hairline, backgroundColor: onNight.surface },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, maxWidth: '100%', paddingHorizontal: 12, borderRadius: radii.full, borderWidth: 1, borderColor: onNight.hairline, backgroundColor: 'transparent' },
   tip: { flexDirection: 'row', gap: 12, marginTop: 24 },
   rings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
   ringBlock: { alignItems: 'center', gap: 4 },

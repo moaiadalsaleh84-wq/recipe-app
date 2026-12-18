@@ -27,6 +27,8 @@ type Props = {
   plain?: boolean;
   /** Floating on a photo: see-through dark with white text; selected is white with ink text. */
   onPhoto?: boolean;
+  /** Takes an equal share of its row (give it `style={{ flex: 1 }}`). */
+  fill?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -37,7 +39,7 @@ type Props = {
  * text and a quick scale pop. Tappable chips spring to 97% under the finger with a
  * selection haptic (44pt to tap).
  */
-export function Chip({ label, selected = false, onPress, icon, leading, trailing, toggle = true, good, plain, onPhoto, accessibilityLabel, style, testID }: Props) {
+export function Chip({ label, selected = false, onPress, icon, leading, trailing, toggle = true, good, plain, onPhoto, fill, accessibilityLabel, style, testID }: Props) {
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const was = useRef(selected);
@@ -62,7 +64,7 @@ export function Chip({ label, selected = false, onPress, icon, leading, trailing
     );
   }
   const content = (
-    <Animated.View style={[styles.face, { backgroundColor: face, borderColor: border }, popStyle]}>
+    <Animated.View style={[styles.face, fill && styles.fill, { backgroundColor: face, borderColor: border }, popStyle]}>
       {leading ?? (icon ? <Icon name={icon} filled={selected} size={15} color={ink} weight="bold" /> : null)}
       <Text style={[typography.callout, { color: ink }]} numberOfLines={1}>
         {label}
@@ -98,4 +100,6 @@ const styles = StyleSheet.create({
   plain: { minHeight: 44, justifyContent: 'center' },
   onPhoto: photoText,
   tag: { alignSelf: 'flex-start' },
+  // Shares a row equally with others: centred words, a little less room at the sides.
+  fill: { justifyContent: 'center', paddingHorizontal: 12 },
 });
