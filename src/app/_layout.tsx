@@ -130,6 +130,7 @@ export default function RootLayout() {
                 <Stack.Screen name="save-to-cookbook" options={fitSheet} />
                 <Stack.Screen name="cookbook-edit" options={fitSheet} />
                 <Stack.Screen name="goals" options={fitSheet} />
+                <Stack.Screen name="fox-name" options={fitSheet} />
                 <Stack.Screen name="delete-recipe" options={fitSheet} />
                 <Stack.Screen name="cook-ingredients" options={fitSheet} />
                 {/* My notes on a recipe: a small sheet to write in. */}
