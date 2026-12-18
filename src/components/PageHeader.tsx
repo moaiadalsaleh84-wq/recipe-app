@@ -59,7 +59,7 @@ export function PageHeader({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   side: { width: 96 },
   right: { flexDirection: 'row', alignItems: 'center' },
   titleWrap: { flex: 1, alignItems: 'center' },

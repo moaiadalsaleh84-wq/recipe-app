@@ -237,7 +237,7 @@ function DinnerRow({ recipe, meta, onPress, onLongPress, onSwap, small = false, 
           <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={2}>
             {recipe.title}
           </Text>
-          <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 2 }]} numberOfLines={1}>
+          <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 4 }]} numberOfLines={1}>
             {meta}
           </Text>
         </View>

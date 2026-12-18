@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: 12, paddingVertical: 16 },
   h2: { marginTop: 40, marginBottom: 12 },
   notesRow: { ...box, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 16, borderCurve: 'continuous' },
-  controls: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1 },
+  controls: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingHorizontal: layout.screen, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1 },
   controlsRight: { flexDirection: 'row', gap: 12 },
   menu: { position: 'absolute', right: 16, width: 260, maxWidth: '90%' },
   menuFace: { ...box, borderRadius: radii.card, borderCurve: 'continuous', paddingVertical: 8 },

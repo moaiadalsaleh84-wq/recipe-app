@@ -116,7 +116,7 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         automaticallyAdjustContentInsets={false}
         style={{ flex: 1, backgroundColor: t.c.bg }}
         contentContainerStyle={[
-          { paddingTop: insets.top + 10, paddingHorizontal: t.layout.screen, paddingBottom: tabSpace, width: '100%', maxWidth, alignSelf: 'center' },
+          { paddingTop: insets.top + 12, paddingHorizontal: t.layout.screen, paddingBottom: tabSpace, width: '100%', maxWidth, alignSelf: 'center' },
           contentContainerStyle,
         ]}
       >

@@ -9,7 +9,7 @@ import { EmptyState, Section, Separator } from '../../components/ui';
 import { FAVORITES_ID, type Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
-import { useTheme } from '../../theme';
+import { layout, useTheme } from '../../theme';
 import { shortName } from '../../lib/text';
 
 export default function CookbookScreen() {
@@ -98,5 +98,5 @@ export default function CookbookScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 80, width: '100%', maxWidth: 700, alignSelf: 'center' },
+  content: { padding: layout.screen, paddingBottom: 80, width: '100%', maxWidth: 700, alignSelf: 'center' },
 });

@@ -21,7 +21,7 @@ import { isStaple, pantryHas } from '../lib/pantry';
 import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { radii, useTheme } from '../theme';
+import { layout, radii, useTheme } from '../theme';
 import { Button } from '../components/ui/Button';
 import { Checkbox } from '../components/ui/Checkbox';
 
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   subtitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24 },
   thumb: { width: 22, height: 22 },
   subtitle: { textAlign: 'center', flexShrink: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 16 },
+  content: { paddingHorizontal: layout.screen, paddingTop: 16 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth },
   hint: { marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },

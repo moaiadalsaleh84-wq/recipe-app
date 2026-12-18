@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', alignItems: 'center', marginTop: 24 },
   statLine: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: roles.hairline },
   // Three equal columns, each centered: the number, then its label.
-  kitchenCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
+  kitchenCol: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   kitchenLabel: { textAlign: 'center', alignSelf: 'stretch' },
   badgeSpot: { width: BADGE_RING, height: BADGE_RING, alignItems: 'center', justifyContent: 'center' },
   emptyHistory: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },

@@ -21,7 +21,7 @@ import { haptics } from '../../lib/haptics';
 import { MIN_INGREDIENTS, MIN_STEPS, isIncompleteRecipe } from '../../lib/importApi';
 import { photoAsBase64, photoUri } from '../../lib/photos';
 import { useStore } from '../../state/store';
-import { radii, useTheme } from '../../theme';
+import { layout, radii, useTheme } from '../../theme';
 
 const TAGS = ['Quick', 'Crispy', 'Spicy', 'Cheesy', 'Healthy', 'High protein', 'Comfort food', 'One pan', 'Budget', 'Meal prep', 'Sweet', 'Kid friendly'] as const;
 
@@ -217,7 +217,7 @@ export default function PublishScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: layout.screen, paddingBottom: 40 },
   input: { borderRadius: radii.input, paddingHorizontal: 16, minHeight: 48 },
   measure: { width: 1, height: 1, opacity: 0, position: 'absolute' },
   zoomRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, marginBottom: 8 },

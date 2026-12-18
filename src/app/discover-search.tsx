@@ -23,7 +23,7 @@ import { POPULAR_SEARCHES, recipeMatches, searchWords } from '../lib/recipeSearc
 import { cardIsCheap, isCheap } from '../lib/reels';
 import { duration } from '../lib/text';
 import { useStore } from '../state/store';
-import { box, radii, roles, typography } from '../theme';
+import { box, layout, radii, roles, typography } from '../theme';
 
 type CategoryId = 'quick' | 'protein' | 'cheap' | 'comfort' | 'veg';
 const CATEGORIES: { id: CategoryId; label: string }[] = [
@@ -193,13 +193,13 @@ export default function DiscoverSearch() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: roles.bg },
-  top: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
+  top: { flexDirection: 'row', alignItems: 'center', paddingLeft: layout.screen },
   field: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingLeft: 16, borderRadius: radii.input, ...box, borderCurve: 'continuous' },
   input: { flex: 1, minWidth: 0, minHeight: 48, color: roles.ink, outlineStyle: 'none' } as never,
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  cancel: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
-  chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  part: { marginTop: 16, paddingHorizontal: 16 },
+  cancel: { minHeight: 48, justifyContent: 'center', paddingLeft: 16, paddingRight: layout.screen },
+  chips: { gap: 8, paddingHorizontal: layout.screen, paddingVertical: 12 },
+  part: { marginTop: 16, paddingHorizontal: layout.screen },
   head: { color: roles.ink, marginBottom: 8 },
   recent: { flexDirection: 'row', alignItems: 'center', marginRight: -12 },
   recentMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },

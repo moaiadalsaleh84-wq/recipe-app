@@ -11,7 +11,7 @@ import { EmptyState, SearchField } from '../components/ui';
 import { meals, type Meal, type Recipe } from '../data/mock';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { useTheme } from '../theme';
+import { layout, useTheme } from '../theme';
 import { TextButton } from '../components/night';
 import { weekDaysFor } from '../lib/week';
 import { Button } from '../components/ui/Button';
@@ -91,7 +91,7 @@ export default function PlanPicker() {
         getItemType={(it) => it.kind}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingHorizontal: layout.screen, paddingBottom: insets.bottom + 24 }}
         // Plan is about dinners; breakfast or lunch is one small step away, at the very bottom.
         ListFooterComponent={
           meal === 'Dinner' && !q ? (
@@ -124,7 +124,7 @@ const TITLE_H = 56;
 const ROW_H = 86;
 
 const styles = StyleSheet.create({
-  search: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  search: { paddingHorizontal: layout.screen, paddingTop: 16, paddingBottom: 4 },
   title: { justifyContent: 'flex-end', paddingBottom: 12, minHeight: TITLE_H },
   cell: { marginHorizontal: -12, overflow: 'hidden', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
