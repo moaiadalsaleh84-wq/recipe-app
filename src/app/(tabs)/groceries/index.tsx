@@ -4,7 +4,7 @@
  * once, at the top. Ticked items move down into "In the cart", folded at the bottom. Swipe right to tick, left to delete.
  * Everything ticked: "All done. Time to cook.", what you covered, and one button to start tonight's dinner.
  */
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Share, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -57,6 +57,17 @@ export default function GroceriesScreen() {
   // the celebration, and the list then shows as finished (no "All done" card after it).
   const celebrating = useCelebrating();
   const [quietDone, setQuietDone] = useState(false);
+  // Items added while this tab is hidden (from a sheet, or from Plan) just appear: on the iPhone a hidden screen's entering
+  // animations never run, which left the new rows invisible. Animations only once the tab has been on screen a moment.
+  const focused = useIsFocused();
+  const [onScreen, setOnScreen] = useState(focused);
+  if (!focused && onScreen) setOnScreen(false);
+  useEffect(() => {
+    if (!focused) return;
+    const id = setTimeout(() => setOnScreen(true), 400);
+    return () => clearTimeout(id);
+  }, [focused]);
+  const anim = <T,>(a: T) => (onScreen ? a : undefined);
 
   const total = groceries.length;
   const done = groceries.filter((g) => g.checked).length;
@@ -136,7 +147,7 @@ export default function GroceriesScreen() {
     remove: (item) => latest.current?.remove(item),
   }));
   const row = (item: GroceryItem, i: number) => (
-    <Animated.View key={item.key} entering={item.checked ? rowIn(reduceMotion) : enter(0, reduceMotion)} exiting={clearing ? undefined : leaving === item.key ? rowShut(reduceMotion) : rowDownOut(reduceMotion)} layout={rowsClose(reduceMotion)} style={styles.rowClip}>
+    <Animated.View key={item.key} entering={anim(item.checked ? rowIn(reduceMotion) : enter(0, reduceMotion))} exiting={clearing || !onScreen ? undefined : leaving === item.key ? rowShut(reduceMotion) : rowDownOut(reduceMotion)} layout={anim(rowsClose(reduceMotion))} style={styles.rowClip}>
       <SweepOut on={clearing} index={i}>
         {i > 0 && <Divider />}
         <GroceryRow item={item} hideRecipe={!!onlyRecipe} act={act} />
@@ -149,7 +160,7 @@ export default function GroceriesScreen() {
   const [cartOpen, setCartOpen] = useState(false);
   const cartSection = (open: boolean) =>
     gotIt.length ? (
-      <Animated.View key="got-it" layout={rowsClose(reduceMotion)} style={{ marginTop: 32 }} testID="got-it">
+      <Animated.View key="got-it" layout={anim(rowsClose(reduceMotion))} style={{ marginTop: 32 }} testID="got-it">
         <PressableScale onPress={() => setCartOpen((o) => !o)} haptic="select" accessibilityRole="button" aria-expanded={open} accessibilityLabel={`In the cart, ${gotIt.length} ${gotIt.length === 1 ? 'item' : 'items'}`} style={styles.cartHead} testID="cart-toggle">
           <MonoLabel caps style={{ flex: 1 }}>
             In the cart
@@ -166,7 +177,7 @@ export default function GroceriesScreen() {
 
   const list = toBuy.map((g, gi) => {
     return (
-      <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} exiting={leave(reduceMotion)} layout={rowsClose(reduceMotion)} style={{ marginTop: 32 }}>
+      <Animated.View key={g.aisle} entering={anim(enter(gi, reduceMotion))} exiting={anim(leave(reduceMotion))} layout={anim(rowsClose(reduceMotion))} style={{ marginTop: 32 }}>
         <View style={styles.aisleHead}>
           <MonoLabel caps style={{ flex: 1 }}>{g.aisle}</MonoLabel>
         </View>
@@ -195,13 +206,13 @@ export default function GroceriesScreen() {
         )}
 
         {allDone && quietDone ? (
-          <Animated.View entering={enter(0, reduceMotion)} testID="list-finished">
+          <Animated.View entering={anim(enter(0, reduceMotion))} testID="list-finished">
             {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 20 }} testID="start-tonight" />}
             {cartSection(true)}
             <TextButton label="Clear the list" color={t.c.danger} onPress={clearDone} style={{ marginTop: 20 }} />
           </Animated.View>
         ) : allDone ? (
-          <Animated.View entering={enter(0, reduceMotion)} testID="list-done">
+          <Animated.View entering={anim(enter(0, reduceMotion))} testID="list-done">
             <View style={{ marginTop: 20 }}>
               <View style={styles.doneCard}>
                 <Text style={[t.type.title1, { color: t.c.ink, textAlign: 'center' }]}>All done. Time to cook.</Text>
@@ -224,7 +235,7 @@ export default function GroceriesScreen() {
           <>
             <AddItemField />
             {total === 0 ? (
-              <Animated.View entering={enter(0, reduceMotion)} testID="list-empty">
+              <Animated.View entering={anim(enter(0, reduceMotion))} testID="list-empty">
                 <EmptyState
                   fox
                   title="Nothing to buy yet."
