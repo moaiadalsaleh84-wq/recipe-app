@@ -1,8 +1,7 @@
-import { BlurView } from 'expo-blur';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { alpha, floatShadow, isDarkScheme, layout, onNight, roles, space } from '../theme';
+import { floatShadow, layout, onNight, roles, space } from '../theme';
 
 /**
  * The bar's height, for the content above it:
@@ -31,7 +30,7 @@ type Props = {
   testID?: string;
 };
 
-/** The main actions of a page, floating at the bottom over a blur, clear of the home indicator. */
+/** The main actions of a page, at the bottom on solid page colour (nothing shows through it), clear of the home indicator. */
 export function BottomBar({ children, bar, direction = 'row', flat = false, dark = false, style, testID }: Props) {
   const insets = useSafeAreaInsets();
   return (
@@ -42,7 +41,6 @@ export function BottomBar({ children, bar, direction = 'row', flat = false, dark
     >
       {flat ? null : (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <BlurView intensity={40} tint={dark || isDarkScheme ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
           <View style={[StyleSheet.absoluteFill, styles.tint, dark && styles.tintDark]} />
         </View>
       )}
@@ -53,6 +51,6 @@ export function BottomBar({ children, bar, direction = 'row', flat = false, dark
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: space.x3, paddingHorizontal: layout.screen, paddingTop: space.x3 },
-  tint: { backgroundColor: alpha(roles.bg, 0.94), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: roles.hairline },
-  tintDark: { backgroundColor: alpha(roles.night, 0.94), borderTopColor: onNight.hairline },
+  tint: { backgroundColor: roles.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: roles.hairline },
+  tintDark: { backgroundColor: roles.night, borderTopColor: onNight.hairline },
 });

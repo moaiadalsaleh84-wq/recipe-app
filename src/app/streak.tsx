@@ -142,7 +142,7 @@ function TomorrowLine() {
       testID="streak-tomorrow"
     >
       <View style={{ flexShrink: 1, alignItems: 'center' }}>
-        <Text style={[t.type.body, { color: t.c.ink, ...fonts.semibold, textAlign: 'center' }]} numberOfLines={1}>
+        <Text style={[t.type.body, t.noWidows.style, { color: t.c.ink, ...fonts.semibold, textAlign: 'center' }]} numberOfLines={2} {...t.noWidows.props}>
           <Text style={{ color: t.c.ink, ...fonts.regular }}>{'Tomorrow: '}</Text>
           {recipe.title}
         </Text>

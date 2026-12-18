@@ -43,7 +43,7 @@ import { amountFor, ingredientLabel } from '../../lib/scale';
 import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
-import { alpha, onNight, radii, roles, typography, useTheme } from '../../theme';
+import { alpha, layout, onNight, radii, roles, typography, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart } from '../../components/Feel';
@@ -611,7 +611,7 @@ function TimerExtra({ on, children }: { on: boolean; children: ReactNode }) {
 const FINISH_BAR = 84;
 /** One line of news, and the space between two. */
 const ROW = 26;
-const ROW_GAP = 6;
+const ROW_GAP = 8;
 /** Under the photo, without the lines: the name, the title, "How was it?" and its chips, and the space between. */
 const FINISH_FIXED = 18 + 4 + 41 + 20 + 24 + 22 + 8 + 44 + 16;
 /** The fox's circle, half over the photo's bottom edge. */
@@ -877,7 +877,7 @@ export default withProfiler('Cook', CookMode);
 
 /* Styles for Gather and the steps. */
 const ns = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screen, paddingBottom: 12 },
   headerSide: { width: 56 },
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   segments: { flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingVertical: 4 },
@@ -887,7 +887,7 @@ const ns = StyleSheet.create({
   where: { height: 52, paddingLeft: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   timerPills: { flex: 1, minWidth: 0 },
   timerPillsRow: { gap: 8, paddingRight: 20, flexGrow: 1, justifyContent: 'flex-end' },
-  pill: { height: 36, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: onNight.surface, borderWidth: 1, borderColor: onNight.hairline },
+  pill: { height: 36, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 1, borderColor: onNight.hairline },
   pillRinging: { backgroundColor: roles.onBrand },
   preheat: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginTop: 24 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },

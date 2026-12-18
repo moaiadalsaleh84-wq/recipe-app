@@ -40,8 +40,6 @@ export function cornerRadii(r: number, corners: PhotoCorners): Radii {
     : { borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 };
 }
 
-const TINTS = [roles.empty, roles.empty, roles.empty, roles.empty, roles.empty, roles.empty];
-const placeholderTint = (id: string) => TINTS[[...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
 
 /** The recipe's photo, or a cozy placeholder for recipes added without one. */
 export function RecipePhoto({
@@ -150,11 +148,11 @@ export function RecipePhoto({
       </>
     );
   }
-  // No photo (or it wouldn't load): a soft tinted card with the dish's first letter (the same tint for
-  // the same recipe every time). Never a white box.
+  // No photo (or it wouldn't load): the dish's first letter on surface with a hairline (Round 6: never a grey
+  // filled box).
   const letter = recipe.title?.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase() ?? '';
   return (
-    <View style={[StyleSheet.absoluteFill, styles.noPhoto, { backgroundColor: placeholderTint(recipe.id), ...round }]} testID="photo-placeholder">
+    <View style={[StyleSheet.absoluteFill, styles.noPhoto, { ...round }]} testID="photo-placeholder">
       {letter ? (
         <Text style={[styles.letter, { fontSize: Math.round(iconSize * 1.5), lineHeight: Math.round(iconSize * 1.8) }]} accessible={false} maxFontSizeMultiplier={1}>
           {letter}
@@ -223,7 +221,7 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
 }
 
 const styles = StyleSheet.create({
-  noPhoto: { alignItems: 'center', justifyContent: 'center' },
+  noPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: roles.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: roles.hairline },
   letter: { ...serif, color: alpha(roles.ink, 0.28) },
   // No outline; a soft surface behind the photo while it loads.
   frame: { overflow: 'hidden', borderColor: 'transparent', backgroundColor: roles.surface, borderCurve: 'continuous' },
