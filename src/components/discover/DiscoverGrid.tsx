@@ -2,7 +2,7 @@
  * The Grid version of Discover (Settings → Discover; the default is the feed, DiscoverReels).
  * Explore (redesign 16, 17): search dishes, ingredients and creators; a row of chips (For you,
  * Quick, High protein, Comfort, Vegetarian); "Trending this week" (recipes the owner published,
- * most saved this week first) and all of Pantry Pop's own recipes, as two staggered columns.
+ * most saved this week first) and all of Brio's own recipes, as two staggered columns.
  * No results: the thinking fox and a few things to try instead.
  * Published recipes need the server; the app's own recipes always show (offline too). If the
  * server can't be reached, Trending is simply left out; only with no internet at all does a small
@@ -224,7 +224,7 @@ export function DiscoverGrid() {
             // With and without the creators' recipes above it, it sits somewhere else on the page: it fades in there.
             <Animated.View key={shownTrending.length ? 'under' : 'alone'} entering={enter(0, reduceMotion)} style={{ marginTop: 24 }} testID="explore-own">
               <View style={styles.sectionHead}>
-                <Text style={[t.type.title2, { color: t.c.ink, flex: 1 }]}>{shownTrending.length ? 'Pantry Pop recipes' : 'Recipes to try'}</Text>
+                <Text style={[t.type.title2, { color: t.c.ink, flex: 1 }]}>{shownTrending.length ? 'Brio recipes' : 'Recipes to try'}</Text>
                 <MonoLabel>{`${own.length}`}</MonoLabel>
               </View>
               <CardGrid items={own} width={contentWidth} title={(r) => r.title} render={(r, w, aspect) => <RecipeCard key={r.id} recipe={r} width={w} aspect={aspect} meta={`${r.minutes} min · ${r.difficulty}`} heart />} />

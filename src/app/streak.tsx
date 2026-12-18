@@ -74,7 +74,7 @@ export default function StreakScreen() {
     else router.replace('/');
   };
   const share = () => {
-    Share.share({ message: `I’m on a ${streak}-day cooking streak in Pantry Pop!` }).catch(() => {});
+    Share.share({ message: `I’m on a ${streak}-day cooking streak in Brio!` }).catch(() => {});
   };
   // Shorter phones: a slightly smaller fox, so it all fits without scrolling.
   const fox = Math.round(Math.min(214, height * 0.25));

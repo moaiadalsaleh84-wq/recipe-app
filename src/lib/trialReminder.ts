@@ -21,7 +21,7 @@ export async function scheduleTrialReminder(trialEndsAt: string): Promise<'sched
     await N.cancelScheduledNotificationAsync(ID).catch(() => {});
     await N.scheduleNotificationAsync({
       identifier: ID,
-      content: { title: 'Your Pantry Pop trial ends in 2 days', body: 'Keep Pro, or cancel in Settings before it renews.' },
+      content: { title: 'Your Brio trial ends in 2 days', body: 'Keep Pro, or cancel in Settings before it renews.' },
       trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: remindAt },
     });
     return 'scheduled';

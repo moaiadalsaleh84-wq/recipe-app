@@ -22,7 +22,7 @@ export function Splash() {
   return (
     <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, styles.page, style]} testID="splash">
       <Text style={styles.name} maxFontSizeMultiplier={1.2} numberOfLines={1}>
-        PANTRY POP
+        Brio
       </Text>
     </Animated.View>
   );

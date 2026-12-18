@@ -149,7 +149,7 @@ const EXAMPLE: ImportSuccess = {
   },
   missing: [],
   warnings: [],
-  source: { kind: 'website', host: 'example.com', usedStructuredData: true, usedAi: false, credit: { handle: null, profileUrl: null, siteName: 'Pantry Pop example' } },
+  source: { kind: 'website', host: 'example.com', usedStructuredData: true, usedAi: false, credit: { handle: null, profileUrl: null, siteName: 'Brio example' } },
 };
 
 const TIMEOUT_MS = 75_000;

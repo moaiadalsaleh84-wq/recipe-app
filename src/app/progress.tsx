@@ -110,12 +110,12 @@ export default function ProfileScreen() {
 
         {/* Free users only, and only after the first "Dinner's served" (offerPro). */}
         {!isPro && offerPro && (
-          <PressableScale onPress={() => showPaywall('settings')} accessibilityRole="button" accessibilityLabel="Pantry Pop Pro. Unlimited imports and cookbooks" style={styles.proCard} testID="pro-card">
+          <PressableScale onPress={() => showPaywall('settings')} accessibilityRole="button" accessibilityLabel="Brio Pro. Unlimited imports and cookbooks" style={styles.proCard} testID="pro-card">
             <View style={[styles.crown, t.box]}>
               <Icon name="crown" size={20} color={roles.ink} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[t.type.headline, { color: t.c.ink }]}>Pantry Pop Pro</Text>
+              <Text style={[t.type.headline, { color: t.c.ink }]}>Brio Pro</Text>
               <Text style={[t.type.callout, { color: t.c.ink2 }]} numberOfLines={2}>
                 Unlimited imports and cookbooks
               </Text>

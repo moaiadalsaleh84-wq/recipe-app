@@ -81,7 +81,7 @@ const icons = {
   bookClosed: { ios: 'book.closed', md: 'book' },
   bag: { ios: 'bag', md: 'shopping_bag' },
   list: { ios: 'list.bullet', md: 'format_list_bulleted' },
-  /** Pantry Pop Pro and locked badges (the owner approved a plain star here). */
+  /** Brio Pro and locked badges (the owner approved a plain star here). */
   star: { ios: 'star', md: 'star' },
   bell: { ios: 'bell', md: 'notifications' },
   leaf: { ios: 'leaf', md: 'eco' },

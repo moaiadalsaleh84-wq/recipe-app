@@ -91,7 +91,7 @@ export default function ReminderScreen() {
               <Icon name="bell" size={18} color={roles.streak} />
               <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]}>Notifications are off</Text>
             </View>
-            <Text style={[t.type.callout, { color: t.c.ink, marginTop: 4 }]}>Your streak reminders and dinner nudges need them to reach you. Turn them on for Pantry Pop in Settings.</Text>
+            <Text style={[t.type.callout, { color: t.c.ink, marginTop: 4 }]}>Your streak reminders and dinner nudges need them to reach you. Turn them on for Brio in Settings.</Text>
             <Button label="Open Settings" kind="secondary" size="small" onPress={() => void Linking.openSettings()} style={{ marginTop: 12, alignSelf: 'flex-start' }} faceStyle={{ paddingHorizontal: 16 }} testID="open-settings" />
           </View>
         )}
@@ -109,7 +109,7 @@ export default function ReminderScreen() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.notifHead}>
-                  <Text style={[t.type.headline, { color: t.c.ink, ...typography.headline }]}>Pantry Pop</Text>
+                  <Text style={[t.type.headline, { color: t.c.ink, ...typography.headline }]}>Brio</Text>
                   <Text style={[t.type.callout, { color: t.c.ink2 }]}>{p.at}</Text>
                 </View>
                 <Text style={[t.type.body, { color: t.c.ink, marginTop: 4 }]}>{p.text}</Text>
