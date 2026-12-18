@@ -122,9 +122,38 @@ build and test it, what was done, and what's still open.
 
 ## 5. The design right now
 
-**The premium look (17 Dec 2026, the owner's choice "B"), on every screen.** Inspired by Apple Wallet and NYT Cooking. The
-code in `src/theme/` is the truth; anything below or in DESIGN.md about colors, fonts, boxes or button styles that says
-otherwise is older.
+**Brio, "Bold Pop" (Round 7, Part 2, the owner's choice "B").** The app is called **Brio** everywhere users see it (repo, folders, bundle
+ID, scheme `pantrypop`, storage keys and file names keep the old name on purpose). The code in `src/theme/` is the truth; anything
+below or in DESIGN.md about colours, fonts, boxes or button styles that says otherwise is older (the cream background, the serif
+Newsreader and the uppercase label are gone).
+
+- **Colours:** orange `#FF5A1F`, butter `#FFD23F`, basil `#1FA463`, black `#17161A`, white. No purple, no cream, no gradients. Each has a
+  darker edge colour (`brandPressed`, `butterEdge`, `successEdge`). Category colours: Quick = butter, High protein = basil, Comfort =
+  orange, Sweet = black.
+- **Type:** Bricolage Grotesque ExtraBold for titles (`display`, file `assets/fonts/BricolageDisplay-ExtraBold.ttf`, licence
+  `Bricolage-OFL.txt`), SF Pro for the rest. `caption` is sentence case now.
+- **Chunky 3D:** `Button` has a darker edge behind the face and drops 2 pt when pressed (kinds: primary, butter, white, dark, secondary,
+  plain). `Block` (`ui/Block.tsx`) is a solid colour block on a 6 pt darker edge (Tonight, the recipe hero, Dinner's served tiles).
+  Food photos are always whole, with rounded corners, never cropped to a circle.
+- **Cook mode is butter yellow** (`onButter` replaces `onNight`; `roles.night` is only for Discover's feed).
+- **Tab icons:** Brio's own, chunky outline and filled when active, drawn as SVG in `assets/tabs/source/*.svg` and rendered to PNG
+  (plus @2x/@3x and `-fill`). The tab bar is the native iOS one (NativeTabs, Liquid Glass), so the **bounce animation is not
+  possible** without a custom JS tab bar (which would lose Liquid Glass). Not done; the owner decides.
+- **Wordmark:** `Wordmark.tsx` ("bri" and a butter-ball "o") on the splash and the welcome screen.
+- **App icon:** `assets/brand/brio-icon-1024.png` is prepared but **not switched on** (`app.json` still uses `assets/icon.png`; the
+  owner must say yes). The native splash image is still the Expo placeholder.
+- **Ingredient stickers:** `lib/ingredientIcons.ts` (name to icon, own words, then food kind, then aisle; tests
+  `scripts/ingredientIcons.test.ts`) and `components/FoodIcon.tsx`, with the 62 PNGs in `assets/ingredient-icons/` (Microsoft Fluent
+  Emoji, MIT, licence file beside them, credited in Settings, Photo credits). Shown on the recipe page, Gather, Cook mode chips and
+  Groceries.
+- **Highlights in steps:** `lib/stepMentions.ts` finds the ingredient words, `components/StepText.tsx` shows them with the sticker on a
+  soft highlight; tap one for a bubble with the amount (recipe page Steps tab and Cook mode).
+- **Social proof (real only):** the creator `@name` with the source icon, and "Saved N times" (`lib/socialProof.ts`) only when the
+  Discover server gives a real count. Never invent numbers, ratings or reviews.
+
+(The sections below are the older Round 6 design system; keep the structure, apply the Brio colours and fonts above.)
+
+**The older premium look (17 Dec 2026).**
 
 **The design system (Round 6, Part 2).** Everything comes from `src/theme/`; there is one name for each thing and no older ones.
 See it all on one page: `/dev-system` (only with `EXPO_PUBLIC_DEV_ROUTES=1`).
@@ -266,7 +295,7 @@ Where things live:
   challenge screens. `EmptyFox` sits on a tinted circle. The timer sound follows the silent switch (it still vibrates).
 - **Your photo after cooking** becomes the recipe's cover (store `covers`; the recipe keeps its own picture). Switch back with ⋯ on the
   recipe. Publishing to Discover never uses it.
-- **Cook mode:** no fox on Gather, the steps or the chef's tip (a light bulb instead). Step text 28 in the serif.
+- **Cook mode:** no fox on Gather, the steps or the chef's tip (a light bulb instead). Step text 28 in the display font.
 - **Groceries:** aisles come from one table, `src/lib/aisles.ts` (tests: `scripts/aisles.test.ts`). A list
   from one recipe names it once, at the top. Small caption headers.
 - **Profile:** the three numbers, Pro card (free users), streak, earned badges + the next 3, history. Level, XP,
