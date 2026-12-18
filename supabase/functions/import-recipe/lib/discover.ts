@@ -14,6 +14,7 @@
  * secret, which exists only on the server. No secret set → no admin at all. Wrong codes are counted
  * per IP and refused after a few tries.
  */
+import { textBands, type CoverReader, type TextBand } from './cover.ts';
 import { normalizeSourceUrl } from './links.ts';
 import { serverHeaders, sha256, type Limiter } from './limits.ts';
 
@@ -69,6 +70,8 @@ export type DiscoverCardData = {
   /** For the card's "45 min · Medium" line (older servers send none). */
   minutes?: number | null;
   difficulty?: string | null;
+  /** Where words are on the cover (looked at once, when it was published); null = not known. */
+  coverText?: TextBand[] | null;
 };
 
 export interface DiscoverStore {
@@ -100,6 +103,10 @@ export type DiscoverDeps = {
   /** The DISCOVER_ADMIN_TOKEN secret ("" = admin off). */
   adminToken: string;
   stepWriter: StepWriter | null;
+  /** Finds the words on a cover when it's published (Gemini). None: covers go out without `coverText`. */
+  coverReader?: CoverReader | null;
+  /** For a cover sent as a link: fetches the picture (tests pass their own). */
+  fetchImage?: typeof fetch;
   log?: (e: Record<string, unknown>) => void;
 };
 
@@ -148,6 +155,7 @@ export function toCard(r: DiscoverRow, week: Record<string, number> = {}): Disco
     // For the card's "45 min · Medium" line (every card shows time · level).
     minutes: typeof r.recipe?.minutes === 'number' ? (r.recipe.minutes as number) : null,
     difficulty: typeof r.recipe?.difficulty === 'string' ? (r.recipe.difficulty as string) : null,
+    coverText: Array.isArray(r.recipe?.coverText) ? (r.recipe.coverText as TextBand[]) : null,
   };
 }
 
@@ -246,6 +254,34 @@ export async function handleDiscover(action: string, body: Record<string, unknow
   return no(400, 'invalid_input', 'Unknown request.');
 }
 
+/** Gemini takes pictures up to about 20 MB; ours are far smaller. */
+const MAX_PICTURE = 8_000_000;
+
+/**
+ * Where the words are on a cover, looked at once when it's published (about a tenth of a cent). Any failure: null, and the
+ * recipe is published all the same.
+ */
+async function coverWords(deps: DiscoverDeps, picture: { base64: string; type: string } | null, imageUrl: string | null): Promise<TextBand[] | null> {
+  if (!deps.coverReader) return null;
+  try {
+    let pic = picture;
+    if (!pic && imageUrl) {
+      const res = await (deps.fetchImage ?? fetch)(imageUrl, { signal: AbortSignal.timeout(5_000) });
+      const type = (res.headers.get('content-type') ?? '').split(';')[0].trim();
+      if (!res.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return null;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (bytes.length > MAX_PICTURE) return null;
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      pic = { base64: btoa(bin), type };
+    }
+    if (!pic || pic.base64.length > (MAX_PICTURE * 4) / 3) return null;
+    return textBands(await deps.coverReader(pic.base64, pic.type));
+  } catch {
+    return null;
+  }
+}
+
 async function admin(action: string, body: Record<string, unknown>, deps: DiscoverDeps, store: DiscoverStore, ok: (b: Record<string, unknown>) => Response, no: (s: number, c: string, m: string) => Response) {
   if (action === 'admin.check') return ok({ admin: true });
 
@@ -270,6 +306,12 @@ async function admin(action: string, body: Record<string, unknown>, deps: Discov
     if (ingredients.length < 3 || steps.length < 2) return no(400, 'invalid_input', 'It needs at least 3 ingredients and 2 steps to go on Discover.');
     // Steps in the app's own words, never the caption's.
     if (!deps.stepWriter) return no(503, 'ai_unavailable', 'Steps can’t be rewritten right now (AI not set up), so it wasn’t published.');
+    // The photo: uploaded by the app (the picture saved on the phone), else the link it sent. The words on it are looked
+    // for while the steps are rewritten.
+    let imageUrl: string | null = /^https:\/\//.test(str(body.imageUrl, 2048)) ? str(body.imageUrl, 2048) : null;
+    const photo = body.photo as { base64?: unknown; contentType?: unknown } | undefined;
+    const picture = photo && typeof photo.base64 === 'string' && photo.base64.length < 6_000_000 ? { base64: photo.base64, type: photo.contentType === 'image/png' ? 'image/png' : photo.contentType === 'image/jpeg' ? 'image/jpeg' : 'image/webp' } : null;
+    const words = coverWords(deps, picture, picture ? null : imageUrl);
     let ownSteps: string[];
     try {
       ownSteps = await deps.stepWriter(steps, ingredients);
@@ -277,15 +319,11 @@ async function admin(action: string, body: Record<string, unknown>, deps: Discov
       return no(503, 'ai_unavailable', 'Couldn’t rewrite the steps right now. Try again in a minute.');
     }
     if (ownSteps.length !== steps.length || ownSteps.some((s) => !s.trim())) return no(502, 'ai_unavailable', 'The rewritten steps didn’t match. Try again.');
-
+    const coverText = await words;
     const key = await sha256(`discover|${link}`);
-    // The photo: uploaded by the app (the picture saved on the phone), else the link it sent.
-    let imageUrl: string | null = /^https:\/\//.test(str(body.imageUrl, 2048)) ? str(body.imageUrl, 2048) : null;
-    const photo = body.photo as { base64?: unknown; contentType?: unknown } | undefined;
-    if (photo && typeof photo.base64 === 'string' && photo.base64.length < 6_000_000) {
-      const type = photo.contentType === 'image/png' ? 'image/png' : photo.contentType === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
-      const bytes = Uint8Array.from(atob(photo.base64), (c) => c.charCodeAt(0));
-      imageUrl = await store.uploadPhoto(`${key.slice(0, 32)}-${Date.now().toString(36)}.${type.split('/')[1]}`, bytes, type);
+    if (picture) {
+      const bytes = Uint8Array.from(atob(picture.base64), (c) => c.charCodeAt(0));
+      imageUrl = await store.uploadPhoto(`${key.slice(0, 32)}-${Date.now().toString(36)}.${picture.type.split('/')[1]}`, bytes, picture.type);
     }
     const source = (['tiktok', 'youtube', 'instagram', 'web'] as const).find((k) => k === body.source) ?? 'web';
     const cuisine = (CUISINES as readonly string[]).includes(str(body.cuisine, 40)) ? str(body.cuisine, 40) : null;
@@ -303,7 +341,7 @@ async function admin(action: string, body: Record<string, unknown>, deps: Discov
       meal_type: str(recipe.mealType, 20) || null,
       diet: strings(body.diet, 8, 30),
       ingredient_names: ingredients.join(' · '),
-      recipe: { ...recipe, title, steps: ownSteps },
+      recipe: { ...recipe, title, steps: ownSteps, coverText },
       status: 'published',
     });
     deps.log?.({ event: 'discover_publish' });

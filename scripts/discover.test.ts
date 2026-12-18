@@ -146,3 +146,23 @@ test('helpers: crop limits, filters, empty Discover', () => {
   assert.deepEqual(filterRows([], { q: 'x' }), []);
   assert.deepEqual(homeRow([], {}).items, []);
 });
+
+test('publish: the words on the cover are looked at once and go out with the card; a failure never stops publishing', async () => {
+  const look = { text: [{ x: 0.1, y: 0.7, w: 0.8, h: 0.04 }, { x: 0.1, y: 0.745, w: 0.6, h: 0.03 }, { x: 0.8, y: 0.95, w: 0.15, h: 0.02 }], food: null, faces: [], hands: [] };
+  const seen: string[] = [];
+  const { call, discover } = setup({ coverReader: async (_data, type) => (seen.push(type ?? ''), look) });
+  // A photo sent by the app.
+  const res = await publish(call, { photo: { base64: Buffer.from('jpeg').toString('base64'), contentType: 'image/jpeg' } });
+  assert.equal(res.json.ok, true);
+  assert.deepEqual(res.json.item.coverText, [{ top: 0.7, bottom: 0.775 }]);
+  assert.deepEqual(seen, ['image/jpeg']);
+  const home = await call({ action: 'discover.home' });
+  assert.deepEqual(home.json.items[0].coverText, [{ top: 0.7, bottom: 0.775 }]);
+  // The reader fails: published anyway, without it.
+  const broken = setup({ coverReader: async () => Promise.reject(new Error('busy')) });
+  const again = await publish(broken.call, { photo: { base64: Buffer.from('jpeg').toString('base64'), contentType: 'image/jpeg' } });
+  assert.equal(again.json.ok, true);
+  assert.equal(again.json.item.coverText, null);
+  assert.equal(broken.discover.rows.length, 1);
+  assert.equal(discover.rows.length, 1);
+});

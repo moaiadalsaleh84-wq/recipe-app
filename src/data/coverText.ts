@@ -1,7 +1,7 @@
 /**
  * Where text is burned into the covers creators made, for the ones in Discover today (by picture file). The feed
- * moves such a photo up so the recipe's own name never lands on it. Fractions of the picture's height. A new cover
- * needs a line here until the server sends `coverText` with the card.
+ * moves such a photo up so the recipe's own name never lands on it. Fractions of the picture's height. Recipes published
+ * since 18 Dec 2026 bring their own (`coverText`, found by the server when published), so new ones need nothing here.
  */
 import type { TextBand } from '../lib/reels';
 

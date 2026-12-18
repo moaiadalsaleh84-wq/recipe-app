@@ -93,3 +93,10 @@ test('server: a picture comes back as boxes; junk, limits and failures are refus
   assert.equal((await ask(JPEG, deps({ limiter: { hit: async () => ({ allowed: false, count: 9, resetIn: 60 }) } as Deps['limiter'] }))).status, 429);
   assert.equal((await ask(JPEG, deps({ coverReader: async () => { throw new Error('no'); } }))).status, 503);
 });
+
+test('textBands: only wide text counts, touching lines become one band', async () => {
+  const { textBands } = await import('../supabase/functions/import-recipe/lib/cover.ts');
+  const look = { text: [{ x: 0.1, y: 0.5, w: 0.3, h: 0.05 }, { x: 0.1, y: 0.1, w: 0.8, h: 0.1 }, { x: 0.1, y: 0.205, w: 0.5, h: 0.05 }, { x: 0.7, y: 0.9, w: 0.1, h: 0.03 }], food: null, faces: [], hands: [] };
+  assert.deepEqual(textBands(look), [{ top: 0.1, bottom: 0.255 }, { top: 0.5, bottom: 0.55 }]);
+  assert.deepEqual(textBands({ ...look, text: [] }), []);
+});

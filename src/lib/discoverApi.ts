@@ -34,7 +34,7 @@ export type DiscoverCardData = {
   /** For the card's "45 min · Medium" line (older servers send none). */
   minutes?: number | null;
   difficulty?: string | null;
-  /** Where text is burned into the cover. The server doesn't send it yet: see data/coverText. */
+  /** Where text is burned into the cover (the server looks once, at publishing; older recipes: data/coverText). */
   coverText?: { top: number; bottom: number }[] | null;
 };
 export type DiscoverItem = DiscoverCardData & { recipe: Partial<Recipe> & Record<string, unknown> };

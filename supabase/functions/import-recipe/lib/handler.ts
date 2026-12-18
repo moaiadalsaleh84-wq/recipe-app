@@ -96,6 +96,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       salt: deps.salt,
       adminToken: deps.adminToken ?? '',
       stepWriter: deps.stepWriter ?? null,
+      coverReader: deps.coverReader ?? null,
       log,
     }, CORS);
   }

@@ -11,7 +11,7 @@ import { DEFAULT_VIDEO_MODEL } from './video.ts';
 export type CoverBox = { x: number; y: number; w: number; h: number };
 export type CoverLook = { text: CoverBox[]; food: CoverBox | null; faces: CoverBox[]; hands: CoverBox[] };
 /** A JPEG in base64 → what's where in it. */
-export type CoverReader = (jpegBase64: string) => Promise<CoverLook>;
+export type CoverReader = (base64: string, mimeType?: string) => Promise<CoverLook>;
 
 /** Enough for a 768px JPEG. */
 export const MAX_COVER_BASE64 = 600 * 1024;
@@ -50,7 +50,7 @@ export function readLook(raw: unknown): CoverLook {
  * `total` ms, so the phone (10 s) always hears back.
  */
 export function withRetry(read: CoverReader, again = 4_000, total = 9_000, pause = 800): CoverReader {
-  return (data) =>
+  return (data, mimeType) =>
     new Promise((resolve, reject) => {
       let tries = 0;
       let failed = 0;
@@ -61,7 +61,7 @@ export function withRetry(read: CoverReader, again = 4_000, total = 9_000, pause
       const go = () => {
         if (tries === 2) return;
         tries += 1;
-        read(data).then(
+        read(data, mimeType).then(
           (look) => {
             done();
             resolve(look);
@@ -89,13 +89,13 @@ export function withRetry(read: CoverReader, again = 4_000, total = 9_000, pause
 }
 
 export function geminiCoverReader(apiKey: string, model = DEFAULT_VIDEO_MODEL, fetchImpl: typeof fetch = fetch): CoverReader {
-  return async (data) => {
+  return async (data, mimeType = 'image/jpeg') => {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       signal: AbortSignal.timeout(8_000),
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        contents: [{ parts: [{ inlineData: { mimeType: 'image/jpeg', data } }, { text: PROMPT }] }],
+        contents: [{ parts: [{ inlineData: { mimeType, data } }, { text: PROMPT }] }],
         generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, temperature: 0 },
       }),
     });
@@ -103,4 +103,26 @@ export function geminiCoverReader(apiKey: string, model = DEFAULT_VIDEO_MODEL, f
     const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     return readLook(JSON.parse((json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('')));
   };
+}
+
+/** A band of the picture's height with words on it: from `top` to `bottom`, fractions (0 to 1). */
+export type TextBand = { top: number; bottom: number };
+
+/**
+ * The bands of a cover with a title or caption on it, for Discover: the feed moves such a photo up so the recipe's own name
+ * never sits on words (src/lib/reels.ts, liftForText). Narrow bits (a username, a logo) don't count; bands that touch become one.
+ */
+export function textBands(look: CoverLook, minWidth = 0.25): TextBand[] {
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  const bands = look.text
+    .filter((b) => b.w >= minWidth)
+    .map((b) => ({ top: b.y, bottom: b.y + b.h }))
+    .sort((a, b) => a.top - b.top);
+  const out: TextBand[] = [];
+  for (const b of bands) {
+    const last = out[out.length - 1];
+    if (last && b.top <= last.bottom + 0.01) last.bottom = Math.max(last.bottom, b.bottom);
+    else out.push({ ...b });
+  }
+  return out.slice(0, 6).map((b) => ({ top: r(b.top), bottom: r(Math.min(1, b.bottom)) }));
 }
