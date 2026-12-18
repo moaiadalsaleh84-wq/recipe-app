@@ -8,7 +8,7 @@
  *   <TabScreen title="A page" back>…</TabScreen>   a pushed page: a back button above the title
  */
 import { IconButton } from './ui/IconButton';
-import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { RefreshControl, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { router } from 'expo-router';
@@ -56,6 +56,14 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
   const tabSpace = useTabBarSpace();
   const y = useSharedValue(0);
   const reduceMotion = useReducedMotion();
+  // Sections fade in only while the screen first appears. Anything that turns up later (items added from a
+  // sheet while this tab was hidden) is simply there: on the iPhone an entering animation on a screen you
+  // can't see never runs, and the new section stayed invisible (Groceries looked empty after adding).
+  const [arriving, setArriving] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setArriving(false), 600);
+    return () => clearTimeout(id);
+  }, []);
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   useEffect(() => {
     if (!scrollToTopTab) return;
@@ -147,14 +155,15 @@ export function TabScreen({ title, kicker, right = null, back = false, children,
         )}
         {sticky ? (
           <Animated.View onLayout={(e) => stickyTop.set(e.nativeEvent.layout.y)} style={[styles.sticky, { backgroundColor: t.c.bg, marginHorizontal: -t.layout.screen, paddingHorizontal: t.layout.screen }, stickyStyle]}>
-            <Animated.View entering={enter(0, reduceMotion)}>{sticky}</Animated.View>
+            <Animated.View entering={arriving ? enter(0, reduceMotion) : undefined}>{sticky}</Animated.View>
           </Animated.View>
         ) : null}
         {/* The first time the screen opens, its sections fade in and rise 8pt one after another
             (30 ms apart, the first 8). Tabs stay mounted, so coming back doesn't replay it. */}
+        {/* Each wrapper keeps its own section's key, so a section showing up never takes over another's wrapper. */}
         {Children.toArray(children).map((child, i) =>
           i < MAX_STAGGERED ? (
-            <Animated.View key={i} entering={enter(i, reduceMotion)}>
+            <Animated.View key={isValidElement(child) && child.key != null ? child.key : i} entering={arriving ? enter(i, reduceMotion) : undefined}>
               {child}
             </Animated.View>
           ) : (
