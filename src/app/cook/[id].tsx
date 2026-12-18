@@ -14,6 +14,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -45,7 +46,7 @@ import { useTimers } from '../../state/timers';
 import { alpha, onNight, radii, roles, typography, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
-import { FadeUp, FloatHeart, SelectPop } from '../../components/Feel';
+import { FadeUp, FloatHeart } from '../../components/Feel';
 import { CountUp, PopIn, Segments } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
@@ -55,6 +56,7 @@ import { BADGES } from '../../lib/progress';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { Button } from '../../components/ui/Button';
 import { Ring } from '../../components/ui/Ring';
+import { Chip } from '../../components/ui/Chip';
 import { clearGathered, setGathered, toggleGathered as toggleGatheredIn, useGathered } from '../../state/cookSession';
 import { forgetFinish, handedFinish, handFinish, rememberFinish, type FinishEntry } from '../../state/finishReturn';
 
@@ -606,8 +608,13 @@ function TimerExtra({ on, children }: { on: boolean; children: ReactNode }) {
 
 /** The bar at the bottom: 12 above, a 56pt button on its 4pt edge, 12 below (plus the home indicator). */
 const FINISH_BAR = 84;
-/** Room for everything under the photo, with every line it can have (streak, level, badge, surprise). */
-const FINISH_CONTENT = 396;
+/** One line of news, and the space between two. */
+const ROW = 26;
+const ROW_GAP = 6;
+/** Under the photo, without the lines: the name, the title, "How was it?" and its chips, and the space between. */
+const FINISH_FIXED = 18 + 4 + 41 + 20 + 24 + 22 + 8 + 44 + 16;
+/** The fox's circle, half over the photo's bottom edge. */
+const FOX_SPOT = 88;
 
 /**
  * Finished: "Dinner's served.", the one screen after cooking. It all fits without scrolling: the
@@ -637,9 +644,6 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     haptics.success();
     playSuccess();
   }, []);
-
-  // Worked out once, from the screen only, and kept: nothing that arrives later (a badge, a new inset) moves the page.
-  const [photoH] = useState(() => Math.round(Math.max(140, Math.min(width * 0.9, height - insets.bottom - FINISH_BAR - FINISH_CONTENT))));
 
   const gained = entry ? Math.max(0, stats.xp - entry.xpBefore) : 0;
   const { done, goal } = stats.challenge;
@@ -686,21 +690,34 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
     { value: 'yum', label: 'Good' },
     { value: 'amazing', label: 'Loved it' },
   ];
-  const photoStyle = { width, height: photoH };
+
   const zoom = useSharedValue(reduceMotion ? 1 : 1.04);
   useEffect(() => {
     zoom.set(withTiming(1, { duration: 600, easing: EASE_OUT }));
   }, [zoom]);
   const settle = useAnimatedStyle(() => ({ transform: [{ scale: zoom.get() }] }));
-  // Then the news, one line after another, 70 ms apart.
+  // The news, one line after another, 120 ms apart: XP, the streak, a new badge, the week. Then the rarer ones.
   const news = [
-    stats.streak > 0 && <FinishLine key="streak" icon="flameFill" color={roles.streak} text={<CountUp to={stats.streak} from={entry?.streakBefore} delay={LINES_AT + 400} format={(n) => `${n}-day streak`} style={[t.type.headline, { color: t.c.ink }]} />} testID="finish-streak" />,
+    <FinishLine key="xp" icon="bolt" color={roles.brand} text={<CountUp to={gained} from={0} delay={LINES_AT + 150} format={(n) => `+${n} XP`} style={[t.type.headline, { color: t.c.ink }]} />} after={`${duration(recipe.minutes)} · ${stats.mealsCooked} ${stats.mealsCooked === 1 ? 'meal' : 'meals'} cooked`} testID="finish-stats" />,
+    stats.streak > 0 && <FinishLine key="streak" lead={<Grow delay={LINES_AT + ROW_STAGGER}><Icon name="flameFill" filled size={20} color={roles.streak} /></Grow>} text={<CountUp to={stats.streak} from={entry?.streakBefore} delay={LINES_AT + ROW_STAGGER + 150} format={(n) => `${n}-day streak`} style={[t.type.headline, { color: t.c.ink }]} />} testID="finish-streak" />,
+    newBadges.length > 0 && <FinishLine key="badge" lead={<Flip delay={LINES_AT + 2 * ROW_STAGGER}><Medallion icon={newBadges[0].icon} id={newBadges[0].id} size={28} /></Flip>} text={`New ${newBadges.length === 1 ? 'badge' : 'badges'}: ${newBadges.map((b) => b.title).join(', ')}`} testID="finish-badge" />,
+    <View key="week" style={styles2.line}>
+      <Text style={[t.type.headline, { color: t.c.ink }]} testID="finish-challenge">{`${done} of ${goal} dinners this week`}</Text>
+      <Segments total={goal} done={done} from={Math.max(0, done - 1)} delay={LINES_AT + 3 * ROW_STAGGER + 150} color={t.c.ink} track={roles.empty} height={6} gap={4} style={{ flex: 1 }} />
+    </View>,
     newLevel && <FinishLine key="level" icon="star" color={roles.brand} text={`Level ${newLevel.level}: ${newLevel.title}`} testID="finish-level" />,
-    newBadges.length > 0 && <FinishLine key="badge" lead={<Medallion icon={newBadges[0].icon} id={newBadges[0].id} size={32} unlock delay={LINES_AT + 400} />} text={`New ${newBadges.length === 1 ? 'badge' : 'badges'}: ${newBadges.map((b) => b.title).join(', ')}`} testID="finish-badge" />,
     bonus?.kind === 'lucky' && <FinishLine key="lucky" icon="bolt" color={roles.brand} text={`Lucky pan: ${bonus.xp} XP extra`} testID="bonus-lucky" />,
     bonus?.kind === 'sticker' && <FinishLine key="sticker" icon="gift" color={roles.brand} text={`New sticker: ${bonus.name}`} testID="bonus-sticker" />,
   ].filter(Boolean);
-  const statStyle = [t.type.callout, { color: t.c.ink2 }];
+  // Worked out once, from the screen only, and kept: the page never changes height. Room for six lines (a first dinner has six; more is rare: it scrolls).
+  const [layout] = useState(() => {
+    const rows = 6;
+    const under = FINISH_FIXED + rows * ROW + (rows - 1) * ROW_GAP;
+    return { rows, photoH: Math.round(Math.max(160, Math.min(height * 0.45, height - insets.bottom - FINISH_BAR - under))) };
+  });
+  const photoStyle = { width, height: layout.photoH };
+  // The fox lands, then the confetti.
+  const FOX_AT = 200;
 
   return (
     <View style={{ flex: 1, backgroundColor: roles.bg }}>
@@ -718,67 +735,46 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
           </PopIn>
         )}
       </View>
+      {/* The fox in his circle (they arrive together), on the photo's bottom right edge. */}
+      <View pointerEvents="none" style={[styles2.foxPlace, { top: layout.photoH - FOX_SPOT / 2 }]}>
+        <PopIn delay={FOX_AT} style={styles2.foxSpot}>
+          <Mascot pose="celebration" size={76} popIn={false} testID="finish-fox" />
+        </PopIn>
+      </View>
       {/* Fits without scrolling; it can only scroll with very large text. */}
       <ScrollView style={styles2.finishScroll} contentContainerStyle={[styles2.finishContent, { paddingBottom: bar.height + 8 }]} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} testID="finish-content">
-        {/* The bold part: the app's orange, edge to edge. The fox has his own column, so he never covers the recipe's name. */}
-        <View style={styles2.finishHead}>
-          <LinearGradient colors={[roles.brand, roles.brandPressed]} style={StyleSheet.absoluteFill} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[t.type.headline, { color: roles.onBrand }]} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</Text>
-            <Animated.View entering={celebrateIn(60, reduceMotion)}>
-              <Text style={[t.type.title1, { color: roles.onBrand, marginTop: 4 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} accessibilityRole="header" testID="finish-title">
-                {servedTitle(recipe)}
-              </Text>
-            </Animated.View>
-          </View>
-          {/* A pale circle behind the orange fox, so he stands out on orange. They pop in together, never an empty circle. */}
-          <View style={styles2.foxPlace}>
-            <PopIn delay={200} style={styles2.foxSpot}>
-              <Mascot pose="celebration" size={84} popIn={false} testID="finish-fox" />
-            </PopIn>
-          </View>
-        </View>
+        <Text style={[t.type.footnote, { color: t.c.ink2, marginRight: FOX_SPOT + 8 }]} numberOfLines={1}>{`${recipe.title} · For ${servings}`}</Text>
+        <Animated.View entering={celebrateIn(60, reduceMotion)}>
+          <Text style={[t.type.display, { color: t.c.ink, marginTop: 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" testID="finish-title">
+            {servedTitle(recipe)}
+          </Text>
+        </Animated.View>
 
-        <Text style={[t.type.headline, { color: t.c.ink, marginTop: 16 }]}>How was it?</Text>
-        <View style={styles2.ratings} accessibilityRole="radiogroup" accessibilityLabel="How it was">
-          {RATINGS.map((r) => (
-            <SelectPop key={r.value} on={rating === r.value} style={{ flex: 1 }}>
-            <Button
-              label={r.label}
-              kind={rating === r.value ? 'dark' : 'secondary'}
-              size="small"
-              accessibilityRole="radio"
-              aria-checked={rating === r.value}
-              onPress={() => {
-                setRating(r.value);
-                onRate(r.value);
-              }}
-              haptic="select"
-              faceStyle={{ paddingHorizontal: 4 }}
-              testID={`rate-${r.value}`}
-            />
-            {r.value === 'amazing' && rating === 'amazing' && <FloatHeart />}
-            </SelectPop>
+        <View style={[styles2.lines, { minHeight: layout.rows * ROW + (layout.rows - 1) * ROW_GAP }]}>
+          {news.map((line, i) => (
+            <FadeUp key={i} delay={LINES_AT + i * ROW_STAGGER}>
+              {line}
+            </FadeUp>
           ))}
         </View>
 
-        {/* XP counts up from 0, meals from one less. */}
-        <FadeUp delay={LINES_AT} style={styles2.stats} testID="finish-stats">
-          <Text style={statStyle}>{`${duration(recipe.minutes)} · `}</Text>
-          <CountUp to={gained} from={0} delay={LINES_AT + 150} format={(n) => `+${n} XP`} style={statStyle} />
-          <Text style={statStyle}>{' · '}</Text>
-          <CountUp to={stats.mealsCooked} from={Math.max(0, stats.mealsCooked - 1)} delay={LINES_AT + 150} format={(n) => `${n} ${n === 1 ? 'meal' : 'meals'} cooked`} style={statStyle} />
-        </FadeUp>
-        <FadeUp delay={LINES_AT + 70} style={styles2.challenge}>
-          <Text style={[t.type.callout, { color: t.c.ink }]} testID="finish-challenge">{`${done} of ${goal} dinners this week`}</Text>
-          <Segments total={goal} done={done} from={Math.max(0, done - 1)} delay={LINES_AT + 250} color={t.c.ink} track={roles.empty} height={8} gap={4} style={{ flex: 1 }} />
-        </FadeUp>
-
-        <View style={styles2.lines}>
-          {news.map((line, i) => (
-            <FadeUp key={i} delay={LINES_AT + 140 + i * 70}>
-              {line}
-            </FadeUp>
+        <Text style={[t.type.headline, { color: t.c.ink, marginTop: 24 }]}>How was it?</Text>
+        <View style={styles2.ratings} accessibilityRole="radiogroup" accessibilityLabel="How it was">
+          {RATINGS.map((r) => (
+            <View key={r.value}>
+              <Chip
+                label={r.label}
+                icon={r.value === 'amazing' ? 'heart' : undefined}
+                selected={rating === r.value}
+                accessibilityLabel={r.label}
+                onPress={() => {
+                  setRating(r.value);
+                  onRate(r.value);
+                }}
+                testID={`rate-${r.value}`}
+              />
+              {r.value === 'amazing' && rating === 'amazing' && <FloatHeart />}
+            </View>
           ))}
         </View>
       </ScrollView>
@@ -786,21 +782,44 @@ function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: 
         <Button kind="secondary" icon="camera" label={photo ? 'Change photo' : 'Add photo'} onPress={snap} faceStyle={{ paddingHorizontal: 20 }} accessibilityLabel={photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} />
         <Button label="Done" onPress={next} style={{ flex: 1 }} testID="finish-done" />
       </BottomBar>
-      {/* One burst when the screen opens, over everything; nothing after it. */}
-      <ConfettiBurst count={36} />
+      {/* One burst once the fox has landed, over everything; nothing after it. */}
+      <ConfettiBurst count={36} delay={FOX_AT + 250} />
     </View>
   );
 }
 
-/** When the lines under the photo start to appear. */
-const LINES_AT = 260;
+/** A flame that grows into place. */
+function Grow({ delay, children }: { delay: number; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(reduce ? 1 : 0.3);
+  useEffect(() => {
+    if (!reduce) v.set(withDelay(delay, withSpring(1, springs.pop)));
+  }, [delay, reduce, v]);
+  const s = useAnimatedStyle(() => ({ transform: [{ scale: v.get() }] }));
+  return <Animated.View style={[{ width: 28, alignItems: 'center', transformOrigin: 'bottom' }, s]}>{children}</Animated.View>;
+}
+
+/** A new badge turning over into view, like a card. */
+function Flip({ delay, children }: { delay: number; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    if (!reduce) v.set(withDelay(delay, withSpring(1, { duration: 400, dampingRatio: 0.7 })));
+  }, [delay, reduce, v]);
+  const s = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 2), transform: [{ perspective: 400 }, { rotateY: `${(1 - v.get()) * 180}deg` }] }));
+  return <Animated.View style={s}>{children}</Animated.View>;
+}
+
+/** When the lines under the photo start to appear, and the time between two. */
+const LINES_AT = 500;
+const ROW_STAGGER = 120;
 
 /** One piece of news on the Dinner's served screen: a small icon and a line. */
-function FinishLine({ icon, color, lead, text, testID }: { icon?: IconName; color?: string; /** In place of the icon (a new badge). */ lead?: ReactNode; text: ReactNode; testID?: string }) {
+function FinishLine({ icon, color, lead, text, after, testID }: { icon?: IconName; color?: string; /** In place of the icon (a new badge). */ lead?: ReactNode; text: ReactNode; /** Quieter words after it. */ after?: string; testID?: string }) {
   const t = useTheme();
   return (
     <View style={styles2.line} testID={testID}>
-      {lead ?? (icon ? <Icon name={icon} filled size={18} color={color ?? t.c.ink} weight="bold" /> : null)}
+      {lead ?? (icon ? <View style={{ width: 28, alignItems: 'center' }}><Icon name={icon} filled size={18} color={color ?? t.c.ink} weight="bold" /></View> : null)}
       {typeof text === 'string' ? (
         <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {text}
@@ -808,22 +827,23 @@ function FinishLine({ icon, color, lead, text, testID }: { icon?: IconName; colo
       ) : (
         text
       )}
+      {after ? (
+        <Text style={[t.type.callout, { color: t.c.ink2, flex: 1 }]} numberOfLines={1}>
+          {after}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles2 = StyleSheet.create({
   finishScroll: { flex: 1 },
-  finishContent: { paddingHorizontal: 20 },
-  finishHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: -20, paddingHorizontal: 20, paddingVertical: 12, minHeight: 124 },
-  foxPlace: { width: 96, height: 96 },
-  foxSpot: { width: 96, height: 96, borderRadius: 48, backgroundColor: roles.foxCircle, alignItems: 'center', justifyContent: 'center' },
-  ratings: { flexDirection: 'row', gap: 12, marginTop: 8 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 },
-  challenge: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
-  // Room for every line from the start (a badge can come a moment later).
-  lines: { gap: 8, marginTop: 12, minHeight: 116 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  finishContent: { paddingHorizontal: 20, paddingTop: 20 },
+  foxPlace: { position: 'absolute', right: 20, width: FOX_SPOT, height: FOX_SPOT, zIndex: 2 },
+  foxSpot: { width: FOX_SPOT, height: FOX_SPOT, borderRadius: FOX_SPOT / 2, backgroundColor: roles.foxCircle, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: roles.bg },
+  ratings: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  lines: { gap: ROW_GAP, marginTop: 20 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: ROW },
 });
 
 /* ------------------------------------------------------------------ */
