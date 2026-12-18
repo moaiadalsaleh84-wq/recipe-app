@@ -5,6 +5,7 @@
  */
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { LinearGradient } from 'expo-linear-gradient';
+import { savedTimes } from '../../lib/socialProof';
 import { memo, useEffect, useState, type ReactNode } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -133,7 +134,7 @@ export const Reel = memo(function Reel({ item, index, active, width, height }: P
               <View style={styles.from} testID="reel-creator">
                 {from?.logo ? <FontAwesome6 name={from.logo} brand size={14} color={roles.onBrand} /> : from ? <Icon name="sourceWeb" size={14} color={roles.onBrand} weight="bold" /> : null}
                 <Text style={[typography.footnote, styles.credit]} numberOfLines={1}>
-                  {handle}
+                  {[handle, savedTimes(card?.saves ?? recipe.discover?.saves)].filter(Boolean).join(' · ')}
                 </Text>
               </View>
             ) : null}

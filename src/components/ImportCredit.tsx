@@ -9,12 +9,15 @@ import { IconButton } from './ui/IconButton';
 import { ActionSheetIOS, Linking, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import type { Recipe } from '../data/mock';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { tikTokHandle } from '../lib/importApi';
+import { savedTimes } from '../lib/socialProof';
 import { pickPhoto, takePhoto } from '../lib/photos';
 import { duration } from '../motion';
 import { radii, roles, useTheme } from '../theme';
 import { Icon } from './Icon';
 import { Chip } from './ui/Chip';
+import { SOURCES } from './ui/RecipeCard';
 import { PressableScale } from './ui/PressableScale';
 import { Text } from './Text';
 import { useToast } from './ui/Toast';
@@ -70,6 +73,8 @@ export function ImportedPhotoOverlay({ recipe, onOwnPhoto, ownPhoto }: { recipe:
  * picture) and a "Watch" chip. Tapping anywhere opens the original video or page.
  */
 export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () => void }) {
+  const mark = recipe.source ? SOURCES[recipe.source] : undefined;
+  const saved = savedTimes(recipe.discover?.saves);
   const t = useTheme();
   // Only a real creator name ("@crispykitchen", a site's name): never "From TikTok", never empty.
   // A TikTok link carries the handle itself (tiktok.com/@name/video/…).
@@ -78,6 +83,7 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
   const action = video ? 'Watch' : 'Open';
   // One line: "Recipe by @name · Watch ›" (redesign 03). No name found: just "Watch the original ›".
   return (
+    <View>
     <PressableScale
       onPress={onPress}
       accessibilityRole="link"
@@ -86,6 +92,7 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
       testID="recipe-by"
     >
       {/* The name truncates; "· Watch" always stays visible. */}
+      {name && mark ? mark.logo ? <FontAwesome6 name={mark.logo} brand size={14} color={t.c.ink} /> : <Icon name="sourceWeb" size={14} color={t.c.ink} weight="bold" /> : null}
       {name ? (
         <>
           <Text style={[t.type.callout, { color: t.c.ink2, flexShrink: 1 }]} numberOfLines={1}>
@@ -101,6 +108,8 @@ export function RecipeByRow({ recipe, onPress }: { recipe: Recipe; onPress: () =
       )}
       <Icon name="chevronRight" size={12} color={t.c.ink2} />
     </PressableScale>
+    {saved ? <Text style={[t.type.footnote, { color: t.c.ink2 }]} testID="recipe-saves">{saved}</Text> : null}
+    </View>
   );
 }
 
