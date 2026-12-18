@@ -485,6 +485,9 @@ export function Segmented<T extends string>({
   // Where each option sits, so the thumb can slide between them.
   const [slots, setSlots] = useState<({ x: number; y: number; w: number; h: number } | undefined)[]>([]);
   const measured = options.every((_, i) => !!slots[i]);
+  // Every option as wide as the widest, so the pill only slides and never changes size: on the iPhone a width change lands a
+  // frame after the slide, and for that moment the pill covered the words.
+  const cell = measured && !wide ? Math.ceil(Math.max(...slots.slice(0, options.length).map((s) => s!.w))) : 0;
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const xs = useSharedValue<number[]>([]);
   const ws = useSharedValue<number[]>([]);
@@ -503,7 +506,7 @@ export function Segmented<T extends string>({
     // The first time it jumps straight there; after that it slides.
     const jump = thumbW.get() === 0 || reduceMotion;
     thumbX.set(jump ? s.x : withSpring(s.x, SEG_MOVE));
-    thumbW.set(jump ? s.w : withSpring(s.w, SEG_MOVE));
+    thumbW.set(s.w);
   }, [measured, slots, index, options.length, reduceMotion, xs, ws, thumbX, thumbW]);
 
   const pick = (i: number) => {
@@ -535,7 +538,7 @@ export function Segmented<T extends string>({
       let best = 0;
       for (let i = 1; i < x.length; i++) if (Math.abs(x[i] + w[i] / 2 - mid) < Math.abs(x[best] + w[best] / 2 - mid)) best = i;
       thumbX.set(withSpring(x[best], SEG_MOVE));
-      thumbW.set(withSpring(w[best], SEG_MOVE));
+      thumbW.set(w[best]);
       scheduleOnRN(pick, best);
     })
     .onFinalize(() => {
@@ -578,7 +581,7 @@ export function Segmented<T extends string>({
                 });
               }}
               // Until the thumb is ready, the chosen option draws its own pill.
-              style={[segStyles.item, small && segStyles.itemSmall, wide && segStyles.itemWide, { borderWidth: 1, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.c.ink, borderColor: t.c.ink }]}
+              style={[segStyles.item, small && segStyles.itemSmall, wide && segStyles.itemWide, cell > 0 && { minWidth: cell }, { borderWidth: 1, borderColor: 'transparent' }, selected && !measured && { backgroundColor: t.c.ink, borderColor: t.c.ink }]}
             >
               <Text style={[face, { color: selected && !measured ? t.c.onBrand : t.c.ink2 }]}>{o.label}</Text>
             </PressableScale>
