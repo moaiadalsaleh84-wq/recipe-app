@@ -114,5 +114,5 @@ const styles = StyleSheet.create({
   // Sits over the chip's own 1 pt line, so a selected chip is one solid pill.
   pill: { top: -1, left: -1, right: -1, bottom: -1, borderWidth: 1, borderRadius: radii.full },
   // Shares a row equally with others: centred words, a little less room at the sides.
-  fill: { justifyContent: 'center', paddingHorizontal: 12 },
+  fill: { justifyContent: 'center', paddingHorizontal: 8, gap: 4 },
 });
