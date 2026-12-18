@@ -48,6 +48,7 @@ import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart } from '../../components/Feel';
 import { Block } from '../../components/ui/Block';
+import { FoodIcon } from '../../components/FoodIcon';
 import { CountUp, PopIn } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
@@ -258,6 +259,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               return (
                 // Tap one once it's in the pan: it dims (tap again to undo).
                 <PressableScale key={ing.id} onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" hitSlop={4} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={[ns.chip, on && { opacity: 0.4 }]}>
+                  <FoodIcon name={name} aisle={ing.aisle} size={22} />
                   <Text style={[t.type.callout, { color: onButter.ink, flexShrink: 1 }]} numberOfLines={1}>
                     {name}
                   </Text>
@@ -392,7 +394,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                     <View style={ns.grid}>
                       {part.tiles.map(({ key, item, parts }) => {
                         const { name, qty } = partsOf(item, parts > 1);
-                        return <GatherChip key={key} name={name} qty={qty} on={!!gathered[key]} onPress={() => toggleGathered(key)} />;
+                        return <GatherChip key={key} name={name} aisle={item.aisle} qty={qty} on={!!gathered[key]} onPress={() => toggleGathered(key)} />;
                       })}
                     </View>
                   </View>
@@ -513,7 +515,7 @@ function ChefTip({ tip }: { tip: string }) {
 }
 
 /** One thing to get out: its name and amount. Tapped, it turns green with a check. */
-function GatherChip({ name, qty, on, onPress }: { name: string; qty: string; on: boolean; onPress: () => void }) {
+function GatherChip({ name, aisle, qty, on, onPress }: { name: string; aisle?: string; qty: string; on: boolean; onPress: () => void }) {
   const t = useTheme();
   const reduce = useReducedMotion();
   const p = useSharedValue(on ? 1 : 0);
@@ -525,6 +527,7 @@ function GatherChip({ name, qty, on, onPress }: { name: string; qty: string; on:
   return (
     <PressableScale onPress={onPress} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={ns.gather} testID="gather-chip">
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, ns.gatherOn, fill]} />
+      <FoodIcon name={name} aisle={aisle} size={30} />
       <View style={{ flexShrink: 1, flexGrow: 1 }}>
         <Text style={[t.type.callout, t.fonts.semibold, { color: onButter.ink }]} numberOfLines={3}>
           {name}

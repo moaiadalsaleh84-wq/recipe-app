@@ -18,6 +18,10 @@ export default function PhotoCredits() {
       <PageHeader title="Photo credits" mode="cancel" inSheet />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[t.type.body, { color: t.c.ink2 }]}>Recipe photos are from Unsplash and Pexels, free for commercial use. Thank you to these photographers.</Text>
+        <PressableScale onPress={() => open('https://github.com/microsoft/fluentui-emoji')} accessibilityRole="link" accessibilityLabel="Ingredient icons are Fluent Emoji by Microsoft, MIT licence" style={styles.row} testID="credits-icons">
+          <Text style={[t.type.headline, { color: t.c.ink }]}>Ingredient icons</Text>
+          <Text style={[t.type.callout, { color: t.c.ink2 }]}>Fluent Emoji by Microsoft · MIT licence</Text>
+        </PressableScale>
         {photoCredits.length === 0 ? (
           <Text style={[t.type.callout, { color: t.c.ink2, marginTop: 16 }]} testID="credits-empty">
             New recipe photos are still being chosen.

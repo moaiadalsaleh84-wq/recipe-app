@@ -31,6 +31,7 @@ import { useStore } from '../../../state/store';
 import { box, radii, roles, useTheme } from '../../../theme';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
+import { FoodIcon } from '../../../components/FoodIcon';
 import { PressableScale } from '../../../components/ui/PressableScale';
 import { shortName } from '../../../lib/text';
 
@@ -382,6 +383,7 @@ const GroceryRow = memo(function GroceryRow({ item, hideRecipe, act }: { item: G
         onPress={tick}
         haptic={null}
         title={item.name}
+        leading={<FoodIcon name={item.name} aisle={item.aisle} />}
         detail={sub ?? undefined}
         right={amount}
         checkRef={check}

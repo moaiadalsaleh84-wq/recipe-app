@@ -40,6 +40,7 @@ import { ingredientSections } from '../../lib/ingredientSections';
 import { isStaple, pantryHas } from '../../lib/pantry';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
+import { FoodIcon } from '../../components/FoodIcon';
 import { alpha, box, fonts, layout, radii, roles, typography, useTheme } from '../../theme';
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
@@ -369,6 +370,7 @@ function RecipeScreen() {
                       testID={`ing-row-${ing.id}`}
                     >
                       <Checkbox checked={home} />
+                      <FoodIcon name={ing.name} aisle={ing.aisle} />
                       {/* Line 1: the name (full width, wraps between words) and the amount on the right.
                           Line 2: the note in grey. The green check already says "at home". */}
                       <View style={{ flex: 1, minWidth: 0 }}>
