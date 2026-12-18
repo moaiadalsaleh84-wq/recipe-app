@@ -9,9 +9,18 @@ import { emitTabReselect } from '../../navigation/tabs';
 import { useStore } from '../../state/store';
 import { alpha, fonts, roles } from '../../theme';
 
+/** Brio's own tab icons (assets/tabs, drawn from the SVGs in assets/tabs/source): chunky outlines, filled when selected. Tinted by the bar. */
+const TAB_ICON = {
+  home: { default: require('../../../assets/tabs/home.png'), selected: require('../../../assets/tabs/home-fill.png') },
+  discover: { default: require('../../../assets/tabs/discover.png'), selected: require('../../../assets/tabs/discover-fill.png') },
+  import: { default: require('../../../assets/tabs/import.png'), selected: require('../../../assets/tabs/import-fill.png') },
+  plan: { default: require('../../../assets/tabs/plan.png'), selected: require('../../../assets/tabs/plan-fill.png') },
+  groceries: { default: require('../../../assets/tabs/groceries.png'), selected: require('../../../assets/tabs/groceries-fill.png') },
+};
+
 /**
  * The real iOS tab bar (Liquid Glass on iOS 26): Home · Discover · ＋ Import · Plan · Groceries.
- * Quiet: grey outlines with small SF Pro labels that always fit; the active tab is orange and filled. The middle ＋ looks like the others and opens Import; it never becomes the selected tab.
+ * Brio's own icons (chunky outlines, filled when active) with small SF Pro labels that always fit; the active tab is orange. The middle ＋ looks like the others and opens Import; it never becomes the selected tab.
  * Every tab tap: a selection haptic.
  * Your recipes are on Home; Profile from the avatar on Home.
  * On Discover's feed the whole bar is in dark mode, so it stays dark whatever photo is showing.
@@ -43,11 +52,11 @@ export default function TabsLayout() {
       })}
     >
       <NativeTabs.Trigger name="(recipes)">
-        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
+        <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Icon sf={{ default: 'safari', selected: 'safari.fill' }} md="explore" />
+        <NativeTabs.Trigger.Icon src={TAB_ICON.discover} renderingMode="template" />
         <NativeTabs.Trigger.Label>Discover</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       {/* Not a real tab: tapping it opens Import (disabled = the tab bar never selects it). */}
@@ -58,15 +67,15 @@ export default function TabsLayout() {
         testID="tab-import"
         listeners={{ tabPress: () => (canImport ? router.push('/import') : showPaywall('imports')) }}
       >
-        <NativeTabs.Trigger.Icon sf="plus" md="add" />
+        <NativeTabs.Trigger.Icon src={TAB_ICON.import} renderingMode="template" />
         <NativeTabs.Trigger.Label>Import</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="plan">
-        <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
+        <NativeTabs.Trigger.Icon src={TAB_ICON.plan} renderingMode="template" />
         <NativeTabs.Trigger.Label>Plan</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="groceries">
-        <NativeTabs.Trigger.Icon sf={{ default: 'bag', selected: 'bag.fill' }} md="shopping_bag" />
+        <NativeTabs.Trigger.Icon src={TAB_ICON.groceries} renderingMode="template" />
         <NativeTabs.Trigger.Label>Groceries</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
