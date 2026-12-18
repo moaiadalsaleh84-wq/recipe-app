@@ -7,15 +7,16 @@
 import { baseIngredientName, groceryName } from './groceries.ts';
 
 /** The aisles in the order the list shows them. */
-export const SHOP_AISLES = ['Spices & pantry', 'Meat & fish', 'Produce', 'Dairy & eggs', 'Bakery', 'Frozen', 'Other'] as const;
+export const SHOP_AISLES = ['Produce', 'Meat & fish', 'Dairy & eggs', 'Bakery', 'Pantry', 'Spices', 'Frozen', 'Other'] as const;
 export type ShopAisle = (typeof SHOP_AISLES)[number];
 
 const TABLE: Record<Exclude<ShopAisle, 'Other'>, string> = {
-  'Spices & pantry': `
+  Spices: `
     salt, pepper, black pepper, white pepper, cayenne, cayenne pepper, peppercorn, pepper flakes, red pepper flakes, chili flakes, chilli flakes,
     chili powder, chilli powder, powder, flakes, seasoning, spice, spice mix, rub, masala, curry powder, paprika, turmeric, cumin, cinnamon, nutmeg,
     cardamom, cloves powder, allspice, saffron, sumac, zaatar, fenugreek, star anise, oregano, bay leaf, bay leaves, ground ginger, ground coriander,
-    coriander seed, fennel seed, mustard seed, sesame seed, chia seed, poppy seed, seeds, herbes de provence, italian herbs, vanilla, vanilla extract, extract,
+    coriander seed, fennel seed, mustard seed, sesame seed, chia seed, poppy seed, seeds, herbes de provence, italian herbs, vanilla, vanilla extract, extract`,
+  Pantry: `
     flour, cornstarch, corn starch, starch, cornflour, cornmeal, sugar, baking powder, baking soda, bicarbonate, yeast, gelatin, cream of tartar, cocoa, cocoa powder,
     chocolate, chocolate chips, sprinkles, oats, granola, cereal, breadcrumbs, bread crumbs, panko, rice, pasta, spaghetti, penne, rigatoni, fusilli, macaroni, linguine,
     tagliatelle, fettuccine, lasagna, lasagne, orzo, gnocchi, noodles, ramen, vermicelli, couscous, quinoa, bulgur, barley, lentils, chickpeas, beans, black beans,
@@ -50,7 +51,7 @@ const BY_NAME = new Map<string, ShopAisle>();
 for (const [aisle, names] of Object.entries(TABLE)) for (const n of names.split(',')) BY_NAME.set(groceryName(n), aisle as ShopAisle);
 
 /** The old aisle names still stored on recipes and lists, for a name the table doesn't know. */
-const STORED: Record<string, ShopAisle> = { Produce: 'Produce', Bakery: 'Bakery', 'Meat & Fish': 'Meat & fish', 'Dairy & Eggs': 'Dairy & eggs', Pantry: 'Spices & pantry' };
+const STORED: Record<string, ShopAisle> = { Produce: 'Produce', Bakery: 'Bakery', 'Meat & Fish': 'Meat & fish', 'Dairy & Eggs': 'Dairy & eggs', Pantry: 'Pantry' };
 
 /** "Boneless skinless chicken thighs" → "Meat & fish". `stored`: the aisle saved with the item, used only when the name isn't in the table. */
 export function shopAisle(name: string, stored?: string): ShopAisle {
@@ -58,10 +59,17 @@ export function shopAisle(name: string, stored?: string): ShopAisle {
   const raw = baseIngredientName(name).split(',')[0].toLowerCase();
   const text = raw.replace(/\(.*?\)/g, ' ');
   if (/\bfrozen\b/.test(text)) return 'Frozen';
-  if (/\b(canned|tinned|dried|jarred|pickled)\b|\b(can|tin|jar) of\b/.test(text)) return 'Spices & pantry';
+  if (/\b(canned|tinned|jarred|pickled)\b|\b(can|tin|jar) of\b/.test(text)) return 'Pantry';
   // "Pepper" is the spice; "peppers" are the vegetable.
   if (/\bpeppers\b/.test(text)) return 'Produce';
   const words = groceryName(text).split(' ').filter(Boolean);
+  const hit = lookUp(words);
+  // Dried herbs and spices stay spices; anything else dried (fruit, beans) is on the pantry shelf.
+  if (/\bdried\b/.test(text) && hit !== 'Spices') return 'Pantry';
+  return hit ?? STORED[stored ?? ''] ?? 'Other';
+}
+
+function lookUp(words: string[]): ShopAisle | undefined {
   // The longest name in the table wins; of two the same length, the last one ("chicken … sauce" is a sauce).
   for (let len = Math.min(4, words.length); len > 0; len--) {
     for (let i = words.length - len; i >= 0; i--) {
@@ -69,5 +77,5 @@ export function shopAisle(name: string, stored?: string): ShopAisle {
       if (hit) return hit;
     }
   }
-  return STORED[stored ?? ''] ?? 'Other';
+  return undefined;
 }

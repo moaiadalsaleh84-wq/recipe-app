@@ -9,10 +9,13 @@ import { test } from 'node:test';
 import { shopAisle, type ShopAisle } from '../src/lib/aisles.ts';
 
 const expected: Record<ShopAisle, string[]> = {
-  'Spices & pantry': [
+  Spices: [
     'Salt', 'Kosher salt for the chicken', 'Salt to taste', 'Pepper', 'Black pepper', 'Freshly ground black pepper', 'Chili flakes', 'Red pepper flakes', 'Garlic powder', 'Onion powder', 'Cayenne pepper', 'Smoked paprika', 'Ground ginger',
-    'Garam masala', 'Dried oregano', 'Cornstarch', 'Mayo', 'Mayonnaise', 'Chicken stock', 'Beef broth', 'Tomato paste', 'Canned chopped tomatoes', 'Coconut milk', 'Peanut butter', 'Soy sauce', 'Fish sauce',
-    'Olive oil (for frying)', 'Egg noodles', 'Bread flour', 'Black beans', 'Basmati rice', 'Bay leaves', 'Cream of tartar', 'Hummus', 'Couscous', 'Breadcrumbs',
+    'Garam masala', 'Dried oregano', 'Bay leaves',
+  ],
+  Pantry: [
+    'Cornstarch', 'Dried cranberries', 'Mayo', 'Mayonnaise', 'Chicken stock', 'Beef broth', 'Tomato paste', 'Canned chopped tomatoes', 'Coconut milk', 'Peanut butter', 'Soy sauce', 'Fish sauce',
+    'Olive oil (for frying)', 'Egg noodles', 'Bread flour', 'Black beans', 'Basmati rice', 'Cream of tartar', 'Hummus', 'Couscous', 'Breadcrumbs',
   ],
   'Meat & fish': ['Sirloin steak', 'Chicken', 'Boneless skinless chicken thighs', 'Chicken breasts, cut in strips', 'Ground beef (20% fat)', 'Ground lamb (or beef)', 'Salmon fillets', 'Shrimp', 'Bacon', 'Anchovies'],
   Produce: ['Bell pepper', 'Red bell pepper', 'Red peppers', 'Peppers', 'Garlic', 'Garlic cloves', 'Red onion', 'Fresh ginger', 'Fresh basil', 'Jalapeño', 'Red chili', 'Green chilies', 'Lemon juice', 'Sweet potatoes', 'Cherry tomatoes', 'Butter lettuce', 'Eggplant', 'Green beans', 'Mushrooms', 'Bean sprouts'],
@@ -32,7 +35,8 @@ test('an unknown name keeps the aisle it was saved with', () => {
   assert.equal(shopAisle('Dragon thing', 'Meat & Fish'), 'Meat & fish');
   assert.equal(shopAisle('Dragon thing', 'Other'), 'Other');
   // A known one is corrected, so lists saved before this still sort right.
-  assert.equal(shopAisle('Black pepper', 'Produce'), 'Spices & pantry');
+  assert.equal(shopAisle('Black pepper', 'Produce'), 'Spices');
+  assert.equal(shopAisle('Dragon thing', 'Pantry'), 'Pantry');
 });
 
 test('every ingredient of the built-in recipes has an aisle', () => {

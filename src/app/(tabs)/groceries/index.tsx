@@ -1,7 +1,7 @@
 /**
- * Groceries. A green bar with "8 items" (then "3 of 8"), "+ Add an item", then the list by aisle (plain grey headers;
- * which aisle: the table in lib/aisles). Everything from one recipe? Its name shows once, at the top.
- * Ticked items move down into "Got it". Swipe right to tick, left to delete.
+ * Groceries. A green bar with "8 items" (then "3 of 8"), "+ Add an item", then the list by aisle (caption headers;
+ * which aisle: the table in lib/aisles). Each item says which recipe it's for; everything from one recipe? Its name shows
+ * once, at the top. Ticked items move down into "In the cart", folded at the bottom. Swipe right to tick, left to delete.
  * Everything ticked: "All done. Time to cook.", what you covered, and one button to start tonight's dinner.
  */
 import { router } from 'expo-router';
@@ -31,6 +31,7 @@ import { useStore } from '../../../state/store';
 import { box, radii, roles, useTheme } from '../../../theme';
 import { Button } from '../../../components/ui/Button';
 import { CheckRow } from '../../../components/ui/Checkbox';
+import { PressableScale } from '../../../components/ui/PressableScale';
 import { shortName } from '../../../lib/text';
 
 /** "pizza" for a pizza, "curry" for a curry…, else "dinner". */
@@ -142,26 +143,32 @@ export default function GroceriesScreen() {
       </SweepOut>
     </Animated.View>
   );
-  // Aisles show what's left to buy; ticked items move down into "Got it".
+  // Aisles show what's left to buy; ticked items move down into "In the cart", folded until you open it.
   const toBuy = groups.map((g) => ({ ...g, items: g.items.filter((i) => !i.checked) })).filter((g) => g.items.length);
   const gotIt = groceries.filter((g) => g.checked);
-  const gotItSection = gotIt.length ? (
-    <Animated.View key="got-it" layout={rowsClose(reduceMotion)} style={{ marginTop: 32 }} testID="got-it">
-      <View style={styles.aisleHead}>
-        <MonoLabel style={{ flex: 1 }}>
-          Got it
-        </MonoLabel>
-        <MonoLabel>{`${gotIt.length}`}</MonoLabel>
-      </View>
-      {gotIt.map(row)}
-    </Animated.View>
-  ) : null;
+  const [cartOpen, setCartOpen] = useState(false);
+  const cartSection = (open: boolean) =>
+    gotIt.length ? (
+      <Animated.View key="got-it" layout={rowsClose(reduceMotion)} style={{ marginTop: 32 }} testID="got-it">
+        <PressableScale onPress={() => setCartOpen((o) => !o)} haptic="select" accessibilityRole="button" aria-expanded={open} accessibilityLabel={`In the cart, ${gotIt.length} ${gotIt.length === 1 ? 'item' : 'items'}`} style={styles.cartHead} testID="cart-toggle">
+          <MonoLabel caps style={{ flex: 1 }}>
+            In the cart
+          </MonoLabel>
+          <MonoLabel>{`${gotIt.length}`}</MonoLabel>
+          <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+            <Icon name="chevronRight" size={14} color={t.c.ink2} />
+          </View>
+        </PressableScale>
+        {open && gotIt.map(row)}
+      </Animated.View>
+    ) : null;
+  const gotItSection = cartSection(cartOpen);
 
   const list = toBuy.map((g, gi) => {
     return (
       <Animated.View key={g.aisle} entering={enter(gi, reduceMotion)} exiting={leave(reduceMotion)} layout={rowsClose(reduceMotion)} style={{ marginTop: 32 }}>
         <View style={styles.aisleHead}>
-          <MonoLabel style={{ flex: 1 }}>{g.aisle}</MonoLabel>
+          <MonoLabel caps style={{ flex: 1 }}>{g.aisle}</MonoLabel>
         </View>
         {/* A removed row fades out while the rows below slide up into its place (no jumps). */}
         {g.items.map(row)}
@@ -190,7 +197,7 @@ export default function GroceriesScreen() {
         {allDone && quietDone ? (
           <Animated.View entering={enter(0, reduceMotion)} testID="list-finished">
             {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 20 }} testID="start-tonight" />}
-            {gotItSection}
+            {cartSection(true)}
             <TextButton label="Clear the list" color={t.c.danger} onPress={clearDone} style={{ marginTop: 20 }} />
           </Animated.View>
         ) : allDone ? (
@@ -208,7 +215,7 @@ export default function GroceriesScreen() {
             <TextButton label={showBought ? 'Hide bought items' : `Show ${total} bought items`} onPress={() => setShowBought((v) => !v)} style={{ marginTop: 12 }} />
             {showBought && (
               <Animated.View entering={FadeIn.duration(180)}>
-                {gotItSection}
+                {cartSection(true)}
                 <TextButton label="Clear the list" color={t.c.danger} onPress={clearDone} style={{ marginTop: 20 }} />
               </Animated.View>
             )}
@@ -220,8 +227,7 @@ export default function GroceriesScreen() {
               <Animated.View entering={enter(0, reduceMotion)} testID="list-empty">
                 <EmptyState
                   fox
-                  title="Nothing to buy yet"
-                  message="Add an item above, or let tonight’s dinner write the list."
+                  title="Nothing to buy yet."
                   action={tonight ? { label: 'Add tonight’s ingredients', primary: true, onPress: () => pushOnce({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } }), testID: 'list-empty-tonight' } : undefined}
                 />
               </Animated.View>
@@ -434,6 +440,7 @@ const styles = StyleSheet.create({
   addInput: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 12, outlineStyle: 'none' } as never,
   fieldButton: { paddingHorizontal: 12 },
   aisleHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+  cartHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 20 },
   doneCard: { paddingTop: 32, paddingBottom: 24, alignItems: 'stretch' },
   doneChips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 20 },

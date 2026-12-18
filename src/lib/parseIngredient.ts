@@ -31,7 +31,7 @@ const UNITS: Record<string, { unit: string; factor: number }> = {
 };
 
 /** The store's aisles (lib/aisles, the one lookup table) as the names recipes are saved with. */
-const SAVED_AS: Record<ShopAisle, Aisle> = { 'Spices & pantry': 'Pantry', 'Meat & fish': 'Meat & Fish', Produce: 'Produce', 'Dairy & eggs': 'Dairy & Eggs', Bakery: 'Bakery', Frozen: 'Other', Other: 'Other' };
+const SAVED_AS: Record<ShopAisle, Aisle> = { Pantry: 'Pantry', Spices: 'Pantry', 'Meat & fish': 'Meat & Fish', Produce: 'Produce', 'Dairy & eggs': 'Dairy & Eggs', Bakery: 'Bakery', Frozen: 'Other', Other: 'Other' };
 
 const fraction = (s: string) => {
   const map: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };

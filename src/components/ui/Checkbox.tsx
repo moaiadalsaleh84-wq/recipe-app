@@ -81,7 +81,7 @@ export function StruckText({ on, style, numberOfLines, grow = false, children }:
   const [lines, setLines] = useState<TextLine[]>([]);
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    p.set(withTiming(on ? 1 : 0, reduce ? reducedFade : { duration: on ? 280 : 120, easing: Easing.out(Easing.quad) }));
+    p.set(withTiming(on ? 1 : 0, reduce ? reducedFade : { duration: on ? 200 : 120, easing: Easing.out(Easing.quad) }));
   }, [on, reduce, p]);
   const web = Platform.OS === 'web';
   return (
@@ -154,7 +154,7 @@ export function CheckRow({ checked, title, detail, right, amountTop = false, lea
           </StruckText>
         )}
         {detail ? (
-          <Text style={[typography.callout, { color: roles.ink2 }]} numberOfLines={1}>
+          <Text style={[typography.footnote, { color: roles.ink2 }]} numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
