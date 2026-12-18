@@ -9,9 +9,9 @@
  * Keep the text to ONE line on a small phone: about 34 characters, or 23 next to a button; put names
  * through shortName() (lib/text). Never an "Undo": small actions just happen.
  *
- * A small pill (an icon and one line) near the top, gone in under 2 s; swipe it up to dismiss sooner. It
- * never covers a button: on the tabs it sits over the page's title; on pages with buttons at the top, below
- * them. Touches go straight through it (unless it has a button of its own). One at a time: a new one
+ * A small pill (an icon and one line), gone in under 2 s. It never covers a title or a button: on the tabs it
+ * sits just above the tab bar (swipe it sideways to dismiss); on other pages, below the buttons at the top
+ * (swipe it up). Touches go straight through it (unless it has a button of its own). One at a time: a new one
  * replaces the one showing, so tapping fast never piles them up.
  */
 import { usePathname } from 'expo-router';
@@ -24,6 +24,7 @@ import { haptics } from '../../lib/haptics';
 import { EASE_OUT, fadeInReduced } from '../../motion';
 import { box, isDarkScheme, radii, roles, typography } from '../../theme';
 import { toastMotion } from '../../theme/motion';
+import { useTabBarHeight } from '../../navigation/tabs';
 import { Icon, type IconName } from '../Icon';
 import { Text } from '../Text';
 import { PressableScale } from './PressableScale';
@@ -45,7 +46,7 @@ type ToastOptions = {
 const ONE_TOAST = 'app-toast';
 const TOAST_MS = toastMotion.stays;
 
-/** Comes in: slides down 12 pt while fading in, 180 ms. */
+/** At the top it comes in sliding down 12 pt while fading in (180 ms), and leaves back up, a little quicker. */
 function toastIn() {
   'worklet';
   const to = { duration: toastMotion.ms, easing: EASE_OUT };
@@ -54,7 +55,6 @@ function toastIn() {
     animations: { opacity: withTiming(1, to), transform: [{ translateY: withTiming(0, to) }] },
   };
 }
-/** Goes: back up the same 12 pt while fading out, a little quicker. */
 function toastOut() {
   'worklet';
   const to = { duration: 150, easing: EASE_OUT };
@@ -63,7 +63,25 @@ function toastOut() {
     animations: { opacity: withTiming(0, to), transform: [{ translateY: withTiming(-toastMotion.distance, to) }] },
   };
 }
+/** Above the tab bar: the same, from below. */
+function toastUpIn() {
+  'worklet';
+  const to = { duration: toastMotion.ms, easing: EASE_OUT };
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: toastMotion.distance }] },
+    animations: { opacity: withTiming(1, to), transform: [{ translateY: withTiming(0, to) }] },
+  };
+}
+function toastUpOut() {
+  'worklet';
+  const to = { duration: 150, easing: EASE_OUT };
+  return {
+    initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
+    animations: { opacity: withTiming(0, to), transform: [{ translateY: withTiming(toastMotion.distance, to) }] },
+  };
+}
 const TOAST_ANIMATION = { enter: toastIn, exit: toastOut };
+const TOAST_UP_ANIMATION = { enter: toastUpIn, exit: toastUpOut };
 
 const ToastContext = createContext<(t: ToastOptions) => void>(() => {});
 
@@ -126,8 +144,8 @@ const styles = StyleSheet.create({
   pill: { ...box, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 8, paddingHorizontal: 20, borderRadius: radii.full },
 });
 
-/** Tabs whose top is a big title with no buttons in it. */
-const TITLE_PAGES = ['/plan', '/groceries'];
+/** The tabs: their top is a big title, so the toast sits just above the tab bar instead (never over a title). */
+const TAB_PAGES = ['/', '/explore', '/plan', '/groceries'];
 /** Under a row of buttons at the top of the screen. */
 const BELOW_BUTTONS = 60;
 
@@ -142,15 +160,17 @@ function AppToaster({ tappable }: { tappable: boolean }) {
   // sonner's offset replaces the safe area instead of adding to it, so the status bar's height is added here.
   const insets = useSafeAreaInsets();
   const path = usePathname();
+  const tabBar = useTabBarHeight();
+  const onTab = TAB_PAGES.includes(path);
   return (
     <Toaster
-      position="top-center"
-      offset={insets.top + (TITLE_PAGES.includes(path) ? 6 : BELOW_BUTTONS)}
+      position={onTab ? 'bottom-center' : 'top-center'}
+      offset={onTab ? tabBar + 12 : insets.top + BELOW_BUTTONS}
       ToastWrapper={tappable ? Touchable : TouchThrough}
       duration={TOAST_MS}
       theme={isDarkScheme ? 'dark' : 'light'}
-      swipeToDismissDirection="up"
-      animation={TOAST_ANIMATION}
+      swipeToDismissDirection={onTab ? 'left' : 'up'}
+      animation={onTab ? TOAST_UP_ANIMATION : TOAST_ANIMATION}
       visibleToasts={1}
     />
   );
