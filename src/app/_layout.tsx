@@ -78,8 +78,9 @@ export default function RootLayout() {
 
   // Import and Pro: a sheet you can swipe down. During the welcome quiz they're steps of it, so they fill
   // the screen and have their own Skip.
+  const isStep = (params: object | undefined) => !!params && (('source' in params && params.source === 'onboarding') || ('from' in params && params.from === 'onboarding'));
   const popUp = (params: object | undefined) => {
-    const step = !!params && (('source' in params && params.source === 'onboarding') || ('from' in params && params.from === 'onboarding'));
+    const step = isStep(params);
     return { presentation: step ? ('fullScreenModal' as const) : ('modal' as const), gestureEnabled: !step, animation: 'slide_from_bottom' as const, contentStyle: { backgroundColor: t.c.bg } };
   };
 
@@ -114,7 +115,7 @@ export default function RootLayout() {
                 <Stack.Screen name="discover-search" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="recipe/new" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
                 {/* Import slides up from the tab bar's ＋; swipe it down or tap Close. */}
-                <Stack.Screen name="import" options={({ route }) => popUp(route.params)} />
+                <Stack.Screen name="import" options={({ route }) => (isStep(route.params) ? popUp(route.params) : fitSheet)} />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="privacy" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
                 <Stack.Screen name="photo-credits" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />

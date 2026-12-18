@@ -2,7 +2,10 @@ import { IconButton } from '../components/ui/IconButton';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, TextInput, View } from 'react-native';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { FitSheet } from '../components/FitSheet';
+import { DrawnCheck } from '../components/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
 import Animated, {
@@ -15,8 +18,8 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
-import { Divider, MonoLabel, PopIn, TextButton as NightTextButton } from '../components/night';
+import { Mascot } from '../components/mascot/Fox';
+import { TextButton as NightTextButton } from '../components/night';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
 import type { Recipe } from '../data/mock';
@@ -47,7 +50,7 @@ import { useClipboardHasText } from '../lib/clipboardText';
 import { setBackgroundImport } from '../lib/importStatus';
 import { showPaywall, useProGate } from '../lib/pro';
 import { FREE_LIMITS, useStore } from '../state/store';
-import { box, radii, roles, typography, useTheme } from '../theme';
+import { box, radii, roles, useTheme } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui/Button';
@@ -56,6 +59,8 @@ type Phase = { name: 'input' } | { name: 'loading' } | { name: 'failed'; failure
 
 /** How long one line takes to be crossed off before the next one starts (strike 300 ms + a beat). */
 const LINE_MS = 450;
+/** Reading, finding ingredients, writing the steps. */
+const STAGES = 3;
 
 const isLinkText = (value: string) => !!asLink(value) || (/https?:\/\//i.test(value) && value.length < 400);
 
@@ -84,7 +89,7 @@ export default function ImportScreen() {
   const toast = useToast();
   const params = useLocalSearchParams<{ url?: string; from?: string; auto?: string }>();
   const fromOnboarding = params.from === 'onboarding';
-  const { addRecipe, updateRecipe, countImport, setDraft, importsUsed, findBySource, profile } = useStore();
+  const { addRecipe, updateRecipe, countImport, setDraft, importsUsed, findBySource } = useStore();
   const insets = useSafeAreaInsets();
   const inSheet = Platform.OS === 'ios' && !fromOnboarding;
   const sheetTop = inSheet ? 16 : insets.top + 8;
@@ -92,6 +97,8 @@ export default function ImportScreen() {
   const [input, setInput] = useState(typeof params.url === 'string' ? params.url : '');
   const [phase, setPhase] = useState<Phase>({ name: 'input' });
   const [helpOpen, setHelpOpen] = useState(false);
+  // "Something else": the box, though a link is waiting on the clipboard.
+  const [typing, setTyping] = useState(false);
   // After "Paste recipe text": the box asks for the recipe text itself.
   const [textMode, setTextMode] = useState(false);
   // "Keep browsing": the import goes on after this screen closes, and says when it's done.
@@ -160,7 +167,11 @@ export default function ImportScreen() {
       return;
     }
     if (fromOnboarding) router.replace({ pathname: '/paywall', params: { source: 'onboarding' } });
-    else if (recipeId) router.replace({ pathname: '/recipe/[id]', params: { id: recipeId } });
+    else if (recipeId && inSheet && router.canGoBack()) {
+      // The sheet goes down and the recipe page pushes in.
+      router.back();
+      router.push({ pathname: '/recipe/[id]', params: { id: recipeId } });
+    } else if (recipeId) router.replace({ pathname: '/recipe/[id]', params: { id: recipeId } });
     else if (router.canGoBack()) router.back();
     else router.replace('/');
   };
@@ -293,8 +304,8 @@ export default function ImportScreen() {
     if (res.ok) {
       if (!isExample && !savedAlready) countImport();
       // Cross off the remaining lines one by one, then open the finished recipe.
-      setStage(4);
-      await new Promise((r) => setTimeout(r, (4 - shownRef.current) * LINE_MS + 250));
+      setStage(STAGES);
+      await new Promise((r) => setTimeout(r, (STAGES - shownRef.current) * LINE_MS + 250));
       await save(res, savedAlready);
     } else if (res.code === 'cancelled') {
       setPhase({ name: 'input' });
@@ -337,8 +348,7 @@ export default function ImportScreen() {
   const kind = preview?.kind ?? sourceKindOf(input);
   const fromLabel = kind === 'tiktok' ? 'TikTok' : kind === 'youtube' ? 'YouTube' : kind === 'instagram' ? 'Instagram' : 'the web';
   const handle = preview?.credit?.handle ?? null;
-  const household = profile.household ?? 4;
-  const stages = [kind === 'web' ? 'Reading the page' : 'Reading the caption', 'Finding the ingredients', 'Writing the steps', `Sizing it for ${household} ${household === 1 ? 'person' : 'people'}`];
+  const stages = [kind === 'web' ? 'Reading the page' : 'Reading the video', 'Finding ingredients', 'Writing the steps'];
   const close = () => {
     abort.current?.abort();
     finish();
@@ -351,137 +361,131 @@ export default function ImportScreen() {
     else router.replace('/');
   };
 
+  // The copied link, short: "tiktok.com/@nada_dl/…". On iPhone it isn't read until you tap (no paste question before).
+  const copied = offer?.text ? shortLink(offer.text) : null;
+  const copiedKind = sourceKindOf(offer?.text ?? '');
+  const showInput = !offer || !!input.trim() || typing;
+
+  const header = (
+    <View style={[styles.header, { paddingTop: sheetTop }]}>
+      <Text style={[t.type.title1, { color: t.c.ink, flex: 1 }]} numberOfLines={1} accessibilityRole="header">
+        {phase.name === 'loading' ? `From ${fromLabel}` : textMode ? 'Paste the recipe' : 'Add a recipe'}
+      </Text>
+      {fromOnboarding ? <NightTextButton label="Skip" onPress={() => finish()} style={{ paddingHorizontal: 4 }} /> : <IconButton icon="close" label="Close" onPress={close} />}
+    </View>
+  );
+
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={inSheet ? insets.top + 12 : 0} style={{ flex: 1, backgroundColor: roles.bg }}>
-      {/* On the iPhone it's a sheet (swipe down to close), already under the clock. */}
-      <View style={[styles.header, { paddingTop: sheetTop }]}>
-        <View style={styles.headerSide}>{!fromOnboarding && <IconButton icon="close" label="Close" onPress={close} />}</View>
-        <View style={styles.headerCenter} pointerEvents="none">
-          <MonoLabel numberOfLines={1}>{phase.name === 'input' ? 'Import a recipe' : `Importing from ${fromLabel}`}</MonoLabel>
-        </View>
-        <View style={[styles.headerSide, { alignItems: 'flex-end' }]}>
-          {fromOnboarding && <NightTextButton label="Skip" onPress={() => finish()} style={{ paddingHorizontal: 4 }} />}
-        </View>
-      </View>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+    <FitSheet header={header} contentStyle={styles.content} testID="import-sheet">
         {phase.name === 'input' && (
           <Animated.View entering={FadeIn.duration(200)}>
-            <Text style={[t.type.display, { color: t.c.ink }]} accessibilityRole="header">
-              {textMode ? 'Paste the recipe' : 'Paste a link'}
-            </Text>
-            <Text style={[t.type.body, { color: t.c.ink, marginTop: 8, marginBottom: 16 }]}>
-              {textMode ? 'The ingredients and the steps, as text.' : fromOnboarding ? 'Got a recipe saved somewhere? A TikTok, a YouTube video or a food blog? It turns into a recipe you can cook from.' : 'TikTok, YouTube, Instagram or any recipe site.'}
-            </Text>
+            {fromOnboarding && <Text style={[t.type.body, { color: t.c.ink, marginBottom: 16 }]}>Got a recipe saved somewhere? A TikTok, a YouTube video or a food blog? It turns into a recipe you can cook from.</Text>}
             {!importIsConfigured() && input.trim() !== EXAMPLE_URL && (
               <View style={[styles.notice, { ...box }]} testID="import-not-configured">
                 <Icon name="warning" size={18} color={roles.streak} />
                 <Text style={[t.type.footnote, { color: t.c.ink, flex: 1 }]}>Import isn’t connected in this build yet, so trying it will show an error. You can still write recipes yourself.</Text>
               </View>
             )}
+            {/* A link on the clipboard: one big tap imports it. */}
             {offer && !input.trim() && (
-              <View style={[styles.offer, { ...box }]} testID="clipboard-offer">
-                <Icon name="paste" size={20} color={roles.ink} />
-                <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]}>{offer.label}</Text>
-                <Button label="Import" size="small" onPress={takeOffer} accessibilityLabel={offer.label} />
-              </View>
+              <PressableScale onPress={takeOffer} haptic="medium" accessibilityRole="button" accessibilityLabel={copied ? `Paste and import ${copied}` : offer.label} style={styles.offer} testID="clipboard-offer">
+                <View style={styles.offerIcon}>
+                  <SourceMark kind={copiedKind} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={1}>
+                    {copied ? `Paste ${copied}` : 'Paste the link you copied'}
+                  </Text>
+                  <Text style={[t.type.footnote, { color: t.c.ink2 }]}>One tap imports it</Text>
+                </View>
+                <Icon name="arrowRight" size={18} color={t.c.ink} />
+              </PressableScale>
             )}
-            <View style={styles.inputWrap}>
-              <TextInput
-                maxFontSizeMultiplier={1.3}
-                value={input}
-                onChangeText={setInput}
-                placeholder={textMode ? 'Paste the recipe text here' : 'Paste a link, or the recipe text itself'}
-                placeholderTextColor={t.c.ink3}
-                multiline
-                autoFocus={textMode}
-                autoCapitalize="none"
-                autoCorrect={false}
-                accessibilityLabel={textMode ? 'Recipe text' : 'Link or recipe text'}
-                style={[t.type.body, styles.input, { color: t.c.ink }]}
-                testID="import-input"
-              />
-              <View style={styles.inputActions}>
-                {input ? <NightTextButton label="Clear" onPress={() => setInput('')} /> : null}
-                <PressableScale onPress={paste} disabled={!clipboard.has} accessibilityRole="button" accessibilityLabel="Paste from clipboard" accessibilityState={{ disabled: !clipboard.has }} hitSlop={6} style={[styles.pasteBtn, !clipboard.has && { opacity: 0.4 }]} testID="paste">
-                  <Icon name="paste" size={15} color={roles.ink} />
-                  <Text style={[t.type.callout, { color: roles.ink, ...typography.callout }]}>Paste</Text>
-                </PressableScale>
-              </View>
-            </View>
-            <View style={styles.helpRow}>
-              {!!input.trim() && !canImportText(input) && (
-                <Text style={[t.type.footnote, { color: t.c.ink2, flexShrink: 1 }]} testID="import-hint">
-                  Paste a link or the full recipe text
-                </Text>
-              )}
-              {/* (Was "We read the caption or the page, never the video itself": TikToks are now read from the video when the caption has no recipe.) */}
-              <View style={{ flex: 1 }} />
-              <NightTextButton small label={helpOpen ? 'Less' : 'What works?'} onPress={() => setHelpOpen((v) => !v)} style={{ paddingHorizontal: 0 }} />
-            </View>
-            {helpOpen && (
-              <Animated.View entering={FadeIn.duration(180)} style={styles.help} testID="import-help">
-                <Text style={[t.type.footnote, { color: t.c.ink, lineHeight: 19 }]}>
-                  When something isn’t written there (an amount, the steps, the time), we suggest it and say so on the recipe (estimated amounts are grey), so check it before cooking. The creator is always credited and linked.
-                </Text>
-              </Animated.View>
+            {showInput ? (
+              <>
+                <View style={styles.inputWrap}>
+                  <TextInput
+                    maxFontSizeMultiplier={1.3}
+                    value={input}
+                    onChangeText={setInput}
+                    placeholder={textMode ? 'Paste the recipe text here' : 'A link, or the recipe text itself'}
+                    placeholderTextColor={t.c.ink3}
+                    multiline
+                    autoFocus={textMode || typing}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    accessibilityLabel={textMode ? 'Recipe text' : 'Link or recipe text'}
+                    style={[t.type.body, styles.input, { color: t.c.ink }]}
+                    testID="import-input"
+                  />
+                  <View style={styles.inputActions}>
+                    {input ? <NightTextButton label="Clear" onPress={() => setInput('')} /> : null}
+                    <Button kind="dark" size="small" icon="paste" label="Paste" onPress={paste} disabled={!clipboard.has} haptic={null} accessibilityLabel="Paste from clipboard" testID="paste" />
+                  </View>
+                </View>
+                {!!input.trim() && !canImportText(input) && (
+                  <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 8 }]} testID="import-hint">
+                    Paste a link or the full recipe text
+                  </Text>
+                )}
+                <Button label="Import recipe" onPress={() => run()} disabled={!canImportText(input)} style={{ marginTop: 16 }} testID="import-run" />
+              </>
+            ) : (
+              <Button kind="plain" label="Something else" onPress={() => setTyping(true)} style={{ marginTop: 8 }} testID="import-type" />
             )}
-            <Button label="Import recipe" onPress={() => run()} disabled={!canImportText(input)} style={{ marginTop: 20 }} testID="import-run" />
             {importsLeft !== null && importsUsed > 0 && (
               <Text style={[t.type.footnote, { color: t.c.ink2, textAlign: 'center', marginTop: 12 }]} testID="imports-left">
                 {importsLeft > 0 ? `${importsLeft} of ${FREE_LIMITS.imports} free imports left` : `You’ve used your ${FREE_LIMITS.imports} free imports. Pro imports without limits.`}
               </Text>
             )}
-            <NightTextButton label="What’s sent when you import?" small onPress={() => router.push('/privacy')} style={{ marginTop: 12, alignSelf: 'center' }} />
+            {/* The small print, at the bottom. */}
+            <View style={styles.links}>
+              <NightTextButton small label="What works?" onPress={() => setHelpOpen((v) => !v)} />
+              <NightTextButton small label="What’s sent?" onPress={() => router.push('/privacy')} />
+            </View>
+            {helpOpen && (
+              <Animated.View entering={FadeIn.duration(180)} style={styles.help} testID="import-help">
+                <Text style={[t.type.footnote, { color: t.c.ink2 }]}>
+                  TikTok, YouTube, Instagram or any recipe site, or the recipe text itself. When something isn’t written there (an amount, the steps, the time), we suggest it and say so on the recipe, so check it before cooking. The creator is always credited and linked.
+                </Text>
+              </Animated.View>
+            )}
           </Animated.View>
         )}
 
         {phase.name === 'loading' && (
           <Animated.View entering={FadeIn.duration(200)} accessibilityLiveRegion="polite" testID="import-loading">
-            {/* The picture and the credited creator as soon as we have them. */}
-            <View style={styles.sourceRow}>
-              <PhotoFrame uri={preview?.imageUrl && !previewFailed ? preview.imageUrl : null} radius={radii.input} placeholderColor={roles.surface} onError={() => setPreviewFailed(true)} style={styles.sourcePhoto} testID={preview?.imageUrl && !previewFailed ? 'loading-thumb' : undefined} />
+            {/* The fox (small) and the dish, then three steps that tick. */}
+            <View style={styles.loadingHead}>
+              <Mascot pose="studying" size={64} testID="import-fox" />
               <View style={{ flex: 1, minWidth: 0 }}>
-                {handle || preview?.credit?.siteName ? (
-                  <View testID="loading-credit">
-                    <MonoLabel>{`${handle ?? preview?.credit?.siteName} · Credited & linked`}</MonoLabel>
-                  </View>
-                ) : null}
-                <Text style={[t.type.display, { color: t.c.ink, ...typography.display, marginTop: 8 }]} numberOfLines={4}>
+                <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={2}>
                   {dishName(preview?.title)}
                 </Text>
+                {handle || preview?.credit?.siteName ? (
+                  <Text style={[t.type.footnote, { color: t.c.ink2 }]} numberOfLines={1} testID="loading-credit">{`${handle ?? preview?.credit?.siteName} · Credited and linked`}</Text>
+                ) : null}
               </View>
+              {preview?.imageUrl && !previewFailed ? <PhotoFrame uri={preview.imageUrl} radius={radii.small} onError={() => setPreviewFailed(true)} style={styles.thumb} testID="loading-thumb" /> : null}
             </View>
-            <View style={{ marginTop: 24 }}>
+            <View style={{ marginTop: 16 }}>
               {stages.map((label, k) => (
-                <View key={label}>
-                  <Divider />
-                  <StageLine label={label} index={k} state={shown > k ? 'done' : shown === k ? 'active' : 'todo'} />
-                </View>
+                <StageLine key={label} label={label} index={k} state={shown > k ? 'done' : shown === k ? 'active' : 'todo'} />
               ))}
-              <Divider />
             </View>
-            <View style={{ marginTop: 24 }}>
-              <Mascot pose="studying" size={FOX_SIZE.perch} style={{ alignSelf: 'center' }} testID="import-fox" />
-              <Text style={[t.type.body, { color: t.c.ink, textAlign: 'center', marginTop: 12 }, t.noWidows.style]} {...t.noWidows.props}>
-                You can keep browsing. We’ll tell you when it’s ready.
-              </Text>
-            </View>
-            <Button kind="secondary" label="Keep browsing" onPress={keepBrowsing} style={{ marginTop: 24 }} testID="keep-browsing" />
+            <Button kind="secondary" label="Keep browsing" onPress={keepBrowsing} style={{ marginTop: 16 }} testID="keep-browsing" />
           </Animated.View>
         )}
 
         {failure && (
           <Animated.View entering={FadeIn.duration(200)} testID="import-failed">
-            <View style={[styles.failIcon, { ...box }]}>
-              <Icon name="warning" size={36} color={roles.streak} />
-            </View>
-            <Text style={[t.type.display, { color: t.c.ink, textAlign: 'center', marginTop: 24 }]} accessibilityRole="header">
+            <Text style={[t.type.title2, { color: t.c.ink }]} accessibilityRole="header">
               {failureTitle(failure)}
             </Text>
-            <Text style={[t.type.body, { color: t.c.ink, textAlign: 'center', marginTop: 8, paddingHorizontal: 8 }, t.noWidows.style]} {...t.noWidows.props} testID="import-error">
+            <Text style={[t.type.body, { color: t.c.ink, marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props} testID="import-error">
               {failureMessage(failure, kind)}
             </Text>
-            <View style={{ gap: 12, marginTop: 32 }}>
+            <View style={{ gap: 12, marginTop: 24 }}>
               {network ? (
                 <Button label="Try again" onPress={() => run()} testID="import-retry" />
               ) : failure.code !== 'rate_limited' && failure.code !== 'daily_cap' ? (
@@ -509,9 +513,27 @@ export default function ImportScreen() {
             </View>
           </Animated.View>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </FitSheet>
   );
+}
+
+/** "https://www.tiktok.com/@nada_dl/video/123?x" → "tiktok.com/@nada_dl/…". */
+function shortLink(text: string) {
+  const m = text.match(/https?:\/\/[^\s]+/i);
+  if (!m) return null;
+  try {
+    const u = new URL(m[0]);
+    const host = u.hostname.replace(/^www\.|^m\./, '');
+    const first = u.pathname.split('/').filter(Boolean)[0];
+    return first ? `${host}/${first.length > 18 ? `${first.slice(0, 16)}…` : first}/…` : host;
+  } catch {
+    return null;
+  }
+}
+
+/** The source's own mark: TikTok, YouTube or Instagram, else a globe. */
+function SourceMark({ kind }: { kind: 'tiktok' | 'youtube' | 'instagram' | 'web' }) {
+  return kind === 'web' ? <Icon name="sourceWeb" size={20} color={roles.ink} /> : <FontAwesome6 name={kind} brand size={20} color={roles.ink} />;
 }
 
 /**
@@ -588,11 +610,7 @@ function failureMessage(f: ImportFailure, kind: string) {
   }
 }
 
-/**
- * One numbered stage: "01 Reading the caption". Done: a green number and a check on the right.
- * Working: a pink number, the label in bold, and a pink dot that pulses on the right. To do: dim.
- * Reduce Motion: no pulse.
- */
+/** One step: a circle that fills and ticks when done; the one working now pulses. Reduce Motion: no pulse. */
 function StageLine({ label, index, state }: { label: string; index: number; state: 'todo' | 'active' | 'done' }) {
   const t = useTheme();
   const reduceMotion = useReducedMotion();
@@ -605,42 +623,30 @@ function StageLine({ label, index, state }: { label: string; index: number; stat
     }
   }, [state, reduceMotion, pulse]);
   const dot = useAnimatedStyle(() => ({ opacity: pulse.get() }));
-  const numColor = state === 'done' ? roles.success : state === 'active' ? roles.ink : t.c.ink3;
   return (
     <View style={styles.stage} testID={`stage-${index}`} accessibilityLabel={`${label}${state === 'done' ? ', done' : state === 'active' ? ', working' : ''}`}>
-      <Text style={[t.type.amount, { color: numColor, width: 34, ...typography.callout }]}>{String(index + 1).padStart(2, '0')}</Text>
-      <Text style={[t.type.body, { flex: 1, color: state === 'todo' ? t.c.ink3 : state === 'active' ? t.c.ink : t.c.ink2, ...(state === 'active' ? t.fonts.semibold : t.fonts.regular) }]}>{label}</Text>
-      {state === 'done' && (
-        <PopIn>
-          <Icon name="check" size={18} color={roles.success} />
-        </PopIn>
-      )}
-      {state === 'active' && (
-        <View style={[styles.activeRing, { ...box }]}>
-          <Animated.View style={[styles.activeDot, { backgroundColor: roles.ink }, dot]} />
-        </View>
-      )}
+      <View style={[styles.stageMark, state === 'done' ? { backgroundColor: roles.success, borderColor: roles.success } : { borderColor: state === 'active' ? roles.ink : roles.hairline }]}>
+        {state === 'done' ? <DrawnCheck size={14} color={roles.onBrand} /> : state === 'active' ? <Animated.View style={[styles.activeDot, dot]} /> : null}
+      </View>
+      <Text style={[t.type.body, { flex: 1, color: state === 'todo' ? t.c.ink3 : t.c.ink, ...(state === 'active' ? t.fonts.semibold : t.fonts.regular) }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  failIcon: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginTop: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12 },
-  headerSide: { width: 56 },
-  headerCenter: { flex: 1, alignItems: 'center' },
-  content: { paddingHorizontal: 20, paddingTop: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  helpRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  help: { paddingVertical: 8, borderCurve: 'continuous' },
-  inputWrap: { ...box, borderRadius: radii.input, padding: 16, borderCurve: 'continuous' },
-  input: { minHeight: 120, textAlignVertical: 'top', outlineStyle: 'none' } as never,
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
+  content: { paddingTop: 4 },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 12 },
+  help: { paddingTop: 4 },
+  inputWrap: { ...box, borderRadius: radii.input, padding: 12, paddingLeft: 16, borderCurve: 'continuous', gap: 8 },
+  input: { minHeight: 72, maxHeight: 200, textAlignVertical: 'top', outlineStyle: 'none' } as never,
   inputActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
-  pasteBtn: { backgroundColor: roles.surface, flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 16, borderRadius: radii.full },
   notice: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 12, borderRadius: radii.small, marginBottom: 12 },
-  offer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingLeft: 16, borderRadius: radii.card, marginBottom: 16, borderCurve: 'continuous' },
-  sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  sourcePhoto: { width: 122, height: 162 },
-  stage: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
-  activeRing: { width: 22, height: 22, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center' },
-  activeDot: { width: 12, height: 12, borderRadius: radii.full },
+  offer: { ...box, flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: 'continuous', marginBottom: 12 },
+  offerIcon: { width: 44, height: 44, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: roles.bg },
+  loadingHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thumb: { width: 48, height: 64 },
+  stage: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  stageMark: { width: 24, height: 24, borderRadius: radii.full, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  activeDot: { width: 10, height: 10, borderRadius: radii.full, backgroundColor: roles.ink },
 });
