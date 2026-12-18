@@ -395,6 +395,11 @@ Where things live:
 - **Photos to replace** (`docs/photo-report.md`): cottage cheese flatbread, strawberry cream
   squares, garlic parmesan smashed potatoes, baked feta pasta, protein baked oats, crispy samosas,
   crispy rice salmon bites.
+- **Round 6, Part 5 (Dec 2026):** the review page is `docs/review/round6/index.html` (every screen and state at 375 × 812 and
+  430 × 932, with the checklist and transitions). Rules it enforced: side margins are `layout.screen` (20) everywhere, sheet
+  headers included; never two sheets at once (Settings is a pushed page now; from inside a sheet use `swapSheet` in
+  `lib/pushOnce.ts`, which closes it first); the bottom bar is solid page colour (no blur); a recipe without a photo shows
+  its letter on surface with a hairline.
 - **Round 6 fixes after Part 3 (Dec 2026):** Cook mode steps scroll clear of the timer; Gather tiles are outlined and grow
   wider instead of breaking a word; Dinner's served reserves only the lines it has, the title stays clear of the fox, the three
   rating chips share one row; Paywall's Restore says what it found on the button itself; Home's done card has a shorter

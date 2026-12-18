@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantry Pop, Round 6 review</title>
+<style>
+:root { color-scheme: light; --bg: #F7F4EF; --ink: #1A1714; --ink2: #6B635B; --line: #E4DED6; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+header, main { max-width: 980px; margin: 0 auto; padding: 32px 20px; }
+h1 { font: 400 40px/1.1 "Newsreader", Georgia, serif; margin: 0 0 8px; }
+h2 { font: 400 24px/1.2 "Newsreader", Georgia, serif; margin: 0 0 8px; }
+p, li { color: var(--ink2); max-width: 70ch; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0 8px; }
+td, th { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; font-weight: 600; color: var(--ink); }
+nav { columns: 3 180px; margin-top: 16px; font-size: 14px; }
+nav a { display: block; color: var(--ink); text-decoration: none; padding: 2px 0; }
+nav a:hover, nav a:focus-visible { text-decoration: underline; }
+.shot { border-top: 1px solid var(--line); padding: 32px 0; }
+.pair { display: flex; gap: 24px; align-items: flex-start; overflow-x: auto; }
+figure { margin: 0; }
+img { display: block; width: 300px; height: auto; border-radius: 20px; border: 1px solid var(--line); background: #fff; }
+.pair figure:last-child img { width: 344px; }
+figcaption { font-size: 13px; color: var(--ink2); margin-top: 8px; }
+.note { color: var(--ink); }
+</style></head><body>
+<header>
+<h1>Round 6 review</h1>
+<p>Every screen and state from the browser preview, at 375 × 812 (iPhone 13 mini size) and 430 × 932 (iPhone Pro Max size). Generated 2026-12-18.</p>
+<h2 style="margin-top:24px">Checklist</h2>
+<table><tr><td>Text fits</td><td>Pass after fixes. The streak screen's “Tomorrow: …” line now wraps to two lines instead of “…”. Single-line rows that end in “…” are long recipe names in lists (by design: one line per row).</td></tr><tr><td>Nothing behind bars</td><td>Pass after fixes. The bottom bar is now solid page colour (it was 94% see-through, so scrolled text showed faintly behind “Not now” on Pro). Tab pages end with tab bar + 24 pt; Home’s “Tomorrow” line was fixed before Part 4.</td></tr><tr><td>One primary per screen</td><td>Pass. Orange is used once per screen; second actions are dark, outlined or plain.</td></tr><tr><td>No grey filled boxes</td><td>Pass after fixes. Recipes without a photo now show their letter on white with a hairline (was a grey box). Cook mode’s timer pills are outlined like the Gather tiles. Disabled buttons stay grey on purpose (the design system’s “off” colour).</td></tr><tr><td>Serif only for titles</td><td>Pass. Screen titles, section titles and recipe names use Newsreader; everything else is SF Pro (checked in theme/typography and on every screenshot).</td></tr><tr><td>4-pt grid, 20 pt sides</td><td>Pass after fixes. Side margins were 16 on Write a recipe, Privacy, a cookbook, Discover search, the plan picker, Add to list, the recipe page’s top buttons, Cook mode’s header and every sheet header (Cancel / Done); now 20. Off-grid gaps (2, 6, 10) moved to 4, 8, 12.</td></tr><tr><td>Press feedback and haptics</td><td>Pass. Every tappable is PressableScale (0.97, cards 0.985) or built on it; the only plain Pressables are invisible backdrops that close a sheet or menu. The fox’s speech bubble (0.98) is in the fox files and was left alone.</td></tr><tr><td>No text on text in photos</td><td>Pass. Titles on photos sit on a shade; Discover covers use the server’s text check.</td></tr><tr><td>Small empty states</td><td>Pass. Groceries, Profile, Your recipes, Add to list and recipe-not-found use a small fox or icon, one line and one button.</td></tr></table>
+<h2 style="margin-top:24px">Transitions (Part 4)</h2>
+<table><tr><td>Tap</td><td>Press scale 0.97 (cards 0.985), spring damping 18 / stiffness 420 / mass 0.6, haptic on touch.</td></tr><tr><td>Pages</td><td>Native stack push from the right: recipe, your recipes, cookbook, Profile, badges, reminder, Discover search and now Settings (it was a sheet, which made Fox’s name, Privacy and Pro open as a second sheet on top).</td></tr><tr><td>Sheets</td><td>Native form sheets with detents (fit to content or 75% / full): Import, Add to list, Add items, Save to cookbook, cookbook name, goals, Fox’s name, delete, ingredients in Cook mode, notes, report, plan picker. Pro, Write a recipe, Privacy, Photo credits and the recap are page sheets.</td></tr><tr><td>Full screen</td><td>Cook mode, streak and challenge slide up from the bottom. Onboarding has no animation.</td></tr><tr><td>No crossfades</td><td>No screen uses a fade between screens; tabs switch at once.</td></tr><tr><td>No stacked sheets</td><td>Fixed: Settings is a page now; Pro → Privacy, Save to cookbook → New cookbook / Pro, Import → Pro and Write a recipe → Pro close the first sheet before opening the next.</td></tr><tr><td>Lists</td><td>First appearance only: fade + rise 8 pt, 220 ms, 30 ms apart, first 8.</td></tr><tr><td>Chips / segmented</td><td>Pill spring 320 ms behind the words, label colour 150 ms.</td></tr><tr><td>Heart</td><td>1 → 1.25 → 1 spring and 6 dots bursting over 260 ms.</td></tr><tr><td>Check</td><td>Circle fill spring 220 ms, strike-through 200 ms.</td></tr><tr><td>Numbers</td><td>Only XP and the streak roll; every other number changes at once.</td></tr><tr><td>Show another</td><td>300 ms sideways slide, next card waits behind at 95%.</td></tr><tr><td>Toast</td><td>Slides down 12 pt with a 180 ms fade, stays 1.8 s.</td></tr><tr><td>Reduce Motion</td><td>Every movement above becomes a 150 ms fade.</td></tr></table>
+<h2 style="margin-top:24px">Screens</h2>
+<nav><a href="#onboarding-1">Welcome quiz: first screen</a><a href="#onboarding-2">Welcome quiz: a question</a><a href="#home-new">Home: new user</a><a href="#home-filled">Home: ideas</a><a href="#home-done">Home: dinner done, tomorrow planned</a><a href="#discover-feed">Discover: feed</a><a href="#discover-grid">Discover: grid</a><a href="#discover-loading">Discover: loading</a><a href="#discover-error">Discover: offline</a><a href="#discover-search">Discover search</a><a href="#import">Import sheet</a><a href="#import-typing">Import: typing a link</a><a href="#import-loading">Import: working</a><a href="#import-error">Import: failed</a><a href="#recipe-ingredients">Recipe: ingredients</a><a href="#recipe-steps">Recipe: steps</a><a href="#recipe-nutrition">Recipe: nutrition</a><a href="#recipe-scrolled">Recipe: scrolled down</a><a href="#recipe-own">Recipe: your own, no photo</a><a href="#recipe-missing">Recipe: not found</a><a href="#recipe-new">Write a recipe</a><a href="#recipe-notes">Recipe notes</a><a href="#save-to-cookbook">Save to cookbook</a><a href="#add-to-list">Add to list</a><a href="#delete-recipe">Delete recipe</a><a href="#report">Report a recipe</a><a href="#cook-gather">Cook: gather</a><a href="#cook-step">Cook: a step</a><a href="#cook-ingredients">Cook: ingredients sheet</a><a href="#plan-empty">Plan: empty</a><a href="#plan-filled">Plan: filled</a><a href="#plan-picker">Plan: pick a dinner</a><a href="#groceries-empty">Groceries: empty</a><a href="#groceries-filled">Groceries: filled</a><a href="#groceries-done">Groceries: all ticked</a><a href="#add-items">Groceries: add items</a><a href="#profile-new">Profile: new user</a><a href="#profile-filled">Profile: filled</a><a href="#badges">Badges</a><a href="#streak">Streak</a><a href="#recap">Week recap</a><a href="#your-recipes">Your recipes</a><a href="#your-recipes-empty">Your recipes: empty</a><a href="#cookbook">A cookbook</a><a href="#cookbook-edit">Edit cookbook</a><a href="#settings">Settings</a><a href="#settings-bottom">Settings: bottom</a><a href="#fox-name">Fox’s name</a><a href="#reminder">Daily dinner idea</a><a href="#goals">Goals</a><a href="#paywall">Pro</a><a href="#paywall-restore">Pro: nothing to restore</a><a href="#privacy">Privacy</a><a href="#photo-credits">Photo credits</a></nav>
+</header>
+<main>
+<section class="shot" id="onboarding-1">
+  <h2>Welcome quiz: first screen</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="onboarding-1-375.jpg" width="375" height="812" alt="Welcome quiz: first screen at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="onboarding-1-430.jpg" width="430" height="932" alt="Welcome quiz: first screen at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="onboarding-2">
+  <h2>Welcome quiz: a question</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="onboarding-2-375.jpg" width="375" height="812" alt="Welcome quiz: a question at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="onboarding-2-430.jpg" width="430" height="932" alt="Welcome quiz: a question at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="home-new">
+  <h2>Home: new user</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="home-new-375.jpg" width="375" height="812" alt="Home: new user at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="home-new-430.jpg" width="430" height="932" alt="Home: new user at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="home-filled">
+  <h2>Home: ideas</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="home-filled-375.jpg" width="375" height="812" alt="Home: ideas at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="home-filled-430.jpg" width="430" height="932" alt="Home: ideas at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="home-done">
+  <h2>Home: dinner done, tomorrow planned</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="home-done-375.jpg" width="375" height="812" alt="Home: dinner done, tomorrow planned at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="home-done-430.jpg" width="430" height="932" alt="Home: dinner done, tomorrow planned at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="discover-feed">
+  <h2>Discover: feed</h2>
+  <p class="note">Live Discover recipes from the server.</p>
+  <div class="pair">
+    <figure><img loading="lazy" src="discover-feed-375.jpg" width="375" height="812" alt="Discover: feed at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="discover-feed-430.jpg" width="430" height="932" alt="Discover: feed at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="discover-grid">
+  <h2>Discover: grid</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="discover-grid-375.jpg" width="375" height="812" alt="Discover: grid at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="discover-grid-430.jpg" width="430" height="932" alt="Discover: grid at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="discover-loading">
+  <h2>Discover: loading</h2>
+  <p class="note">The server never answers (simulated).</p>
+  <div class="pair">
+    <figure><img loading="lazy" src="discover-loading-375.jpg" width="375" height="812" alt="Discover: loading at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="discover-loading-430.jpg" width="430" height="932" alt="Discover: loading at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="discover-error">
+  <h2>Discover: offline</h2>
+  <p class="note">No internet (simulated).</p>
+  <div class="pair">
+    <figure><img loading="lazy" src="discover-error-375.jpg" width="375" height="812" alt="Discover: offline at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="discover-error-430.jpg" width="430" height="932" alt="Discover: offline at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="discover-search">
+  <h2>Discover search</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="discover-search-375.jpg" width="375" height="812" alt="Discover search at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="discover-search-430.jpg" width="430" height="932" alt="Discover search at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="import">
+  <h2>Import sheet</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="import-375.jpg" width="375" height="812" alt="Import sheet at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="import-430.jpg" width="430" height="932" alt="Import sheet at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="import-typing">
+  <h2>Import: typing a link</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="import-typing-375.jpg" width="375" height="812" alt="Import: typing a link at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="import-typing-430.jpg" width="430" height="932" alt="Import: typing a link at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="import-loading">
+  <h2>Import: working</h2>
+  <p class="note">The server never answers (simulated).</p>
+  <div class="pair">
+    <figure><img loading="lazy" src="import-loading-375.jpg" width="375" height="812" alt="Import: working at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="import-loading-430.jpg" width="430" height="932" alt="Import: working at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="import-error">
+  <h2>Import: failed</h2>
+  <p class="note">No internet (simulated).</p>
+  <div class="pair">
+    <figure><img loading="lazy" src="import-error-375.jpg" width="375" height="812" alt="Import: failed at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="import-error-430.jpg" width="430" height="932" alt="Import: failed at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-ingredients">
+  <h2>Recipe: ingredients</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-ingredients-375.jpg" width="375" height="812" alt="Recipe: ingredients at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-ingredients-430.jpg" width="430" height="932" alt="Recipe: ingredients at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-steps">
+  <h2>Recipe: steps</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-steps-375.jpg" width="375" height="812" alt="Recipe: steps at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-steps-430.jpg" width="430" height="932" alt="Recipe: steps at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-nutrition">
+  <h2>Recipe: nutrition</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-nutrition-375.jpg" width="375" height="812" alt="Recipe: nutrition at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-nutrition-430.jpg" width="430" height="932" alt="Recipe: nutrition at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-scrolled">
+  <h2>Recipe: scrolled down</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-scrolled-375.jpg" width="375" height="812" alt="Recipe: scrolled down at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-scrolled-430.jpg" width="430" height="932" alt="Recipe: scrolled down at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-own">
+  <h2>Recipe: your own, no photo</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-own-375.jpg" width="375" height="812" alt="Recipe: your own, no photo at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-own-430.jpg" width="430" height="932" alt="Recipe: your own, no photo at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-missing">
+  <h2>Recipe: not found</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-missing-375.jpg" width="375" height="812" alt="Recipe: not found at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-missing-430.jpg" width="430" height="932" alt="Recipe: not found at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-new">
+  <h2>Write a recipe</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-new-375.jpg" width="375" height="812" alt="Write a recipe at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-new-430.jpg" width="430" height="932" alt="Write a recipe at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recipe-notes">
+  <h2>Recipe notes</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recipe-notes-375.jpg" width="375" height="812" alt="Recipe notes at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recipe-notes-430.jpg" width="430" height="932" alt="Recipe notes at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="save-to-cookbook">
+  <h2>Save to cookbook</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="save-to-cookbook-375.jpg" width="375" height="812" alt="Save to cookbook at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="save-to-cookbook-430.jpg" width="430" height="932" alt="Save to cookbook at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="add-to-list">
+  <h2>Add to list</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="add-to-list-375.jpg" width="375" height="812" alt="Add to list at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="add-to-list-430.jpg" width="430" height="932" alt="Add to list at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="delete-recipe">
+  <h2>Delete recipe</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="delete-recipe-375.jpg" width="375" height="812" alt="Delete recipe at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="delete-recipe-430.jpg" width="430" height="932" alt="Delete recipe at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="report">
+  <h2>Report a recipe</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="report-375.jpg" width="375" height="812" alt="Report a recipe at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="report-430.jpg" width="430" height="932" alt="Report a recipe at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="cook-gather">
+  <h2>Cook: gather</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="cook-gather-375.jpg" width="375" height="812" alt="Cook: gather at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="cook-gather-430.jpg" width="430" height="932" alt="Cook: gather at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="cook-step">
+  <h2>Cook: a step</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="cook-step-375.jpg" width="375" height="812" alt="Cook: a step at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="cook-step-430.jpg" width="430" height="932" alt="Cook: a step at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="cook-ingredients">
+  <h2>Cook: ingredients sheet</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="cook-ingredients-375.jpg" width="375" height="812" alt="Cook: ingredients sheet at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="cook-ingredients-430.jpg" width="430" height="932" alt="Cook: ingredients sheet at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="plan-empty">
+  <h2>Plan: empty</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="plan-empty-375.jpg" width="375" height="812" alt="Plan: empty at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="plan-empty-430.jpg" width="430" height="932" alt="Plan: empty at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="plan-filled">
+  <h2>Plan: filled</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="plan-filled-375.jpg" width="375" height="812" alt="Plan: filled at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="plan-filled-430.jpg" width="430" height="932" alt="Plan: filled at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="plan-picker">
+  <h2>Plan: pick a dinner</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="plan-picker-375.jpg" width="375" height="812" alt="Plan: pick a dinner at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="plan-picker-430.jpg" width="430" height="932" alt="Plan: pick a dinner at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="groceries-empty">
+  <h2>Groceries: empty</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="groceries-empty-375.jpg" width="375" height="812" alt="Groceries: empty at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="groceries-empty-430.jpg" width="430" height="932" alt="Groceries: empty at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="groceries-filled">
+  <h2>Groceries: filled</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="groceries-filled-375.jpg" width="375" height="812" alt="Groceries: filled at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="groceries-filled-430.jpg" width="430" height="932" alt="Groceries: filled at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="groceries-done">
+  <h2>Groceries: all ticked</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="groceries-done-375.jpg" width="375" height="812" alt="Groceries: all ticked at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="groceries-done-430.jpg" width="430" height="932" alt="Groceries: all ticked at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="add-items">
+  <h2>Groceries: add items</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="add-items-375.jpg" width="375" height="812" alt="Groceries: add items at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="add-items-430.jpg" width="430" height="932" alt="Groceries: add items at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="profile-new">
+  <h2>Profile: new user</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="profile-new-375.jpg" width="375" height="812" alt="Profile: new user at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="profile-new-430.jpg" width="430" height="932" alt="Profile: new user at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="profile-filled">
+  <h2>Profile: filled</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="profile-filled-375.jpg" width="375" height="812" alt="Profile: filled at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="profile-filled-430.jpg" width="430" height="932" alt="Profile: filled at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="badges">
+  <h2>Badges</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="badges-375.jpg" width="375" height="812" alt="Badges at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="badges-430.jpg" width="430" height="932" alt="Badges at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="streak">
+  <h2>Streak</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="streak-375.jpg" width="375" height="812" alt="Streak at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="streak-430.jpg" width="430" height="932" alt="Streak at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="recap">
+  <h2>Week recap</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="recap-375.jpg" width="375" height="812" alt="Week recap at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="recap-430.jpg" width="430" height="932" alt="Week recap at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="your-recipes">
+  <h2>Your recipes</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="your-recipes-375.jpg" width="375" height="812" alt="Your recipes at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="your-recipes-430.jpg" width="430" height="932" alt="Your recipes at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="your-recipes-empty">
+  <h2>Your recipes: empty</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="your-recipes-empty-375.jpg" width="375" height="812" alt="Your recipes: empty at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="your-recipes-empty-430.jpg" width="430" height="932" alt="Your recipes: empty at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="cookbook">
+  <h2>A cookbook</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="cookbook-375.jpg" width="375" height="812" alt="A cookbook at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="cookbook-430.jpg" width="430" height="932" alt="A cookbook at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="cookbook-edit">
+  <h2>Edit cookbook</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="cookbook-edit-375.jpg" width="375" height="812" alt="Edit cookbook at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="cookbook-edit-430.jpg" width="430" height="932" alt="Edit cookbook at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="settings">
+  <h2>Settings</h2>
+  <p class="note">Now a page with a back arrow (was a sheet).</p>
+  <div class="pair">
+    <figure><img loading="lazy" src="settings-375.jpg" width="375" height="812" alt="Settings at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="settings-430.jpg" width="430" height="932" alt="Settings at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="settings-bottom">
+  <h2>Settings: bottom</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="settings-bottom-375.jpg" width="375" height="812" alt="Settings: bottom at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="settings-bottom-430.jpg" width="430" height="932" alt="Settings: bottom at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="fox-name">
+  <h2>Fox’s name</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="fox-name-375.jpg" width="375" height="812" alt="Fox’s name at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="fox-name-430.jpg" width="430" height="932" alt="Fox’s name at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="reminder">
+  <h2>Daily dinner idea</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="reminder-375.jpg" width="375" height="812" alt="Daily dinner idea at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="reminder-430.jpg" width="430" height="932" alt="Daily dinner idea at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="goals">
+  <h2>Goals</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="goals-375.jpg" width="375" height="812" alt="Goals at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="goals-430.jpg" width="430" height="932" alt="Goals at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="paywall">
+  <h2>Pro</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="paywall-375.jpg" width="375" height="812" alt="Pro at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="paywall-430.jpg" width="430" height="932" alt="Pro at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="paywall-restore">
+  <h2>Pro: nothing to restore</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="paywall-restore-375.jpg" width="375" height="812" alt="Pro: nothing to restore at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="paywall-restore-430.jpg" width="430" height="932" alt="Pro: nothing to restore at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="privacy">
+  <h2>Privacy</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="privacy-375.jpg" width="375" height="812" alt="Privacy at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="privacy-430.jpg" width="430" height="932" alt="Privacy at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section>
+<section class="shot" id="photo-credits">
+  <h2>Photo credits</h2>
+  
+  <div class="pair">
+    <figure><img loading="lazy" src="photo-credits-375.jpg" width="375" height="812" alt="Photo credits at 375 by 812"><figcaption>375 × 812</figcaption></figure>
+    <figure><img loading="lazy" src="photo-credits-430.jpg" width="430" height="932" alt="Photo credits at 430 by 932"><figcaption>430 × 932</figcaption></figure>
+  </div>
+</section></main>
+</body></html>

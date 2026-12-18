@@ -1,0 +1,218 @@
+[
+ {
+  "id": "onboarding-1",
+  "title": "Welcome quiz: first screen"
+ },
+ {
+  "id": "onboarding-2",
+  "title": "Welcome quiz: a question"
+ },
+ {
+  "id": "home-new",
+  "title": "Home: new user"
+ },
+ {
+  "id": "home-filled",
+  "title": "Home: ideas"
+ },
+ {
+  "id": "home-done",
+  "title": "Home: dinner done, tomorrow planned"
+ },
+ {
+  "id": "discover-feed",
+  "title": "Discover: feed"
+ },
+ {
+  "id": "discover-grid",
+  "title": "Discover: grid"
+ },
+ {
+  "id": "discover-loading",
+  "title": "Discover: loading"
+ },
+ {
+  "id": "discover-error",
+  "title": "Discover: offline"
+ },
+ {
+  "id": "discover-search",
+  "title": "Discover search"
+ },
+ {
+  "id": "import",
+  "title": "Import sheet"
+ },
+ {
+  "id": "import-typing",
+  "title": "Import: typing a link"
+ },
+ {
+  "id": "import-loading",
+  "title": "Import: working"
+ },
+ {
+  "id": "import-error",
+  "title": "Import: failed"
+ },
+ {
+  "id": "recipe-ingredients",
+  "title": "Recipe: ingredients"
+ },
+ {
+  "id": "recipe-steps",
+  "title": "Recipe: steps"
+ },
+ {
+  "id": "recipe-nutrition",
+  "title": "Recipe: nutrition"
+ },
+ {
+  "id": "recipe-scrolled",
+  "title": "Recipe: scrolled down"
+ },
+ {
+  "id": "recipe-own",
+  "title": "Recipe: your own, no photo"
+ },
+ {
+  "id": "recipe-missing",
+  "title": "Recipe: not found"
+ },
+ {
+  "id": "recipe-new",
+  "title": "Write a recipe"
+ },
+ {
+  "id": "recipe-notes",
+  "title": "Recipe notes"
+ },
+ {
+  "id": "save-to-cookbook",
+  "title": "Save to cookbook"
+ },
+ {
+  "id": "add-to-list",
+  "title": "Add to list"
+ },
+ {
+  "id": "delete-recipe",
+  "title": "Delete recipe"
+ },
+ {
+  "id": "report",
+  "title": "Report a recipe"
+ },
+ {
+  "id": "cook-gather",
+  "title": "Cook: gather"
+ },
+ {
+  "id": "cook-step",
+  "title": "Cook: a step"
+ },
+ {
+  "id": "cook-ingredients",
+  "title": "Cook: ingredients sheet"
+ },
+ {
+  "id": "plan-empty",
+  "title": "Plan: empty"
+ },
+ {
+  "id": "plan-filled",
+  "title": "Plan: filled"
+ },
+ {
+  "id": "plan-picker",
+  "title": "Plan: pick a dinner"
+ },
+ {
+  "id": "groceries-empty",
+  "title": "Groceries: empty"
+ },
+ {
+  "id": "groceries-filled",
+  "title": "Groceries: filled"
+ },
+ {
+  "id": "groceries-done",
+  "title": "Groceries: all ticked"
+ },
+ {
+  "id": "add-items",
+  "title": "Groceries: add items"
+ },
+ {
+  "id": "profile-new",
+  "title": "Profile: new user"
+ },
+ {
+  "id": "profile-filled",
+  "title": "Profile: filled"
+ },
+ {
+  "id": "badges",
+  "title": "Badges"
+ },
+ {
+  "id": "streak",
+  "title": "Streak"
+ },
+ {
+  "id": "recap",
+  "title": "Week recap"
+ },
+ {
+  "id": "your-recipes",
+  "title": "Your recipes"
+ },
+ {
+  "id": "your-recipes-empty",
+  "title": "Your recipes: empty"
+ },
+ {
+  "id": "cookbook",
+  "title": "A cookbook"
+ },
+ {
+  "id": "cookbook-edit",
+  "title": "Edit cookbook"
+ },
+ {
+  "id": "settings",
+  "title": "Settings"
+ },
+ {
+  "id": "settings-bottom",
+  "title": "Settings: bottom"
+ },
+ {
+  "id": "fox-name",
+  "title": "Fox\u2019s name"
+ },
+ {
+  "id": "reminder",
+  "title": "Daily dinner idea"
+ },
+ {
+  "id": "goals",
+  "title": "Goals"
+ },
+ {
+  "id": "paywall",
+  "title": "Pro"
+ },
+ {
+  "id": "paywall-restore",
+  "title": "Pro: nothing to restore"
+ },
+ {
+  "id": "privacy",
+  "title": "Privacy"
+ },
+ {
+  "id": "photo-credits",
+  "title": "Photo credits"
+ }
+]

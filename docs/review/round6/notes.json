@@ -1,0 +1,106 @@
+{
+ "checks": [
+  [
+   "Text fits",
+   "Pass after fixes. The streak screen's “Tomorrow: …” line now wraps to two lines instead of “…”. Single-line rows that end in “…” are long recipe names in lists (by design: one line per row)."
+  ],
+  [
+   "Nothing behind bars",
+   "Pass after fixes. The bottom bar is now solid page colour (it was 94% see-through, so scrolled text showed faintly behind “Not now” on Pro). Tab pages end with tab bar + 24 pt; Home’s “Tomorrow” line was fixed before Part 4."
+  ],
+  [
+   "One primary per screen",
+   "Pass. Orange is used once per screen; second actions are dark, outlined or plain."
+  ],
+  [
+   "No grey filled boxes",
+   "Pass after fixes. Recipes without a photo now show their letter on white with a hairline (was a grey box). Cook mode’s timer pills are outlined like the Gather tiles. Disabled buttons stay grey on purpose (the design system’s “off” colour)."
+  ],
+  [
+   "Serif only for titles",
+   "Pass. Screen titles, section titles and recipe names use Newsreader; everything else is SF Pro (checked in theme/typography and on every screenshot)."
+  ],
+  [
+   "4-pt grid, 20 pt sides",
+   "Pass after fixes. Side margins were 16 on Write a recipe, Privacy, a cookbook, Discover search, the plan picker, Add to list, the recipe page’s top buttons, Cook mode’s header and every sheet header (Cancel / Done); now 20. Off-grid gaps (2, 6, 10) moved to 4, 8, 12."
+  ],
+  [
+   "Press feedback and haptics",
+   "Pass. Every tappable is PressableScale (0.97, cards 0.985) or built on it; the only plain Pressables are invisible backdrops that close a sheet or menu. The fox’s speech bubble (0.98) is in the fox files and was left alone."
+  ],
+  [
+   "No text on text in photos",
+   "Pass. Titles on photos sit on a shade; Discover covers use the server’s text check."
+  ],
+  [
+   "Small empty states",
+   "Pass. Groceries, Profile, Your recipes, Add to list and recipe-not-found use a small fox or icon, one line and one button."
+  ]
+ ],
+ "transitions": [
+  [
+   "Tap",
+   "Press scale 0.97 (cards 0.985), spring damping 18 / stiffness 420 / mass 0.6, haptic on touch."
+  ],
+  [
+   "Pages",
+   "Native stack push from the right: recipe, your recipes, cookbook, Profile, badges, reminder, Discover search and now Settings (it was a sheet, which made Fox’s name, Privacy and Pro open as a second sheet on top)."
+  ],
+  [
+   "Sheets",
+   "Native form sheets with detents (fit to content or 75% / full): Import, Add to list, Add items, Save to cookbook, cookbook name, goals, Fox’s name, delete, ingredients in Cook mode, notes, report, plan picker. Pro, Write a recipe, Privacy, Photo credits and the recap are page sheets."
+  ],
+  [
+   "Full screen",
+   "Cook mode, streak and challenge slide up from the bottom. Onboarding has no animation."
+  ],
+  [
+   "No crossfades",
+   "No screen uses a fade between screens; tabs switch at once."
+  ],
+  [
+   "No stacked sheets",
+   "Fixed: Settings is a page now; Pro → Privacy, Save to cookbook → New cookbook / Pro, Import → Pro and Write a recipe → Pro close the first sheet before opening the next."
+  ],
+  [
+   "Lists",
+   "First appearance only: fade + rise 8 pt, 220 ms, 30 ms apart, first 8."
+  ],
+  [
+   "Chips / segmented",
+   "Pill spring 320 ms behind the words, label colour 150 ms."
+  ],
+  [
+   "Heart",
+   "1 → 1.25 → 1 spring and 6 dots bursting over 260 ms."
+  ],
+  [
+   "Check",
+   "Circle fill spring 220 ms, strike-through 200 ms."
+  ],
+  [
+   "Numbers",
+   "Only XP and the streak roll; every other number changes at once."
+  ],
+  [
+   "Show another",
+   "300 ms sideways slide, next card waits behind at 95%."
+  ],
+  [
+   "Toast",
+   "Slides down 12 pt with a 180 ms fade, stays 1.8 s."
+  ],
+  [
+   "Reduce Motion",
+   "Every movement above becomes a 150 ms fade."
+  ]
+ ],
+ "screens": {
+  "discover-feed": "Live Discover recipes from the server.",
+  "discover-loading": "The server never answers (simulated).",
+  "discover-error": "No internet (simulated).",
+  "import-loading": "The server never answers (simulated).",
+  "import-error": "No internet (simulated).",
+  "settings": "Now a page with a back arrow (was a sheet)."
+ }
+}
