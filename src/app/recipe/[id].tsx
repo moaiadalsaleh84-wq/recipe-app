@@ -9,7 +9,6 @@ import { IconButton } from '../../components/ui/IconButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { withProfiler } from '../../lib/devProfiler';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -41,7 +40,7 @@ import { ingredientSections } from '../../lib/ingredientSections';
 import { isStaple, pantryHas } from '../../lib/pantry';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
-import { alpha, box, fonts, layout, radii, roles, shade, typography, useTheme } from '../../theme';
+import { alpha, box, fonts, layout, radii, roles, typography, useTheme } from '../../theme';
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { useAdminMode } from '../../lib/discoverApi';
@@ -100,8 +99,10 @@ function RecipeScreen() {
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.set(e.contentOffset.y);
   });
-  // 5:4, edge to edge. The page starts OVERLAP higher, over the photo's bottom.
-  const heroHeight = Math.round(Math.min(width * 0.8, height * 0.46));
+  // A basil block: the whole photo (4:3, rounded corners) under the buttons. The page starts OVERLAP higher, over the block's bottom.
+  const photoTop = insets.top + 8 + layout.tap + 8;
+  const photoHeight = Math.round(Math.min((width - layout.screen * 2) * 0.75, height * 0.4));
+  const heroHeight = photoTop + photoHeight + 16 + OVERLAP;
   // Pulled down: the photo stretches to fill the gap. Scrolled up: it moves at half the speed of the page.
   const heroStyle = useAnimatedStyle(() => {
     const y = scrollY.get();
@@ -262,32 +263,28 @@ function RecipeScreen() {
       <StatusBar style={barSolid || !recipe.image ? 'dark' : 'light'} animated />
       {/* Back, share and heart float over the photo on see-through dark circles. */}
       <Animated.View style={[styles.controls, { paddingTop: insets.top + 8 }, barStyle]} testID="detail-controls">
-        <IconButton icon="back" label="Back" onPhoto={!barSolid} onPress={goBack} />
+        <IconButton icon="back" label="Back" onPress={goBack} />
         <View style={styles.controlsRight}>
-          <IconButton icon="share" label="Share recipe" onPhoto={!barSolid} onPress={() => void onShare()} />
+          <IconButton icon="share" label="Share recipe" onPress={() => void onShare()} />
           <HeartPop on={fav} reach={30}>
             <IconButton
               icon={fav ? 'heartFill' : 'heart'}
               color={fav ? roles.brand : undefined}
               label={fav ? 'Remove from your recipes' : 'Save to your recipes'}
-              onPhoto={!barSolid}
               onPress={onFavorite}
             />
           </HeartPop>
-          {recipe.custom || discoverId || admin || recipe.coverReplaced || dishPhoto ? <IconButton icon="more" label="More" onPhoto={!barSolid} onPress={() => setMenuOpen(true)} /> : null}
+          {recipe.custom || discoverId || admin || recipe.coverReplaced || dishPhoto ? <IconButton icon="more" label="More" onPress={() => setMenuOpen(true)} /> : null}
         </View>
       </Animated.View>
 
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} overScrollMode="never" contentInsetAdjustmentBehavior="never" keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bar.space }}>
-        <View style={{ width, height: heroHeight }} testID="hero">
-          <Animated.View style={[{ width, height: heroHeight }, heroStyle]}>
-            <PhotoFrame recipe={recipe} hero iconSize={64} radius={0} style={{ width, height: heroHeight }}>
-              {/* A soft shade behind the clock and the buttons only. */}
-              <LinearGradient pointerEvents="none" colors={[shade(0.35), shade(0)]} style={[styles.heroTop, { height: insets.top + 64 }]} />
-            </PhotoFrame>
+        <View style={{ width, height: heroHeight, backgroundColor: roles.success }} testID="hero">
+          <Animated.View style={[{ width, height: heroHeight, paddingTop: photoTop, paddingHorizontal: layout.screen }, heroStyle]}>
+            <PhotoFrame recipe={recipe} hero iconSize={64} radius={radii.card} style={{ width: width - layout.screen * 2, height: photoHeight }} />
           </Animated.View>
           {/* What sits on the photo stays above the page's edge. */}
-          <View pointerEvents="box-none" style={styles.onHero}>
+          <View pointerEvents="box-none" style={[styles.onHero, { top: photoTop, height: photoHeight }]}>
             {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
             {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
           </View>
@@ -601,9 +598,8 @@ const hostOf = (url: string) => {
 };
 
 const styles = StyleSheet.create({
-  heroTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   heroButton: { position: 'absolute', right: 20, bottom: 16 },
-  onHero: { position: 'absolute', top: 0, left: 0, right: 0, bottom: OVERLAP },
+  onHero: { position: 'absolute', left: layout.screen, right: layout.screen },
   body: { marginTop: -OVERLAP, paddingHorizontal: layout.screen, paddingTop: 24, backgroundColor: roles.bg, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, borderCurve: 'continuous' },
   source: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, alignSelf: 'flex-start' },
   facts: { flexDirection: 'row', marginTop: 16 },
