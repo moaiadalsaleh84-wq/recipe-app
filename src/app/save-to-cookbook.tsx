@@ -11,6 +11,7 @@ import { showPaywall, useProGate } from '../lib/pro';
 import { useStore } from '../state/store';
 import { radii, useTheme } from '../theme';
 import { Checkbox } from '../components/ui/Checkbox';
+import { swapSheet } from '../lib/pushOnce';
 
 /** Sheet: tick the cookbooks a recipe belongs to. Changes apply immediately. */
 export default function SaveToCookbook() {
@@ -64,7 +65,7 @@ export default function SaveToCookbook() {
             })}
             <Separator inset={56} />
             <PressableScale
-              onPress={() => (canAddCookbook ? router.push({ pathname: '/cookbook-edit', params: { addRecipe: recipe.id } }) : showPaywall('cookbooks'))}
+              onPress={() => swapSheet(() => (canAddCookbook ? router.push({ pathname: '/cookbook-edit', params: { addRecipe: recipe.id } }) : showPaywall('cookbooks')))}
               accessibilityLabel="New cookbook with this recipe"
               style={styles.row}
             >

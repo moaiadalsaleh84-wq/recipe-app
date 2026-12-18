@@ -54,6 +54,7 @@ import { box, radii, roles, useTheme } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui/Button';
+import { swapSheet } from '../lib/pushOnce';
 
 type Phase = { name: 'input' } | { name: 'loading' } | { name: 'failed'; failure: ImportFailure };
 
@@ -243,7 +244,7 @@ export default function ImportScreen() {
     }
     // Reading a rough copy again is the same recipe: it never costs another free import.
     if (!canImport && !isExample && !already) {
-      showPaywall('imports');
+      swapSheet(() => showPaywall('imports'));
       return;
     }
     const isLink = isLinkText(value);

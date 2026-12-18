@@ -12,9 +12,9 @@ import { creditFields, nutritionExtras } from '../../lib/importApi';
 import { haptics } from '../../lib/haptics';
 import { parseIngredient } from '../../lib/parseIngredient';
 import { pickPhoto as pickLibraryPhoto, saveImportedPicture } from '../../lib/photos';
-import { showPaywall, useProGate } from '../../lib/pro';
+import { useProGate } from '../../lib/pro';
 import { useStore } from '../../state/store';
-import { radii, typography, useTheme } from '../../theme';
+import { layout, radii, typography, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 
 /** One ingredient in the form: amount, unit and name in their own fields. */
@@ -105,7 +105,8 @@ export default function NewRecipe() {
   const save = async () => {
     // Imports have their own allowance (already counted); the free limit is for hand-written recipes.
     if (!editing && !fromImport && !canAddRecipe) {
-      showPaywall('recipes');
+      // In place of this page: never a sheet on a sheet.
+      router.replace({ pathname: '/paywall', params: { source: 'recipes' } });
       return;
     }
     if (!valid) return;
@@ -359,7 +360,7 @@ function Field({ label, hint, multiline, ...props }: TextInputProps & { label: s
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 56, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  content: { padding: layout.screen, paddingBottom: 56, width: '100%', maxWidth: 640, alignSelf: 'center' },
   top: { zIndex: 2, borderBottomWidth: StyleSheet.hairlineWidth },
   scroll: { flex: 1, overflow: 'hidden' },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

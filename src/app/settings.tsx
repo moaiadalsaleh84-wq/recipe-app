@@ -33,7 +33,7 @@ export default function Settings() {
   );
   return (
     <View style={{ flex: 1, backgroundColor: t.c.bg }}>
-      <PageHeader title="Settings" mode="cancel" cancelLabel="Done" inSheet />
+      <PageHeader title="Settings" />
       <ScrollView contentContainerStyle={{ padding: t.layout.screen, paddingTop: 8, paddingBottom: 48 }}>
         {/* Pro is offered only after your first "Dinner's served". */}
         {(isPro || offerPro) && (
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   groupFooter: { paddingHorizontal: 16, marginTop: 8 },
   card: { ...box, borderRadius: radii.input, overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: roles.hairline, marginLeft: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
   value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16 },
 });

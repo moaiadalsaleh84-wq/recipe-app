@@ -50,6 +50,7 @@ import { FREE_LIMITS, useStore } from '../state/store';
 import { radii, roles, typography, useTheme } from '../theme';
 import { TopFade } from '../components/TopFade';
 import { Chip } from '../components/ui/Chip';
+import { swapSheet } from '../lib/pushOnce';
 
 type Source = PaywallSource;
 
@@ -192,7 +193,7 @@ function PaywallScreen() {
     <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       {/* Top bar: in the layout above the scroll view, so nothing shows under it. A thin line once scrolled. */}
       <View
-        style={[styles.top, { paddingTop: insets.top + 6, backgroundColor: t.c.bg, borderBottomColor: scrolled ? t.c.hairline : 'transparent' }]}
+        style={[styles.top, { paddingTop: insets.top + 8, backgroundColor: t.c.bg, borderBottomColor: scrolled ? t.c.hairline : 'transparent' }]}
       >
         <IconButton icon="close" label="Close" hint={source === 'onboarding' ? 'Continue with the free version' : undefined} onPress={close} />
         <PressableScale onPress={onRestore} style={styles.restore} accessibilityLabel={restoreNote ? `Restore purchases. ${restoreNote}` : 'Restore purchases'} accessibilityLiveRegion="polite" disabled={!!busy} testID="restore">
@@ -257,7 +258,7 @@ function PaywallScreen() {
 
         <View style={styles.links}>
           <TextButton small label="Terms" onPress={() => open(TERMS_URL)} accessibilityRole="link" accessibilityLabel="Terms of use" />
-          <TextButton small label="Privacy" onPress={() => router.push('/privacy')} accessibilityRole="link" accessibilityLabel="Privacy policy" />
+          <TextButton small label="Privacy" onPress={() => swapSheet(() => router.push('/privacy'))} accessibilityRole="link" accessibilityLabel="Privacy policy" />
           <TextButton small label="Manage subscriptions" onPress={() => open(MANAGE_SUBSCRIPTIONS_URL)} accessibilityRole="link" accessibilityLabel="Manage subscriptions" />
         </View>
         {PURCHASES_ARE_MOCK && (

@@ -14,3 +14,12 @@ export function pushOnce(href: Href) {
   last = { to, at: now };
   router.push(href);
 }
+
+/**
+ * From inside a sheet, opens another sheet (or page) in its place: this one closes first, so two sheets are
+ * never stacked (Round 6 rule).
+ */
+export function swapSheet(open: () => void) {
+  if (router.canGoBack()) router.back();
+  open();
+}
