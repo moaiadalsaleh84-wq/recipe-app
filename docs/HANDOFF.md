@@ -179,16 +179,28 @@ Where things live:
 - Reminder wording: `src/lib/reminderTone.ts` (Gentle, Cheeky, Dramatic).
 
 ### Motion (Round 5, Part 1: few animations, each one perfect)
-- **Numbers** (`components/RollingNumber.tsx`): `CountUp` rolls, only for big moments (streak, XP and meals on
-  Dinner's served, celebrations, recap). Small counts use `SwapNumber` (120 ms fade, 4pt); the
-  step number just changes. At rest a number is plain text; a change while it still moves just shows.
+- **Round 6, Part 4 motion spec:** every value is a token in `src/theme/motion.ts` (`listEnter`, `selectMotion`,
+  `heartMotion`, `checkMotion`, `swapMotion`, `toastMotion`, `longest` 400 ms). Nothing everyday runs longer than 400 ms;
+  only celebrations (confetti, the bouncy cards, Dinner's served, the floating heart) may. Exceptions on purpose: the
+  timer ring's 1 s tick (real time), Import's "working" pulse (a loop) and the feed's slow photo drift.
+- **Lists arrive once:** fade in and rise 8 pt, 220 ms, 30 ms apart, the first 8 (`enter`, `TabScreen`, `Reveal`).
+- **Numbers** (`components/RollingNumber.tsx`): `CountUp` rolls only for XP and the streak (Dinner's served,
+  celebrations, the recap's streak and XP). Everything else changes at once: `SwapNumber` is plain text now, Profile's
+  numbers are plain. At rest a number is plain text; a change while it still moves just shows.
+- **Chips choose** with an ink pill springing in behind the word (320 ms) while the word turns white (150 ms); no pop.
+- **Toasts** slide down 12 pt and fade in (180 ms, sonner's `animation` prop) and stay 1.8 s; with Reduce Motion they fade.
 - Timers are plain text with equally wide digits: nothing about them rolls or fades. Profile's numbers are plain too: right from the first frame.
 - A recipe card opens with a plain push. No Apple zoom and no native press-and-hold preview (both showed ghosts): `CardMenu` is our own menu.
 - A step in Cook mode never moves: pages that fit don't scroll, nothing bounces, and timers from other steps sit beside "Step 2 of 13".
-- `Segmented`: the pill is a window with the same words in white inside it, so no word is ever hidden while it slides.
+- `Segmented`: the pill slides behind the words (320 ms spring) and every option is as wide as the widest, so the pill
+  never changes size and never covers a word; the chosen word turns white in 150 ms.
 - On tabs that stay mounted, pass the number through `useFocusedValue` so it changes once you're back to see it.
 - Small pieces in `components/Feel.tsx`: `FadeUp`, `HeartPop` (pop + 6 dots), `SelectPop`, `FloatHeart`.
-- `StruckText` (`ui/Checkbox`) draws the strike-through left to right; the browser just shows a struck line.
+- `StruckText` (`ui/Checkbox`) draws the strike-through left to right (200 ms); the browser just shows a struck line.
+  The check circle's fill is a 220 ms spring growing from the middle.
+- `CardStack` ("Show another"): 300 ms slide, the next card waits at 95%; with Reduce Motion the old card fades away.
+- Groceries rows only animate once the tab has been on screen 0.4 s (`useIsFocused`): items added from a sheet or from
+  Plan are simply there when you come back (on the iPhone a hidden screen's entering animation left them invisible).
 - Grids you can filter: `GridItem` inside `<LayoutAnimationConfig skipEntering skipExiting>`.
 - Cook mode's steps are a native pager (`components/StepPager.tsx`, react-native-pager-view; the browser uses
   `StepPager.web.tsx`, without swiping). `page` is the truth; a tap before the last slide has landed jumps straight there.
@@ -383,6 +395,10 @@ Where things live:
 - **Photos to replace** (`docs/photo-report.md`): cottage cheese flatbread, strawberry cream
   squares, garlic parmesan smashed potatoes, baked feta pasta, protein baked oats, crispy samosas,
   crispy rice salmon bites.
+- **Round 6 fixes after Part 3 (Dec 2026):** Cook mode steps scroll clear of the timer; Gather tiles are outlined and grow
+  wider instead of breaking a word; Dinner's served reserves only the lines it has, the title stays clear of the fox, the three
+  rating chips share one row; Paywall's Restore says what it found on the button itself; Home's done card has a shorter
+  photo when "Tomorrow" shows, so that line clears the tab bar.
 - **Never checked on a real iPhone** (only in the browser so far): haptics and sounds, the fox
   spring and breathing, bottom sheets, the photo zoom, the press-and-hold menu, cook step swipes,
   notifications in each reminder tone. Since the Duo pass also: press feel and the haptics map,
