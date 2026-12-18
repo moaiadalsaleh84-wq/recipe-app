@@ -1,18 +1,18 @@
 /**
- * Plan (redesign 11): "This week". A week strip (today in a pink circle; a green dot = cooked, a
- * cream dot = planned), "N of 7 planned", then tonight and the rest of the week as dinner rows,
- * and "Shop the week" with what's left to buy. Nothing planned: a small fox, one line, one button.
+ * Plan (Round 6): "This week". A week strip (today circled in ink; a green dot = cooked, a dark dot = planned), then seven
+ * day rows, Monday to Sunday: a planned dinner (photo, name, time) or a dashed "+ Add dinner". Tonight has a small orange dot.
+ * Nothing planned from today on: "Plan my week" fills five dinners (lib/planWeek). "Shop the week" once something is planned.
  *
- * Tap a day (or "+ Add dinner") to plan it; tap a dinner to open it; press and hold one to change or
- * remove it. Breakfast or lunch planned earlier still show, under their day.
+ * Tap "+ Add dinner" to plan a day; tap a dinner to open it, the shuffle to swap it, or hold it to change or remove it.
+ * Breakfast or lunch planned earlier still show, under their day.
  */
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import Animated, { LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInRight, LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { ActionSheetIOS, Alert, Platform, StyleSheet, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
-import { EmptyState } from '../../../components/ui';
-import { MonoLabel, SwapNumber } from '../../../components/night';
+import { SwapNumber } from '../../../components/night';
+import { IconButton } from '../../../components/ui/IconButton';
 import { PhotoFrame } from '../../../components/PhotoFrame';
 import { TabScreen } from '../../../components/TabScreen';
 import { Text } from '../../../components/Text';
@@ -23,10 +23,13 @@ import { haptics } from '../../../lib/haptics';
 import { useFocusedValue } from '../../../lib/useFocusedValue';
 import { weekDaysFor } from '../../../lib/week';
 import { useNow } from '../../../state/stats';
+import { rankPicks } from '../../../lib/onboardingPicks';
+import type { Goal } from '../../../data/onboarding';
+import { planWeek, swapPick } from '../../../lib/planWeek';
 import { useStore } from '../../../state/store';
-import { box, radii, roles, typography, useTheme } from '../../../theme';
+import { radii, roles, typography, useTheme } from '../../../theme';
 import { PressableScale } from '../../../components/ui/PressableScale';
-import { EASE_OUT, dropIn, duration, reducedFade, springs } from '../../../motion';
+import { EASE_OUT, dropIn, duration, fadeInReduced, reducedFade, springs } from '../../../motion';
 import { Button } from '../../../components/ui/Button';
 
 /** How long the "Add dinner" sheet takes to slide away: what changed behind it moves after that. */
@@ -37,7 +40,7 @@ export default function PlanScreen() {
   const t = useTheme();
   const toast = useToast();
   const now = useNow();
-  const { plan, setMeal, getRecipe, cooked, profile, leftToBuy, groceries } = useStore();
+  const { plan, setMeal, getRecipe, cooked, profile, leftToBuy, groceries, allRecipes, favorites, pantry } = useStore();
   const days = useMemo(() => weekDaysFor(now), [now]);
   const today = days.find((d) => d.isToday)?.index ?? 0;
 
@@ -80,6 +83,39 @@ export default function PlanScreen() {
   // Nothing planned from today on: one friendly start instead of a wall of empty "Add dinner" rows.
   const weekEmpty = days.filter((d) => d.index >= today).every((d) => !meals.some((m) => plan[d.index]?.[m]));
   const servings = (r: Recipe) => profile.household ?? r.servings;
+
+  // Dinners that fit your diet and goals, best first: for "Plan my week" and the shuffle on a planned day.
+  const ranked = useMemo(() => {
+    const ratings: Record<string, NonNullable<(typeof cooked)[number]['rating']>> = {};
+    for (const c of cooked) if (c.rating && !ratings[c.recipeId]) ratings[c.recipeId] = c.rating;
+    const all = rankPicks({ recipes: allRecipes, pantry, diets: profile.diets, goal: profile.goals as Goal[], ratings, maxMinutes: 60 });
+    const dinners = all.filter((p) => p.recipe.category === 'Dinner');
+    return (dinners.length >= 5 ? dinners : all).map((p) => p.recipe);
+  }, [allRecipes, pantry, profile.diets, profile.goals, cooked]);
+  // Planned this week, or cooked in the last four days: not again.
+  const taken = () => {
+    const ids = new Set(days.map((d) => plan[d.index]?.Dinner).filter((id): id is string => !!id));
+    for (const c of cooked) if (now.getTime() - new Date(c.date).getTime() < 4 * 86_400_000) ids.add(c.recipeId);
+    return ids;
+  };
+  // Rows filled by "Plan my week" slide in one after another (their order, by day).
+  const [filled, setFilled] = useState<Record<number, number>>({});
+  const planMyWeek = () => {
+    const open = days.filter((d) => d.index >= today && !plan[d.index]?.Dinner).map((d) => d.index);
+    const mine = new Set([...favorites, ...allRecipes.filter((r) => r.custom).map((r) => r.id)]);
+    const picks = planWeek({ ranked, saved: mine, days: open, taken: taken() });
+    const order = Object.keys(picks).map(Number);
+    if (!order.length) return toast({ message: 'No dinners fit your diet yet', tone: 'info' });
+    setFilled(Object.fromEntries(order.map((day, i) => [day, i])));
+    for (const day of order) setMeal(day, 'Dinner', picks[day]);
+    haptics.success();
+  };
+  const swap = (day: number, current: string) => {
+    const next = swapPick({ ranked, current, taken: taken() });
+    if (!next) return;
+    setFilled({});
+    setMeal(day, 'Dinner', next.id);
+  };
 
   // The week strip (tap a day to plan its dinner, or open it). Pinned under the small title bar as you scroll.
   const weekStrip = (
@@ -128,49 +164,61 @@ export default function PlanScreen() {
         <SwapNumber style={[t.type.callout, { color: t.c.ink2 }]} testID="plan-count">{`${shownCount} of 7 planned`}</SwapNumber>
       </View>
 
-      {weekEmpty && (
-        <View style={{ marginTop: 16 }} testID="plan-empty">
-          <EmptyState fox title="Nothing planned yet" message="Pick tonight’s dinner and the week starts filling up." action={{ label: 'Plan tonight’s dinner', primary: true, onPress: () => addDinner(today), testID: 'plan-empty-add' }} />
-        </View>
-      )}
+      {/* Nothing planned from today on: one button fills the week. */}
+      {weekEmpty && <Button label="Plan my week" onPress={planMyWeek} haptic={null} style={{ marginTop: 20 }} testID="plan-my-week" />}
 
-      {/* Tonight and the rest of the week. */}
+      {/* Monday to Sunday. */}
       <LayoutAnimationConfig skipEntering>
-      {!weekEmpty && days
-        .filter((d) => d.index >= today)
-        .map((d) => {
-          const dinner = getRecipe(plan[d.index]?.Dinner);
-          const others = meals.flatMap((m) => {
-            const recipe = m === 'Dinner' ? undefined : getRecipe(plan[d.index]?.[m]);
-            return recipe ? [{ meal: m as Meal, recipe }] : [];
-          });
-          const label = d.isToday ? `Tonight · ${d.short} ${d.date}` : `${d.short} ${d.date}`;
-          return (
-            <View key={d.index} style={{ marginTop: 24 }}>
-              <View style={styles.dayHead}>
-                <MonoLabel color={d.isToday ? t.c.ink : t.c.ink2}>
-                  {label}
-                </MonoLabel>
-              </View>
-              {dinner ? (
-                // A dinner you just picked drops in once the sheet is away.
-                <Animated.View key={dinner.id} entering={dropIn(ARRIVE_MS, reduce)}>
-                <DinnerRow recipe={dinner} meta={`${dinner.minutes} min · ${servings(dinner)} servings`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: dinner.id } })} onLongPress={() => options(d.index, 'Dinner', dinner)} testID={`plan-dinner-${d.index}`} />
-                </Animated.View>
-              ) : (
-                <PressableScale onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={[styles.addRow]} testID={`add-dinner-${d.index}`}>
-                  <View style={styles.addIcon}>
-                    <Icon name="plus" size={18} color={t.c.ink2} />
+        <View style={styles.rows}>
+          {days.map((d) => {
+            const past = d.index < today;
+            const dinner = getRecipe(plan[d.index]?.Dinner);
+            const others = meals.flatMap((m) => {
+              const recipe = m === 'Dinner' ? undefined : getRecipe(plan[d.index]?.[m]);
+              return recipe ? [{ meal: m as Meal, recipe }] : [];
+            });
+            const order = filled[d.index];
+            const entering = order === undefined ? dropIn(ARRIVE_MS, reduce) : reduce ? fadeInReduced() : FadeInRight.duration(duration.base).easing(EASE_OUT.factory()).delay(order * 60);
+            return (
+              <View key={d.index} style={[styles.dayRow, past && !dinner && styles.pastRow]} testID={`plan-row-${d.index}`}>
+                <View style={[styles.dayName, past && !dinner && { height: 40 }]} accessibilityLabel={d.isToday ? `${d.long}, tonight` : d.long}>
+                  <Text style={[t.type.footnote, { color: d.isToday ? t.c.ink : t.c.ink2 }, d.isToday && t.fonts.semibold]}>{d.short}</Text>
+                  <View style={styles.dayDate}>
+                    <Text style={[t.type.headline, { color: d.isToday ? t.c.ink : t.c.ink2, fontVariant: ['tabular-nums'] }]}>{d.date}</Text>
+                    {d.isToday && <View style={styles.tonightDot} testID="plan-tonight-dot" />}
                   </View>
-                  <Text style={[t.type.headline, { color: t.c.ink2 }]}>Add dinner</Text>
-                </PressableScale>
-              )}
-              {others.map(({ meal, recipe }) => (
-                <DinnerRow key={meal} recipe={recipe} meta={`${meal} · ${recipe.minutes} min`} small onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={() => options(d.index, meal, recipe)} />
-              ))}
-            </View>
-          );
-        })}
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+                  {dinner ? (
+                    // A dinner you just picked drops in once the sheet is away; "Plan my week" slides them in one by one.
+                    <Animated.View key={dinner.id} entering={entering}>
+                      <DinnerRow
+                        recipe={dinner}
+                        meta={`${dinner.minutes} min · For ${servings(dinner)}`}
+                        onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: dinner.id } })}
+                        onLongPress={() => options(d.index, 'Dinner', dinner)}
+                        onSwap={past ? undefined : () => swap(d.index, dinner.id)}
+                        testID={`plan-dinner-${d.index}`}
+                      />
+                    </Animated.View>
+                  ) : past ? (
+                    <View style={styles.pastEmpty}>
+                      <Text style={[t.type.callout, { color: t.c.ink3 }]}>{cookedOn[d.index] ? 'Cooked' : 'Nothing planned'}</Text>
+                    </View>
+                  ) : (
+                    <PressableScale onPress={() => addDinner(d.index)} accessibilityRole="button" accessibilityLabel={`Add dinner for ${d.long}`} style={styles.slot} testID={`add-dinner-${d.index}`}>
+                      <Icon name="plus" size={16} color={t.c.ink2} weight="bold" />
+                      <Text style={[t.type.callout, { color: t.c.ink2 }]}>Add dinner</Text>
+                    </PressableScale>
+                  )}
+                  {others.map(({ meal, recipe }) => (
+                    <DinnerRow key={meal} recipe={recipe} meta={`${meal} · ${recipe.minutes} min`} small onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={() => options(d.index, meal, recipe)} />
+                  ))}
+                </View>
+              </View>
+            );
+          })}
+        </View>
       </LayoutAnimationConfig>
 
       {anyPlanned && <Button label="Shop the week" trailing={leftToBuy > 0 ? `${leftToBuy} to buy` : undefined} onPress={shop} style={{ marginTop: 24 }} testID="shop-week" />}
@@ -178,22 +226,24 @@ export default function PlanScreen() {
   );
 }
 
-/** A planned dinner: photo, name and "50 min · 4 servings", a chevron. Hold it to change or remove. */
-function DinnerRow({ recipe, meta, onPress, onLongPress, small = false, testID }: { recipe: Recipe; meta: string; onPress: () => void; onLongPress: () => void; small?: boolean; testID?: string }) {
+/** A planned dinner: photo, name and "50 min · For 4", and a shuffle to swap it. Hold it to change or remove it. */
+function DinnerRow({ recipe, meta, onPress, onLongPress, onSwap, small = false, testID }: { recipe: Recipe; meta: string; onPress: () => void; onLongPress: () => void; onSwap?: () => void; small?: boolean; testID?: string }) {
   const t = useTheme();
   return (
-    <PressableScale onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${recipe.title}, ${meta}`} accessibilityHint="Opens the recipe. Hold to change or remove it." style={[styles.row]} testID={testID}>
-      <PhotoFrame recipe={recipe} radius={radii.small} square iconSize={18} style={small ? styles.thumbSmall : styles.thumb} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[t.type.headline, styles.oneLine, { color: t.c.ink }]} numberOfLines={1}>
-          {recipe.title}
-        </Text>
-        <Text style={[t.type.body, { color: t.c.ink2, marginTop: 4 }]} numberOfLines={1}>
-          {meta}
-        </Text>
-      </View>
-      <Icon name="chevronRight" size={14} color={t.c.ink2} />
-    </PressableScale>
+    <View style={styles.dinner}>
+      <PressableScale onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={`${recipe.title}, ${meta}`} accessibilityHint="Opens the recipe. Hold to change or remove it." style={[styles.row, { flex: 1 }]} testID={testID}>
+        <PhotoFrame recipe={recipe} radius={radii.small} square iconSize={18} style={small ? styles.thumbSmall : styles.thumb} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={2}>
+            {recipe.title}
+          </Text>
+          <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 2 }]} numberOfLines={1}>
+            {meta}
+          </Text>
+        </View>
+      </PressableScale>
+      {onSwap && <IconButton plain icon="shuffle" label={`Swap ${recipe.title} for another dinner`} onPress={onSwap} haptic="select" testID={testID ? `${testID}-swap` : undefined} />}
+    </View>
   );
 }
 
@@ -224,11 +274,17 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
   legendDot: { width: 7, height: 7, borderRadius: radii.full },
   legendWord: { flexShrink: 0 },
-  dayHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56 },
-  thumb: { width: 48, height: 48 },
-  thumbSmall: { width: 40, height: 40 },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52 },
-  addIcon: { width: 48, height: 48, borderRadius: radii.small, ...box, alignItems: 'center', justifyContent: 'center' },
-  oneLine: { textWrap: 'nowrap' } as object,
+  rows: { marginTop: 24, gap: 12 },
+  dayRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 64 },
+  dayName: { width: 40, height: 64, justifyContent: 'center' },
+  dayDate: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  tonightDot: { width: 6, height: 6, borderRadius: radii.full, backgroundColor: roles.brand },
+  dinner: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
+  thumb: { width: 64, height: 64 },
+  thumbSmall: { width: 44, height: 44 },
+  slot: { height: 64, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: radii.input, borderWidth: 1.5, borderStyle: 'dashed', borderColor: roles.hairline },
+  // A day gone by with nothing planned: shorter and quiet.
+  pastRow: { minHeight: 40, opacity: 0.5 },
+  pastEmpty: { height: 40, justifyContent: 'center' },
 });
