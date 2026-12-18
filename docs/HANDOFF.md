@@ -400,6 +400,13 @@ Where things live:
   headers included; never two sheets at once (Settings is a pushed page now; from inside a sheet use `swapSheet` in
   `lib/pushOnce.ts`, which closes it first); the bottom bar is solid page colour (no blur); a recipe without a photo shows
   its letter on surface with a hairline.
+- **Round 7, Part 0 (Dec 2026):** `TabScreen` fades its sections in only during the screen's first 600 ms, and each wrapper
+  is keyed by its section's own key. Before, a section that appeared later (items added from a sheet while Groceries was
+  hidden) got a fresh entering animation on an unseen screen, which never ran on the iPhone, so the list looked empty. The
+  Add to list sums live in `src/lib/addToList.ts`, tested for every way in (`scripts/addToList.test.ts`). On the tabs, toasts
+  sit just above the tab bar (never over a title); elsewhere below the top buttons. Chips that share a row (`Chip fill`) have
+  8 pt side padding so "Not again" fits at 375 pt. Round 7 Part 1's identity preview is
+  `~/Downloads/pantry-pop-identity.html` (not in the repo); the app's look is unchanged until the owner picks.
 - **Round 6 fixes after Part 3 (Dec 2026):** Cook mode steps scroll clear of the timer; Gather tiles are outlined and grow
   wider instead of breaking a word; Dinner's served reserves only the lines it has, the title stays clear of the fox, the three
   rating chips share one row; Paywall's Restore says what it found on the button itself; Home's done card has a shorter
