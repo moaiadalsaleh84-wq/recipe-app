@@ -49,6 +49,7 @@ import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart } from '../../components/Feel';
 import { Block } from '../../components/ui/Block';
 import { FoodIcon } from '../../components/FoodIcon';
+import { StepText } from '../../components/StepText';
 import { CountUp, PopIn } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
 import { useStats } from '../../state/stats';
@@ -247,9 +248,20 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     const stepTimers = timersFor(step);
     return (
       <StepPage bottom={bar.height} active={step === page} timer={stepTimers.length > 0 ? timersOf(step, stepTimers) : null}>
-        <Text style={[t.type.step, t.noWidows.style, { color: onButter.ink }]} {...t.noWidows.props} testID={step === page ? 'cook-step' : undefined} accessibilityRole="header">
-          {highlight(keepTogether(main)).map((piece, i) => (piece.on ? <Text key={i} style={{ color: roles.brand }}>{piece.text}</Text> : piece.text))}
-        </Text>
+        <StepText
+          text={keepTogether(main)}
+          ingredients={recipe.ingredients}
+          amountOf={(ing) => {
+            const { name, qty } = partsOf(ing);
+            return `${qty} ${name}`.trim();
+          }}
+          onButter
+          plain={(words) => highlight(words).map((piece, i) => (piece.on ? <Text key={i} style={{ color: roles.brandPressed }}>{piece.text}</Text> : piece.text))}
+          style={[t.type.step, t.noWidows.style, { color: onButter.ink }]}
+          testID={step === page ? 'cook-step' : undefined}
+          accessibilityRole="header"
+          {...t.noWidows.props}
+        />
 
         {inStep.length > 0 && (
           <View style={ns.chips} testID={step === page ? 'in-step' : undefined}>

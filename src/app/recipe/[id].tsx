@@ -41,6 +41,7 @@ import { isStaple, pantryHas } from '../../lib/pantry';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
 import { FoodIcon } from '../../components/FoodIcon';
+import { StepText } from '../../components/StepText';
 import { alpha, box, fonts, layout, radii, roles, typography, useTheme } from '../../theme';
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
@@ -400,7 +401,7 @@ function RecipeScreen() {
                   <View style={styles.step} accessible accessibilityLabel={`Step ${i + 1}. ${stepFor(step)}`}>
                     <Text style={[t.type.amount, { color: roles.ink, width: 30 }]}>{String(i + 1).padStart(2, '0')}</Text>
                     <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={[t.type.body, { color: t.c.ink }]}>{keepTogether(stepFor(step))}</Text>
+                      <StepText text={keepTogether(stepFor(step))} ingredients={recipe.ingredients} amountOf={(ing) => `${amountFor(ing, servings, recipe.servings, units).text} ${ing.name}`.trim()} style={[t.type.body, { color: t.c.ink }]} />
                       {recipe.stepMeta?.[i]?.estimated && <MonoLabel color={roles.streak}>est.</MonoLabel>}
                     </View>
                   </View>
