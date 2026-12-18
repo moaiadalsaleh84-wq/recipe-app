@@ -141,7 +141,7 @@ See it all on one page: `/dev-system` (only with `EXPO_PUBLIC_DEV_ROUTES=1`).
   (fox 88), `Toast`, all in `components/ui/`, and `BottomBar` + `useBottomBar()` (tells the page its height: pad the content with `bar.space`).
   Celebration screens on orange use `secondary`.
 - Words and icons on photos use `photoText` and `photoIcon`. Numbers are equally wide digits.
-- **Round 6, Part 3 (screens A to E; F to K wait for the owner):**
+- **Round 6, Part 3 (screens A to K):**
   - **Onboarding, five screens:** Welcome, name, what matters to you (several), who's eating + diet, tonight's pick (three checks tick,
     then the dish arrives; "Show me another" slides the pile, `ui/CardStack`). The fox's name is Pip until changed in Settings; the dinner reminder's
     time starts at 5 pm. Every goal counts in `rankPicks`.
@@ -149,10 +149,21 @@ See it all on one page: `/dev-system` (only with `EXPO_PUBLIC_DEV_ROUTES=1`).
     (`home/ThisWeek`: the weekly challenge lives here, also its reward), and an import row while you have fewer than 3 recipes. After 7 pm
     with a streak to keep, the card offers quick dinners and a row under it takes leftovers. Cooked: the same card says so. See all is `app/your-recipes`.
   - **Discover:** filters on a glass bar; photo shade over the bottom half. Text burned into a cover never sits under the recipe's name: `liftForText`
-    moves the photo up. Where the text is comes from `data/coverText.ts` (typed in by hand for today's covers) until the server sends `coverText`.
+    moves the photo up. The server finds where the text is once, when a recipe is published (`coverText` in the recipe, Gemini, import
+    function version 19); covers published before 18 Dec 2026 are typed in by hand in `data/coverText.ts`.
   - **Recipe page:** 5:4 photo (stretches on pull, half speed on scroll), the page slides over it, three facts, sticky `Segmented wide`, "estimates" at the end of the list.
   - **Cook mode is dark.** "Gather" (chips turn green; it can be skipped), amounts and times in orange (`lib/highlight.ts`), a timer ring (`ui/Ring`; 132 on short
     phones or with two timers). A timer's end also rings as a phone notification, in Expo Go too (`lib/timerAlerts`).
+  - **Dinner's served:** its height is worked out once (photo up to 45%, room for six lines), so nothing moves. The fox in his circle on the photo's
+    edge, then confetti; lines one by one, 120 ms apart (XP, streak flame grows, badge flips, the week); "How was it?" chips.
+  - **Plan:** seven day rows (photo 64 or a dashed "+ Add dinner"; tonight has an orange dot), no fox. "Plan my week" (`lib/planWeek`) fills five
+    dinners, your own and the app's taking turns; the shuffle on a row swaps one; hold a row to change or remove it.
+  - **Groceries:** aisles Produce, Meat & fish, Dairy & eggs, Bakery, Pantry, Spices, Frozen, Other. Ticked items go to "In the cart", folded at the bottom.
+  - **Profile:** avatar, name, "Cooking since …"; meals, minutes and best streak count up (hidden before the first dinner); next badges in a ring;
+    history is a 3-column photo grid.
+  - **Settings:** grouped white cards (Kitchen, Notifications, Diet, About), 52pt rows; the fox's name opens `app/fox-name` (a small sheet).
+  - **Import:** a sheet as tall as its content ("Add a recipe"). A copied link is one big tap; otherwise the box and a dark Paste. While it reads:
+    the fox and three steps that tick; then the sheet goes down and the recipe page pushes in. Full screen only as a step of onboarding.
 - **Tab bar:** grey labels, the open one orange; Import is a plain plus.
 - **The joyful moments stay colorful:** the fox, badges, streak card, confetti, Dinner's served, streak, challenge and level screens.
 - **Opening:** `components/Splash.tsx`, PANTRY POP spaced out on warm white (half a second). The phone's own splash picture before
@@ -182,7 +193,7 @@ Where things live:
 - Cook mode's steps are a native pager (`components/StepPager.tsx`, react-native-pager-view; the browser uses
   `StepPager.web.tsx`, without swiping). `page` is the truth; a tap before the last slide has landed jumps straight there.
 - Groceries: swipe past 110pt to tick (right) or delete (left); `rowShut` and `rowsClose` must keep the same time and curve.
-  Several quick ticks wait for the last one, then move to "Got it" together.
+  Several quick ticks wait for the last one, then move to "In the cart" together.
 - The small bar on every tab is 94% page color over the blur, so photos don't tint it.
 - Reduce Motion: `fadeInReduced` / `fadeOutReduced` / `reducedFade` (150 ms). Reanimated skips animations when the
   setting is on, so these opt out of that.
@@ -229,8 +240,8 @@ Where things live:
   100 days shows the Streak screen in between. The weekly challenge is claimed from This week on Home.
   Leftovers count for the streak; a freeze can bridge a missed day; "streak at risk" shows in the
   evening.
-- **Finished:** one screen, no scrolling: photo, fox, "How was it?", then single lines (stats, challenge,
-  streak, new level, new badge, surprise). No badge or level pop-up after a meal; one confetti burst.
+- **Finished:** one screen, no scrolling: photo, fox, "Dinner's served.", single lines (XP, streak, new badge, the week,
+  new level, surprise), then "How was it?". No badge or level pop-up after a meal; one confetti burst.
 - **Streak screen:** a "Tomorrow: …" line under the week (the plan first, else a suggestion);
   tapping it opens the recipe.
 - **Recipe page:** photo → title → Recipe by → time · calories · level → tabs. The serving size is on the Nutrition tab.
@@ -245,10 +256,10 @@ Where things live:
   recipe. Publishing to Discover never uses it.
 - **Cook mode:** no fox on Gather, the steps or the chef's tip (a light bulb instead). Step text 28 in the serif.
 - **Groceries:** aisles come from one table, `src/lib/aisles.ts` (tests: `scripts/aisles.test.ts`). A list
-  from one recipe names it once, at the top. Plain grey headers.
-- **Profile:** Pro card (free users), streak, Your kitchen, earned badges + the next 3, history. Level, XP,
+  from one recipe names it once, at the top. Small caption headers.
+- **Profile:** the three numbers, Pro card (free users), streak, earned badges + the next 3, history. Level, XP,
   every badge and the stickers you've found are on `/badges`. No calendar there.
-- **Plan:** dinners only. Nothing planned: one small fox, one line, one button. "Other meal (breakfast / lunch)" sits at the bottom of the "+ Add dinner"
+- **Plan:** dinners only. Nothing planned: the week with "Plan my week" above it. "Other meal (breakfast / lunch)" sits at the bottom of the "+ Add dinner"
   picker; meals already planned keep showing.
 - **Units:** Metric/US lives only in Settings.
 - **Recipes:** Toast Pizza is skipped; don't rename recipes. The star icon is fine.
