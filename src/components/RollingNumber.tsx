@@ -2,8 +2,8 @@
  * Numbers that change. Two ways, and only these two:
  * - `CountUp`: digits that roll, for the big moments only (the streak, XP and meals on Dinner's served,
  *   celebrations). Never a timer: those are plain text.
- * - `SwapNumber`: everything small ("7 of 26 at home", "Add 11", the step number): the whole line fades
- *   in with a tiny slide.
+ * - `SwapNumber`: everything small ("7 of 26 at home", "Add 11", the step number): it simply changes, at
+ *   once (Round 6 motion spec: only the big moments roll).
  * Both: a number at rest is plain text with no transform at all, so it can never stay offset; and a new
  * value that arrives while the last one is still moving simply shows, without moving.
  */
@@ -135,14 +135,12 @@ function Roll({ from, to, up, h, delay, style }: { from: string; to: string; up:
 /* Small counts                                                         */
 /* ------------------------------------------------------------------ */
 
-/** A short line with a number in it. When it changes, the whole line fades in (120 ms) and slides up 4pt. */
+/** A short line with a number in it. It changes at once, with no movement; numbers keep their width (tabular). */
 export function SwapNumber({ children, style, testID }: { children: string; style?: StyleProp<TextStyle>; testID?: string }) {
   return (
-    <Swap value={children}>
-      <Text style={[style, styles.tabular]} numberOfLines={1} testID={testID}>
-        {children}
-      </Text>
-    </Swap>
+    <Text style={[style, styles.tabular]} numberOfLines={1} testID={testID}>
+      {children}
+    </Text>
   );
 }
 

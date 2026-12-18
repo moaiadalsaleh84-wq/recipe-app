@@ -19,7 +19,6 @@ import { Button, ProgressBar, Section, SectionHeader, Separator } from '../compo
 import { goalsOn } from '../data/mock';
 import { showPaywall, useProGate } from '../lib/pro';
 import { BADGES, longestStreak, type Badge } from '../lib/progress';
-import { CountUp } from '../components/RollingNumber';
 import { Ring } from '../components/ui/Ring';
 import { PRESS } from '../motion';
 import { Medallion } from '../components/Medallion';
@@ -248,12 +247,14 @@ export default function ProfileScreen() {
   );
 }
 
-/** A number that counts up from 0 the first time, and its label under it. */
+/** A number and its label under it. It doesn't roll: only the big moments (XP, the streak) do. */
 function KitchenStat({ value, label }: { value: number; label: string }) {
   const t = useTheme();
   return (
     <View style={styles.kitchenCol} accessible accessibilityLabel={`${num(value)} ${label}`}>
-      <CountUp to={value} from={0} delay={200} format={num} style={[t.type.headline, { color: t.c.ink }]} />
+      <Text style={[t.type.headline, { color: t.c.ink, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+        {num(value)}
+      </Text>
       <Text style={[t.type.footnote, styles.kitchenLabel, { color: t.c.ink2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </Text>

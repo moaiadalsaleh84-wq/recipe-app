@@ -65,11 +65,11 @@ export default function RecapScreen() {
         <Stat value={recap.newRecipes} label={recap.newRecipes === 1 ? 'new recipe tried' : 'new recipes tried'} color={roles.ink} delay={230} />
         {/* Never a big 0: once the streak has ended, the week's best run instead. */}
         {streak > 0 ? (
-          <Stat value={streak} suffix={streak === 1 ? ' day' : ' days'} label="current streak" color={roles.ink} delay={310} />
+          <Stat value={streak} suffix={streak === 1 ? ' day' : ' days'} label="current streak" color={roles.ink} delay={310} roll />
         ) : (
-          <Stat value={recap.bestRun} suffix={recap.bestRun === 1 ? ' day' : ' days'} label="best streak this week" color={roles.ink} delay={310} />
+          <Stat value={recap.bestRun} suffix={recap.bestRun === 1 ? ' day' : ' days'} label="best streak this week" color={roles.ink} delay={310} roll />
         )}
-        <Stat value={xp} prefix="+" label="XP this week" color={roles.ink} delay={390} />
+        <Stat value={xp} prefix="+" label="XP this week" color={roles.ink} delay={390} roll />
       </View>
       {topLine && (
         <PopIn delay={480} style={styles.top}>
@@ -92,11 +92,16 @@ export default function RecapScreen() {
   );
 }
 
-function Stat({ value, label, color, prefix = '', suffix = '', delay }: { value: number; label: string; color: string; prefix?: string; suffix?: string; delay: number }) {
+/** `roll`: the digits roll in (only the streak and XP: the big moments). The others are simply there. */
+function Stat({ value, label, color, prefix = '', suffix = '', delay, roll = false }: { value: number; label: string; color: string; prefix?: string; suffix?: string; delay: number; roll?: boolean }) {
   const t = useTheme();
   return (
     <PopIn delay={delay} style={styles.stat}>
-      <CountUp to={value} delay={delay + 100} format={(n) => `${prefix}${n}${suffix}`} style={[styles.statValue, { color }]} />
+      {roll ? (
+        <CountUp to={value} delay={delay + 100} format={(n) => `${prefix}${n}${suffix}`} style={[styles.statValue, { color }]} />
+      ) : (
+        <Text style={[styles.statValue, { color }]}>{`${prefix}${value}${suffix}`}</Text>
+      )}
       <Text style={[t.type.callout, { color: t.c.ink2 }]}>{label}</Text>
     </PopIn>
   );
