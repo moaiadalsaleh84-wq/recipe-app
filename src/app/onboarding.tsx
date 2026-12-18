@@ -31,6 +31,7 @@ import { useStore } from '../state/store';
 import { box, noWidows, radii, roles, typography, useTheme } from '../theme';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { Fox, Mascot } from '../components/mascot/Fox';
+import { Wordmark } from '../components/Wordmark';
 import { Button } from '../components/ui/Button';
 
 const SCREENS = ['welcome', 'name', 'goal', 'household', 'building', 'pick'] as const;
@@ -220,7 +221,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
   const reduce = useReducedMotion();
   const bar = useBottomBar();
   // Smaller on short phones, so everything fits without scrolling.
-  const foxSize = Math.round(Math.min(280, height * 0.34));
+  const foxSize = Math.round(Math.min(280, height * 0.3));
   const arrive = useSharedValue(0);
   useEffect(() => {
     arrive.set(reduce ? withTiming(1, reducedFade) : withSpring(1, WAVE_IN));
@@ -229,6 +230,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={[styles.welcome, { paddingBottom: bar.height }]}>
+        <Wordmark size={44} style={{ marginBottom: 20 }} />
         <Animated.View style={fox}>
           <Mascot pose="hello" size={foxSize} popIn={false} shadow testID="welcome-fox" />
         </Animated.View>
