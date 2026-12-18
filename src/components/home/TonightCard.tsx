@@ -30,8 +30,8 @@ function usePhotoHeight() {
   return Math.round(Math.min((Math.min(width, 700) - layout.screen * 2) * 1.25, height * 0.53));
 }
 
-function Card({ recipe, top, label, children }: { recipe: Recipe; top: boolean; label: string; children: ReactNode }) {
-  const height = usePhotoHeight();
+function Card({ recipe, top, label, shorter = 0, children }: { recipe: Recipe; top: boolean; label: string; /** Points off the photo, for a taller bottom part. */ shorter?: number; children: ReactNode }) {
+  const height = usePhotoHeight() - shorter;
   useEffect(() => prefetchHero(recipe), [recipe]);
   return (
     <View style={[box, floatShadow, styles.card]}>
@@ -78,7 +78,8 @@ export function TonightIdeas({ ideas, index, onAnother }: { ideas: Recipe[]; ind
 export function TonightDone({ recipe, leftovers, streak, next }: { recipe: Recipe; leftovers: boolean; streak: number; next?: Recipe }) {
   return (
     <View testID="home-done">
-      <Card recipe={recipe} top label={`Tonight’s dinner: ${recipe.title}`}>
+      {/* Its bottom part has two lines (and "Tomorrow" must clear the tab bar): the photo gives up that room. */}
+      <Card recipe={recipe} top label={`Tonight’s dinner: ${recipe.title}`} shorter={next ? 64 : 0}>
         <View style={styles.done}>
           <Chip good icon="check" label={`${leftovers ? 'Leftovers' : 'Cooked'}${streak > 0 ? ` · ${streak}-day streak` : ''}`} />
           {next && (
