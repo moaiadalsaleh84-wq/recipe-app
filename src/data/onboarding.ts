@@ -24,6 +24,17 @@ export type Profile = {
   streakSaver?: boolean;
   /** Soft app sounds (ticks, celebrations). On unless turned off in Settings. */
   sounds?: boolean;
+  /** Onboarding answers (see app/onboarding). Where their recipes are now, how many, and how many they cooked. */
+  sources?: string[];
+  savedCount?: string;
+  cookedShare?: string;
+  /** What stops them cooking what they save. */
+  blockers?: string[];
+  /** The longest a weeknight dinner can take, in minutes (60 = an hour or more). */
+  maxMinutes?: number;
+  weekendsLonger?: boolean;
+  /** How many nights a week they want to cook. */
+  nightsPerWeek?: number;
   /** How Discover looks: the full-screen feed (the default) or the older grid of cards. */
   discover?: 'feed' | 'grid';
   /** What you named the fox (onboarding, or Settings). Empty = the suggested name. */
@@ -41,7 +52,7 @@ export type ReminderTone = 'gentle' | 'cheeky' | 'dramatic';
 export const emptyProfile: Profile = { name: '', goals: [], diets: [], household: null, dinnerTime: null, reminder: { enabled: false, time: '18:00' } };
 
 /** Diet choices. Recipes are checked against these by their tags and ingredients (lib/onboardingPicks). */
-export const dietOptions = ['Vegetarian', 'Vegan', 'Pescatarian', 'High protein', 'Gluten free', 'Dairy free', 'No pork'] as const;
+export const dietOptions = ['Vegetarian', 'Vegan', 'Pescatarian', 'High protein', 'Gluten free', 'Dairy free', 'No pork', 'Halal', 'Nut allergy', 'No shellfish', 'Not too spicy', 'Low carb'] as const;
 /** A diet choice (older saved profiles may hold other tag names, which are ignored safely). */
 export type DietPref = (typeof dietOptions)[number] | (string & {});
 

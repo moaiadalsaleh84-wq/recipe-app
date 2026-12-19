@@ -14,6 +14,13 @@ const PORK = /\b(pork|bacon|ham|chorizo|prosciutto|salami|pepperoni|pancetta|lar
 // "Coconut milk", "oat milk" and the like are fine for dairy free.
 const DAIRY = /(?<!coconut |oat |almond |soy |rice |peanut )\b(milk|cream|butter|cheese|feta|parmesan|mozzarella|cheddar|yogh?urt|paneer|ghee|halloumi|ricotta|mascarpone|custard)\b/i;
 
+// Halal here means no pork and no alcohol: how the meat was prepared is up to whoever buys it. Wine vinegar is fine.
+const ALCOHOL = /\b(wine(?! vinegar)|beer|rum|brandy|vodka|whisk(?:e)?y|liqueur|mirin|sake|sherry|bourbon|kirsch|amaretto|marsala)\b/i;
+const NUTS = /\b(nuts?|almonds?|walnuts?|pecans?|cashews?|pistachios?|hazelnuts?|macadamias?|peanuts?|pine ?nuts?|praline|marzipan|frangipane|nutella|pesto|satay)\b/i;
+const SHELLFISH = /\b(prawns?|shrimps?|crab|lobster|mussels?|clams?|oysters?|scallops?|crayfish|langoustines?|squid|calamari|octopus)\b/i;
+const SPICY = /\b(chill?i(?:es|s)?|cayenne|jalape\S*|sriracha|harissa|gochujang|gochugaru|hot sauce|hot honey|curry paste|chipotle|birria|kimchi)\b/i;
+const STARCHY = /\b(pasta|spaghetti|penne|noodles?|rice|bread|buns?|wraps?|tortillas?|potato\w*|flour|sugar|oats|gnocchi)\b/i;
+
 const ingredientText = (r: Recipe) => r.ingredients.map((i) => i.name).join(', ');
 
 /** True when a recipe fits every diet choice. Uses the recipe's tags, and its ingredients where tags can't tell. */
@@ -21,7 +28,15 @@ export function fitsDiet(r: Recipe, diets: readonly string[]): boolean {
   const text = ingredientText(r);
   const tags = r.tags as readonly string[];
   const flags = r.diet;
+  // Allergies and the like read the name too ("Pesto Eggs Toast").
+  const all = `${r.title}, ${text}`;
   return diets.every((d) => {
+    if (d === 'Halal') return (flags ? flags.porkFree : !PORK.test(all)) && !ALCOHOL.test(all);
+    if (d === 'Nut allergy') return !NUTS.test(all);
+    if (d === 'No shellfish') return !SHELLFISH.test(all);
+    if (d === 'Not too spicy') return !SPICY.test(all);
+    // Grams per serving when known; without them, leave out the obviously starchy.
+    if (d === 'Low carb') return r.nutrition?.carbs ? r.nutrition.carbs <= 35 : !STARCHY.test(all);
     // Checked recipe data carries its own diet flags and tags: used as given, never recalculated.
     if (flags) {
       if (d === 'Vegetarian') return flags.vegetarian;

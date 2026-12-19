@@ -14,7 +14,8 @@ export default function Wall() {
   return (
     <Screen tabs>
       <View style={styles.top}>
-        <Text style={[type.xl, styles.title]} accessibilityRole="header">
+        {/* In development only: hold the title to open the dev page (restart onboarding there). */}
+        <Text style={[type.xl, styles.title]} accessibilityRole="header" onLongPress={__DEV__ ? () => router.push('/dev-brio') : undefined} suppressHighlighting>
           Wall
         </Text>
         <PressableScale onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" style={styles.you} testID="wall-settings">

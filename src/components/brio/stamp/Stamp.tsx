@@ -41,7 +41,8 @@ function useStampImage(spec: StampSpec, px: number) {
   });
   // Kept here too, so a stamp on screen never goes blank when the cache lets go of it.
   useEffect(() => requestStamp(latest.current, px, (uri) => setDrawn((d) => (d?.key === key && d.uri === uri ? d : { key, uri }))), [key, px]);
-  return cachedStamp(key) ?? (drawn?.key === key ? drawn.uri : undefined);
+  // While a changed stamp (a name being typed) is drawn, the one before stays.
+  return cachedStamp(key) ?? drawn?.uri;
 }
 
 export const Stamp = memo(function Stamp({ seed, size, kind = 'date', day, month = '', ring = 'cooked', color = INK[kind], backing = false, press = false, onImpact, label, style }: StampProps) {

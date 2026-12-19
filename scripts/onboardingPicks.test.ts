@@ -74,3 +74,17 @@ test('ratings: loved comes up, meh goes down, and the pick says why', async () =
   assert.equal(s.score, 1);
   assert.equal(s.loved?.id, chicken[0].id);
 });
+
+test('the newer diet choices leave out what they should', () => {
+  const dish = (title: string, names: string[], carbs = 10) => ({ title, tags: [], ingredients: names.map((name) => ({ name })), nutrition: { protein: 10, carbs, fat: 10 } }) as never;
+  assert.ok(!fitsDiet(dish('Pesto toast', ['Bread']), ['Nut allergy']));
+  assert.ok(!fitsDiet(dish('Curry', ['Cashews']), ['Nut allergy']));
+  assert.ok(fitsDiet(dish('Soup', ['Nutmeg', 'Coconut milk', 'Butternut squash']), ['Nut allergy']));
+  assert.ok(!fitsDiet(dish('Stir fry', ['Prawns']), ['No shellfish']));
+  assert.ok(!fitsDiet(dish('Risotto', ['White wine']), ['Halal']));
+  assert.ok(!fitsDiet(dish('Carbonara', ['Pancetta']), ['Halal']));
+  assert.ok(fitsDiet(dish('Salad', ['Red wine vinegar']), ['Halal']));
+  assert.ok(!fitsDiet(dish('Noodles', ['Chilli flakes']), ['Not too spicy']));
+  assert.ok(!fitsDiet(dish('Pasta', ['Penne'], 80), ['Low carb']));
+  assert.ok(fitsDiet(dish('Steak', ['Beef'], 8), ['Low carb']));
+});

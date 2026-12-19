@@ -32,7 +32,7 @@ export function Chip({ label, selected, onPress, large, tick }: Props) {
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}>
       <Animated.View style={[styles.chip, large ? styles.large : styles.small, { backgroundColor: selected ? color.ink : color.fill }, press.style]}>
-        {tick && selected && <Tick size={large ? 16 : 14} color={ink} />}
+        {tick && selected && <Tick size={large ? 16 : 14} color={color.butter} />}
         <Text numberOfLines={1} style={[type.callout, styles.label, large && styles.largeLabel, { color: ink }]}>
           {label}
         </Text>

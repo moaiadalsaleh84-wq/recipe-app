@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Button, Chip, Grain, OptionRow, Plate, Screen, Stamp, type Tone } from '../components/brio';
 import { Icon } from '../components/Icon';
+import { STEP_KEY } from '../components/onboarding/stepKey';
 import { Text } from '../components/Text';
 import { recipePhotos } from '../data/recipePhotos';
 import { dinnerStamp } from '../lib/stampSeed';
+import { useStore } from '../state/store';
 import { color, radius, type } from '../theme/brio';
 
 const TYPE = ['xxl', 'xl', 'l', 'm', 's', 'body', 'bodyBold', 'callout', 'footnote', 'caption'] as const;
@@ -15,7 +19,7 @@ const DINNERS = Array.from({ length: 60 }, (_, i) => ({ recipeId: `demo-${i}`, d
 
 /**
  * Dev tool, not part of the app: every Brio base part on one page.
- * Only enabled in builds made with EXPO_PUBLIC_DEV_ROUTES=1.
+ * Only in development (Expo Go), or builds made with EXPO_PUBLIC_DEV_ROUTES=1. Open it by holding the Wall's title.
  */
 export default function DevBrio() {
   const [tone, setTone] = useState<Tone>('paper');
@@ -23,7 +27,13 @@ export default function DevBrio() {
   const [one, setOne] = useState('videos');
   const [presses, setPresses] = useState(0);
   const [wall, setWall] = useState(false);
-  if (process.env.EXPO_PUBLIC_DEV_ROUTES !== '1') return null;
+  const { restartOnboarding } = useStore();
+  if (!__DEV__ && process.env.EXPO_PUBLIC_DEV_ROUTES !== '1') return null;
+  const restart = async () => {
+    await AsyncStorage.removeItem(STEP_KEY);
+    restartOnboarding();
+    router.replace('/onboarding');
+  };
   const photos = Object.values(recipePhotos).slice(0, 3);
   const onInk = tone === 'ink';
   const text = { color: onInk ? color.paper : color.ink };
@@ -39,6 +49,7 @@ export default function DevBrio() {
       }
       footer={<Button label={onInk ? 'That makes sense' : 'Continue'} kind={onInk ? 'butter' : 'black'} onPress={() => {}} />}>
       <View style={styles.page}>
+        <Button label="Restart onboarding" kind="outline" onPress={() => void restart()} testID="dev-restart-onboarding" />
         <View style={styles.stampStage}>
           {presses > 0 && <Stamp key={presses} press backing size={180} seed="demo-press" day="18" month="dec" ring="cooked by sam" />}
         </View>
