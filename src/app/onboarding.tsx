@@ -10,6 +10,7 @@ import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button, Screen, type Tone } from '../components/brio';
 import { Answer, Blockers, Cooked, Count, Insight, Where } from '../components/onboarding/About';
+import { Fit } from '../components/onboarding/Fit';
 import { Hello } from '../components/onboarding/Hello';
 import { Diet, Household, Name, Weeknight, When } from '../components/onboarding/Kitchen';
 import { TopBar } from '../components/onboarding/kit';
@@ -45,7 +46,9 @@ const DEFAULTS = { household: 2, maxMinutes: 45, weekendsLonger: true, dinnerTim
 export default function Onboarding() {
   return (
     <TextCap.Provider value={1}>
-      <Steps />
+      <Fit>
+        <Steps />
+      </Fit>
     </TextCap.Provider>
   );
 }

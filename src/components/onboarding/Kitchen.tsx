@@ -255,7 +255,7 @@ export function Name({ value, onChange, onDone }: { value: string; onChange: (v:
         returnKeyType="done"
         onSubmitEditing={onDone}
         maxLength={24}
-        maxFontSizeMultiplier={1.1}
+        maxFontSizeMultiplier={1}
         selectionColor={color.butterDeep}
         accessibilityLabel="Your first name"
         style={styles.field}

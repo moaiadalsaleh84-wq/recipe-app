@@ -1,10 +1,11 @@
 /** 01: the hook. The pile of saved recipes is a picture of the problem, laid out on the 390-wide mockup and scaled. */
 import { Image } from 'expo-image';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { recipePhotos } from '../../data/recipePhotos';
 import { color, type } from '../../theme/brio';
 import { Button, Plate, Screen, Stamp } from '../brio';
 import { Text } from '../Text';
+import { useCanvas } from './Fit';
 import { BookmarkIcon } from './icons';
 
 const PILE: [string, number, number, number][] = [
@@ -23,7 +24,7 @@ const W = 390;
 const H = 322;
 
 export function Hello({ onStart }: { onStart: () => void }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useCanvas();
   // Smaller on short phones, so the words and the button are never pushed off.
   const k = Math.min(width, 430, Math.max(280, (height - 490) * (W / H))) / W;
   return (

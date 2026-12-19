@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Image, Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/tabs';
 import { color, margin } from '../../theme/brio';
@@ -8,6 +8,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 /** paper: most pages. butter: "today / now", with a faint paper grain. ink: the black moments. */
 export type Tone = 'paper' | 'butter' | 'ink';
+
+/** How much a parent has shrunk the page (onboarding on a small screen): the keyboard's height is measured outside it. */
+export const ScreenScale = createContext(1);
 
 const BG = { paper: color.paper, butter: color.butter, ink: color.ink } as const;
 
@@ -30,13 +33,15 @@ type Props = {
 export function Screen({ children, tone = 'paper', header, footer, scroll = true, tabs, page }: Props) {
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
-  const typing = useKeyboard();
+  const keyboard = useKeyboard();
+  const scale = useContext(ScreenScale);
+  const typing = keyboard > 0;
   // Only a page taller than its space gets the fades.
   const [room, setRoom] = useState(0);
   const [height, setHeight] = useState(0);
   const below = tabs ? tabSpace : footer ? 16 : insets.bottom + 16;
   return (
-    <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios'} style={[styles.fill, { backgroundColor: BG[tone], paddingTop: insets.top }]}>
+    <View style={[styles.fill, { backgroundColor: BG[tone], paddingTop: insets.top, paddingBottom: keyboard / scale }]}>
       {tone === 'butter' && <Grain />}
       <StatusBar style={tone === 'ink' ? 'light' : 'dark'} />
       {header && <View style={styles.header}>{header}</View>}
@@ -57,23 +62,29 @@ export function Screen({ children, tone = 'paper', header, footer, scroll = true
       )}
       </View>
       {footer && <View style={[styles.footer, { paddingBottom: typing ? 14 : Math.max(insets.bottom + 6, margin) }]}>{footer}</View>}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-/** Is the iPhone's keyboard up? The footer then sits right on it. */
+/** The height of the iPhone's keyboard, 0 when it's down. The footer then sits right on it. */
 function useKeyboard() {
-  const [up, setUp] = useState(false);
+  const [height, setHeight] = useState(0);
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
-    const show = Keyboard.addListener('keyboardWillShow', () => setUp(true));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setUp(false));
+    const show = Keyboard.addListener('keyboardWillShow', (e) => {
+      Keyboard.scheduleLayoutAnimation(e);
+      setHeight(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => {
+      Keyboard.scheduleLayoutAnimation(e);
+      setHeight(0);
+    });
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
-  return up;
+  return height;
 }
 
 /** The printed grain of butter surfaces. Put it first inside any butter-colored box (that box needs overflow hidden). */

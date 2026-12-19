@@ -10,7 +10,7 @@ const enabled = Platform.OS === 'ios' || Platform.OS === 'android';
  * - medium   medium impact: ticking an ingredient or a grocery, finishing a cooking step
  * - success  notification success: finishing a dinner, a badge, the streak, the challenge, saving
  * - warning  notification warning: delete, a timer ringing
- * - stamp    heavy impact: a stamp hitting the page, and nothing else
+ * - stamp    one heavy hit and a short rumble that dies away: a stamp hitting the page, and nothing else
  *
  * Never two at once: within 120 ms only the stronger one plays (a button's own light tap gives way
  * to the success its action fires).
@@ -29,8 +29,25 @@ const engines: Record<keyof typeof RANK, () => Promise<void>> = {
   medium: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
   success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
   warning: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
-  stamp: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
+  stamp: () => {
+    rumble();
+    return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  },
 };
+
+/**
+ * What follows the stamp's hit. expo-haptics only has single taps (no custom patterns), so these come so close
+ * together, each weaker, that they're felt as one thump dying away over 0.15 s.
+ */
+const RUMBLE = [
+  [28, Haptics.ImpactFeedbackStyle.Heavy],
+  [62, Haptics.ImpactFeedbackStyle.Medium],
+  [102, Haptics.ImpactFeedbackStyle.Light],
+  [150, Haptics.ImpactFeedbackStyle.Soft],
+] as const;
+function rumble() {
+  for (const [at, style] of RUMBLE) setTimeout(() => Haptics.impactAsync(style).catch(() => {}), at);
+}
 
 function fire(kind: keyof typeof RANK) {
   const now = Date.now();
