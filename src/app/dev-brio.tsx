@@ -30,9 +30,9 @@ export default function DevBrio() {
   const { restartOnboarding } = useStore();
   if (!__DEV__ && process.env.EXPO_PUBLIC_DEV_ROUTES !== '1') return null;
   const restart = async () => {
-    await AsyncStorage.removeItem(STEP_KEY);
+    await AsyncStorage.setItem(STEP_KEY, 'hello');
     restartOnboarding();
-    router.replace('/onboarding');
+    router.replace({ pathname: '/onboarding', params: { restart: String(Date.now()) } });
   };
   const photos = Object.values(recipePhotos).slice(0, 3);
   const onInk = tone === 'ink';

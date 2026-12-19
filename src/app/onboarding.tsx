@@ -4,7 +4,7 @@
  * so closing the app mid-way resumes there. Once finished it never shows again.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -14,7 +14,7 @@ import { Hello } from '../components/onboarding/Hello';
 import { Diet, Household, Name, Weeknight, When } from '../components/onboarding/Kitchen';
 import { TopBar } from '../components/onboarding/kit';
 import { STEP_KEY } from '../components/onboarding/stepKey';
-import { Text } from '../components/Text';
+import { Text, TextCap } from '../components/Text';
 import { track } from '../lib/analytics';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { ideaTime } from '../lib/dinnerTime';
@@ -41,7 +41,18 @@ const PROGRESS: Record<Exclude<Step, 'hello'>, [number, number]> = {
 /** What applies if a question is never touched. */
 const DEFAULTS = { household: 2, maxMinutes: 45, weekendsLonger: true, dinnerTime: '18:30', nightsPerWeek: 3 };
 
+/** Every screen is drawn to fit without scrolling, so the phone's text size setting doesn't enlarge it. */
 export default function Onboarding() {
+  return (
+    <TextCap.Provider value={1}>
+      <Steps />
+    </TextCap.Provider>
+  );
+}
+
+function Steps() {
+  // The dev page's restart sends a new value, so this starts over even if it was already open.
+  const { restart } = useLocalSearchParams<{ restart?: string }>();
   const { profile, setProfile, completeOnboarding, allRecipes } = useStore();
   const [step, setStep] = useState<Step | null>(null);
   const [asking, setAsking] = useState(false);
@@ -50,7 +61,7 @@ export default function Onboarding() {
     AsyncStorage.getItem(STEP_KEY)
       .then((v) => setStep(STEPS.includes(v as Step) ? (v as Step) : 'hello'))
       .catch(() => setStep('hello'));
-  }, []);
+  }, [restart]);
   useEffect(() => {
     if (!step) return;
     AsyncStorage.setItem(STEP_KEY, step).catch(() => {});
@@ -215,6 +226,6 @@ export default function Onboarding() {
 
 const styles = StyleSheet.create({
   page: { paddingBottom: 8 },
-  under: { alignSelf: 'center', marginTop: 8, minHeight: 36, justifyContent: 'center' },
+  under: { alignSelf: 'center', marginTop: 14 },
   underText: { fontWeight: '600' },
 });

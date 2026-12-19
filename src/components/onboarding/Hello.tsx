@@ -70,7 +70,7 @@ export function Hello({ onStart }: { onStart: () => void }) {
           </View>
         </View>
       </View>
-      <Text style={[type.xxl, styles.head]} maxFontSizeMultiplier={1.15}>
+      <Text style={[type.xxl, styles.head, { marginTop: height >= 800 ? 36 : 16 }]}>
         {'Saved 214.\nCooked 3.'}
       </Text>
       <Text style={[type.body, styles.body]}>Sound familiar? Brio is the recipe app built to get you cooking the things you save.</Text>
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   saved: { left: 20, backgroundColor: color.ink },
   cooked: { left: 258, backgroundColor: color.paper },
   labelText: { ...type.caption, fontSize: 14, lineHeight: 18, fontWeight: '700' },
-  head: { marginTop: 18, marginHorizontal: 4 },
+  head: { lineHeight: 48, marginHorizontal: 4 },
   body: { color: color.butterInk, marginTop: 12, marginHorizontal: 4 },
   trust: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 14, flexWrap: 'wrap' },
   trustText: { ...type.footnote, fontWeight: '600', color: color.butterInk },

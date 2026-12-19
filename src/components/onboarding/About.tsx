@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   rows: { gap: 10, marginTop: 20 },
   private: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 18 },
   bold: { fontWeight: '600' },
-  insightHead: { color: color.butter, fontSize: 42, lineHeight: 43, marginTop: 22 },
+  insightHead: { color: color.butter, fontSize: 42, lineHeight: 42, marginTop: 22 },
   insightBody: { color: '#CFCAC0', marginTop: 14 },
   compare: { flexDirection: 'row', gap: 10, marginTop: 26 },
   side: { flex: 1, minHeight: 218, borderRadius: 24, padding: 16, overflow: 'hidden' },

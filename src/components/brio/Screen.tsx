@@ -4,6 +4,7 @@ import { Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/tabs';
 import { color, margin } from '../../theme/brio';
+import { LinearGradient } from 'expo-linear-gradient';
 
 /** paper: most pages. butter: "today / now", with a faint paper grain. ink: the black moments. */
 export type Tone = 'paper' | 'butter' | 'ink';
@@ -30,19 +31,31 @@ export function Screen({ children, tone = 'paper', header, footer, scroll = true
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const typing = useKeyboard();
+  // Only a page taller than its space gets the fades.
+  const [room, setRoom] = useState(0);
+  const [height, setHeight] = useState(0);
   const below = tabs ? tabSpace : footer ? 16 : insets.bottom + 16;
   return (
     <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios'} style={[styles.fill, { backgroundColor: BG[tone], paddingTop: insets.top }]}>
       {tone === 'butter' && <Grain />}
       <StatusBar style={tone === 'ink' ? 'light' : 'dark'} />
       {header && <View style={styles.header}>{header}</View>}
+      <View style={styles.fill}>
       {scroll ? (
-        <ScrollView key={page} style={styles.fill} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: below }]}>
+        <ScrollView key={page} style={styles.fill} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setHeight(h)} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: below }]}>
           {children}
         </ScrollView>
       ) : (
         <View style={[styles.fill, styles.content, !footer && { paddingBottom: tabs ? tabSpace : insets.bottom }]}>{children}</View>
       )}
+      {/* A screen too tall for a small phone fades away at the edges instead of being sliced off. */}
+      {scroll && !tabs && height > room + 1 && (
+        <>
+          <LinearGradient colors={[BG[tone], `${BG[tone]}00`]} style={[styles.fade, styles.fadeTop]} />
+          <LinearGradient colors={[`${BG[tone]}00`, BG[tone]]} style={[styles.fade, styles.fadeBottom]} />
+        </>
+      )}
+      </View>
       {footer && <View style={[styles.footer, { paddingBottom: typing ? 14 : Math.max(insets.bottom + 6, margin) }]}>{footer}</View>}
     </KeyboardAvoidingView>
   );
@@ -74,6 +87,9 @@ export function Grain() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  fade: { position: 'absolute', left: 0, right: 0, height: 20, pointerEvents: 'none' },
+  fadeTop: { top: 0 },
+  fadeBottom: { bottom: 0 },
   header: { minHeight: 52, justifyContent: 'center', paddingHorizontal: margin },
   content: { paddingHorizontal: margin },
   footer: { paddingHorizontal: margin, paddingTop: 8, gap: 12 },

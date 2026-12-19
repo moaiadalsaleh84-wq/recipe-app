@@ -71,7 +71,7 @@ function Growing({ to, tint }: { to: number; tint: string }) {
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
     <View style={styles.title}>
-      <Text style={type.xl} accessibilityRole="header">
+      <Text style={[type.xl, styles.head]} accessibilityRole="header">
         {children}
       </Text>
       {!!sub && <Text style={[type.body, { color: color.ink2 }]}>{sub}</Text>}
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   top: { height: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
   back: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   chapters: { flex: 1 },
-  labels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  labels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6, height: 14, alignItems: 'center' },
   bold: { fontWeight: '700' },
   bars: { flexDirection: 'row', gap: 4 },
   bar: { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden' },
@@ -91,4 +91,5 @@ const styles = StyleSheet.create({
   skipSpot: { width: 40, alignItems: 'flex-end' },
   skip: { fontWeight: '600', color: color.ink2 },
   title: { gap: 10, marginTop: 22 },
+  head: { lineHeight: 40 },
 });
