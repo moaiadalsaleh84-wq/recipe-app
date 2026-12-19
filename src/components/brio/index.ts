@@ -4,4 +4,5 @@ export { Chip } from './Chip';
 export { OptionRow } from './OptionRow';
 export { Plate } from './Plate';
 export { Grain, Screen, type Tone } from './Screen';
+export { Stamp, type StampProps } from './stamp/Stamp';
 export { Tick } from './Tick';

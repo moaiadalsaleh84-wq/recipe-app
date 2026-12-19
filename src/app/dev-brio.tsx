@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Chip, Grain, OptionRow, Plate, Screen, type Tone } from '../components/brio';
+import { Button, Chip, Grain, OptionRow, Plate, Screen, Stamp, type Tone } from '../components/brio';
 import { Icon } from '../components/Icon';
 import { Text } from '../components/Text';
 import { recipePhotos } from '../data/recipePhotos';
+import { dinnerStamp } from '../lib/stampSeed';
 import { color, radius, type } from '../theme/brio';
 
 const TYPE = ['xxl', 'xl', 'l', 'm', 's', 'body', 'bodyBold', 'callout', 'footnote', 'caption'] as const;
 const DIET = ['Vegetarian', 'No pork', 'Halal', 'Gluten-free'];
 const TONES: Tone[] = ['paper', 'butter', 'ink'];
+/** Made-up dinners, only to show many stamps at once. */
+const DINNERS = Array.from({ length: 60 }, (_, i) => ({ recipeId: `demo-${i}`, date: new Date(2026, 9, 1 + i, 18, 30).toISOString() }));
 
 /**
  * Dev tool, not part of the app: every Brio base part on one page.
@@ -18,6 +21,8 @@ export default function DevBrio() {
   const [tone, setTone] = useState<Tone>('paper');
   const [diet, setDiet] = useState(['No pork']);
   const [one, setOne] = useState('videos');
+  const [presses, setPresses] = useState(0);
+  const [wall, setWall] = useState(false);
   if (process.env.EXPO_PUBLIC_DEV_ROUTES !== '1') return null;
   const photos = Object.values(recipePhotos).slice(0, 3);
   const onInk = tone === 'ink';
@@ -34,6 +39,29 @@ export default function DevBrio() {
       }
       footer={<Button label={onInk ? 'That makes sense' : 'Continue'} kind={onInk ? 'butter' : 'black'} onPress={() => {}} />}>
       <View style={styles.page}>
+        <View style={styles.stampStage}>
+          {presses > 0 && <Stamp key={presses} press backing size={180} seed="demo-press" day="18" month="dec" ring="cooked by sam" />}
+        </View>
+        <Button label="Stamp it" onPress={() => setPresses((n) => n + 1)} />
+        <View style={styles.wrap}>
+          <Stamp size={96} seed="demo-date" day="19" month="dec" ring="cooked by sam" />
+          <Stamp size={96} seed="demo-long" day="3" month="dec" ring="cooked by maximiliana-josephine" />
+          <Stamp size={64} kind="solid" seed="demo-solid" day="3" month="wks" />
+          <Stamp size={64} kind="solid" seed="demo-check" day="✓" />
+          <Stamp size={64} kind="solid" seed="demo-yes" day="yes" color={color.basil} />
+          <Stamp size={64} kind="star" seed="demo-star" day="1st" month="time" />
+          <Stamp size={64} kind="star" seed="demo-star2" day="★" />
+          <Stamp size={64} kind="fav" seed="demo-fav" day="fave" />
+          <Stamp size={64} kind="fav" seed="demo-fav2" day="♥" />
+        </View>
+        <Button label={wall ? 'Hide the 60 stamps' : 'Show 60 stamps'} kind="outline" onPress={() => setWall((w) => !w)} />
+        {wall && (
+          <View style={styles.wrap}>
+            {DINNERS.map((d) => (
+              <Stamp key={d.recipeId} size={50} ring="cooked" {...dinnerStamp(d)} />
+            ))}
+          </View>
+        )}
         {TYPE.map((k) => (
           <Text key={k} style={[type[k], text]}>{k.length < 4 ? `Saved 214. Cooked 3.` : `${k}: cook what you save`}</Text>
         ))}
@@ -83,6 +111,7 @@ export default function DevBrio() {
 
 const styles = StyleSheet.create({
   page: { gap: 16, paddingTop: 8 },
+  stampStage: { height: 200, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { width: 72, alignItems: 'center', gap: 4 },
   dot: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color.line },
