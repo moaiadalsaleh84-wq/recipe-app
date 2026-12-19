@@ -24,7 +24,8 @@ export type StampProps = {
   ring?: string;
   color?: string;
   backing?: boolean;
-  /** Press it onto the page when it appears, with a thump. Change `key` to press again. */
+  /** Press it onto the page when it appears, with a thump. Change `key` to press again. The button that
+   *  causes it must be silent, or you feel two beats. */
   press?: boolean;
   /** The moment it hits. */
   onImpact?: () => void;

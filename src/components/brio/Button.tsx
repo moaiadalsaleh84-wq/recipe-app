@@ -23,11 +23,13 @@ type Props = {
   kind?: ButtonKind;
   small?: boolean;
   disabled?: boolean;
+  /** No tap of its own: for a button that presses a stamp, so the stamp's thump is the only one felt. */
+  silent?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
 
-export function Button({ label, onPress, kind = 'black', small, disabled, style, testID }: Props) {
+export function Button({ label, onPress, kind = 'black', small, disabled, silent, style, testID }: Props) {
   const press = usePress({ scale: 1, drop: LIP });
   const k = KINDS[kind];
   const shape: ViewStyle = { borderRadius: small ? radius.buttonSmall : radius.button, borderCurve: 'continuous' };
@@ -38,7 +40,7 @@ export function Button({ label, onPress, kind = 'black', small, disabled, style,
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={() => {
-        haptics.soft('tap');
+        if (!silent) haptics.soft('tap');
         onPress();
       }}
       onPressIn={press.onPressIn}

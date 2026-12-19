@@ -53,7 +53,7 @@ export default function DevBrio() {
         <View style={styles.stampStage}>
           {presses > 0 && <Stamp key={presses} press backing size={180} seed="demo-press" day="18" month="dec" ring="cooked by sam" />}
         </View>
-        <Button label="Stamp it" onPress={() => setPresses((n) => n + 1)} />
+        <Button label="Stamp it" silent onPress={() => setPresses((n) => n + 1)} />
         <View style={styles.wrap}>
           <Stamp size={96} seed="demo-date" day="19" month="dec" ring="cooked by sam" />
           <Stamp size={96} seed="demo-long" day="3" month="dec" ring="cooked by maximiliana-josephine" />
