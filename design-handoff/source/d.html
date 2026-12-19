@@ -1,0 +1,135 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="kit.js"></script>
+<style>
+.appicon { border-radius: 23%; display: flex; align-items: center; justify-content: center; font-family: 'Brico'; font-weight: 800; font-stretch: 87%; line-height: 1; letter-spacing: -0.03em; }
+.obnav { position: absolute; top: 54px; left: 16px; right: 16px; height: 56px; display: flex; align-items: center; gap: 14px; z-index: 5; }
+.dots { flex: 1; display: flex; gap: 6px; }
+.dots i { flex: 1; height: 6px; border-radius: 3px; background: var(--fill); }
+.dots i.on { background: #000; }
+.foot-cta { position: absolute; left: 16px; right: 16px; bottom: 42px; z-index: 5; }
+
+/* ---------- Welcome ---------- */
+#welcome .sky { position: absolute; inset: 0; }
+#welcome .pl { position: absolute; }
+#welcome .copy { position: absolute; left: 20px; right: 20px; top: 470px; z-index: 3; }
+
+/* ---------- Where ---------- */
+#where .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+#where .opt { height: 96px; border-radius: 22px; background: var(--fill); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+#where .opt .g { width: 30px; height: 30px; display: flex; align-items: center; justify-content: flex-start; }
+#where .opt b { font-size: 16px; line-height: 19px; }
+#where .opt.on { background: #000; color: #fff; }
+#where .opt .ck { position: absolute; right: 12px; top: 12px; width: 24px; height: 24px; border-radius: 12px; box-shadow: inset 0 0 0 2px #CFCBC2; display: flex; align-items: center; justify-content: center; }
+#where .opt.on .ck { background: var(--butter); box-shadow: none; }
+
+/* ---------- Dinner time ---------- */
+#when .wheel { margin-top: 18px; height: 168px; border-radius: 26px; background: var(--fill); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#when .wheel .sel { position: absolute; left: 12px; right: 12px; top: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+#when .wheel div.t { position: relative; font-family: 'Brico'; font-weight: 700; font-stretch: 90%; height: 56px; display: flex; align-items: center; font-feature-settings: 'tnum' 1; }
+#when .seg { display: flex; gap: 8px; margin-top: 12px; }
+#when .seg span { flex: 1; height: 52px; border-radius: 16px; background: var(--fill); display: flex; align-items: center; justify-content: center; font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 24px; }
+#when .seg span.on { background: var(--butter); box-shadow: inset 0 0 0 2.5px #000; }
+#when .preview { margin-top: 18px; border-radius: 20px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; background: #2b2b2b; color: #fff; }
+
+/* ---------- Paywall ---------- */
+#pay .hero { position: absolute; top: 0; left: 0; right: 0; height: 222px; }
+#pay .ben { display: flex; gap: 12px; align-items: center; padding: 5px 0; }
+#pay .ben .ic { width: 38px; height: 38px; border-radius: 19px; background: #FFF4CC; display: flex; align-items: center; justify-content: center; flex: none; }
+#pay .ben b { font-size: 16px; display: block; line-height: 20px; }
+#pay .ben span { font-size: 13px; color: var(--ink-2); line-height: 17px; }
+#pay .plans { display: flex; gap: 10px; margin-top: 12px; }
+#pay .plan { flex: 1; border-radius: 20px; padding: 12px 14px; background: var(--fill); position: relative; }
+#pay .plan.on { background: #fff; box-shadow: inset 0 0 0 2.5px #000; }
+#pay .plan .tag { position: absolute; top: -10px; left: 12px; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--butter); font-size: 12px; font-weight: 700; display: flex; align-items: center; }
+</style></head><body>
+
+<!-- ===== WELCOME ===== -->
+<div class="phone" id="welcome">
+  <div class="sky butter"></div>
+  <div class="sb"></div>
+  <div class="d" style="position:absolute;top:66px;left:0;right:0;text-align:center;font-size:30px;letter-spacing:-0.03em;z-index:3">brio</div>
+  <div class="pl plate" style="left:-26px;top:140px;width:150px;height:150px;background-image:url(img/butter-chicken.jpg);box-shadow:0 0 0 6px #fff,0 20px 30px -12px rgba(90,60,0,.5)"></div>
+  <div class="pl plate" style="left:150px;top:118px;width:118px;height:118px;background-image:url(img/pepper-feta-penne.jpg);box-shadow:0 0 0 5px #fff,0 18px 26px -12px rgba(90,60,0,.5)"></div>
+  <div class="pl plate" style="left:282px;top:168px;width:140px;height:140px;background-image:url(img/chicken-biryani.jpg);box-shadow:0 0 0 6px #fff,0 20px 30px -12px rgba(90,60,0,.5)"></div>
+  <div class="pl plate" style="left:66px;top:300px;width:112px;height:112px;background-image:url(img/margherita-pizza.jpg);box-shadow:0 0 0 5px #fff,0 18px 26px -12px rgba(90,60,0,.5)"></div>
+  <div class="pl plate" style="left:200px;top:262px;width:124px;height:124px;background-image:url(img/chicken-fried-rice.jpg);box-shadow:0 0 0 5px #fff,0 18px 26px -12px rgba(90,60,0,.5)"></div>
+  <div class="pl stampwrap" style="left:92px;top:96px" data-stamp='{"size":74,"day":"14","month":"dec","ring":"cooked","backing":true,"rot":-16,"press":0.35}'></div>
+  <div class="pl stampwrap" style="left:290px;top:326px" data-stamp='{"size":64,"kind":"star","day":"1st","month":"time","rot":12,"press":0.2}'></div>
+  <div class="copy">
+    <div class="d" style="font-size:50px;line-height:48px;letter-spacing:-0.025em">The recipes you save, finally cooked.</div>
+    <div class="body" style="color:var(--butter-ink);margin-top:12px">Save from TikTok, Instagram, YouTube or any website. Brio turns them into dinners you’ll actually make.</div>
+  </div>
+  <div class="foot-cta"><div class="btn ink">Get started</div><div class="cal b" style="text-align:center;margin-top:16px;color:var(--butter-ink)">I already have an account</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== WHERE ===== -->
+<div class="phone" id="where">
+  <div class="sb"></div>
+  <div class="obnav"><div class="round f" data-i="back"></div><div class="dots"><i class="on"></i><i class="on"></i><i></i></div><div class="cal b mute" style="width:44px;text-align:right">Skip</div></div>
+  <div class="pad" style="padding-top:124px">
+    <div class="d h-xl">Where do your recipes live now?</div>
+    <div class="body mute" style="margin-top:8px">Pick all that apply. Brio will show you how to save from each one.</div>
+    <div class="grid">
+      <div class="opt on"><div class="g"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="4" width="13" height="16" rx="3"/><path d="m17 9 4-2.5v11L17 15z"/></svg></div><b>Videos<br><span style="font-weight:500;font-size:13px;opacity:.75">TikTok, Reels, Shorts</span></b><span class="ck" data-i="check:#000:13"></span></div>
+      <div class="opt on"><div class="g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></div><b>Recipe websites</b><span class="ck" data-i="check:#000:13"></span></div>
+      <div class="opt on"><div class="g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></svg></div><b>Screenshots</b><span class="ck" data-i="check:#000:13"></span></div>
+      <div class="opt"><div class="g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5v13c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5v-13ZM12 6v13.5"/></svg></div><b>Cookbooks</b><span class="ck"></span></div>
+      <div class="opt on"><div class="g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 18c3-1 4-6 7-6s2 5 5 5 3-3 4-4"/><path d="M4 21h16"/></svg></div><b>Handwritten cards<br><span style="font-weight:500;font-size:13px;opacity:.75">from family</span></b><span class="ck" data-i="check:#000:13"></span></div>
+      <div class="opt"><div class="g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"><path d="M12 4a6 6 0 0 0-3.5 10.9V17h7v-2.1A6 6 0 0 0 12 4ZM9.5 20h5"/></svg></div><b>In my head</b><span class="ck"></span></div>
+    </div>
+  </div>
+  <div class="foot-cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== WHEN ===== -->
+<div class="phone" id="when">
+  <div class="sb"></div>
+  <div class="obnav"><div class="round f" data-i="back"></div><div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div><div style="width:44px"></div></div>
+  <div class="pad" style="padding-top:124px">
+    <div class="d h-xl">When’s dinner, usually?</div>
+    <div class="wheel">
+      <div class="sel"></div>
+      <div class="t" style="font-size:22px;color:#b7b2a8">18:00</div>
+      <div class="t" style="font-size:34px">18:30</div>
+      <div class="t" style="font-size:22px;color:#b7b2a8">19:00</div>
+    </div>
+    <div class="d7 h-s" style="margin-top:24px">How many dinners a week do you want to cook?</div>
+    <div class="seg"><span>2</span><span class="on">3</span><span>4</span><span>5</span><span>7</span></div>
+    <div class="foot mute" style="margin-top:8px">Start small. You can change it anytime.</div>
+    <div class="preview">
+      <div class="appicon butter" style="width:34px;height:34px;font-size:26px;padding-bottom:4px;border-radius:9px;flex:none">b</div>
+      <div style="flex:1;font-size:13px;line-height:17px"><b>Butter chicken tonight?</b> <span style="color:#a9a49a">17:30</span><br><span style="color:#d7d2c8">One idea, an hour before dinner. Never more than one a day.</span></div>
+    </div>
+  </div>
+  <div class="foot-cta"><div class="btn go">Send me one idea a day</div><div class="cal b" style="text-align:center;margin-top:16px">Not now</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== PAYWALL ===== -->
+<div class="phone" id="pay">
+  <div class="hero butter">
+    <div class="plate" style="position:absolute;left:30px;top:62px;width:120px;height:120px;background-image:url(img/butter-chicken.jpg);box-shadow:0 0 0 5px #fff,0 16px 24px -10px rgba(90,60,0,.5);z-index:2"></div>
+    <div class="plate" style="position:absolute;left:132px;top:104px;width:96px;height:96px;background-image:url(img/pepper-feta-penne.jpg);box-shadow:0 0 0 5px #fff,0 16px 24px -10px rgba(90,60,0,.5);z-index:2"></div>
+    <div class="plate" style="position:absolute;left:222px;top:56px;width:136px;height:136px;background-image:url(img/chicken-biryani.jpg);box-shadow:0 0 0 5px #fff,0 16px 24px -10px rgba(90,60,0,.5);z-index:2"></div>
+    <div class="stampwrap" style="left:300px;top:146px;z-index:3" data-stamp='{"size":70,"kind":"solid","day":"pro","month":"","rot":-12,"press":0.2}'></div>
+  </div>
+  <div class="sb"></div>
+  <div class="round w" style="position:absolute;top:56px;left:16px;z-index:4" data-i="close"></div>
+  <div class="pad" style="position:absolute;top:240px;left:0;right:0">
+    <div class="d h-xl">Cook more of what you save.</div>
+    <div style="margin-top:10px">
+      <div class="ben"><div class="ic"><svg width="22" height="14" viewBox="0 0 24 14" fill="none" stroke="#000" stroke-width="2.3"><path d="M12 7c-2-3-3.6-4.5-6-4.5a4.5 4.5 0 0 0 0 9c2.4 0 4-1.5 6-4.5Zm0 0c2 3 3.6 4.5 6 4.5a4.5 4.5 0 0 0 0-9c-2.4 0-4 1.5-6 4.5Z"/></svg></div><div><b>Save without limits</b><span>Free: 10 recipes</span></div></div>
+      <div class="ben"><div class="ic"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="#000" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="2.5" width="12" height="17" rx="2.5"/><path d="M5 9h12M8 5.5v1.5M8 11.5v3"/></svg></div><div><b>Fridge photo</b><span>See what you can cook from what you have</span></div></div>
+      <div class="ben"><div class="ic"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="#000" stroke-width="2.2"><circle cx="6" cy="11" r="3"/><circle cx="16" cy="5.5" r="2.5"/><circle cx="16" cy="16.5" r="2.5"/><path d="M8.6 9.6 13.8 6.7M8.6 12.4l5.2 2.9"/></svg></div><div><b>Waste-free weeks</b><span>Plans that use up everything you buy</span></div></div>
+      <div class="ben"><div class="ic"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="#000" stroke-width="2.2"><circle cx="11" cy="12" r="8"/><path d="M11 7.5V12l3 2"/></svg></div><div><b>Serve at</b><span>Every dish ready at the same time</span></div></div>
+    </div>
+    <div class="plans">
+      <div class="plan on"><span class="tag">7 days free</span><div class="d7 h-s" style="margin-top:4px">Yearly</div><div class="cal b" style="margin-top:2px">$29.99 a year</div><div class="foot mute">$0.58 a week</div></div>
+      <div class="plan"><div class="d7 h-s" style="margin-top:4px">Monthly</div><div class="cal b" style="margin-top:2px">$4.99 a month</div><div class="foot mute">Cancel anytime</div></div>
+    </div>
+  </div>
+  <div class="foot-cta" style="bottom:34px"><div class="btn go">Start my free week</div><div class="foot mute" style="text-align:center;margin-top:12px;line-height:16px">Free for 7 days, then $29.99 a year. We’ll remind you 2 days before it ends.<br><b style="color:#000">Not now</b></div></div>
+  <div class="home-ind"></div>
+</div>
+</body></html>

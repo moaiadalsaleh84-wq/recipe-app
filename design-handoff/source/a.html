@@ -1,0 +1,199 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="kit.js"></script>
+<style>
+/* ---------- 03 Today ---------- */
+#today .sky { position: absolute; top: 0; left: 0; right: 0; height: 404px; }
+#today .when { position: absolute; top: 60px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+#today .run { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 4px; border-radius: 16px; background: rgba(255,255,255,.7); font-size: 13px; font-weight: 700; }
+#today .title { position: absolute; top: 102px; left: 16px; right: 16px; z-index: 2; }
+#today .week { position: absolute; top: 222px; left: 16px; right: 16px; display: flex; justify-content: space-between; z-index: 2; }
+#today .day { width: 44px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--butter-ink); }
+#today .day .p { width: 44px; height: 44px; position: relative; }
+#today .day .p .plate { width: 44px; height: 44px; box-shadow: 0 0 0 2.5px #fff, 0 4px 8px -2px rgba(90,60,0,.4); }
+#today .day .p .tick { position: absolute; right: -5px; bottom: -4px; }
+#today .day .p.empty { border-radius: 22px; box-shadow: inset 0 0 0 2px rgba(92,71,0,.22); display: flex; align-items: center; justify-content: center; font-family: 'Brico'; font-weight: 700; font-size: 16px; color: rgba(92,71,0,.55); }
+#today .day .p.tonight { border-radius: 22px; background: #fff; box-shadow: 0 0 0 2.5px #000; display: flex; align-items: center; justify-content: center; font-family: 'Brico'; font-weight: 800; font-size: 22px; }
+#today .day.now { color: #000; }
+#today .goal { position: absolute; top: 302px; left: 16px; right: 16px; z-index: 2; display: flex; align-items: center; gap: 10px; }
+#today .bars { display: flex; gap: 4px; }
+#today .bars i { width: 26px; height: 8px; border-radius: 4px; background: rgba(92,71,0,.18); }
+#today .bars i.on { background: #000; }
+#today .bars i.next { background: repeating-linear-gradient(135deg, #000 0 3px, transparent 3px 6px); opacity: .55; }
+#today .card { position: absolute; top: 346px; left: 16px; right: 16px; z-index: 3; }
+#today .pic { height: 214px; border-radius: 28px; position: relative; box-shadow: 0 18px 36px -18px rgba(60,30,0,.55); background-position: center 58%; }
+#today .pic .gchip { position: absolute; }
+#today .meta { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+#today .have { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 7px; border-radius: 15px; background: var(--basil-soft); color: var(--basil-text); font-size: 14px; font-weight: 600; }
+#today .have .c { width: 18px; height: 18px; border-radius: 9px; background: var(--basil); display: inline-flex; align-items: center; justify-content: center; }
+#today .acts { display: flex; gap: 12px; margin-top: 14px; }
+#today .waiting { position: absolute; top: 704px; left: 16px; right: 16px; }
+#today .wrow { display: flex; gap: 14px; margin-top: 12px; }
+#today .wrow .plate { width: 66px; height: 66px; }
+
+/* ---------- 07 Stamped ---------- */
+#done { background: #fff; }
+#done .top { position: absolute; top: 54px; left: 16px; right: 16px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
+#done .mini { display: flex; gap: 6px; }
+#done .mini .m { width: 26px; height: 26px; border-radius: 13px; box-shadow: inset 0 0 0 1.5px var(--line); }
+#done .mini .m.ate { box-shadow: 0 0 0 2px #fff, 0 2px 5px rgba(0,0,0,.25); background-size: cover; background-position: center; }
+#done .mini .m.new { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tomato); }
+#done .stage { position: absolute; top: 124px; left: 0; right: 0; height: 330px; }
+#done .stage .plate { position: absolute; left: 58px; top: 10px; width: 274px; height: 274px; }
+#done .specks { position: absolute; inset: 0; }
+#done .tag { position: absolute; left: 100px; top: 0; z-index: 3; }
+#done .text { position: absolute; top: 470px; left: 16px; right: 16px; }
+#done .unlock { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 10px 14px 10px 10px; border-radius: 20px; background: #FFF7D6; box-shadow: inset 0 0 0 1.5px #F5DE8A; }
+#done .again { display: flex; gap: 8px; margin-top: 10px; }
+#done .again .chip { height: 40px; font-size: 15px; padding: 0 15px; }
+#done .again .chip.on { background: var(--basil); color: #fff; }
+#done .bar { position: absolute; left: 16px; right: 16px; bottom: 42px; }
+
+/* ---------- 08 Wall ---------- */
+#wall .head { position: absolute; top: 58px; left: 16px; right: 16px; }
+#wall .months { display: flex; align-items: center; justify-content: space-between; }
+#wall .stats { display: flex; gap: 0; margin-top: 14px; border-top: 1.5px solid #000; }
+#wall .stats > div { flex: 1; padding-top: 8px; }
+#wall .stats > div + div { padding-left: 12px; border-left: 1px solid var(--line); margin-top: 8px; padding-top: 0; }
+#wall .stats .v { font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 30px; line-height: 32px; letter-spacing: -0.015em; }
+#wall .stats .l { font-size: 13px; color: var(--ink-2); line-height: 16px; }
+#wall .grid { position: absolute; top: 218px; left: 12px; right: 12px; }
+#wall .dow, #wall .cal { display: grid; grid-template-columns: repeat(7, 1fr); }
+#wall .dow { font-size: 11px; font-weight: 700; color: var(--ink-3); text-align: center; margin-bottom: 6px; }
+#wall .cell { height: 60px; display: flex; flex-direction: column; align-items: center; position: relative; }
+#wall .cell .plate { width: 42px; height: 42px; box-shadow: 0 0 0 2.5px #fff, 0 4px 9px -3px rgba(60,30,0,.45); }
+#wall .cell .n { font-size: 10.5px; font-weight: 700; color: var(--ink-3); margin-top: 4px; font-feature-settings: 'tnum' 1; }
+#wall .cell .no { width: 42px; height: 42px; border-radius: 21px; background: var(--fill); }
+#wall .cell .fut { width: 42px; height: 42px; border-radius: 21px; box-shadow: inset 0 0 0 1.5px var(--line); }
+#wall .cell .badge { position: absolute; right: 0; top: -4px; }
+#wall .cell.now .plate { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--tomato), 0 6px 12px -3px rgba(60,30,0,.45); }
+#wall .cell.now .n { color: var(--tomato-text); }
+#wall .legend { position: absolute; top: 540px; left: 16px; right: 16px; }
+#wall .lrow { display: flex; gap: 10px; margin-top: 10px; }
+#wall .lrow > div { flex: 1; display: flex; gap: 8px; align-items: center; background: var(--fill); border-radius: 16px; padding: 8px 10px 8px 8px; }
+#wall .lrow .t { font-size: 13px; line-height: 16px; }
+#wall .lrow .t b { display: block; font-size: 15px; }
+</style></head><body>
+
+<!-- ===== 03 TODAY ===== -->
+<div class="phone" id="today">
+  <div class="sky butter"></div>
+  <div class="sb"></div>
+  <div class="when">
+    <div class="cal b" style="color:var(--butter-ink)">Friday, 17:30</div>
+    <div class="run"><span data-stamp='{"size":24,"kind":"solid","day":"3","month":"","rot":-8,"press":0}'></span>3 weeks in a row</div>
+  </div>
+  <div class="title d h-xxl">What’s for dinner, Sam?</div>
+  <div class="week">
+    <div class="day"><div class="p"><div class="plate" style="background-image:url(img/butter-chicken.jpg)"></div><div class="tick" data-stamp='{"size":20,"kind":"solid","day":"✓","month":"","rot":0,"press":0}'></div></div>Mon</div>
+    <div class="day"><div class="p empty">15</div>Tue</div>
+    <div class="day"><div class="p"><div class="plate" style="background-image:url(img/chicken-fried-rice.jpg)"></div><div class="tick" data-stamp='{"size":20,"kind":"solid","day":"✓","month":"","rot":0,"press":0}'></div></div>Wed</div>
+    <div class="day"><div class="p empty">17</div>Thu</div>
+    <div class="day now"><div class="p tonight">?</div>Tonight</div>
+    <div class="day"><div class="p empty" style="opacity:.6">19</div>Sat</div>
+    <div class="day"><div class="p empty" style="opacity:.6">20</div>Sun</div>
+  </div>
+  <div class="goal">
+    <div class="bars"><i class="on"></i><i class="on"></i><i class="next"></i></div>
+    <div class="cal" style="color:var(--butter-ink)"><b style="color:#000">Cook tonight</b> for a 4-week run</div>
+  </div>
+  <div class="card">
+    <div class="pic photo" style="background-image:url(img/butter-chicken.jpg)">
+      <div class="gchip glass" style="left:12px;top:12px">From your plan</div>
+      <div class="gchip glass" style="right:12px;top:12px"><span data-i="clock" style="display:inline-flex"></span>45 min</div>
+    </div>
+    <div class="meta">
+      <div class="d h-l">Butter chicken</div>
+      <div class="have"><span class="c" data-i="check:#fff:11"></span>Have 6 of 8</div>
+    </div>
+    <div class="acts">
+      <div class="btn go" style="flex:1">Cook tonight</div>
+      <div class="btn line" style="width:56px;flex:none" data-i="shuffle"></div>
+    </div>
+  </div>
+  <div class="waiting">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="d h-m">Saved, not cooked yet</div><div class="cal mute b">14</div></div>
+    <div class="wrow"><div class="plate" style="background-image:url(img/pepper-feta-penne.jpg)"></div><div class="plate" style="background-image:url(img/chicken-biryani.jpg)"></div><div class="plate" style="background-image:url(img/masala-dosa.jpg)"></div><div class="plate" style="background-image:url(img/mushroom-spaghetti.jpg)"></div><div class="plate" style="background-image:url(img/margherita-pizza.jpg)"></div></div>
+  </div>
+  <div class="tabs" data-on="today"></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== 07 STAMPED ===== -->
+<div class="phone" id="done">
+  <div class="sb"></div>
+  <div class="top">
+    <div class="round f" data-i="close"></div>
+    <div class="mini">
+      <div class="m ate" style="background-image:url(img/butter-chicken.jpg)"></div>
+      <div class="m"></div>
+      <div class="m ate" style="background-image:url(img/chicken-fried-rice.jpg)"></div>
+      <div class="m"></div>
+      <div class="m ate new" style="background-image:url(img/pepper-feta-penne.jpg)"></div>
+      <div class="m"></div><div class="m"></div>
+    </div>
+    <div style="width:44px"></div>
+  </div>
+  <div class="stage">
+    <div class="plate big" style="background-image:url(img/pepper-feta-penne.jpg)"></div>
+    <svg class="specks" viewBox="0 0 390 330"><g fill="#FF4A1C">
+      <circle cx="342" cy="188" r="3"/><circle cx="355" cy="214" r="1.8"/><circle cx="214" cy="318" r="2.2"/><circle cx="330" cy="300" r="2.6"/><circle cx="360" cy="262" r="1.4"/><circle cx="236" cy="326" r="1.3"/></g></svg>
+    <div class="stampwrap" style="left:206px;top:168px" data-stamp='{"size":156,"day":"18","month":"dec","ring":"cooked by sam","backing":true,"rot":-14,"press":0.45}'></div>
+    <div class="tag gchip glass" style="top:4px;left:96px"><span data-i="camera" style="display:inline-flex;transform:scale(.8)"></span>Your photo</div>
+  </div>
+  <div class="text">
+    <div class="d h-xl">That’s 3 this week.</div>
+    <div class="body mute" style="margin-top:6px">Goal done, with the weekend to spare.</div>
+    <div class="unlock">
+      <div data-stamp='{"size":50,"kind":"star","day":"1st","month":"time","rot":-8,"press":0.2}'></div>
+      <div class="foot" style="font-size:14px;line-height:19px"><b>New stamp: First time.</b><br><span class="mute">You’ve now cooked 9 recipes you saved.</span></div>
+    </div>
+    <div class="cal b" style="margin-top:18px">Make it again?</div>
+    <div class="again"><span class="chip on"><span data-i="check:#fff:13"></span>Often</span><span class="chip">Sometimes</span><span class="chip">Not again</span></div>
+  </div>
+  <div class="bar"><div class="btn go">Put it on my wall</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== 08 WALL ===== -->
+<div class="phone" id="wall">
+  <div class="sb"></div>
+  <div class="head">
+    <div class="months">
+      <div style="display:flex;align-items:baseline;gap:10px"><div class="d h-xl">December</div><div class="d7 h-m" style="color:var(--ink-3)">2026</div></div>
+      <div class="round f" data-i="share"></div>
+    </div>
+    <div class="stats">
+      <div><div class="v">11</div><div class="l">dinners<br>cooked</div></div>
+      <div><div class="v">6</div><div class="l">new recipes<br>tried</div></div>
+      <div><div class="v">3</div><div class="l">weeks in a row<br>at your goal</div></div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+    <div class="cal" id="calgrid"></div>
+  </div>
+  <div class="legend">
+    <div class="d h-s">Your stamps this month</div>
+    <div class="lrow">
+      <div><span data-stamp='{"size":38,"kind":"star","day":"1st","month":"time","rot":-6,"press":0.2}'></span><div class="t"><b>6</b>first times</div></div>
+      <div><span data-stamp='{"size":38,"kind":"fav","day":"fave","month":"","rot":7,"press":0.2}'></span><div class="t"><b>1</b>new favorite</div></div>
+      <div><span data-stamp='{"size":38,"kind":"solid","day":"3","month":"wks","rot":-4,"press":0.1}'></span><div class="t"><b>3</b>goal weeks</div></div>
+    </div>
+  </div>
+  <div class="tabs" data-on="wall"></div>
+  <div class="home-ind"></div>
+</div>
+<script>
+// December 2026 starts on a Tuesday.
+const ate = { 1: 'margherita-pizza', 2: 'butter-chicken', 4: 'mushroom-spaghetti', 5: 'chicken-fried-rice', 7: 'butter-chicken', 8: 'masala-dosa', 10: 'chicken-biryani', 11: 'apple-turnovers', 14: 'butter-chicken', 16: 'chicken-fried-rice', 18: 'pepper-feta-penne' };
+const badge = { 4: 'star', 8: 'star', 10: 'star', 11: 'star', 14: 'fav', 18: 'star' };
+let h = '<div class="cell"></div>';
+for (let d = 1; d <= 31; d++) {
+  let inner;
+  if (ate[d]) inner = `<div class="plate" style="background-image:url(img/${ate[d]}.jpg)"></div>`;
+  else inner = `<div class="${d < 18 ? 'no' : 'fut'}"></div>`;
+  const b = badge[d] ? `<div class="badge" data-stamp='{"size":20,"kind":"${badge[d]}","day":"${badge[d] === 'star' ? '★' : '♥'}","month":"","rot":${(d * 17) % 30 - 15},"press":0}'></div>` : '';
+  h += `<div class="cell ${d === 18 ? 'now' : ''}">${inner}${b}<div class="n">${d}</div></div>`;
+}
+document.getElementById('calgrid').innerHTML = h;
+</script>
+</body></html>

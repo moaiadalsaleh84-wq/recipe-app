@@ -1,0 +1,207 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="kit.js"></script>
+<style>
+.appicon { border-radius: 23%; display: flex; align-items: center; justify-content: center; font-family: 'Brico'; font-weight: 800; font-stretch: 87%; line-height: 1; letter-spacing: -0.03em; }
+.navbar { position: absolute; top: 54px; left: 16px; right: 16px; height: 56px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
+.bbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 16px 42px; display: flex; gap: 12px; z-index: 6; background: linear-gradient(rgba(255,255,255,0), #fff 22px); }
+
+/* ---------- 01 Share ---------- */
+#share .video { position: absolute; inset: 0; background: url(img/pepper-feta-penne.jpg) 60% center / auto 100%; filter: saturate(1.1); }
+#share .video::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,0) 18%, rgba(0,0,0,0) 22%, rgba(0,0,0,.55) 40%); }
+#share .creator { position: absolute; left: 16px; top: 236px; right: 84px; color: #fff; z-index: 2; }
+#share .creator .av { width: 30px; height: 30px; border-radius: 15px; background: #E0567A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; border: 2px solid #fff; }
+#share .rail { position: absolute; right: 14px; top: 120px; display: flex; flex-direction: column; gap: 16px; align-items: center; color: #fff; font-size: 12px; font-weight: 700; z-index: 2; }
+#share .rail div { display: flex; flex-direction: column; align-items: center; gap: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+#share .prog { position: absolute; left: 0; right: 0; top: 330px; height: 3px; background: rgba(255,255,255,.3); z-index: 2; }
+#share .prog i { display: block; width: 62%; height: 100%; background: #fff; }
+#share .dim { position: absolute; inset: 0; background: rgba(0,0,0,.30); z-index: 3; }
+#share .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 484px; background: #fff; border-radius: 36px 36px 0 0; z-index: 4; padding: 10px 20px 0; box-shadow: 0 -10px 40px rgba(0,0,0,.25); }
+#share .grab { width: 38px; height: 5px; border-radius: 3px; background: #D9D6CF; margin: 0 auto 14px; }
+#share .found { margin-top: 18px; }
+#share .found > div { display: flex; align-items: center; gap: 12px; height: 44px; font-size: 16px; }
+#share .found > div + div { border-top: 1px solid var(--line); }
+#share .found .t { width: 24px; height: 24px; border-radius: 12px; background: var(--basil); display: flex; align-items: center; justify-content: center; flex: none; }
+#share .found .r { margin-left: auto; color: var(--ink-2); font-size: 14px; }
+
+/* ---------- 02 Read ---------- */
+#read .raw { background: var(--fill); border-radius: 22px 22px 22px 6px; padding: 13px 15px 15px; font-size: 15px; line-height: 24px; color: #3b3832; position: relative; }
+#read mark { background: linear-gradient(transparent 14%, var(--butter) 14%, var(--butter) 86%, transparent 86%); color: #000; padding: 0 2px; border-radius: 4px; font-weight: 500; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#read .became { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+#read .became::before, #read .became::after { content: ''; height: 2px; flex: 1; background: repeating-linear-gradient(90deg, #cfcbc2 0 6px, transparent 6px 11px); }
+#read .row { display: flex; align-items: center; height: 42px; border-bottom: 1px solid var(--line); font-size: 17px; }
+#read .row .mk { width: 4px; height: 18px; border-radius: 2px; background: var(--butter); margin-right: 10px; }
+#read .row .n { font-weight: 500; flex: 1; }
+#read .row .a { font-weight: 600; font-feature-settings: 'tnum' 1; }
+#read .row .w { color: var(--ink-3); font-size: 13px; margin-right: 8px; text-decoration: line-through; }
+#read .ask { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+#read .ask .chip { height: 32px; font-size: 14px; padding: 0 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #000; }
+
+/* ---------- 04 Recipes ---------- */
+#recipes .search { height: 44px; border-radius: 22px; background: var(--fill); display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 17px; color: var(--ink-3); }
+#recipes .shelves { display: flex; gap: 10px; margin-top: 16px; }
+#recipes .shelf { flex: 1; border-radius: 22px; padding: 12px 10px 10px 12px; height: 106px; position: relative; overflow: hidden; }
+#recipes .shelf .fan { position: absolute; right: -12px; bottom: -14px; width: 90px; height: 70px; }
+#recipes .shelf .fan .plate { position: absolute; width: 48px; height: 48px; }
+#recipes .chips { display: flex; gap: 8px; margin-top: 16px; padding-left: 16px; overflow: hidden; }
+#recipes .grid { display: flex; gap: 12px; padding: 16px 16px 0; }
+#recipes .col { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+#recipes .ph { border-radius: 22px; position: relative; aspect-ratio: 1; }
+#recipes .ph.tall { aspect-ratio: .78; }
+#recipes .ph .gchip { position: absolute; left: 8px; bottom: 8px; height: 26px; font-size: 12px; padding: 0 9px; }
+#recipes .ph .st { position: absolute; right: -6px; top: -7px; }
+#recipes .nm { font-size: 16px; font-weight: 600; line-height: 20px; margin-top: 8px; letter-spacing: -0.1px; }
+#recipes .mt { font-size: 13px; color: var(--ink-2); margin-top: 1px; display: flex; align-items: center; gap: 4px; }
+
+/* ---------- 05 Recipe ---------- */
+#recipe .hero { position: absolute; top: 0; left: 0; right: 0; height: 384px; background: linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,0) 120px), url(img/butter-chicken.jpg) center 55% / cover; }
+#recipe .nav { position: absolute; top: 58px; left: 16px; right: 16px; display: flex; justify-content: space-between; z-index: 5; }
+#recipe .nav .round { background: rgba(255,255,255,.82); backdrop-filter: blur(12px); box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+#recipe .sheet { position: absolute; top: 346px; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 32px 32px 0 0; padding: 22px 18px 0; }
+#recipe .src { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 14px; background: var(--fill); font-size: 13px; font-weight: 600; color: var(--ink-2); }
+#recipe .stats { display: flex; margin-top: 14px; border-top: 1.5px solid #000; }
+#recipe .stats > div { flex: 1; padding-top: 9px; }
+#recipe .stats > div + div { border-left: 1px solid var(--line); padding-left: 14px; margin-top: 9px; padding-top: 0; }
+#recipe .stats .v { font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 28px; letter-spacing: -0.015em; line-height: 30px; display: flex; align-items: center; gap: 8px; }
+#recipe .stats .l { font-size: 13px; color: var(--ink-2); }
+#recipe .stp { width: 26px; height: 26px; border-radius: 13px; background: var(--fill); display: inline-flex; align-items: center; justify-content: center; font-family: Inter; font-size: 18px; font-weight: 500; }
+#recipe .hist { margin-top: 16px; padding: 12px 14px; border-radius: 20px; background: #FFF7D6; }
+#recipe .hist .row { display: flex; gap: 2px; margin-bottom: 8px; }
+#recipe .ing { display: flex; align-items: center; gap: 12px; height: 46px; border-bottom: 1px solid var(--line); font-size: 17px; }
+#recipe .ing .c { width: 26px; height: 26px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px #CFCBC2; }
+#recipe .ing.have .c { background: var(--basil); box-shadow: none; }
+#recipe .ing.have .n { color: var(--ink-2); }
+#recipe .ing.need .n { font-weight: 600; }
+#recipe .ing .a { margin-left: auto; font-weight: 600; font-feature-settings: 'tnum' 1; }
+</style></head><body>
+
+<!-- ===== 01 SHARE ===== -->
+<div class="phone" id="share">
+  <div class="video"></div>
+  <div class="sb light"></div>
+  <div class="rail">
+    <div><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.3-8-11a4.7 4.7 0 0 1 8-3.3A4.7 4.7 0 0 1 20 10c0 5.7-8 11-8 11Z"/></svg>412K</div>
+    <div><svg width="32" height="32" viewBox="0 0 24 24" fill="#fff"><path d="M12 3c5 0 9 3.4 9 7.6s-4 7.6-9 7.6c-.9 0-1.8-.1-2.6-.3L4.5 20l1.2-3.6C4 15 3 12.9 3 10.6 3 6.4 7 3 12 3Z"/></svg>2,180</div>
+    <div><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>96K</div>
+    <div><svg width="32" height="32" viewBox="0 0 24 24" fill="#fff"><path d="M13 4.5V9C6.5 9 3.5 13 3 19c2-3 5-4.5 10-4.5V19l8-7.2-8-7.3Z"/></svg>Share</div>
+  </div>
+  <div class="creator">
+    <div style="display:flex;align-items:center;gap:8px"><span class="av">M</span><b style="font-size:15px">mia.makes.dinner</b></div>
+    <div style="font-size:14px;line-height:19px;margin-top:6px;opacity:.95">15 min baked feta pasta, better than the original 🍅 full recipe in the caption</div>
+  </div>
+  <div class="prog"><i></i></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="appicon butter" style="width:40px;height:40px;font-size:32px;padding-bottom:5px;border-radius:11px">b</div>
+      <div style="flex:1"><div class="d h-m">Saved to Brio</div><div class="foot mute">Recipe number 48 in your collection</div></div>
+    </div>
+    <div style="display:flex;gap:18px;margin-top:20px;align-items:center">
+      <div class="plate" style="width:108px;height:108px;background-image:url(img/pepper-feta-penne.jpg);box-shadow:0 0 0 5px #fff,0 0 0 6px var(--line),0 12px 20px -8px rgba(60,30,0,.4)"></div>
+      <div>
+        <div class="d h-l">Baked feta pasta</div>
+        <div class="foot mute" style="margin-top:6px;display:flex;align-items:center;gap:5px"><span data-i="video" style="display:inline-flex"></span>by @mia.makes.dinner</div>
+      </div>
+    </div>
+    <div class="found">
+      <div><span class="t" data-i="check"></span><b>8 ingredients</b><span class="r">with amounts</span></div>
+      <div><span class="t" data-i="check"></span><b>5 steps</b><span class="r">and a 25 min timer</span></div>
+      <div><span class="t" data-i="check"></span><b>35 minutes</b><span class="r">serves 4</span></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:18px">
+      <div class="btn line" style="flex:1">Done</div>
+      <div class="btn go" style="flex:1.5">Open recipe</div>
+    </div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== 02 READ ===== -->
+<div class="phone" id="read">
+  <div class="sb"></div>
+  <div class="navbar"><div class="round f" data-i="back"></div><div class="cal b">Check the recipe</div><div class="cal b" style="width:44px;text-align:right;color:var(--tomato-text)">Edit</div></div>
+  <div class="pad" style="padding-top:118px">
+    <div style="display:flex;gap:14px;align-items:center">
+      <div class="plate" style="width:58px;height:58px;background-image:url(img/pepper-feta-penne.jpg)"></div>
+      <div><div class="d h-l">Baked feta pasta</div><div class="foot mute" style="margin-top:2px;display:flex;align-items:center;gap:5px"><span data-i="video" style="display:inline-flex"></span>by @mia.makes.dinner</div></div>
+    </div>
+    <div class="foot b mute" style="margin:18px 0 8px">What the caption said</div>
+    <div class="raw">ok so put <mark>1 block feta (200g)</mark> in the middle of a dish, <mark>2 pints cherry tomatoes</mark> all around 🍅 a glug of <mark>olive oil</mark> like <mark>4 tbsp</mark>, salt, <mark>chili flakes</mark>. <mark>400F for 25 min</mark>!! meanwhile boil <mark>300g penne</mark>. smash it all with <mark>2 cloves garlic</mark>, toss with pasta + <mark>basil</mark> 🌿</div>
+    <div class="became">What Brio made of it</div>
+    <div class="row"><span class="mk"></span><span class="n">Feta</span><span class="a">200 g</span></div>
+    <div class="row"><span class="mk"></span><span class="n">Cherry tomatoes</span><span class="w">2 pints</span><span class="a">600 g</span></div>
+    <div class="row"><span class="mk"></span><span class="n">Olive oil</span><span class="a">4 tbsp</span></div>
+    <div class="row"><span class="mk"></span><span class="n">Penne</span><span class="a">300 g</span></div>
+    <div class="ask">
+      <div style="display:flex;align-items:center;font-size:17px"><span class="mk" style="width:4px;height:18px;border-radius:2px;background:var(--tomato);margin-right:10px"></span><span style="flex:1;font-weight:500">Basil</span><span style="font-weight:600;color:var(--tomato-text)">How much?</span></div>
+      <div style="display:flex;gap:8px;margin:10px 0 0 14px"><span class="chip">A handful</span><span class="chip">10 g</span><span class="chip">Leave it out</span></div>
+    </div>
+  </div>
+  <div class="bbar"><div class="btn line" style="flex:1">Plan it</div><div class="btn go" style="flex:1.6">Start cooking</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== 04 RECIPES ===== -->
+<div class="phone" id="recipes">
+  <div class="sb"></div>
+  <div class="pad" style="padding-top:60px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <div style="display:flex;align-items:baseline;gap:10px"><div class="d h-xl">Recipes</div><div class="d7 h-m" style="color:var(--ink-3)">48</div></div>
+    </div>
+    <div class="search" style="margin-top:12px"><span data-i="search" style="display:inline-flex"></span>Search, or try “chicken, 20 min”</div>
+    <div class="shelves">
+      <div class="shelf butter"><div class="d7 h-s" style="position:relative;z-index:2">Weeknight</div><div class="foot" style="color:var(--butter-ink);position:relative;z-index:2">12 recipes</div>
+        <div class="fan"><div class="plate" style="left:0;top:18px;background-image:url(img/chicken-fried-rice.jpg)"></div><div class="plate" style="left:22px;top:4px;background-image:url(img/butter-chicken.jpg)"></div><div class="plate" style="left:44px;top:20px;background-image:url(img/pepper-feta-penne.jpg)"></div></div></div>
+      <div class="shelf" style="background:#FFE3D9"><div class="d7 h-s">Sunday</div><div class="foot" style="color:#8a2a0e">7 recipes</div>
+        <div class="fan"><div class="plate" style="left:0;top:18px;background-image:url(img/chicken-biryani.jpg)"></div><div class="plate" style="left:22px;top:4px;background-image:url(img/margherita-pizza.jpg)"></div><div class="plate" style="left:44px;top:20px;background-image:url(img/apple-turnovers.jpg)"></div></div></div>
+      <div class="shelf" style="background:var(--basil-soft)"><div class="d7 h-s">Lunchbox</div><div class="foot" style="color:var(--basil-text)">5 recipes</div>
+        <div class="fan"><div class="plate" style="left:0;top:18px;background-image:url(img/masala-dosa.jpg)"></div><div class="plate" style="left:22px;top:4px;background-image:url(img/crispy-samosas.jpg)"></div><div class="plate" style="left:44px;top:20px;background-image:url(img/mushroom-spaghetti.jpg)"></div></div></div>
+    </div>
+  </div>
+  <div class="chips"><span class="chip on">All</span><span class="chip">I have most of it</span><span class="chip">Under 30 min</span><span class="chip">Never cooked</span></div>
+  <div class="grid">
+    <div class="col">
+      <div><div class="ph tall photo" style="background-image:url(img/butter-chicken.jpg)"><div class="gchip glass"><span data-i="clock" style="display:inline-flex"></span>45 min</div><div class="st" data-stamp='{"size":46,"kind":"solid","day":"4","month":"","backing":true,"rot":-10,"press":0.1}'></div></div><div class="nm">Butter chicken</div><div class="mt">Cooked 4 times</div></div>
+      <div><div class="ph photo" style="background-image:url(img/mushroom-spaghetti.jpg)"></div></div>
+    </div>
+    <div class="col">
+      <div><div class="ph photo" style="background-image:url(img/pepper-feta-penne.jpg)"><div class="gchip glass"><span data-i="clock" style="display:inline-flex"></span>35 min</div></div><div class="nm">Baked feta pasta</div><div class="mt"><span data-i="video" style="display:inline-flex"></span>Saved just now</div></div>
+      <div><div class="ph tall photo" style="background-image:url(img/chicken-fried-rice.jpg)"><div class="gchip glass"><span data-i="clock" style="display:inline-flex"></span>15 min</div><div class="st" data-stamp='{"size":46,"kind":"fav","day":"♥","month":"","backing":true,"rot":8,"press":0.1}'></div></div></div>
+    </div>
+  </div>
+  <div class="tabs" data-on="recipes"></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== 05 RECIPE ===== -->
+<div class="phone" id="recipe">
+  <div class="hero"></div>
+  <div class="sb light"></div>
+  <div class="nav"><div class="round" data-i="back"></div><div style="display:flex;gap:10px"><div class="round" data-i="heart"></div><div class="round" data-i="share"></div></div></div>
+  <div class="sheet">
+    <span class="src"><span data-i="link" style="display:inline-flex"></span>tarascooks.com</span>
+    <div class="d h-xl" style="margin-top:8px">Butter chicken</div>
+    <div class="stats">
+      <div><div class="v">45</div><div class="l">minutes</div></div>
+      <div><div class="v"><span class="stp">−</span>4<span class="stp">+</span></div><div class="l">servings</div></div>
+      <div><div class="v">520</div><div class="l">kcal each, est.</div></div>
+    </div>
+    <div class="hist">
+      <div class="row">
+        <span data-stamp='{"size":40,"day":"2","month":"nov","ring":"cooked","rot":-12,"press":0.4}'></span>
+        <span data-stamp='{"size":40,"day":"16","month":"nov","ring":"cooked","rot":8,"press":0.4}'></span>
+        <span data-stamp='{"size":40,"day":"30","month":"nov","ring":"cooked","rot":-4,"press":0.4}'></span>
+        <span data-stamp='{"size":40,"day":"14","month":"dec","ring":"cooked","rot":14,"press":0.4}'></span>
+        <span class="foot b" style="margin-left:8px;align-self:center">Cooked 4 times</span>
+      </div>
+      <div class="foot" style="font-size:14px;line-height:19px">Your note from last time: <b>“Half the chili. Leo found it too hot.”</b></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:18px">
+      <div class="d h-m">Ingredients</div><div class="foot b" style="color:var(--basil-text)">You have 6 of 8</div>
+    </div>
+    <div class="ing need"><span class="c"></span><span class="n">Double cream</span><span class="a">100 ml</span></div>
+    <div class="ing have"><span class="c" data-i="check"></span><span class="n">Chicken thighs</span><span class="a">700 g</span></div>
+  </div>
+  <div class="bbar"><div class="btn line" style="flex:1">Add 2 to list</div><div class="btn go" style="flex:1.4">Start cooking</div></div>
+  <div class="home-ind"></div>
+</div>
+</body></html>

@@ -1,0 +1,333 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="onb.css"><script src="kit.js"></script><script src="onb.js"></script>
+<style>
+.railsvg { width: 34px; height: 34px; }
+#o-short .shot { position: absolute; left: 50%; top: 116px; width: 252px; height: 372px; margin-left: -126px; border-radius: 34px; overflow: hidden; box-shadow: 0 0 0 6px #000, 0 30px 50px -20px rgba(0,0,0,.6); }
+#o-short .shot .vid { background-size: auto 100%; }
+#o-short .mini { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #fff; border-radius: 22px; padding: 12px; z-index: 3; display: flex; gap: 10px; align-items: center; box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+#o-short .src { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px; }
+#o-short .src span { height: 30px; padding: 0 12px; border-radius: 15px; background: rgba(255,255,255,.55); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; }
+#o-test .ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%,-50%); }
+#o-test .recap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 14px; font-size: 13px; font-weight: 600; }
+#o-test .recap span { height: 28px; padding: 0 10px 0 6px; border-radius: 14px; background: var(--basil-soft); color: var(--basil-text); display: inline-flex; align-items: center; gap: 5px; }
+#o-test .recap span i { width: 16px; height: 16px; border-radius: 8px; background: var(--basil); display: flex; align-items: center; justify-content: center; }
+#o-first .found > div { display: flex; align-items: center; gap: 12px; height: 46px; font-size: 16px; }
+#o-first .found > div + div { border-top: 1px solid var(--line); }
+#o-first .found .t { width: 24px; height: 24px; border-radius: 12px; background: var(--basil); display: flex; align-items: center; justify-content: center; flex: none; }
+#o-first .found .r { margin-left: auto; color: var(--ink-2); font-size: 14px; }
+.ticket { position: absolute; left: 20px; right: 20px; top: 128px; background: #FFFDF6; border-radius: 26px; padding: 22px 22px 20px; box-shadow: 0 24px 40px -18px rgba(90,60,0,.55), 0 0 0 1px rgba(92,71,0,.08); z-index: 3; }
+.ticket::before { content: ''; position: absolute; left: 0; right: 0; top: 150px; border-top: 2px dashed rgba(92,71,0,.22); }
+.ticket .nt { position: absolute; top: 139px; width: 24px; height: 24px; border-radius: 12px; background: var(--butter); }
+.ticket .ln { display: flex; justify-content: space-between; font-size: 15px; padding: 7px 0; }
+.ticket .ln + .ln { border-top: 1px solid rgba(92,71,0,.1); }
+.ticket .ln span:first-child { color: var(--butter-ink); }
+.ticket .ln b { font-weight: 700; }
+.hold { position: absolute; left: 50%; bottom: 74px; margin-left: -56px; width: 112px; height: 112px; z-index: 4; }
+#o-week .day { display: flex; align-items: center; gap: 12px; height: 60px; }
+#o-week .day + .day { border-top: 1px solid var(--line); }
+#o-week .day .dn { width: 40px; }
+#o-week .day .dn b { display: block; font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 20px; line-height: 20px; }
+#o-week .day .dn span { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+#o-week .day .slot { width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #CFCBC2; flex: none; display: flex; align-items: center; justify-content: center; }
+#o-week .day.off { color: var(--ink-3); }
+#o-pay .tl { position: relative; padding-left: 40px; }
+#o-pay .tl::before { content: ''; position: absolute; left: 13px; top: 18px; bottom: 30px; width: 4px; border-radius: 2px; background: linear-gradient(var(--butter) 0 30%, #E8E5DE 30%); }
+#o-pay .tl > div { position: relative; padding-bottom: 14px; }
+#o-pay .tl .dot { position: absolute; left: -40px; top: 0; width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; }
+#o-pay .tl b { font-size: 16px; line-height: 20px; display: block; }
+#o-pay .tl span { font-size: 14px; line-height: 19px; color: var(--ink-2); }
+#o-pay .plans { display: flex; gap: 10px; }
+#o-pay .plan { flex: 1; border-radius: 20px; padding: 12px 14px; background: var(--fill); position: relative; }
+#o-pay .plan.on { background: #fff; box-shadow: inset 0 0 0 2.5px #000; }
+#o-pay .plan .tag { position: absolute; top: -10px; left: 12px; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--butter); font-size: 12px; font-weight: 700; display: flex; align-items: center; }
+</style></head><body>
+
+<!-- reusable rail -->
+<template id="rail"><div class="rail">
+  <div><span class="plate" style="width:44px;height:44px;background:#E0567A;box-shadow:0 0 0 2px #fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">M</span></div>
+  <div><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.3-8-11a4.7 4.7 0 0 1 8-3.3A4.7 4.7 0 0 1 20 10c0 5.7-8 11-8 11Z"/></svg>412K</div>
+  <div><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M12 3c5 0 9 3.4 9 7.6s-4 7.6-9 7.6c-.9 0-1.8-.1-2.6-.3L4.5 20l1.2-3.6C4 15 3 12.9 3 10.6 3 6.4 7 3 12 3Z"/></svg>2,180</div>
+  <div><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>96K</div>
+  <div class="sharebtn"><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M13 4.5V9C6.5 9 3.5 13 3 19c2-3 5-4.5 10-4.5V19l8-7.2-8-7.3Z"/></svg>Share</div>
+</div>
+<div class="cap"><div style="display:flex;align-items:center;gap:8px"><span class="av">M</span><b style="font-size:15px">mia.makes.dinner</b></div><div style="font-size:14px;line-height:19px;margin-top:6px">15 min baked feta pasta, better than the original 🍅 full recipe in the caption</div></div></template>
+
+<!-- 13 SHORTCUT INTRO -->
+<div class="phone butter" id="o-short">
+  <div class="sb"></div>
+  <div class="ob on-butter"><div class="round" style="background:rgba(255,255,255,.6)" data-i="back"></div><div class="chap" data-chap="2:0.1"></div><div class="skip" style="color:var(--butter-ink)">Later</div></div>
+  <div class="shot"><div class="vid"></div>
+    <div class="mini"><div class="appicon butter" style="width:36px;height:36px;font-size:28px;padding-bottom:4px;border-radius:10px;flex:none">b</div><div style="flex:1"><div class="d7" style="font-size:16px">Saved to Brio</div><div style="font-size:12px;color:var(--ink-2)">Baked feta pasta · 8 ingredients</div></div><div style="width:26px;height:26px;border-radius:13px;background:var(--basil);display:flex;align-items:center;justify-content:center" data-i="check:#fff:13"></div></div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;top:516px;z-index:3;text-align:center">
+    <div class="d" style="font-size:38px;line-height:38px">Save any recipe without leaving the app you’re in.</div>
+    <div class="src"><span>TikTok</span><span>Instagram</span><span>YouTube</span><span>Safari</span></div>
+  </div>
+  <div class="cta"><div class="btn ink">Set it up, takes a minute</div><div class="under" style="color:var(--butter-ink);font-weight:500;font-size:14px">You’ll practise right here. Nothing gets shared.</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 14 STEP 1: SHARE -->
+<div class="phone" id="o-s1" style="background:#000">
+  <div class="vid"></div><div class="sb light"></div>
+  <div class="rail">
+    <div><span class="plate" style="width:44px;height:44px;background:#E0567A;box-shadow:0 0 0 2px #fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">M</span></div>
+    <div><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.3-8-11a4.7 4.7 0 0 1 8-3.3A4.7 4.7 0 0 1 20 10c0 5.7-8 11-8 11Z"/></svg>412K</div>
+    <div><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M12 3c5 0 9 3.4 9 7.6s-4 7.6-9 7.6c-.9 0-1.8-.1-2.6-.3L4.5 20l1.2-3.6C4 15 3 12.9 3 10.6 3 6.4 7 3 12 3Z"/></svg>2,180</div>
+    <div><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>96K</div>
+    <div data-spot="10" data-ty="-6" data-tip="Tap Share|left"><svg class="railsvg" viewBox="0 0 24 24" fill="#fff"><path d="M13 4.5V9C6.5 9 3.5 13 3 19c2-3 5-4.5 10-4.5V19l8-7.2-8-7.3Z"/></svg>Share</div>
+  </div>
+  <div class="cap"><div style="display:flex;align-items:center;gap:8px"><span class="av">M</span><b style="font-size:15px">mia.makes.dinner</b></div><div style="font-size:14px;line-height:19px;margin-top:6px">15 min baked feta pasta, better than the original 🍅</div></div>
+  <div class="coach">
+    <div class="row1"><span class="pill">Practice · 1 of 5</span><span class="foot b mute">Skip</span></div>
+    <div class="d h-m" style="margin-top:10px">Tap Share on any recipe video</div>
+    <div class="cal mute" style="margin-top:4px">It’s the arrow on the right in TikTok, Instagram and YouTube.</div>
+    <div class="steps"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="safe"><svg width="12" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.5" y="7" width="11" height="7.5" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>Practice mode. Nothing is shared.</div>
+</div>
+
+<!-- 15 STEP 2: MORE -->
+<div class="phone" id="o-s2" style="background:#000">
+  <div class="vid" style="filter:brightness(.6)"></div><div class="sb light"></div>
+  <div class="ios" style="height:520px">
+    <div class="grab"></div>
+    <div class="hd"><div class="th"></div><div><div style="font-size:15px;font-weight:600">Baked feta pasta 🍅</div><div style="font-size:13px;color:#8a8a8e">mia.makes.dinner · Video</div></div><div class="x" data-i="close:#6d6d72"></div></div>
+    <div class="ppl">
+      <div><div class="a" style="background:#B9A58C">A</div>Anna</div>
+      <div><div class="a" style="background:#8FA7B9">J</div>Jonas</div>
+      <div><div class="a" style="background:#A6B98F">M</div>Mum</div>
+      <div><div class="a" style="background:#C09AB4">L</div>Lea</div>
+    </div>
+    <div class="apps" style="margin-left:-46px">
+      <div><div class="ic" style="background:linear-gradient(#5BF675,#28CA42)"><svg width="34" height="32" viewBox="0 0 24 22" fill="#fff"><path d="M12 2c5.5 0 10 3.6 10 8s-4.5 8-10 8c-1 0-2-.1-2.9-.4L4 20l1.3-3.7C3.3 14.9 2 12.6 2 10c0-4.4 4.5-8 10-8Z"/></svg></div>Messages</div>
+      <div><div class="ic" style="background:linear-gradient(#1E9BFF,#1168F0)"><svg width="34" height="26" viewBox="0 0 24 18" fill="none" stroke="#fff" stroke-width="1.8"><rect x="1.5" y="1.5" width="21" height="15" rx="2.5"/><path d="m2 3 10 7.5L22 3"/></svg></div>Mail</div>
+      <div><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ddd"><svg width="34" height="34" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#fff"/><rect x="3" y="3" width="18" height="6" rx="3" fill="#FFCC00"/><path d="M6 12h12M6 15h12M6 18h8" stroke="#ccc" stroke-width="1.2"/></svg></div>Notes</div>
+      <div><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ddd"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="5" cy="7" r="2" fill="#FF3B30"/><circle cx="5" cy="13" r="2" fill="#007AFF"/><circle cx="5" cy="19" r="2" fill="#FF9500"/><path d="M10 7h11M10 13h11M10 19h11" stroke="#ccc" stroke-width="1.4"/></svg></div>Reminders</div>
+      <div><div class="ic" data-spot="6,20" data-tip="Tap More|above" style="background:#fff;box-shadow:inset 0 0 0 .5px #ddd"><svg width="30" height="8" viewBox="0 0 30 8" fill="#3a3a3c"><circle cx="4" cy="4" r="3.2"/><circle cx="15" cy="4" r="3.2"/><circle cx="26" cy="4" r="3.2"/></svg></div>More</div>
+    </div>
+    <div class="acts"><div>Copy link <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.6"><rect x="6" y="6" width="11" height="11" rx="2"/><path d="M14 6V4.5A1.5 1.5 0 0 0 12.5 3h-8A1.5 1.5 0 0 0 3 4.5v8A1.5 1.5 0 0 0 4.5 14H6"/></svg></div><div>Save video <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round"><path d="M10 3v10M6 9l4 4 4-4M4 17h12"/></svg></div></div>
+  </div>
+  <div class="coach">
+    <div class="row1"><span class="pill">Practice · 2 of 5</span><span class="foot b mute">Skip</span></div>
+    <div class="d h-m" style="margin-top:10px">Swipe the app icons to the end, then tap More</div>
+    <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="safe" style="color:#8a8a8e;z-index:41"><svg width="12" height="14" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.5" y="7" width="11" height="7.5" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>Practice mode. Nothing is shared.</div>
+</div>
+
+<!-- 16 STEP 3: EDIT -->
+<div class="phone" id="o-s3" style="background:#000">
+  <div class="vid" style="filter:brightness(.5)"></div><div class="sb light"></div>
+  <div class="ilist">
+    <div class="nb"><div style="width:60px"></div><div class="t">Apps</div><div class="e" data-spot="6,24" data-tip="Tap Edit|below|-40">Edit</div></div>
+    <div class="sec">Favourites</div>
+    <div class="grp">
+      <div class="r"><div class="ic" style="background:linear-gradient(#5BF675,#28CA42)"></div>Messages</div>
+      <div class="r"><div class="ic" style="background:linear-gradient(#1E9BFF,#1168F0)"></div>Mail</div>
+    </div>
+    <div class="sec" style="margin-top:8px">Suggestions</div>
+    <div class="grp">
+      <div class="r"><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ccc"></div>Notes</div>
+      <div class="r"><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ccc"></div>Reminders</div>
+      <div class="r"><div class="appicon butter ic" style="font-size:24px;padding-bottom:3px">b</div>Brio</div>
+      <div class="r"><div class="ic" style="background:#E6E6EB"></div>Books</div>
+    </div>
+  </div>
+  <div class="coach">
+    <div class="row1"><span class="pill">Practice · 3 of 5</span><span class="foot b mute">Skip</span></div>
+    <div class="d h-m" style="margin-top:10px">Tap Edit at the top right</div>
+    <div class="cal mute" style="margin-top:4px">This list is where iPhone keeps the apps you can share to.</div>
+    <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  </div>
+</div>
+
+<!-- 17 STEP 4: ADD BRIO -->
+<div class="phone" id="o-s4" style="background:#000">
+  <div class="vid" style="filter:brightness(.5)"></div><div class="sb light"></div>
+  <div class="ilist">
+    <div class="nb"><div class="e" style="width:36px;padding:0;justify-content:center;background:#FF9500"><svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7.3 2.6 2.6L11 4.5"/></svg></div><div class="t">Apps</div><div style="width:36px"></div></div>
+    <div class="sec">Favourites</div>
+    <div class="grp">
+      <div class="r"><div class="pm" style="background:#FF3B30"><i style="width:10px;height:2px;background:#fff;border-radius:1px"></i></div><div class="ic" style="background:linear-gradient(#5BF675,#28CA42)"></div>Messages<div class="grip"><i></i><i></i><i></i></div></div>
+      <div class="r"><div class="pm" style="background:#FF3B30"><i style="width:10px;height:2px;background:#fff;border-radius:1px"></i></div><div class="ic" style="background:linear-gradient(#1E9BFF,#1168F0)"></div>Mail<div class="grip"><i></i><i></i><i></i></div></div>
+    </div>
+    <div class="sec" style="margin-top:8px">Suggestions</div>
+    <div class="grp">
+      <div class="r"><div class="pm" style="background:#34C759;color:#fff;font-weight:700">+</div><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ccc"></div>Notes<div class="tg off"></div></div>
+      <div class="r"><div class="pm" style="background:#34C759;color:#fff;font-weight:700">+</div><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ccc"></div>Reminders<div class="tg off"></div></div>
+      <div class="r"><div class="pm" data-spot="8" data-tip="Tap + next to Brio|below|60" style="background:#34C759;color:#fff;font-weight:700">+</div><div class="appicon butter ic" style="font-size:24px;padding-bottom:3px">b</div><b style="font-weight:600">Brio</b><div class="tg off"></div></div>
+      <div class="r"><div class="pm" style="background:#34C759;color:#fff;font-weight:700">+</div><div class="ic" style="background:#E6E6EB"></div>Books<div class="tg off"></div></div>
+    </div>
+  </div>
+  <div class="coach">
+    <div class="row1"><span class="pill">Practice · 4 of 5</span><span class="foot b mute">Skip</span></div>
+    <div class="d h-m" style="margin-top:10px">Find Brio and tap the green +</div>
+    <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+  </div>
+</div>
+
+<!-- 18 STEP 5: DRAG TO TOP -->
+<div class="phone" id="o-s5" style="background:#000">
+  <div class="vid" style="filter:brightness(.5)"></div><div class="sb light"></div>
+  <div class="ilist">
+    <div class="nb"><div class="e" style="width:36px;padding:0;justify-content:center;background:#FF9500"><svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7.3 2.6 2.6L11 4.5"/></svg></div><div class="t">Apps</div><div style="width:36px"></div></div>
+    <div class="sec">Favourites</div>
+    <div class="grp" style="overflow:visible;position:relative">
+      <div class="r" style="background:#E9F7EE"><div style="position:absolute;left:10px;right:10px;top:6px;bottom:6px;border:2px dashed #34C759;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#1E8A4C;font-size:13px;font-weight:600">Drop here</div></div>
+      <div class="r"><div class="pm" style="background:#FF3B30"><i style="width:10px;height:2px;background:#fff;border-radius:1px"></i></div><div class="ic" style="background:linear-gradient(#5BF675,#28CA42)"></div>Messages<div class="grip"><i></i><i></i><i></i></div></div>
+      <div class="r"><div class="pm" style="background:#FF3B30"><i style="width:10px;height:2px;background:#fff;border-radius:1px"></i></div><div class="ic" style="background:linear-gradient(#1E9BFF,#1168F0)"></div>Mail<div class="grip"><i></i><i></i><i></i></div></div>
+      <div style="position:absolute;left:-4px;right:-4px;top:-4px;height:150px" data-spot="0,18" data-notouch data-tip="Hold the lines, drag up|below|60"></div>
+      <div class="r" style="position:absolute;left:4px;right:4px;top:88px;height:54px;background:#fff;border-radius:14px;box-shadow:0 18px 30px -8px rgba(0,0,0,.5),0 0 0 .5px rgba(0,0,0,.08);transform:rotate(-1.2deg);z-index:33"><div class="pm" style="background:#FF3B30"><i style="width:10px;height:2px;background:#fff;border-radius:1px"></i></div><div class="appicon butter ic" style="font-size:24px;padding-bottom:3px">b</div><b style="font-weight:600">Brio</b><div class="grip"><i></i><i></i><i></i></div></div>
+    </div>
+    <div class="sec" style="margin-top:8px">Suggestions</div>
+    <div class="grp">
+      <div class="r"><div class="pm" style="background:#34C759;color:#fff;font-weight:700">+</div><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ccc"></div>Notes<div class="tg off"></div></div>
+      <div class="r"><div class="pm" style="background:#34C759;color:#fff;font-weight:700">+</div><div class="ic" style="background:#fff;box-shadow:inset 0 0 0 .5px #ccc"></div>Reminders<div class="tg off"></div></div>
+    </div>
+  </div>
+  <div class="touch" style="left:348px;top:510px;background:rgba(0,0,0,.14);box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 0 12px rgba(255,210,63,.35)"></div><svg style="position:absolute;left:300px;top:418px;z-index:36" width="24" height="76" viewBox="0 0 24 76" fill="none" stroke="#FFD23F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 72V8"/><path d="M3 15 12 5l9 10"/></svg>
+  <div class="coach">
+    <div class="row1"><span class="pill">Practice · 5 of 5</span><span class="foot b mute">Skip</span></div>
+    <div class="d h-m" style="margin-top:10px">Drag Brio to the top, then tap ✓</div>
+    <div class="cal mute" style="margin-top:4px">First in the row means one tap from every app.</div>
+    <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  </div>
+</div>
+
+<!-- 19 TEST FOR REAL -->
+<div class="phone" id="o-test">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="2:0.85"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">You’ve got it. Now once for real.</div>
+    <div class="recap"><span><i data-i="check:#fff:10"></i>Share</span><span><i data-i="check:#fff:10"></i>More</span><span><i data-i="check:#fff:10"></i>Edit</span><span><i data-i="check:#fff:10"></i>+ Brio</span><span><i data-i="check:#fff:10"></i>To the top</span></div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;top:290px;height:300px;border-radius:30px;background:var(--fill);overflow:hidden">
+    <div class="ring" style="width:250px;height:250px;margin-top:-26px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.06)"></div>
+    <div class="ring" style="width:176px;height:176px;margin-top:-26px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.1)"></div>
+    <div class="ring" style="width:110px;height:110px;margin-top:-26px;background:rgba(255,210,63,.35)"></div>
+    <div class="appicon butter" style="position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-60px 0 0 -34px;font-size:54px;padding-bottom:8px;border-radius:17px;box-shadow:0 10px 20px -8px rgba(90,60,0,.5)">b</div>
+    <div style="position:absolute;left:0;right:0;bottom:22px;text-align:center"><div class="d7 h-s">Waiting for your first recipe…</div><div class="foot mute" style="margin-top:3px">Share any recipe video to Brio. This screen updates when it lands.</div></div>
+  </div>
+  <div class="cta"><div style="display:flex;gap:10px"><div class="btn ink" style="flex:1">Open TikTok</div><div class="btn ink" style="flex:1">Open Instagram</div></div><div class="under">I’ll do it later</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 20 FIRST SAVE -->
+<div class="phone" id="o-first">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="2:1"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">Got it. Your first recipe is in.</div>
+    <div class="body mute sub">Brio watched the video and wrote the recipe out for you.</div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:300px;display:flex;justify-content:center">
+    <div class="plate big" style="width:190px;height:190px;background-image:url(img/pepper-feta-penne.jpg)"></div>
+    <div class="stampwrap" style="left:236px;top:-18px" data-stamp='{"size":86,"kind":"star","day":"no. 1","month":"saved","rot":12,"press":0.2}'></div>
+  </div>
+  <div class="pad" style="position:absolute;left:0;right:0;top:516px">
+    <div class="d h-l" style="text-align:center">Baked feta pasta</div>
+    <div class="foot mute" style="text-align:center;margin-top:4px">from @mia.makes.dinner</div>
+    <div class="found" style="margin-top:10px">
+      <div><span class="t" data-i="check"></span><b>8 ingredients</b><span class="r">scaled to 2 plates</span></div>
+      <div><span class="t" data-i="check"></span><b>5 steps</b><span class="r">with a 25 min timer</span></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 21 THE DEAL: HOLD -->
+<div class="phone butter" id="o-deal">
+  <div class="sb"></div>
+  <div class="ob on-butter"><div class="round" style="background:rgba(255,255,255,.6)" data-i="back"></div><div class="chap" data-chap="3:0.3"></div><div class="skip"></div></div>
+  <div class="ticket">
+    <div class="foot b" style="color:var(--butter-ink);letter-spacing:.06em">SAM’S KITCHEN DEAL</div>
+    <div class="d" style="font-size:34px;line-height:36px;margin-top:8px">I’ll cook 3 of the recipes I save, every week.</div>
+    <div class="nt" style="left:-12px"></div><div class="nt" style="right:-12px"></div>
+    <div style="margin-top:44px">
+      <div class="ln"><span>Starts</span><b>Monday 21 Dec</b></div>
+      <div class="ln"><span>Dinner at</span><b>18:30</b></div>
+      <div class="ln"><span>Cooking for</span><b>2</b></div>
+    </div>
+    <div style="height:130px;margin-top:10px;border-radius:18px;border:2px dashed rgba(92,71,0,.25);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px">
+      <div style="width:84px;height:84px;border-radius:42px;border:2px dashed rgba(92,71,0,.25)"></div>
+    </div>
+  </div>
+  <div class="foot" style="position:absolute;left:0;right:0;bottom:200px;text-align:center;color:var(--butter-ink);z-index:4">A promise to yourself, not to us. Change it anytime.</div>
+  <div class="hold">
+    <svg width="112" height="112" viewBox="0 0 112 112" style="position:absolute;inset:0"><circle cx="56" cy="56" r="52" fill="none" stroke="rgba(92,71,0,.18)" stroke-width="6"/><circle cx="56" cy="56" r="52" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="190" transform="rotate(-90 56 56)"/></svg>
+    <div style="position:absolute;inset:12px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 12px 22px -10px rgba(0,0,0,.6)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linejoin="round"><path d="M9 3h6v5.5l3 2V13H6v-2.5l3-2V3ZM4 16h16v3H4z"/></svg></div>
+  </div>
+  <div class="d7" style="position:absolute;left:0;right:0;bottom:38px;text-align:center;font-size:17px;z-index:4">Hold to stamp it</div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 22 THE DEAL: STAMPED -->
+<div class="phone butter" id="o-deal2">
+  <div class="sb"></div>
+  <div class="ob on-butter"><div class="round" style="background:rgba(255,255,255,.6)" data-i="back"></div><div class="chap" data-chap="3:0.55"></div><div class="skip"></div></div>
+  <div class="ticket">
+    <div class="foot b" style="color:var(--butter-ink);letter-spacing:.06em">SAM’S KITCHEN DEAL</div>
+    <div class="d" style="font-size:34px;line-height:36px;margin-top:8px">I’ll cook 3 of the recipes I save, every week.</div>
+    <div class="nt" style="left:-12px"></div><div class="nt" style="right:-12px"></div>
+    <div style="margin-top:44px">
+      <div class="ln"><span>Starts</span><b>Monday 21 Dec</b></div>
+      <div class="ln"><span>Dinner at</span><b>18:30</b></div>
+      <div class="ln"><span>Cooking for</span><b>2</b></div>
+    </div>
+    <div style="height:130px;margin-top:10px;position:relative">
+      <div class="stampwrap" style="left:50%;top:-30px;margin-left:-90px" data-stamp='{"size":180,"day":"19","month":"dec","ring":"deal · sam","rot":-9,"press":0.4}'></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:138px;text-align:center;z-index:4"><div class="d h-l">Deal. See you Monday.</div></div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 23 FIRST WEEK -->
+<div class="phone" id="o-week">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="3:0.8"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">Your first week, Sam.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">
+      <span class="chip" style="height:30px;font-size:13px">For 2</span><span class="chip" style="height:30px;font-size:13px">Up to 45 min</span><span class="chip" style="height:30px;font-size:13px">No pork · Halal</span><span class="chip" style="height:30px;font-size:13px">18:30</span>
+    </div>
+    <div style="margin-top:12px">
+      <div class="day"><div class="dn"><b>Mon</b><span>21</span></div><span class="plate" style="width:44px;height:44px;background-image:url(img/pepper-feta-penne.jpg)"></span><div style="flex:1"><div class="cal b">Baked feta pasta</div><div class="foot mute">35 min · start at 17:55</div></div></div>
+      <div class="day off"><div class="dn"><b>Tue</b><span>22</span></div><div class="foot">Night off</div></div>
+      <div class="day"><div class="dn"><b>Wed</b><span>23</span></div><div class="slot" data-i="plus:#8C877D"></div><div style="flex:1"><div class="cal b">Pick from your saves</div><div class="foot mute">Or Brio picks for you on the day</div></div></div>
+      <div class="day off"><div class="dn"><b>Thu</b><span>24</span></div><div class="foot">Night off</div></div>
+      <div class="day"><div class="dn"><b>Fri</b><span>25</span></div><div class="slot" data-i="plus:#8C877D"></div><div style="flex:1"><div class="cal b">Pick from your saves</div><div class="foot mute">Weekend: longer recipes are fine</div></div></div>
+    </div>
+  </div>
+  <div class="cta"><div class="foot mute" style="text-align:center;margin-bottom:12px">Built from your answers. Change anything later.</div><div class="btn ink">Looks good</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 24 PAYWALL -->
+<div class="phone" id="o-pay">
+  <div class="sb"></div>
+  <div class="round f" style="position:absolute;top:58px;right:16px;z-index:4;width:40px;height:40px" data-i="close"></div>
+  <div class="pad" style="position:absolute;top:110px;left:0;right:0">
+    <div class="d h-xl">Sam, your kitchen is ready.</div>
+    <div class="body mute" style="margin-top:8px">Try everything free for 7 days. Here’s exactly how it works:</div>
+    <div class="tl" style="margin-top:22px">
+      <div><div class="dot butter" data-i="check:#000:14"></div><b>Today</b><span>Everything unlocked: unlimited saves, fridge photo, waste-free weeks, Serve at.</span></div>
+      <div><div class="dot" style="background:#000"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="#FFD23F" stroke-width="2" stroke-linejoin="round"><path d="M7 1.5a4 4 0 0 0-4 4v3.5L1.5 11.5h11L11 9V5.5a4 4 0 0 0-4-4ZM5.5 14h3"/></svg></div><b>Day 5</b><span>We send you a reminder that the trial ends soon.</span></div>
+      <div><div class="dot" style="background:var(--fill)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#000" stroke-width="2"><rect x="1.5" y="2.5" width="11" height="10" rx="2"/><path d="M1.5 6h11"/></svg></div><b>Day 7</b><span>Your year starts. Cancel any time before and you pay nothing.</span></div>
+    </div>
+    <div class="plans" style="margin-top:12px">
+      <div class="plan on"><span class="tag">7 days free</span><div class="d7 h-s" style="margin-top:4px">Yearly</div><div class="cal b" style="margin-top:2px">$29.99 a year</div><div class="foot mute">$0.58 a week</div></div>
+      <div class="plan"><div class="d7 h-s" style="margin-top:4px">Monthly</div><div class="cal b" style="margin-top:2px">$4.99 a month</div><div class="foot mute">Cancel anytime</div></div>
+    </div>
+  </div>
+  <div class="cta" style="bottom:30px"><div class="btn ink">Start my free week</div>
+    <div class="cal b" style="text-align:center;margin-top:14px">Not now, keep the free version</div>
+    <div style="display:flex;justify-content:center;gap:12px;margin-top:8px;font-size:12px;color:var(--ink-3);font-weight:500"><span>No account needed</span><span>·</span><span>Restore purchase</span><span>·</span><span>Terms</span></div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+</body></html>

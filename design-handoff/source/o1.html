@@ -1,0 +1,302 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="onb.css"><script src="kit.js"></script><script src="onb.js"></script>
+<style>
+#o-hello .pile { position: absolute; left: 0; right: 0; top: 100px; height: 330px; }
+#o-hello .t { position: absolute; width: 62px; height: 78px; border-radius: 12px; background-size: cover; background-position: center; box-shadow: 0 0 0 3px #fff, 0 8px 16px -6px rgba(90,60,0,.45); }
+#o-hello .t::after { content: ''; position: absolute; right: 5px; top: 5px; width: 12px; height: 15px; background: #fff; clip-path: polygon(0 0,100% 0,100% 100%,50% 75%,0 100%); }
+#o-hello .lbl { position: absolute; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; z-index: 4; }
+#o-insight { background: #000; color: #fff; }
+#o-insight .cmp { display: flex; gap: 10px; margin-top: 26px; }
+#o-insight .cmp > div { flex: 1; border-radius: 24px; padding: 16px; height: 218px; position: relative; overflow: hidden; }
+#o-answer .card { border-radius: 22px; background: var(--fill); padding: 14px 16px 16px; }
+#o-answer .card .q { font-size: 14px; color: var(--ink-2); font-style: italic; }
+#o-answer .card .a { display: flex; gap: 12px; margin-top: 10px; align-items: center; }
+#o-answer .card .a .vis { width: 92px; flex: none; }
+#o-house .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#o-house .hc { height: 168px; border-radius: 24px; background: var(--fill); padding: 14px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+#o-house .hc.on { background: var(--butter); box-shadow: inset 0 0 0 2.5px #000; }
+#o-house .hc .pl { position: absolute; top: 16px; left: 14px; right: 14px; height: 74px; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+#o-house .hc .pl i { width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 7px #fff, inset 0 0 0 30px #E8E5DE, 0 2px 4px rgba(0,0,0,.1); }
+#o-house .hc.on .pl i { box-shadow: inset 0 0 0 7px #fff, inset 0 0 0 30px #F4C21B, 0 2px 4px rgba(90,60,0,.25); }
+#o-time .tiles { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+#o-time .tl { height: 112px; border-radius: 22px; background: var(--fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+#o-time .tl.on { background: var(--butter); box-shadow: inset 0 0 0 2.5px #000; }
+#o-time .tl b { font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 26px; line-height: 1; }
+#o-time .tl span { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-top: -6px; }
+#o-time .ex { display: flex; gap: 12px; align-items: center; height: 58px; }
+#o-time .ex + .ex { border-top: 1px solid var(--line); }
+#o-time .sw { width: 51px; height: 31px; border-radius: 16px; background: #000; position: relative; flex: none; }
+#o-time .sw::after { content: ''; position: absolute; right: 2px; top: 2px; width: 27px; height: 27px; border-radius: 14px; background: var(--butter); }
+#o-when .wheel { margin-top: 18px; height: 168px; border-radius: 26px; background: var(--fill); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#o-when .wheel .sel { position: absolute; left: 12px; right: 12px; top: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+#o-when .wheel div.t { position: relative; font-family: 'Brico'; font-weight: 700; font-stretch: 90%; height: 56px; display: flex; align-items: center; font-feature-settings: 'tnum' 1; }
+#o-when .seg { display: flex; gap: 8px; margin-top: 12px; }
+#o-when .seg span { flex: 1; height: 52px; border-radius: 16px; background: var(--fill); display: flex; align-items: center; justify-content: center; font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 24px; }
+#o-when .seg span.on { background: var(--butter); box-shadow: inset 0 0 0 2.5px #000; }
+#o-when .preview { margin-top: 18px; border-radius: 20px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; background: #2b2b2b; color: #fff; }
+#o-name .field { margin-top: 26px; height: 72px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 2.5px #000; display: flex; align-items: center; padding: 0 20px; font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 34px; }
+#o-name .field i { width: 3px; height: 36px; background: var(--butter-deep); margin-left: 2px; border-radius: 2px; }
+</style></head><body>
+
+<!-- 01 HELLO -->
+<div class="phone butter" id="o-hello">
+  <div class="sb"></div>
+  <div class="d" style="position:absolute;top:62px;left:0;right:0;text-align:center;font-size:28px;letter-spacing:-0.03em;z-index:3">brio</div>
+  <div class="pile">
+    <div class="t" style="left:22px;top:40px;transform:rotate(-9deg);background-image:url(img/butter-chicken.jpg)"></div>
+    <div class="t" style="left:84px;top:18px;transform:rotate(6deg);background-image:url(img/masala-dosa.jpg)"></div>
+    <div class="t" style="left:146px;top:44px;transform:rotate(-4deg);background-image:url(img/crispy-samosas.jpg)"></div>
+    <div class="t" style="left:40px;top:118px;transform:rotate(8deg);background-image:url(img/margherita-pizza.jpg)"></div>
+    <div class="t" style="left:108px;top:104px;transform:rotate(-12deg);background-image:url(img/apple-turnovers.jpg)"></div>
+    <div class="t" style="left:170px;top:122px;transform:rotate(5deg);background-image:url(img/mushroom-spaghetti.jpg)"></div>
+    <div class="t" style="left:14px;top:196px;transform:rotate(-6deg);background-image:url(img/chicken-fried-rice.jpg)"></div>
+    <div class="t" style="left:78px;top:190px;transform:rotate(10deg);background-image:url(img/strawberry-cream-squares.jpg)"></div>
+    <div class="t" style="left:142px;top:204px;transform:rotate(-3deg);background-image:url(img/crispy-chicken-burger.jpg)"></div>
+    <div class="t" style="left:206px;top:58px;transform:rotate(11deg);background-image:url(img/chocolate-raspberry-cake.jpg)"></div>
+    <div class="lbl" style="left:20px;top:290px;background:#000;color:#fff"><svg width="11" height="14" viewBox="0 0 11 14"><path d="M0 0h11v14L5.5 10 0 14z" fill="#FFD23F"/></svg>Saved: 214</div>
+    <div class="plate" style="position:absolute;left:246px;top:150px;width:124px;height:124px;background-image:url(img/pepper-feta-penne.jpg);box-shadow:0 0 0 6px #fff,0 22px 30px -12px rgba(90,60,0,.55)"></div>
+    <div class="stampwrap" style="left:306px;top:226px;z-index:3" data-stamp='{"size":64,"day":"3","month":"","ring":"cooked","backing":true,"rot":-14,"press":0.3}'></div>
+    <div class="lbl" style="left:258px;top:290px;background:#fff;color:#000">Cooked: 3</div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;top:458px;z-index:3">
+    <div class="d" style="font-size:50px;line-height:48px;letter-spacing:-0.025em">Saved 214.<br>Cooked 3.</div>
+    <div class="body" style="color:var(--butter-ink);margin-top:12px">Sound familiar? Brio is the recipe app built to get you cooking the things you save.</div>
+  </div>
+  <div class="cta">
+    <div class="btn ink">That’s me, let’s fix it</div>
+    <div style="display:flex;justify-content:center;gap:14px;margin-top:14px;font-size:13px;font-weight:600;color:var(--butter-ink)"><span>No account</span><span>·</span><span>No sign-up</span><span>·</span><span>Free to start</span></div>
+    <div class="under" style="color:#000;margin-top:10px">New phone? Restore my recipes</div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 02 WHERE -->
+<div class="phone" id="o-where">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="0:0.25"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">Where do your recipes live now?</div>
+    <div class="body mute sub">Pick all that apply. We’ll set Brio up for each one.</div>
+    <div class="ops" style="margin-top:20px">
+      <div class="op sq on"><div class="em"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="4" width="13" height="16" rx="3"/><path d="m17 9 4-2.5v11L17 15z"/></svg></div><div class="tx"><b>Saved videos</b><span>TikTok, Instagram, YouTube</span></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op sq on"><div class="em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></svg></div><div class="tx"><b>Screenshots</b><span>Somewhere in my camera roll</span></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op sq on"><div class="em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></div><div class="tx"><b>Open browser tabs</b><span>Recipe websites and blogs</span></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op sq"><div class="em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5v13c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5v-13ZM12 6v13.5"/></svg></div><div class="tx"><b>Cookbooks</b><span>On the shelf</span></div><div class="rb"></div></div>
+      <div class="op sq on"><div class="em"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 18c3-1 4-6 7-6s2 5 5 5 3-3 4-4"/><path d="M4 21h16"/></svg></div><div class="tx"><b>Handwritten cards</b><span>From family</span></div><div class="rb" data-i="check:#000:13"></div></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 03 COUNT -->
+<div class="phone" id="o-count">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="0:0.45"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">How many recipes have you saved, roughly?</div>
+    <div class="body mute sub">Across all of those places.</div>
+    <div class="ops" style="margin-top:22px">
+      <div class="op"><div class="em"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="14" width="14" height="5" rx="1.5" fill="#000"/></svg></div><div class="tx"><b>A handful</b><span>Under 20</span></div><div class="rb"></div></div>
+      <div class="op"><div class="em"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="14" width="14" height="5" rx="1.5" fill="#000"/><rect x="6" y="8" width="12" height="5" rx="1.5" fill="#000" opacity=".6"/></svg></div><div class="tx"><b>A good stack</b><span>20 to 100</span></div><div class="rb"></div></div>
+      <div class="op on"><div class="em"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="16" width="14" height="4.5" rx="1.5" fill="#FFD23F"/><rect x="4" y="10.5" width="15" height="4.5" rx="1.5" fill="#FFD23F" opacity=".75" transform="rotate(-4 12 12)"/><rect x="6" y="5" width="13" height="4.5" rx="1.5" fill="#FFD23F" opacity=".5" transform="rotate(5 12 7)"/></svg></div><div class="tx"><b>Way too many</b><span>100 to 500</span></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op"><div class="em" style="font-family:Brico;font-weight:800;font-size:20px">∞</div><div class="tx"><b>I’ve lost count</b><span>Honestly, no idea</span></div><div class="rb"></div></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 04 COOKED -->
+<div class="phone" id="o-cooked">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="0:0.6"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">And how many have you actually cooked?</div>
+    <div class="body mute sub">No judgement. That gap is exactly what Brio is for.</div>
+    <div class="ops" style="margin-top:22px">
+      <div class="op"><div class="tx"><b>Most of them</b></div><div class="rb"></div></div>
+      <div class="op"><div class="tx"><b>About half</b></div><div class="rb"></div></div>
+      <div class="op on"><div class="tx"><b>A few</b></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op"><div class="tx"><b>Almost none</b></div><div class="rb"></div></div>
+    </div>
+    <div class="foot mute" style="margin-top:18px;display:flex;gap:7px;align-items:center"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="#5E5A52" stroke-width="1.8"><rect x="1.5" y="7" width="11" height="7.5" rx="2"/><path d="M4 7V5a3 3 0 0 1 6 0v2"/></svg>Your answers stay on this phone.</div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 05 INSIGHT -->
+<div class="phone" id="o-insight">
+  <div class="sb light"></div>
+  <div class="ob on-dark"><div class="round" style="background:#1f1f1f" data-i="back:#fff"></div><div class="chap" data-chap="0:0.75" style="color:#fff"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d" style="font-size:42px;line-height:42px;color:var(--butter)">It’s not you. Saving just feels like cooking.</div>
+    <div class="body" style="color:#cfcac0;margin-top:14px">Tapping save gives you a small “done” feeling, so the recipe never gets made. Brio moves that feeling to the end.</div>
+    <div class="cmp">
+      <div style="background:#1c1c1c">
+        <div class="foot b" style="color:#8f8a80">Other apps</div>
+        <div style="position:absolute;left:0;right:0;top:56px;display:flex;justify-content:center"><div style="width:84px;height:84px;border-radius:24px;background:#2a2a2a;display:flex;align-items:center;justify-content:center"><svg width="34" height="42" viewBox="0 0 11 14"><path d="M0 0h11v14L5.5 10 0 14z" fill="#6f6b63"/></svg></div></div>
+        <div style="position:absolute;left:16px;right:16px;bottom:16px"><div class="d7 h-s" style="color:#fff">Reward when<br>you save</div></div>
+      </div>
+      <div style="background:var(--butter);color:#000" class="butter">
+        <div class="foot b" style="color:var(--butter-ink);position:relative;z-index:2">Brio</div>
+        <div class="stampwrap" style="left:44px;top:40px;z-index:2" data-stamp='{"size":100,"day":"19","month":"dec","ring":"cooked by sam","backing":true,"rot":-10,"press":0.3}'></div>
+        <div style="position:absolute;left:16px;right:16px;bottom:16px;z-index:2"><div class="d7 h-s">Reward when<br>it’s on the plate</div></div>
+      </div>
+    </div>
+    <div class="cal" style="color:#8f8a80;margin-top:16px">Every dinner you actually cook gets a stamp. Nothing else does.</div>
+  </div>
+  <div class="cta"><div class="btn butterb">That makes sense</div></div>
+  <div class="home-ind light"></div>
+</div>
+
+<!-- 06 BLOCKERS -->
+<div class="phone" id="o-block">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="0:0.85"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">What usually stops you from cooking them?</div>
+    <div class="body mute sub">Pick as many as you like.</div>
+    <div class="ops" style="margin-top:20px">
+      <div class="op sq on"><div class="tx"><b>I don’t know what to make tonight</b></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op sq on"><div class="tx"><b>I’m missing an ingredient</b></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op sq"><div class="tx"><b>Recipes take too long</b></div><div class="rb"></div></div>
+      <div class="op sq on"><div class="tx"><b>I forget I even saved it</b></div><div class="rb" data-i="check:#000:13"></div></div>
+      <div class="op sq"><div class="tx"><b>I’m too tired after work</b></div><div class="rb"></div></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 07 ANSWER -->
+<div class="phone" id="o-answer">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="0:1"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">Got it. Here’s what changes.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:22px">
+      <div class="card"><div class="q">“I don’t know what to make tonight”</div>
+        <div class="a"><div style="flex:1"><div class="d7 h-s">One idea before dinner, picked from your own saves</div></div>
+          <div class="vis"><div style="background:#2b2b2b;color:#fff;border-radius:12px;padding:7px 8px;font-size:10.5px;line-height:13px"><b>Feta pasta tonight?</b><br><span style="color:#a9a49a">17:30</span></div></div></div></div>
+      <div class="card"><div class="q">“I’m missing an ingredient”</div>
+        <div class="a"><div style="flex:1"><div class="d7 h-s">Brio checks what you have before you start</div></div>
+          <div class="vis" style="display:flex;justify-content:flex-end"><span style="display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:15px;background:var(--basil-soft);color:var(--basil-text);font-size:13px;font-weight:700"><span style="width:16px;height:16px;border-radius:8px;background:var(--basil);display:flex;align-items:center;justify-content:center" data-i="check:#fff:10"></span>6 of 8</span></div></div></div>
+      <div class="card"><div class="q">“I forget I even saved it”</div>
+        <div class="a"><div style="flex:1"><div class="d7 h-s">Today shows what <u style="text-decoration-thickness:3px;text-decoration-color:var(--butter)">you</u> saved, not what’s trending</div></div>
+          <div class="vis" style="display:flex;justify-content:flex-end"><div style="display:flex"><span class="plate" style="width:38px;height:38px;background-image:url(img/butter-chicken.jpg)"></span><span class="plate" style="width:38px;height:38px;margin-left:-12px;background-image:url(img/masala-dosa.jpg)"></span><span class="plate" style="width:38px;height:38px;margin-left:-12px;background-image:url(img/mushroom-spaghetti.jpg)"></span></div></div></div></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Nice, keep going</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 08 HOUSEHOLD -->
+<div class="phone" id="o-house">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="1:0.2"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">Who are you cooking for?</div>
+    <div class="body mute sub">Every recipe gets scaled to this, so you never do the maths.</div>
+    <div class="grid" style="margin-top:22px">
+      <div class="hc"><div class="pl"><i></i></div><div class="d7 h-s">Just me</div><div class="foot mute">1 plate</div></div>
+      <div class="hc on"><div class="pl"><i></i><i></i></div><div class="d7 h-s">Two of us</div><div class="foot" style="color:var(--butter-ink)">2 plates</div></div>
+      <div class="hc"><div class="pl"><i></i><i></i><i></i><i></i></div><div class="d7 h-s">Family</div><div class="foot mute">3 to 4 plates</div></div>
+      <div class="hc"><div class="pl"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="d7 h-s">A crowd</div><div class="foot mute">5 or more</div></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 09 DIET -->
+<div class="phone" id="o-diet">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="1:0.4"></div><div class="skip">Skip</div></div>
+  <div class="qt">
+    <div class="d h-xl">Anything you don’t eat?</div>
+    <div class="body mute sub">We’ll flag recipes that don’t fit and suggest a swap.</div>
+    <div class="chips" style="margin-top:22px">
+      <span class="c">Vegetarian</span><span class="c">Vegan</span><span class="c">Pescatarian</span>
+      <span class="c on"><span data-i="check:#FFD23F:13" style="display:inline-flex"></span>No pork</span><span class="c on"><span data-i="check:#FFD23F:13" style="display:inline-flex"></span>Halal</span>
+      <span class="c">Gluten-free</span><span class="c">Dairy-free</span>
+      <span class="c">Nut allergy</span><span class="c">Shellfish</span><span class="c">Not too spicy</span>
+      <span class="c">Low carb</span>
+    </div>
+    <div style="margin-top:22px;border-radius:20px;background:var(--fill);padding:14px 16px;display:flex;gap:12px;align-items:center">
+      <div class="plate" style="width:46px;height:46px;background-image:url(img/crispy-chicken-burger.jpg)"></div>
+      <div style="flex:1"><div class="foot mute">Example</div><div class="cal"><b>Bacon smash burger</b> becomes <b>beef bacon</b> for you</div></div>
+    </div>
+    <div class="cal b" style="margin-top:18px;text-align:center">I eat everything</div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 10 TIME -->
+<div class="phone" id="o-time">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="1:0.55"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">On a weeknight, dinner can take…</div>
+    <div class="tiles" style="margin-top:24px">
+      <div class="tl"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="#fff"/><path d="M17 17V3a14 14 0 0 1 14 14z" fill="#000"/></svg><b>15</b><span>min</span></div>
+      <div class="tl"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="#fff"/><path d="M17 17V3a14 14 0 0 1 0 28z" fill="#000"/></svg><b>30</b><span>min</span></div>
+      <div class="tl on"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="#fff"/><path d="M17 17V3a14 14 0 1 1-14 14z" fill="#000"/></svg><b>45</b><span>min</span></div>
+      <div class="tl"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="#000"/></svg><b>60+</b><span>min</span></div>
+    </div>
+    <div class="foot b mute" style="margin-top:26px">That fits recipes like</div>
+    <div style="margin-top:4px">
+      <div class="ex"><span class="plate" style="width:40px;height:40px;background-image:url(img/chicken-fried-rice.jpg)"></span><div style="flex:1" class="cal"><b>Egg fried rice</b></div><span class="cal mute num">20 min</span></div>
+      <div class="ex"><span class="plate" style="width:40px;height:40px;background-image:url(img/pepper-feta-penne.jpg)"></span><div style="flex:1" class="cal"><b>Baked feta pasta</b></div><span class="cal mute num">35 min</span></div>
+      <div class="ex"><span class="plate" style="width:40px;height:40px;background-image:url(img/butter-chicken.jpg)"></span><div style="flex:1" class="cal"><b>Butter chicken</b></div><span class="cal mute num">45 min</span></div>
+    </div>
+    <div style="margin-top:16px;display:flex;align-items:center;gap:12px;border-radius:20px;background:var(--fill);padding:12px 14px">
+      <div style="flex:1"><div class="cal b">Weekends can take longer</div><div class="foot mute">Slow stuff gets saved for Sat and Sun</div></div><div class="sw"></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Continue</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 11 WHEN -->
+<div class="phone" id="o-when">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="1:0.75"></div><div class="skip"></div></div>
+  <div class="qt">
+    <div class="d h-xl">When’s dinner, usually?</div>
+    <div class="wheel">
+      <div class="sel"></div>
+      <div class="t" style="font-size:22px;color:#b7b2a8">18:00</div>
+      <div class="t" style="font-size:34px">18:30</div>
+      <div class="t" style="font-size:22px;color:#b7b2a8">19:00</div>
+    </div>
+    <div class="d7 h-s" style="margin-top:24px">How many nights a week do you want to cook?</div>
+    <div class="seg"><span>2</span><span class="on">3</span><span>4</span><span>5</span><span>7</span></div>
+    <div class="foot mute" style="margin-top:8px">Start small. Three is easy to keep, and you can change it anytime.</div>
+    <div class="preview">
+      <div class="appicon butter" style="width:34px;height:34px;font-size:26px;padding-bottom:4px;border-radius:9px;flex:none">b</div>
+      <div style="flex:1;font-size:13px;line-height:17px"><b>Feta pasta tonight?</b> <span style="color:#a9a49a">17:30</span><br><span style="color:#d7d2c8">One idea, an hour before dinner. Never more than one a day.</span></div>
+    </div>
+  </div>
+  <div class="cta"><div class="btn ink">Send me one idea a day</div><div class="under">Not now</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- 12 NAME -->
+<div class="phone" id="o-name">
+  <div class="sb"></div>
+  <div class="ob"><div class="round f" data-i="back"></div><div class="chap" data-chap="1:0.95"></div><div class="skip">Skip</div></div>
+  <div class="qt">
+    <div class="d h-xl">Last one. What should we call you?</div>
+    <div class="field">Sam<i></i></div>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:20px">
+      <div data-stamp='{"size":76,"day":"19","month":"dec","ring":"cooked by sam","rot":-10,"press":0.3}'></div>
+      <div class="cal mute" style="flex:1">It goes on your stamps. Every dinner you cook says <b style="color:#000">cooked by Sam</b>.</div>
+    </div>
+  </div>
+  <div class="cta" style="bottom:305px"><div class="btn ink">Continue</div></div>
+  <div class="keyb"></div>
+</div>
+
+</body></html>

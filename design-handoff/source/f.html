@@ -1,0 +1,138 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="kit.js"></script>
+<style>
+.navbar { position: absolute; top: 54px; left: 16px; right: 16px; height: 56px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
+.bbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 16px 42px; display: flex; gap: 12px; z-index: 6; background: linear-gradient(rgba(255,255,255,0), #fff 22px); }
+.pill { height: 28px; padding: 0 10px; border-radius: 14px; background: var(--fill); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+.pill.g { background: var(--basil-soft); color: var(--basil-text); }
+
+/* ---------- Plan swipe ---------- */
+#plan { background: #fff; }
+#plan .slots { position: absolute; top: 118px; left: 16px; right: 16px; display: flex; align-items: center; gap: 10px; }
+#plan .slot { width: 46px; height: 46px; border-radius: 23px; box-shadow: inset 0 0 0 2px var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--ink-3); background: repeating-linear-gradient(135deg, transparent 0 5px, #f4f2ed 5px 7px); }
+#plan .stack { position: absolute; top: 184px; left: 22px; right: 22px; height: 470px; }
+#plan .c { position: absolute; inset: 0; border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 18px 40px -18px rgba(60,30,0,.35); overflow: hidden; }
+#plan .c.b2 { transform: translateY(18px) scale(.9); background: #F5F3EE; }
+#plan .c.b1 { transform: translateY(9px) scale(.95) rotate(1.5deg); background: #FAF8F4; }
+#plan .c.top { transform: rotate(-3deg) translateX(8px); }
+#plan .c .ph { height: 270px; }
+#plan .c .body2 { padding: 16px 18px; }
+#plan .overlap { margin-top: 12px; border-radius: 16px; background: var(--basil-soft); padding: 10px 12px; font-size: 14px; line-height: 19px; color: #0f4f2c; display: flex; gap: 10px; align-items: center; }
+#plan .yes { position: absolute; left: 18px; top: 18px; }
+#plan .act { position: absolute; left: 0; right: 0; bottom: 62px; display: flex; justify-content: center; align-items: center; gap: 28px; }
+#plan .act .r { width: 68px; height: 68px; border-radius: 34px; display: flex; align-items: center; justify-content: center; }
+
+/* ---------- Week ---------- */
+#week .mx { margin-top: 18px; position: relative; }
+#week .hdr { display: grid; grid-template-columns: 1fr repeat(4, 46px); font-size: 12px; font-weight: 700; color: var(--ink-2); text-align: center; padding-bottom: 8px; border-bottom: 1.5px solid #000; }
+#week .r { display: grid; grid-template-columns: 1fr repeat(4, 46px); align-items: center; height: 74px; border-bottom: 1px solid var(--line); position: relative; }
+#week .r .who { display: flex; gap: 12px; align-items: center; }
+#week .r .plate { width: 50px; height: 50px; }
+#week .dot { width: 22px; height: 22px; border-radius: 11px; justify-self: center; position: relative; z-index: 2; }
+#week .dot.on { background: var(--butter); box-shadow: inset 0 0 0 2.5px #000; }
+#week .dot.off { width: 8px; height: 8px; background: var(--line); }
+#week .thread { position: absolute; width: 2.5px; background: #000; z-index: 1; }
+#week .sum { margin-top: 18px; display: flex; gap: 0; border-radius: 22px; overflow: hidden; }
+#week .sum > div { flex: 1; padding: 14px; }
+#week .big { font-family: 'Brico'; font-weight: 800; font-stretch: 87%; font-size: 40px; line-height: 40px; letter-spacing: -0.02em; }
+
+/* ---------- Fridge ---------- */
+#fridge .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#fridge .chips span { height: 34px; padding: 0 12px 0 8px; border-radius: 17px; background: var(--basil-soft); color: var(--basil-text); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+#fridge .chips span i { width: 20px; height: 20px; border-radius: 10px; background: var(--basil); display: inline-flex; align-items: center; justify-content: center; }
+#fridge .chips span.soon { background: #FFF1C2; color: #6b5200; box-shadow: inset 0 0 0 1.5px var(--butter-deep); }
+#fridge .chips span.add { background: #fff; color: #000; box-shadow: inset 0 0 0 1.5px #000; padding: 0 12px; }
+#fridge .best { margin-top: 18px; border-radius: 26px; box-shadow: inset 0 0 0 2px #000; padding: 14px; display: flex; gap: 14px; align-items: center; }
+#fridge .row { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+</style></head><body>
+
+<!-- ===== PLAN SWIPE ===== -->
+<div class="phone" id="plan">
+  <div class="sb"></div>
+  <div class="navbar"><div class="round f" data-i="close"></div><div class="cal b">Plan next week</div><div class="cal b" style="width:44px;text-align:right;color:var(--ink-3)">Done</div></div>
+  <div class="slots">
+    <div class="plate" style="width:46px;height:46px;background-image:url(img/pepper-feta-penne.jpg)"></div>
+    <div class="slot">Wed</div><div class="slot">Fri</div>
+    <div style="margin-left:6px"><div class="cal b">1 of 3 dinners</div><div class="foot mute">Swipe right to add</div></div>
+  </div>
+  <div class="stack">
+    <div class="c b2"></div>
+    <div class="c b1"></div>
+    <div class="c top">
+      <div class="ph photo" style="background-image:url(img/mushroom-spaghetti.jpg)"></div>
+      <div class="yes" data-stamp='{"size":92,"kind":"solid","day":"yes","month":"","color":"#1E8A4C","rot":-14,"press":0.3}'></div>
+      <div class="body2">
+        <div class="d h-l">Creamy mushroom spaghetti</div>
+        <div style="display:flex;gap:6px;margin-top:8px"><span class="pill"><span data-i="clock" style="display:inline-flex"></span>25 min</span><span class="pill g">Have 5 of 7</span></div>
+        <div class="overlap"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#1E8A4C" stroke-width="2.2"><circle cx="6" cy="11" r="3"/><circle cx="16" cy="11" r="3"/><path d="M9 11h4"/></svg><span>Uses up the <b>basil and garlic</b> you’re already buying for the feta pasta.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="act">
+    <div class="r" style="background:#fff;box-shadow:0 0 0 2px #000,0 4px 0 #000" data-i="close"></div>
+    <div class="r" style="width:80px;height:80px;border-radius:40px;background:var(--tomato);box-shadow:0 5px 0 var(--tomato-deep),0 12px 24px -8px rgba(201,51,13,.6)"><svg width="34" height="34" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7.3 2.6 2.6L11 4.5"/></svg></div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== WASTE-FREE WEEK ===== -->
+<div class="phone" id="week">
+  <div class="sb"></div>
+  <div class="navbar"><div class="round f" data-i="back"></div><div class="cal b">Next week</div><div class="round f" data-i="share"></div></div>
+  <div class="pad" style="padding-top:116px">
+    <div class="d h-xl">Nothing goes in the bin.</div>
+    <div class="body mute" style="margin-top:6px">These 3 dinners share ingredients, so what you buy gets used up.</div>
+    <div class="mx" id="mx">
+      <div class="hdr"><span style="text-align:left">Dinner</span><span>Garlic</span><span>Basil</span><span>Cream</span><span>Lemon</span></div>
+      <div class="r"><div class="who"><div class="plate" style="background-image:url(img/pepper-feta-penne.jpg)"></div><div><div class="cal b">Feta pasta</div><div class="foot mute">Monday</div></div></div><i class="dot on"></i><i class="dot on"></i><i class="dot off"></i><i class="dot on"></i></div>
+      <div class="r"><div class="who"><div class="plate" style="background-image:url(img/mushroom-spaghetti.jpg)"></div><div><div class="cal b">Mushroom spaghetti</div><div class="foot mute">Wednesday</div></div></div><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot off"></i></div>
+      <div class="r"><div class="who"><div class="plate" style="background-image:url(img/butter-chicken.jpg)"></div><div><div class="cal b">Butter chicken</div><div class="foot mute">Friday</div></div></div><i class="dot on"></i><i class="dot off"></i><i class="dot on"></i><i class="dot on"></i></div>
+    </div>
+    <div class="sum">
+      <div style="background:var(--butter)"><div class="big">14</div><div class="foot" style="color:var(--butter-ink);font-weight:600">things to buy</div></div>
+      <div style="background:var(--fill)"><div class="big" style="color:var(--ink-3);text-decoration:line-through;text-decoration-thickness:3px">19</div><div class="foot mute b">if each dinner was shopped for alone</div></div>
+    </div>
+  </div>
+  <div class="bbar"><div class="btn line" style="flex:1">Swap one</div><div class="btn go" style="flex:1.5">Add 14 to list</div></div>
+  <div class="home-ind"></div>
+</div>
+<script>
+// Draw the threads: one black line per shared ingredient, joining the dinners that use it.
+window.addEventListener('load', () => {
+  const mx = document.getElementById('mx');
+  const rows = [...mx.querySelectorAll('.r')];
+  const base = mx.getBoundingClientRect();
+  for (let col = 0; col < 4; col++) {
+    const dots = rows.map((r) => r.querySelectorAll('.dot')[col]).filter((d) => d.classList.contains('on'));
+    if (dots.length < 2) continue;
+    const a = dots[0].getBoundingClientRect(), b = dots[dots.length - 1].getBoundingClientRect();
+    const t = document.createElement('i');
+    t.className = 'thread';
+    t.style.left = (a.left - base.left + a.width / 2 - 1.25) + 'px';
+    t.style.top = (a.top - base.top + a.height / 2) + 'px';
+    t.style.height = (b.top - a.top) + 'px';
+    mx.appendChild(t);
+  }
+});
+</script>
+
+<!-- ===== FRIDGE ===== -->
+<div class="phone" id="fridge">
+  <div class="sb"></div>
+  <div class="navbar"><div class="round f" data-i="back"></div><div class="gchip" style="background:var(--fill)"><span data-i="camera" style="display:inline-flex;transform:scale(.8)"></span>Photo from 17:12</div><div class="cal b" style="width:44px;text-align:right">Retake</div></div>
+  <div class="pad" style="padding-top:116px">
+    <div class="d h-xl">You can cook 3 of your recipes.</div>
+    <div class="foot b mute" style="margin-top:14px">Brio spotted these. Tap one to remove it.</div>
+    <div class="chips">
+      <span><i data-i="check:#fff:11"></i>Feta</span><span><i data-i="check:#fff:11"></i>Cherry tomatoes</span><span class="soon"><i style="background:var(--butter-deep)" data-i="check:#fff:11"></i>Spinach, use soon</span><span><i data-i="check:#fff:11"></i>Eggs</span><span><i data-i="check:#fff:11"></i>Chicken thighs</span><span><i data-i="check:#fff:11"></i>Greek yogurt</span><span class="add">+ Add one</span>
+    </div>
+    <div class="best">
+      <div class="plate" style="width:76px;height:76px;background-image:url(img/pepper-feta-penne.jpg)"></div>
+      <div style="flex:1"><div class="d7 h-s">Baked feta pasta</div><div style="margin-top:6px"><span class="pill g"><span data-i="check:#136638:11"></span>Have everything</span></div><div class="foot" style="margin-top:6px;color:#6b5200"><b>Tip:</b> stir in the spinach at the end. It goes off first.</div></div>
+    </div>
+    <div class="row"><div class="plate" style="width:52px;height:52px;background-image:url(img/butter-chicken.jpg)"></div><div style="flex:1"><div class="cal b">Butter chicken</div><div class="foot mute">Missing cream. Use the yogurt swap.</div></div><span data-i="chev"></span></div>
+    <div class="row"><div class="plate" style="width:52px;height:52px;background-image:url(img/chicken-fried-rice.jpg)"></div><div style="flex:1"><div class="cal b">Leftover fried rice</div><div class="foot mute">Have everything if there’s cooked rice</div></div><span data-i="chev"></span></div>
+  </div>
+  <div class="bbar"><div class="btn go" style="flex:1">Cook the feta pasta</div></div>
+  <div class="home-ind"></div>
+</div>
+</body></html>

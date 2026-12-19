@@ -1,0 +1,170 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="kit.js"></script>
+<style>
+@font-face { font-family: 'Hand'; src: url('node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+.appicon { border-radius: 23%; display: flex; align-items: center; justify-content: center; font-family: 'Brico'; font-weight: 800; font-stretch: 87%; line-height: 1; letter-spacing: -0.03em; }
+.navbar { position: absolute; top: 54px; left: 16px; right: 16px; height: 56px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
+.bbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 16px 42px; display: flex; gap: 12px; z-index: 6; background: linear-gradient(rgba(255,255,255,0), #fff 22px); }
+
+/* ---------- Save sheet ---------- */
+#save .behind { position: absolute; inset: 0; background: url(out/today-1x.png) top / 390px 844px; transform: scale(.94); transform-origin: top center; border-radius: 30px; top: 8px; }
+#save .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+#save .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 262px; background: #fff; border-radius: 36px 36px 0 0; padding: 10px 16px 0; }
+#save .grab { width: 38px; height: 5px; border-radius: 3px; background: #D9D6CF; margin: 0 auto 14px; }
+#save .paste { margin-top: 16px; border-radius: 22px; background: var(--fill); height: 112px; padding: 14px 16px; position: relative; font-size: 17px; color: var(--ink-3); }
+#save .paste .pb { position: absolute; right: 12px; bottom: 12px; height: 38px; padding: 0 14px; border-radius: 19px; background: #000; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+#save .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+#save .ways > div { height: 104px; border-radius: 20px; box-shadow: inset 0 0 0 1.5px var(--line); padding: 12px; display: flex; flex-direction: column; justify-content: space-between; font-size: 15px; font-weight: 600; line-height: 18px; }
+#save .tip { margin-top: 16px; border-radius: 22px; background: #FFF7D6; padding: 14px; }
+#save .tip .row { display: flex; gap: 12px; margin-top: 10px; align-items: flex-start; }
+#save .tip .ap { width: 46px; height: 46px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+#save .tip .lbl { font-size: 11px; text-align: center; margin-top: 4px; color: var(--ink-2); font-weight: 600; }
+
+/* ---------- Card scan ---------- */
+#card .table { position: absolute; top: 0; left: 0; right: 0; height: 412px; background: radial-gradient(120% 90% at 50% 30%, #8a6240, #5a3c26); }
+#card .table::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(176deg, rgba(0,0,0,.06) 0 2px, transparent 2px 9px), var(--grain); opacity: .5; mix-blend-mode: multiply; }
+#card .paper { position: absolute; top: 108px; left: 34px; width: 322px; height: 268px; transform: rotate(-3deg); background: #FBF3E2; border-radius: 6px; box-shadow: 0 22px 34px -14px rgba(0,0,0,.65), 0 2px 0 rgba(0,0,0,.08); padding: 18px 20px; z-index: 2; overflow: hidden; }
+#card .paper::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 29px, #d9e3ee 29px 30px); top: 50px; }
+#card .paper::after { content: ''; position: absolute; inset: 0; background: var(--grain); opacity: .25; mix-blend-mode: multiply; }
+#card .hand { font-family: 'Hand'; font-weight: 700; color: #2b3a67; font-size: 23px; line-height: 30px; position: relative; z-index: 2; }
+#card .hand .h1 { font-size: 30px; line-height: 34px; margin-bottom: 8px; }
+#card .hand u { text-decoration: none; background: linear-gradient(transparent 62%, rgba(255,210,63,.75) 62%, rgba(255,210,63,.75) 92%, transparent 92%); }
+#card .ring { position: absolute; right: 18px; bottom: 6px; width: 96px; height: 96px; border-radius: 50%; box-shadow: inset 0 0 0 7px rgba(140,90,40,.18), inset 0 0 0 10px rgba(140,90,40,.06); transform: rotate(10deg); z-index: 1; }
+#card .scan { position: absolute; left: 22px; right: 22px; top: 96px; height: 296px; border-radius: 16px; z-index: 3; }
+#card .scan i { position: absolute; width: 26px; height: 26px; border: 4px solid var(--butter); }
+#card .lower { position: absolute; top: 392px; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 30px 30px 0 0; padding: 22px 16px 0; z-index: 4; }
+#card .row { display: flex; align-items: center; height: 42px; border-bottom: 1px solid var(--line); font-size: 17px; }
+#card .row .n { flex: 1; font-weight: 500; }
+#card .row .a { font-weight: 600; font-feature-settings: 'tnum' 1; }
+#card .row .w { font-family: 'Hand'; font-size: 19px; color: #2b3a67; margin-right: 10px; }
+
+/* ---------- Search ---------- */
+#search .field { height: 44px; border-radius: 22px; background: var(--fill); display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 17px; flex: 1; box-shadow: inset 0 0 0 2px #000; background: #fff; }
+#search .caret { width: 2px; height: 22px; background: var(--tomato); margin-left: -6px; }
+#search .res { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+#search .res .plate { width: 68px; height: 68px; }
+#search .res .nm { font-size: 17px; font-weight: 600; }
+#search .res .mt { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+#search .pill { height: 26px; padding: 0 10px; border-radius: 13px; background: var(--fill); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+#search .pill.g { background: var(--basil-soft); color: var(--basil-text); }
+#search .pill.r { background: #FFE6DC; color: #9a2a0b; }
+#search mark { background: var(--butter); border-radius: 3px; padding: 0 1px; }
+
+/* ---------- Your version ---------- */
+#yours .chip.y { background: var(--butter); height: 30px; font-size: 13px; padding: 0 11px; }
+#yours .scale { margin-top: 14px; border-radius: 22px; background: var(--fill); padding: 14px; }
+#yours .scale .in { display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px #000; font-family: 'Brico'; font-weight: 800; font-stretch: 90%; font-size: 20px; margin: 0 4px; }
+#yours .ing { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+#yours .ing .c { width: 26px; height: 26px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px #CFCBC2; }
+#yours .ing.have .c { background: var(--basil); box-shadow: none; }
+#yours .ing .n { flex: 1; line-height: 24px; }
+#yours .ing .a { font-weight: 600; font-feature-settings: 'tnum' 1; line-height: 24px; }
+#yours .ing .old { color: var(--ink-3); text-decoration: line-through; font-weight: 500; margin-right: 6px; font-size: 15px; }
+#yours .note { font-size: 13px; line-height: 17px; color: var(--tomato-text); font-weight: 600; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+#yours .swap { margin: 0 0 0 38px; border-radius: 18px; background: var(--basil-soft); padding: 12px 12px 12px 14px; display: flex; gap: 10px; align-items: center; }
+</style></head><body>
+
+<!-- ===== SAVE SHEET ===== -->
+<div class="phone" id="save" style="background:#000">
+  <div class="behind"></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="d h-l">Save a recipe</div><div class="foot mute b">7 of 10 free saves left</div></div>
+    <div class="paste">Paste a link, or the recipe text<div class="pb"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.8"><rect x="3" y="2.5" width="10" height="12" rx="2"/><path d="M6 2.5h4v2H6z" fill="#fff"/></svg>Paste</div></div>
+    <div class="ways">
+      <div><span data-i="camera:#000"></span>Scan a card or book</div>
+      <div><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="#000" stroke-width="2.2"><rect x="5" y="2" width="12" height="18" rx="3"/><path d="M9 17h4"/></svg>From a screenshot</div>
+      <div><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="#000" stroke-width="2.2" stroke-linejoin="round"><path d="M4 18l1-4L15 4l3 3L8 17l-4 1Z"/></svg>Write it yourself</div>
+    </div>
+    <div class="tip">
+      <div class="cal b">The fastest way: save from the app you’re in</div>
+      <div class="foot mute" style="margin-top:2px">In TikTok, Instagram or YouTube, tap Share, then Brio.</div>
+      <div class="row">
+        <div><div class="ap"></div><div class="lbl">Messages</div></div>
+        <div><div class="ap"></div><div class="lbl">Notes</div></div>
+        <div style="position:relative"><div class="appicon butter" style="width:46px;height:46px;font-size:36px;padding-bottom:5px;border-radius:12px;box-shadow:0 0 0 3px #fff,0 0 0 5px #000">b</div><div class="lbl" style="color:#000">Brio</div></div>
+        <div><div class="ap"></div><div class="lbl">Mail</div></div>
+        <div><div class="ap"></div><div class="lbl">More</div></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:18px"><div class="foot b mute" style="flex:1">Saved this week</div>
+      <div class="plate" style="width:34px;height:34px;background-image:url(img/pepper-feta-penne.jpg)"></div><div class="plate" style="width:34px;height:34px;background-image:url(img/apple-turnovers.jpg)"></div><div class="plate" style="width:34px;height:34px;background-image:url(img/masala-dosa.jpg)"></div><span data-i="chev"></span></div>
+  </div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== CARD SCAN ===== -->
+<div class="phone" id="card">
+  <div class="table"></div>
+  <div class="sb light"></div>
+  <div class="navbar"><div class="round w" data-i="back"></div><div class="gchip glass">Brio read the handwriting</div><div style="width:44px"></div></div>
+  <div class="paper"><div class="ring"></div>
+    <div class="hand">
+      <div class="h1">Nana’s apple turnovers</div>
+      <div><u>2 sheets puff pastry</u></div>
+      <div><u>3 apples</u> (the sour ones!)</div>
+      <div><u>½ cup sugar</u>, <u>1 tsp cinnamon</u></div>
+      <div><u>squeeze of lemon</u></div>
+      <div><u>Bake 200° ~20 min</u> till golden ♡</div>
+    </div>
+  </div>
+  <div class="scan"><i style="left:0;top:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0"></i><i style="right:0;top:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0"></i><i style="left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 14px"></i><i style="right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 14px 0"></i></div>
+  <div class="lower">
+    <div style="display:flex;gap:14px;align-items:center">
+      <div class="plate" style="width:56px;height:56px;background-image:url(img/apple-turnovers.jpg)"></div>
+      <div><div class="d h-l">Nana’s apple turnovers</div><div class="foot mute">The card’s photo stays with the recipe</div></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="row"><span class="n">Puff pastry</span><span class="a">2 sheets</span></div>
+      <div class="row"><span class="n">Sour apples</span><span class="a">3</span></div>
+      <div class="row"><span class="n">Sugar</span><span class="w">½ cup</span><span class="a">100 g</span></div>
+      <div class="row"><span class="n">Cinnamon</span><span class="a">1 tsp</span></div>
+    </div>
+  </div>
+  <div class="bbar"><div class="btn line" style="flex:1">Add to Family</div><div class="btn go" style="flex:1.3">Save recipe</div></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== SEARCH ===== -->
+<div class="phone" id="search">
+  <div class="sb"></div>
+  <div class="pad" style="padding-top:60px">
+    <div style="display:flex;gap:12px;align-items:center"><div class="field"><span data-i="search" style="display:inline-flex"></span>chicken<span class="caret"></span></div><div class="cal b">Cancel</div></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><span class="chip on"><span data-i="check:#fff:13"></span>I have most of it</span><span class="chip">Under 30 min</span><span class="chip">Cooked</span></div>
+    <div class="foot b mute" style="margin-top:18px">4 of your recipes, best match first</div>
+    <div class="res"><div class="plate" style="background-image:url(img/chicken-fried-rice.jpg)"></div><div style="flex:1"><div class="nm">Leftover fried <mark>chicken</mark> rice</div><div class="mt"><span class="pill g"><span data-i="check:#136638:11"></span>Have everything</span><span class="pill"><span data-i="clock" style="display:inline-flex"></span>15 min</span></div></div><span data-stamp='{"size":34,"kind":"fav","day":"♥","month":"","rot":8,"press":0}'></span></div>
+    <div class="res"><div class="plate" style="background-image:url(img/butter-chicken.jpg)"></div><div style="flex:1"><div class="nm">Butter <mark>chicken</mark></div><div class="mt"><span class="pill g">Have 6 of 8</span><span class="pill"><span data-i="clock" style="display:inline-flex"></span>45 min</span></div></div><span data-stamp='{"size":34,"kind":"solid","day":"4","month":"","rot":-8,"press":0}'></span></div>
+    <div class="res"><div class="plate" style="background-image:url(img/chicken-biryani.jpg)"></div><div style="flex:1"><div class="nm"><mark>Chicken</mark> biryani</div><div class="mt"><span class="pill g">Have 7 of 11</span><span class="pill"><span data-i="clock" style="display:inline-flex"></span>70 min</span></div></div></div>
+    <div class="res" style="opacity:.55"><div class="plate" style="background-image:url(img/crispy-chicken-burger.jpg)"></div><div style="flex:1"><div class="nm">Crispy <mark>chicken</mark> burger</div><div class="mt"><span class="pill r">Missing 5</span><span class="pill"><span data-i="clock" style="display:inline-flex"></span>30 min</span></div></div></div>
+  </div>
+  <div class="tabs" data-on="recipes"></div>
+  <div class="home-ind"></div>
+</div>
+
+<!-- ===== YOUR VERSION ===== -->
+<div class="phone" id="yours">
+  <div class="sb"></div>
+  <div class="navbar"><div class="round f" data-i="back"></div><div class="cal b">Butter chicken</div><div class="round f" data-i="share"></div></div>
+  <div class="pad" style="padding-top:116px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="d h-l">Your version</div><span class="chip y">Changed 3 things</span></div>
+    <div class="foot mute" style="margin-top:4px">Built from your notes. The original is one tap away.</div>
+    <div class="scale">
+      <div class="cal b" style="display:flex;align-items:center;flex-wrap:wrap;row-gap:6px">I only have <span class="in">450 g</span> chicken</div>
+      <div class="foot mute" style="margin-top:8px">That makes <b style="color:#000">2½ servings</b>. Everything else is scaled to match.</div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="ing have"><span class="c" data-i="check"></span><div class="n">Chicken thighs</div><div class="a">450 g</div></div>
+      <div class="ing have"><span class="c" data-i="check"></span><div class="n">Chili powder<div class="note"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#D93A10" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5 9.5 2M5 2h4.5v4.5"/></svg>Halved, from your note on 16 Nov</div></div><div class="a"><span class="old">½ tsp</span>¼ tsp</div></div>
+      <div class="ing"><span class="c"></span><div class="n" style="font-weight:600">Double cream<div class="note" style="color:var(--ink-2);font-weight:500">You don’t have this</div></div><div class="a">65 ml</div></div>
+      <div class="swap">
+        <div style="flex:1;font-size:14px;line-height:19px"><b>Swap it:</b> 65 g Greek yogurt and 1 tbsp butter. You have both.</div>
+        <div class="btn ink sm" style="height:36px;font-size:15px;padding:0 14px;border-radius:12px;box-shadow:0 3px 0 #3a3a3a">Use swap</div>
+      </div>
+      <div class="ing have"><span class="c" data-i="check"></span><div class="n">Butter</div><div class="a">40 g</div></div>
+      <div class="ing have"><span class="c" data-i="check"></span><div class="n">Garam masala</div><div class="a">1¼ tsp</div></div>
+    </div>
+  </div>
+  <div class="bbar"><div class="btn go" style="flex:1">Start cooking</div></div>
+  <div class="home-ind"></div>
+</div>
+</body></html>
