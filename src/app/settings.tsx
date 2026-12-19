@@ -15,15 +15,13 @@ import { MANAGE_SUBSCRIPTIONS_URL } from '../lib/purchases';
 import { noWidow } from '../lib/text';
 import { useStore } from '../state/store';
 import { box, radii, roles, useTheme } from '../theme';
-import { useAdminMode } from '../lib/discoverApi';
 
 /**
  * Settings (Round 6): iOS grouped lists. Pro, then Kitchen, Notifications, Diet and About, each a white card with thin lines
- * between 52pt rows; a value sits on the right in grey. The fox's name opens a small sheet. Opened from the gear on Profile.
+ * between 52pt rows; a value sits on the right in grey. The fox's name opens a small sheet. Opened from your initial on the Wall.
  */
 export default function Settings() {
   const t = useTheme();
-  const admin = useAdminMode();
   const toast = useToast();
   const { units, setUnits, pro, profile, setProfile, goals, setGoals } = useStore();
   const reminder = profile.reminder ?? { enabled: false, time: '18:00' };
@@ -56,10 +54,6 @@ export default function Settings() {
         <Group title="Kitchen" footer="Sounds are soft ticks and celebrations. They follow the silent switch.">
           <Row label="Units">
             <Segmented label="Units" value={units} onChange={(u: Units) => setUnits(u)} options={[{ label: 'Metric', value: 'metric' }, { label: 'US', value: 'us' }]} />
-          </Row>
-          {/* Discover's two looks: the full-screen feed, or the older page with a grid of cards. */}
-          <Row label="Discover">
-            <Segmented label="Discover" value={profile.discover ?? 'feed'} onChange={(discover: 'feed' | 'grid') => setProfile({ discover })} options={[{ label: 'Feed', value: 'feed' }, { label: 'Grid', value: 'grid' }]} />
           </Row>
           {/* Used in his lines and your notifications. */}
           <Row label="Fox’s name" value={profile.foxName?.trim() || DEFAULT_FOX_NAME} onPress={() => router.push('/fox-name')} testID="fox-name-setting" />
@@ -96,10 +90,8 @@ export default function Settings() {
         </Group>
 
         <Group title="About">
-          {/* Admin mode (the owner): a long press here opens the code screen; the server checks the code. */}
-          <Row label="Privacy" onPress={() => router.push('/privacy')} onLongPress={() => router.push('/admin')} />
+          <Row label="Privacy" onPress={() => router.push('/privacy')} />
           <Row label="Photo credits" onPress={() => router.push('/photo-credits')} testID="photo-credits-row" />
-          {admin && <Row label="Admin" onPress={() => router.push('/admin')} accessibilityLabel="Admin: reports and Discover" testID="admin-row" />}
         </Group>
       </ScrollView>
     </View>

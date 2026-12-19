@@ -190,7 +190,7 @@ export default function GroceriesScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabScreen title="Groceries" scrollToTopTab="groceries" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+      <TabScreen title="List" scrollToTopTab="groceries" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
         {total > 0 && (
           <View style={styles.progress} accessible accessibilityLabel={allDone ? `All ${total} items bought` : `${done} of ${total} bought, ${left} left`}>
             <Bar value={done / total} color={roles.success} height={7} style={{ flex: 1 }} />
@@ -238,8 +238,7 @@ export default function GroceriesScreen() {
             {total === 0 ? (
               <Animated.View entering={anim(enter(0, reduceMotion))} testID="list-empty">
                 <EmptyState
-                  fox
-                  title="Nothing to buy yet."
+                    title="Nothing to buy yet."
                   action={tonight ? { label: 'Add tonight’s ingredients', primary: true, onPress: () => pushOnce({ pathname: '/add-to-list', params: { recipe: tonight.recipe.id, servings: String(tonight.recipe.servings) } }), testID: 'list-empty-tonight' } : undefined}
                 />
               </Animated.View>

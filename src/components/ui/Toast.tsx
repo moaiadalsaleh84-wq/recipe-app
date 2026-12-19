@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
 });
 
 /** The tabs: their top is a big title, so the toast sits just above the tab bar instead (never over a title). */
-const TAB_PAGES = ['/', '/explore', '/plan', '/groceries'];
+const TAB_PAGES = ['/', '/recipes', '/groceries', '/wall'];
 /** Under a row of buttons at the top of the screen. */
 const BELOW_BUTTONS = 60;
 

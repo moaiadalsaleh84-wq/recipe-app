@@ -1,26 +1,26 @@
 /**
- * All your recipes (Home → See all): two columns with a search field and filters (All, TikTok, Instagram,
- * Favorites, Cooked, then your own cookbooks). ＋ writes a new one. The app's own recipes live in Discover.
+ * Recipes: two columns with a search field and filters (All, TikTok, Instagram, Favorites, Cooked, then your own
+ * cookbooks). All lists yours first, then the app's own. ＋ writes a new one. Gets its Brio look in step 8.
  */
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
-import { TabScreen } from '../components/TabScreen';
-import { Text } from '../components/Text';
-import { SearchField } from '../components/ui';
-import { Chip } from '../components/ui/Chip';
-import { IconButton } from '../components/ui/IconButton';
-import { GRID_ASPECT, GridItem, RecipeCard, RecipeCardSkeleton } from '../components/ui/RecipeCard';
-import type { Recipe } from '../data/mock';
-import { useBackgroundImport } from '../lib/importStatus';
-import { useMyRecipes } from '../lib/myRecipes';
-import { usePrefetchPhotos } from '../lib/prefetch';
-import { showPaywall, useProGate } from '../lib/pro';
-import { recipeMatches, searchWords } from '../lib/recipeSearch';
-import { StagedList } from '../lib/useRenderInStages';
-import { useStore } from '../state/store';
-import { layout, useTheme } from '../theme';
+import { TabScreen } from '../../components/TabScreen';
+import { Text } from '../../components/Text';
+import { SearchField } from '../../components/ui';
+import { Chip } from '../../components/ui/Chip';
+import { IconButton } from '../../components/ui/IconButton';
+import { GRID_ASPECT, GridItem, RecipeCard, RecipeCardSkeleton } from '../../components/ui/RecipeCard';
+import type { Recipe } from '../../data/mock';
+import { useBackgroundImport } from '../../lib/importStatus';
+import { useMyRecipes } from '../../lib/myRecipes';
+import { usePrefetchPhotos } from '../../lib/prefetch';
+import { showPaywall, useProGate } from '../../lib/pro';
+import { recipeMatches, searchWords } from '../../lib/recipeSearch';
+import { StagedList } from '../../lib/useRenderInStages';
+import { useStore } from '../../state/store';
+import { layout, useTheme } from '../../theme';
 
 type Filter = 'all' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
 
@@ -35,20 +35,23 @@ const EMPTY: Record<string, string> = {
 export default function YourRecipesScreen() {
   const t = useTheme();
   const { width, height } = useWindowDimensions();
-  const { favorites, cookbooks, getRecipe } = useStore();
+  const { favorites, cookbooks, getRecipe, allRecipes } = useStore();
   const { canAddRecipe } = useProGate();
   const { mine, times, meta } = useMyRecipes();
   const importing = useBackgroundImport();
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
-  usePrefetchPhotos(mine);
+  const everything = useMemo(() => [...new Map([...mine, ...allRecipes].map((r) => [r.id, r])).values()], [mine, allRecipes]);
+  usePrefetchPhotos(everything);
 
   // A cookbook that was just deleted: back to All.
   const book = filter.startsWith('book:') ? cookbooks.find((c) => `book:${c.id}` === filter) : undefined;
   const active: Filter = filter.startsWith('book:') && !book ? 'all' : filter;
   const listed = book
     ? book.recipeIds.map((id) => getRecipe(id)).filter((r): r is Recipe => !!r)
-    : mine.filter((r) => (active === 'all' ? true : active === 'favorites' ? favorites.includes(r.id) : active === 'cooked' ? times.has(r.id) : r.source === active));
+    : active === 'all'
+      ? everything
+      : mine.filter((r) => (active === 'favorites' ? favorites.includes(r.id) : active === 'cooked' ? times.has(r.id) : r.source === active));
   const words = searchWords(q);
   const shown = words.length ? listed.filter((r) => recipeMatches(r, words)) : listed;
 
@@ -64,8 +67,8 @@ export default function YourRecipesScreen() {
 
   return (
     <TabScreen
-      title="Your recipes"
-      back
+      title="Recipes"
+      scrollToTopTab="recipes"
       right={<IconButton icon="plus" label="Write your own recipe" onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} testID="home-write" />}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"

@@ -33,7 +33,7 @@ export default function PlanPicker() {
   const suggested = matches.filter((r) => r.category === meal);
   const others = matches.filter((r) => r.category !== meal);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const choose = (r: Recipe) => {
     setMeal(day, meal, r.id);

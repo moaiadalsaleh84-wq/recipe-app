@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabBarSpace } from '../../navigation/tabs';
 import { color, margin } from '../../theme/brio';
 
 /** paper: most pages. butter: "today / now", with a faint paper grain. ink: the black moments. */
@@ -18,22 +19,26 @@ type Props = {
   footer?: ReactNode;
   /** False for a page laid out to fit the screen. */
   scroll?: boolean;
+  /** A tab's page: leave room under the content for the floating tab bar. */
+  tabs?: boolean;
 };
 
 /** Every Brio screen: safe at the top and bottom, 16 at the sides, the right status bar for its color. */
-export function Screen({ children, tone = 'paper', header, footer, scroll = true }: Props) {
+export function Screen({ children, tone = 'paper', header, footer, scroll = true, tabs }: Props) {
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
+  const below = tabs ? tabSpace : footer ? 16 : insets.bottom + 16;
   return (
     <View style={[styles.fill, { backgroundColor: BG[tone], paddingTop: insets.top }]}>
       {tone === 'butter' && <Grain />}
       <StatusBar style={tone === 'ink' ? 'light' : 'dark'} />
       {header && <View style={styles.header}>{header}</View>}
       {scroll ? (
-        <ScrollView style={styles.fill} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: footer ? 16 : insets.bottom + 16 }]}>
+        <ScrollView style={styles.fill} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: below }]}>
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.fill, styles.content, !footer && { paddingBottom: insets.bottom }]}>{children}</View>
+        <View style={[styles.fill, styles.content, !footer && { paddingBottom: tabs ? tabSpace : insets.bottom }]}>{children}</View>
       )}
       {footer && <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom + 6, margin) }]}>{footer}</View>}
     </View>

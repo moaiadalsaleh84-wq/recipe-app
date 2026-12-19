@@ -84,7 +84,7 @@ export default function RecapScreen() {
         label="Plan next week"
         onPress={() => {
           if (router.canGoBack()) router.back();
-          router.navigate('/plan');
+          router.navigate('/');
         }}
         testID="recap-plan"
       />

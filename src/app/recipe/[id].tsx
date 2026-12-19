@@ -45,8 +45,6 @@ import { StepText } from '../../components/StepText';
 import { alpha, box, fonts, layout, radii, roles, typography, useTheme } from '../../theme';
 import { duration, keepTogether, nb } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
-import { useAdminMode } from '../../lib/discoverApi';
-import { useDiscoverSave, useDiscoverSaved } from '../../components/DiscoverCard';
 import { HorizontalList } from '../../components/HorizontalList';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/ui/Checkbox';
@@ -73,14 +71,9 @@ function RecipeScreen() {
   const toast = useToast();
   const toggleFavorite = useToggleFavorite();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry, findBySource } = useStore();
-  // A Discover recipe you've saved: your own copy, on this same page (nothing reloads when you tap the heart).
-  const opened = getRecipe(id);
-  const recipe = (opened?.discover && findBySource(opened.sourceUrl)) || opened;
+  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
+  const recipe = getRecipe(id);
   const openLink = useOpenLink();
-  const { toggle: toggleDiscover } = useDiscoverSave();
-  const discoverId = recipe?.discover?.id ?? recipe?.discoverId;
-  const inMine = useDiscoverSaved(discoverId, recipe?.sourceUrl);
   // Recipes this user imported from a link carry their creator's credit, always shown.
   const imported = !!recipe && isImported(recipe);
   // The first time an imported recipe opens: a hint at the "Recipe by" row, once, ever.
@@ -94,7 +87,6 @@ function RecipeScreen() {
   const [servings, setServings] = useState(profile.household ?? recipe?.servings ?? 2);
   const [tab, setTab] = useState<Tab>('ingredients');
   const [menuOpen, setMenuOpen] = useState(false);
-  const admin = useAdminMode();
 
   const [estOpen, setEstOpen] = useState(false);
   const scrollY = useSharedValue(0);
@@ -140,10 +132,7 @@ function RecipeScreen() {
     );
   }
 
-  // A Discover recipe you haven't saved.
-  const fromDiscover = !!recipe.discover;
-  // From Discover: the heart is "in your recipes". Every other recipe: in your favorites.
-  const fav = discoverId ? inMine : isFavorite(recipe.id);
+  const fav = isFavorite(recipe.id);
   const inCookbooks = cookbooks.filter((c) => c.recipeIds.includes(recipe.id)).length + (favorites.includes(recipe.id) ? 1 : 0);
   // Checked recipe text already gives °C and °F ("200°C (400°F)"): shown exactly as written.
   const stepFor = (step: string) => (recipe.source === 'pantry-pop' ? step : convertStepText(step, units));
@@ -171,7 +160,7 @@ function RecipeScreen() {
     else addPantry(name);
   };
 
-  const onFavorite = () => (discoverId ? toggleDiscover(discoverId, recipe.sourceUrl) : toggleFavorite(recipe.id));
+  const onFavorite = () => toggleFavorite(recipe.id);
   const onShare = async () => {
     try {
       await Share.share({ title: recipe.title, message: shareText(recipe, servings, units) });
@@ -245,17 +234,15 @@ function RecipeScreen() {
 
   // Everything else lives in the ⋯ menu, which only shows when there's something in it.
   const menuRows = [
-    ...(admin && imported && recipe.custom && recipe.sourceUrl ? [{ label: 'Publish to Discover (admin)', icon: 'crown' as const, onPress: () => router.push({ pathname: '/publish/[id]', params: { id: recipe.id } }) }] : []),
-    ...(!fromDiscover ? [{ label: inCookbooks > 0 ? 'Saved to a cookbook' : 'Save to a cookbook', icon: inCookbooks > 0 ? ('bookmarkFill' as const) : ('bookmark' as const), onPress: () => router.push({ pathname: '/save-to-cookbook', params: { id: recipe.id } }) }] : []),
+    { label: inCookbooks > 0 ? 'Saved to a cookbook' : 'Save to a cookbook', icon: inCookbooks > 0 ? ('bookmarkFill' as const) : ('bookmark' as const), onPress: () => router.push({ pathname: '/save-to-cookbook', params: { id: recipe.id } }) },
     ...(recipe.custom ? [{ label: 'Edit recipe', icon: 'edit' as const, onPress: () => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } }) }] : []),
     ...(imported && recipe.creatorUrl ? [{ label: 'Open creator’s profile', icon: 'people' as const, onPress: () => openLink(recipe.creatorUrl) }] : []),
     ...(needsPhotoRetry(recipe) ? [{ label: 'Retry photo', icon: 'camera' as const, onPress: () => void retryPhoto() }] : []),
     ...(recipe.coverReplaced ? [{ label: 'Use the original photo', icon: 'undo' as const, onPress: () => setCover(recipe.id, null) }] : []),
-    ...(!recipe.coverReplaced && dishPhoto && !fromDiscover ? [{ label: 'Use my photo of the dish', icon: 'camera' as const, onPress: () => setCover(recipe.id, dishPhoto) }] : []),
+    ...(!recipe.coverReplaced && dishPhoto ? [{ label: 'Use my photo of the dish', icon: 'camera' as const, onPress: () => setCover(recipe.id, dishPhoto) }] : []),
     ...(usingOwnPhoto && !recipe.coverReplaced && recipe.importedImage ? [{ label: 'Use imported photo', icon: 'undo' as const, onPress: () => setRecipeImage(recipe.id, { uri: recipe.importedImage!.card }) }] : []),
     ...(recipe.custom && !imported && recipe.image ? [{ label: 'Change photo', icon: 'camera' as const, onPress: () => void pickOwnPhoto() }] : []),
-    ...(imported && !recipe.discover ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
-    ...(discoverId ? [{ label: 'Report', icon: 'flag' as const, onPress: () => router.push({ pathname: '/report/[id]', params: { id: discoverId } }) }] : []),
+    ...(imported ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
     ...(recipe.custom ? [{ label: 'Delete recipe', icon: 'trash' as const, destructive: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id } }) }] : []),
   ];
 
@@ -276,7 +263,7 @@ function RecipeScreen() {
               onPress={onFavorite}
             />
           </HeartPop>
-          {recipe.custom || discoverId || admin || recipe.coverReplaced || dishPhoto ? <IconButton icon="more" label="More" onPress={() => setMenuOpen(true)} /> : null}
+          <IconButton icon="more" label="More" onPress={() => setMenuOpen(true)} />
         </View>
       </Animated.View>
 
@@ -287,7 +274,7 @@ function RecipeScreen() {
           </Animated.View>
           {/* What sits on the photo stays above the page's edge. */}
           <View pointerEvents="box-none" style={[styles.onHero, { top: photoTop, height: photoHeight }]}>
-            {imported && !recipe.discover && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
+            {imported && <ImportedPhotoOverlay recipe={recipe} ownPhoto={usingOwnPhoto} />}
             {recipe.custom && !imported && !recipe.image && <Button label="Add a photo" icon="camera" size="small" kind="secondary" onPress={() => void pickOwnPhoto()} style={styles.heroButton} testID="add-photo" />}
           </View>
         </View>

@@ -1,9 +1,8 @@
 /**
- * The one recipe card (Discover, Your recipes on Home, "More like this"): the photo (expo-image with its blurhash,
+ * The one recipe card (Recipes, "More like this"): the photo (expo-image with its blurhash,
  * a 200 ms fade, radius 24, 3:4 in grids), the source in a frosted badge on the photo ("TikTok"),
  * the title (headline, 2 lines) and one meta line ("17 min · Easy", footnote inkSoft). No box around it.
- * Discover's cards have a small heart to save with (no circle); your own recipes have none. Press and
- * hold works too. The creator's name is on the recipe page.
+ * Some have a small heart for favorites (no circle). Press and hold works too. The creator's name is on the recipe page.
  */
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { BlurView } from 'expo-blur';
@@ -12,7 +11,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { balanceColumns } from '../../lib/columns';
 import type { Recipe } from '../../data/mock';
-import type { DiscoverCardData } from '../../lib/discoverApi';
 import { haptics } from '../../lib/haptics';
 import { duration } from '../../lib/text';
 import { todayIndex } from '../../lib/tonightPick';
@@ -23,7 +21,6 @@ import { prefetchHero } from '../../lib/prefetch';
 import { pushOnce } from '../../lib/pushOnce';
 import { useStoreGetter, useStoreSelector } from '../../state/store';
 import { radii, roles, shade, typography } from '../../theme';
-import { useDiscoverSave, useDiscoverSaved, useOpenDiscover, savesLabel } from '../DiscoverCard';
 import { HeartPop } from '../Feel';
 import { Icon, type IconName } from '../Icon';
 import { Menu } from '../Menu';
@@ -64,7 +61,7 @@ export function SourceBadge({ source }: { source?: string | null }) {
 }
 
 /**
- * The small heart on a Discover photo: just the icon, white over a see-through dark fill with a soft
+ * The small heart on a card's photo: just the icon, white over a see-through dark fill with a soft
  * shadow, so it shows on any photo. Saved: filled orange, with a pop (1 → 1.25 → 1) and a burst of 6 dots. Reduce Motion: neither.
  */
 const HEART = 22;
@@ -86,7 +83,7 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
  * One card style everywhere: the photo, the title (2 full lines), then one grey meta line
  * ("45 min · Easy").
  */
-function CardText({ title, meta, heart }: { title: string; meta: string; heart?: boolean }) {
+function CardText({ title, meta }: { title: string; meta: string }) {
   return (
     <View style={styles.text}>
       {/* No glued last words here: that pushed titles to a 3rd line and cut them ("…Cheese Na…"). */}
@@ -94,7 +91,6 @@ function CardText({ title, meta, heart }: { title: string; meta: string; heart?:
         {title}
       </Text>
       <View style={styles.meta}>
-        {heart && <Icon name="heart" size={13} color={roles.ink2} />}
         <Text style={[typography.footnote, { color: roles.ink2 }]} numberOfLines={1}>
           {meta}
         </Text>
@@ -180,37 +176,6 @@ export const RecipeCard = memo(function RecipeCard({ recipe, width, aspect = GRI
         </View>
       )}
       {held && <CardMenu recipe={recipe} at={menu} onClose={() => setMenu(null)} />}
-    </View>
-  );
-});
-
-/** Saving without a press-and-hold, for VoiceOver and TalkBack (an action on the card). */
-const saveAction = (label: string, run: () => void) => ({ accessibilityActions: [{ name: 'save', label }], onAccessibilityAction: () => run() });
-
-/** A recipe published to Discover. Press and hold saves a copy to your recipes. */
-export const DiscoverCard = memo(function DiscoverCard({ card, width, aspect = GRID_ASPECT }: { card: DiscoverCardData; width: number; aspect?: number }) {
-  const open = useOpenDiscover();
-  const { save, toggle } = useDiscoverSave();
-  const mine = useDiscoverSaved(card.id, card.sourceUrl);
-  const recipe = { id: `discover-${card.id}`, title: card.title, image: card.imageUrl ? { uri: card.imageUrl } : null, ...(card.crop ? { photoCrop: card.crop } : {}), ingredients: [], steps: [] } as unknown as Recipe;
-  const keep = () => {
-    if (mine) return;
-    haptics.tap();
-    void save(card.id, card.sourceUrl);
-  };
-  return (
-    <View style={{ width }} testID={`discover-card-${card.id}`}>
-      <PressableScale scaleTo={PRESS.card} onPressIn={() => prefetchHero(recipe)} onPress={() => void open(card)} onLongPress={keep} {...(mine ? {} : saveAction('Save to your recipes', keep))} accessibilityHint={mine ? 'Opens the recipe' : 'Opens the recipe. Press and hold to save it'} accessibilityRole="button" accessibilityLabel={`${card.title}, by ${card.creatorHandle}, ${savesLabel(card.saves)}`}>
-        <PhotoFrame recipe={recipe} radius={radii.card} style={{ width, aspectRatio: aspect }}>
-          <SourceBadge source={card.source} />
-        </PhotoFrame>
-        {/* Every card: time · level (like the app's recipes); older servers without the time: saves. */}
-        <CardText title={card.title} meta={card.minutes ? `${card.minutes} min · ${card.difficulty ?? 'Easy'}` : savesLabel(card.saves)} heart={!card.minutes && card.saves > 0} />
-      </PressableScale>
-      {/* Saves a copy to your recipes; again, and it's out. */}
-      <View style={styles.heartSpot}>
-        <HeartButton on={mine} onPress={() => toggle(card.id, card.sourceUrl)} label={mine ? `Remove ${card.title} from your recipes` : `Save ${card.title} to your recipes`} />
-      </View>
     </View>
   );
 });
