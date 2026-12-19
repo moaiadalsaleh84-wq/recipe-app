@@ -22,6 +22,7 @@ import { LookProvider } from '../components/mascot/look';
 import { FoxBubbleHost } from '../components/mascot/FoxBubble';
 import { FoxVarsSync } from '../components/mascot/FoxVarsSync';
 import { useTheme } from '../theme';
+import { fontFiles } from '../theme/brio';
 import { DISPLAY } from '../theme/typography';
 import { prefetchFoxArt } from '../lib/prefetch';
 
@@ -40,6 +41,7 @@ export default function RootLayout() {
   // Plus the FontAwesome brand logos for the source badges on recipe cards (TikTok, Instagram, YouTube).
   const [fontsLoaded, fontError] = useFonts({
     [DISPLAY]: require('../../assets/fonts/BricolageDisplay-ExtraBold.ttf'),
+    ...fontFiles,
     'FontAwesome6Brands-Regular': require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Brands.ttf'),
   });
   const ready = fontsLoaded || !!fontError;

@@ -84,3 +84,17 @@ cook together (23), shared kitchen (27), lock screen and home-screen widget (09,
 Saving from TikTok/Instagram without leaving them needs an iOS share extension. That's native code: in Expo it
 needs a config plugin and a development build (EAS). It's its own step. Read the Expo docs first, and plan it
 before building.
+
+## The owner's decisions (19 Dec 2026)
+
+These come before anything above or in the pictures that says otherwise.
+
+- Remove XP, levels, badges, the daily streak and the weekly challenge. Keep only stamps and "weeks in a row".
+  Keep the history of what was cooked and when: the Wall needs it.
+- Remove Discover and the publishing tools from the app (Git history keeps the code).
+- Settings lives on the Wall tab: a small round button top right with the user's first initial. Today stays clean.
+- 10 free saves.
+- The paywall lists only features that really work. Add the others when they're built.
+- Hide "Restore my recipes" until backup exists.
+- Build the share practice screens in step 5, but keep them switched off until the real share extension works.
+- Always light.
