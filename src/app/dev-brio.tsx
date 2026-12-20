@@ -50,6 +50,9 @@ export default function DevBrio() {
       footer={<Button label={onInk ? 'That makes sense' : 'Continue'} kind={onInk ? 'butter' : 'black'} onPress={() => {}} />}>
       <View style={styles.page}>
         <Button label="Restart onboarding" kind="outline" onPress={() => void restart()} testID="dev-restart-onboarding" />
+        {/* Switched off in the app until the share extension works (lib/features). */}
+        <Button label="Try the share practice" kind="outline" onPress={() => router.push('/dev-share')} testID="dev-share" />
+        <Button label="See screen 20 (sample recipe)" kind="outline" onPress={() => router.push({ pathname: '/dev-share', params: { step: 'first' } })} testID="dev-share-first" />
         <View style={styles.stampStage}>
           {presses > 0 && <Stamp key={presses} press backing size={180} seed="demo-press" day="18" month="dec" ring="cooked by sam" />}
         </View>

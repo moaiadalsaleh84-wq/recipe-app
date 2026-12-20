@@ -1,6 +1,6 @@
 /**
- * First launch, screens 01–12 of design-handoff/screens/onboarding (13–24 come in steps 5 and 6, so 12 leads to
- * Today for now). Every answer is saved as it's given, so Back shows it again, and the current step is saved too,
+ * First launch, screens 01–12 of design-handoff/screens/onboarding. 13–20 (the share practice) follow only when
+ * SHARE_PRACTICE is on; 21–24 come in step 6. Every answer is saved as it's given, so Back shows it again, and the current step is saved too,
  * so closing the app mid-way resumes there. Once finished it never shows again.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,19 +14,23 @@ import { Fit } from '../components/onboarding/Fit';
 import { Hello } from '../components/onboarding/Hello';
 import { Diet, Household, Name, Weeknight, When } from '../components/onboarding/Kitchen';
 import { TopBar } from '../components/onboarding/kit';
+import { SharePractice } from '../components/onboarding/share/SharePractice';
 import { STEP_KEY } from '../components/onboarding/stepKey';
 import { Text, TextCap } from '../components/Text';
 import { track } from '../lib/analytics';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { ideaTime } from '../lib/dinnerTime';
+import { SHARE_PRACTICE } from '../lib/features';
 import { haptics } from '../lib/haptics';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
-const STEPS = ['hello', 'where', 'count', 'cooked', 'insight', 'blockers', 'answer', 'household', 'diet', 'weeknight', 'when', 'name'] as const;
+const STEPS = ['hello', 'where', 'count', 'cooked', 'insight', 'blockers', 'answer', 'household', 'diet', 'weeknight', 'when', 'name', 'share'] as const;
 type Step = (typeof STEPS)[number];
+/** The last step that is switched on. */
+const LAST = STEPS.indexOf(SHARE_PRACTICE ? 'share' : 'name');
 /** Chapter (0 = About you, 1 = Your kitchen) and how full its bar is. */
-const PROGRESS: Record<Exclude<Step, 'hello'>, [number, number]> = {
+const PROGRESS: Record<Exclude<Step, 'hello' | 'share'>, [number, number]> = {
   where: [0, 0.25],
   count: [0, 0.45],
   cooked: [0, 0.6],
@@ -62,7 +66,7 @@ function Steps() {
 
   useEffect(() => {
     AsyncStorage.getItem(STEP_KEY)
-      .then((v) => setStep(STEPS.includes(v as Step) ? (v as Step) : 'hello'))
+      .then((v) => setStep(STEPS.includes(v as Step) ? STEPS[Math.min(STEPS.indexOf(v as Step), LAST)] : 'hello'))
       .catch(() => setStep('hello'));
   }, [restart]);
   useEffect(() => {
@@ -74,7 +78,7 @@ function Steps() {
   const index = step ? STEPS.indexOf(step) : 0;
   const go = (by: 1 | -1) => {
     Keyboard.dismiss();
-    setStep(STEPS[Math.max(0, Math.min(STEPS.length - 1, index + by))]);
+    setStep(STEPS[Math.max(0, Math.min(LAST, index + by))]);
   };
   const next = () => {
     if (step) track('onboarding_step_completed', { step });
@@ -85,7 +89,8 @@ function Steps() {
   // Android's back button walks back through the questions.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (index === 0) return false;
+      // The share practice walks back through its own screens.
+      if (index === 0 || step === 'share') return false;
       back();
       return true;
     });
@@ -113,7 +118,7 @@ function Steps() {
     next();
   };
   const finish = () => {
-    track('onboarding_step_completed', { step: 'name' });
+    track('onboarding_step_completed', { step: step ?? 'name' });
     Keyboard.dismiss();
     setProfile({ name: profile.name.trim() });
     completeOnboarding();
@@ -121,6 +126,8 @@ function Steps() {
     haptics.success();
     router.replace('/');
   };
+  if (step === 'share') return <SharePractice onBack={back} onDone={finish} />;
+  const afterName = SHARE_PRACTICE ? next : finish;
 
   let body: ReactNode;
   let button = 'Continue';
@@ -188,9 +195,9 @@ function Steps() {
       press = () => void askForIdeas();
       break;
     case 'name':
-      body = <Name value={profile.name} onChange={(v) => setProfile({ name: v })} onDone={finish} />;
-      press = finish;
-      skip = finish;
+      body = <Name value={profile.name} onChange={(v) => setProfile({ name: v })} onDone={afterName} />;
+      press = afterName;
+      skip = afterName;
       break;
   }
 

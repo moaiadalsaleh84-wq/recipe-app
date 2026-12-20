@@ -11,7 +11,9 @@ import { Text } from '../Text';
 
 const CHAPTERS = ['About you', 'Your kitchen', 'One-tap saving', 'Your plan'];
 
-export function TopBar({ chapter, fraction, dark, onBack, onSkip }: { chapter: number; fraction: number; dark?: boolean; onBack: () => void; onSkip?: () => void }) {
+type TopBarProps = { chapter: number; fraction: number; dark?: boolean; butter?: boolean; onBack: () => void; onSkip?: () => void; skipLabel?: string };
+
+export function TopBar({ chapter, fraction, dark, butter, onBack, onSkip, skipLabel = 'Skip' }: TopBarProps) {
   return (
     <View style={styles.top}>
       <Pressable
@@ -20,7 +22,7 @@ export function TopBar({ chapter, fraction, dark, onBack, onSkip }: { chapter: n
           onBack();
         }}
         hitSlop={4}
-        style={[styles.back, { backgroundColor: dark ? '#1F1F1F' : color.fill }]}
+        style={[styles.back, { backgroundColor: dark ? '#1F1F1F' : butter ? 'rgba(255,255,255,0.6)' : color.fill }]}
         accessibilityRole="button"
         accessibilityLabel="Back"
         testID="ob-back">
@@ -37,7 +39,7 @@ export function TopBar({ chapter, fraction, dark, onBack, onSkip }: { chapter: n
         </View>
         <View style={styles.bars}>
           {CHAPTERS.map((name, i) => (
-            <View key={name} style={[styles.bar, { backgroundColor: dark ? 'rgba(255,255,255,0.18)' : color.fill }]}>
+            <View key={name} style={[styles.bar, { backgroundColor: dark ? 'rgba(255,255,255,0.18)' : butter ? 'rgba(92,71,0,0.16)' : color.fill }]}>
               {i < chapter && <View style={[styles.fill, { width: '100%', backgroundColor: dark ? color.butter : color.ink }]} />}
               {i === chapter && <Growing to={fraction} tint={dark ? color.butter : color.ink} />}
             </View>
@@ -48,8 +50,8 @@ export function TopBar({ chapter, fraction, dark, onBack, onSkip }: { chapter: n
       <View style={styles.skipSpot}>
         {onSkip && (
           <Pressable onPress={onSkip} hitSlop={12} accessibilityRole="button" testID="ob-skip">
-            <Text maxFontSizeMultiplier={1.2} style={[type.callout, styles.skip]}>
-              Skip
+            <Text maxFontSizeMultiplier={1.2} style={[type.callout, styles.skip, butter && { color: color.butterInk }]}>
+              {skipLabel}
             </Text>
           </Pressable>
         )}
