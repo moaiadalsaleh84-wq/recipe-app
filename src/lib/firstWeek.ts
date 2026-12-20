@@ -5,6 +5,7 @@
 import type { Recipe } from '../data/mock';
 import type { Goal } from '../data/onboarding';
 // The .ts endings let the unit tests (plain Node) load these files too.
+import { appetite } from '../data/appetite.ts';
 import { rankPicks } from './onboardingPicks.ts';
 
 export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -21,7 +22,7 @@ export const longDate = (d: Date) => `${DAY_LONG[d.getDay()]} ${d.getDate()} ${M
 export const shortDate = (d: Date) => `${DAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 
 /** Which nights (0 = Monday) are cooking nights. */
-const NIGHTS: Record<number, number[]> = { 1: [0], 2: [0, 2], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+export const NIGHTS: Record<number, number[]> = { 1: [0], 2: [0, 2], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export type WeekDay = { date: Date; cooking: boolean; weekend: boolean; recipe?: Recipe };
 
@@ -46,7 +47,9 @@ export function firstWeek({
   goal?: readonly Goal[];
 }): WeekDay[] {
   const limit = maxMinutes >= 60 ? Infinity : maxMinutes;
-  const ranked = rankPicks({ recipes, pantry, diets, goal, maxMinutes: Infinity }).map((p) => p.recipe);
+  const ranked = rankPicks({ recipes, pantry, diets, goal, maxMinutes: Infinity }).map((p) => p.recipe).filter((r) => r.category === 'Dinner');
+  // Night one is the most mouth-watering dish that fits.
+  const tasty = appetite.flatMap((id) => ranked.filter((r) => r.id === id));
   const cooking = NIGHTS[Math.min(7, Math.max(1, Math.round(nights)))];
   const monday = nextMonday(now);
   const used = new Set<string>();
@@ -56,7 +59,8 @@ export function firstWeek({
     const weekend = i >= 4;
     if (!cooking.includes(i)) return { date, cooking: false, weekend };
     const max = weekend && weekendsLonger ? Infinity : limit;
-    const recipe = ranked.find((r) => !used.has(r.id) && r.minutes <= max);
+    const fits = (r: Recipe) => !used.has(r.id) && r.minutes <= max;
+    const recipe = (i === cooking[0] ? tasty.find(fits) : undefined) ?? ranked.find(fits);
     if (recipe) used.add(recipe.id);
     return { date, cooking: true, weekend, recipe };
   });

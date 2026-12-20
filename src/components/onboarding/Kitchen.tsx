@@ -14,7 +14,7 @@ import { toggle } from './About';
 import { ClockIcon } from './icons';
 import { Title } from './kit';
 
-const TABLES = [
+export const TABLES = [
   { size: 1, title: 'Just me', big: '1' },
   { size: 2, title: 'Two of us', big: '2' },
   { size: 4, title: 'Family', big: '3–4' },
@@ -58,7 +58,7 @@ export function Household({ size, onPick }: { size: number; onPick: (n: number) 
 }
 
 /** What's stored (lib/onboardingPicks reads these names) and what the chip says. */
-const DIETS = [
+export const DIETS = [
   ['Vegetarian'],
   ['Vegan'],
   ['Pescatarian'],

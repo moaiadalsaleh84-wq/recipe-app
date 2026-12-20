@@ -29,7 +29,7 @@ const words: [RegExp, FoodKind][] = [
   [/\bstrawberr/i, 'strawberry'],
   [/\braspberr|\bberries\b|\bblueberr/i, 'raspberry'],
   [/\bcabbage|\blettuce|\bspinach|\bkale\b/i, 'cabbage'],
-  [/\bbasil|\bparsley|\bcoriander|\bcilantro|\bmint\b|\bherbs?\b|\bdill\b/i, 'herb'],
+  [/\bbasil|\bparsley|\bcoriander|\bcilantro|\bchives?\b|\bmint\b|\bherbs?\b|\bdill\b/i, 'herb'],
   [/\beggs?\b/i, 'egg'],
   [/\bbutter\b/i, 'butter'],
   [/\byogh?urt/i, 'yogurt'],

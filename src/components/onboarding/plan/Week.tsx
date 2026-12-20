@@ -51,7 +51,7 @@ export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, on
                   <Text style={[type.callout, styles.bold]} numberOfLines={1}>
                     {d.recipe.title}
                   </Text>
-                  <Text style={[type.footnote, styles.mute]}>{`${d.recipe.minutes} min · start at ${clock(minutesOf(dinner) - d.recipe.minutes)}`}</Text>
+                  <Text style={[type.footnote, styles.mute]}>{`${d.recipe.minutes} min · start at ${clock(Math.floor((minutesOf(dinner) - d.recipe.minutes) / 5) * 5)}`}</Text>
                 </View>
               </>
             ) : (

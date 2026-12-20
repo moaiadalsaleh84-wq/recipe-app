@@ -5,7 +5,7 @@
  *   const fox = homeFox({ now, streak, todaySafe, cookedToday, ... })   → { pose, mood, line }
  *   FOX_SIZE.perch                                                         → same size everywhere
  *
- * What he says lives in lineBank.ts (by situation).
+ * He has no lines: the app speaks as Brio.
  */
 import type { FoxArtPose as Pose } from './foxImages';
 

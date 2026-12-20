@@ -19,8 +19,6 @@ import { StoreProvider, useStore } from '../state/store';
 import { TimersProvider } from '../state/timers';
 import { DevDevice } from '../components/DevDevice';
 import { LookProvider } from '../components/mascot/look';
-import { FoxBubbleHost } from '../components/mascot/FoxBubble';
-import { FoxVarsSync } from '../components/mascot/FoxVarsSync';
 import { useTheme } from '../theme';
 import { fontFiles } from '../theme/brio';
 import { DISPLAY } from '../theme/typography';
@@ -102,7 +100,6 @@ export default function RootLayout() {
               <ProgressWatcher />
               <FinishReturn />
               <ReminderSync />
-              <FoxVarsSync />
               <SoundSync />
               <NotificationTaps />
               <EntitlementSync />
@@ -130,7 +127,6 @@ export default function RootLayout() {
                 <Stack.Screen name="save-to-cookbook" options={fitSheet} />
                 <Stack.Screen name="cookbook-edit" options={fitSheet} />
                 <Stack.Screen name="goals" options={fitSheet} />
-                <Stack.Screen name="fox-name" options={fitSheet} />
                 <Stack.Screen name="delete-recipe" options={fitSheet} />
                 <Stack.Screen name="cook-ingredients" options={fitSheet} />
                 {/* My notes on a recipe: a small sheet to write in. */}
@@ -143,8 +139,6 @@ export default function RootLayout() {
                 <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="reminder" options={{ animation: 'slide_from_right' }} />
               </Stack>
-              {/* The fox's tap bubbles, above every screen. */}
-              <FoxBubbleHost />
               </CelebrationProvider>
               </TimersProvider>
             </Hydrated>

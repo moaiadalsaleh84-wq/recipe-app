@@ -26,11 +26,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import Animated, { Easing, FadeIn, FadeOut, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { haptics } from '../../lib/haptics';
 import { EASE_IN_OUT, EASE_OUT, springs } from '../../motion';
-import { radii, useTheme } from '../../theme';
-import { Text } from '../Text';
 import { DIZZY_TAPS, DIZZY_WINDOW, PEEK_POSES, happyPose, type FoxReaction, type IdleAction } from './controller';
-import { foxLineNow, type LineVars, type Situation } from './lineBank';
-import { sayFromFox } from './FoxBubble';
 import { FOX_ART, type FoxArtPose } from './foxImages';
 import { isMove, onFoxReact } from './foxReact';
 
@@ -68,11 +64,6 @@ type MascotProps = {
   delay?: number;
   /** Reacts to foxReact signals (hops, nods, cheers, poses). */
   reacts?: boolean;
-  /** A speech bubble with a short line when tapped (default on). */
-  talk?: boolean;
-  /** What kind of line he says when tapped (default: nothing), and the facts for it. */
-  says?: Situation;
-  sayVars?: LineVars;
   /** A soft floor shadow under his feet, for a fox standing on the page itself (no card under him). */
   shadow?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -102,10 +93,7 @@ function MascotArt({ pose, boxWidth, height }: { pose: MascotPose; boxWidth: num
 /** Spring for the pop-in: quick, with one small overshoot. */
 const POP = { duration: 560, dampingRatio: 0.55 } as const;
 
-/** Off: tap bubbles floated over the page and covered cards and other bubbles (Phase 0 fix). */
-const FLOATING_TAP_BUBBLES = false;
-
-export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, talk = true, says, sayVars, shadow = false, style, testID }: MascotProps) {
+export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = true, entrance, delay = 0, reacts = false, shadow = false, style, testID }: MascotProps) {
   const reduceMotion = useReducedMotion();
   const box = useRef<ComponentRef<typeof View>>(null);
   // A pose shown for a moment (a tap, a reaction, an idle swap), then back to his own.
@@ -228,13 +216,6 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
 
   // Taps: five quick ones make him dizzy.
   const taps = useRef<number[]>([]);
-  // Tapping him no longer opens a floating bubble: it sat on top of the page (over cards, text and
-  // the other bubble). He still reacts with a pose and a hop. `talk` stays for a bubble that's
-  // placed clear of everything.
-  const say = (line: string) => {
-    if (!talk || !line || !FLOATING_TAP_BUBBLES) return;
-    box.current?.measureInWindow((x, y, w, h) => sayFromFox({ x, y, w, h }, line));
-  };
   const tap = () => {
     haptics.tap();
     onPress?.();
@@ -254,7 +235,6 @@ export function Mascot({ pose: basePose, size, mood = 'calm', onPress, popIn = t
       doHop(12);
     }
     showFor(happyPose(basePose), 1400);
-    if (says) say(foxLineNow(says, sayVars));
   };
 
   const anim = useAnimatedStyle(() => {
@@ -351,24 +331,9 @@ export function Fox({ pose = 'idle', size = 64, style, still = false, reacts = f
   return <Mascot pose={OLD_POSES[pose]} size={size} mood={still ? 'still' : 'calm'} popIn={false} reacts={reacts} style={style} />;
 }
 
-export function FoxSays({ pose = 'idle', text, size = 48, onPress, style, testID, reacts = false }: { pose?: FoxPose; text: string; size?: number; onPress?: () => void; style?: StyleProp<ViewStyle>; testID?: string; reacts?: boolean }) {
-  const t = useTheme();
-  return (
-    <Pressable onPress={onPress} disabled={!onPress} style={[styles.says, style]} testID={testID} accessibilityLabel={text}>
-      <Fox pose={pose} size={size} reacts={reacts} />
-      <View style={[styles.bubble, { backgroundColor: t.c.surface, borderColor: t.c.hairline }]}>
-        <Text style={[t.type.body, { color: t.c.ink }]} numberOfLines={2}>
-          {text}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
 
 const styles = StyleSheet.create({
   perch: { position: 'absolute', zIndex: 2 },
   art: { position: 'absolute', bottom: 0 },
   floor: { position: 'absolute', bottom: -3, backgroundColor: 'rgba(243,239,232,0.07)' },
-  says: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bubble: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radii.input, borderWidth: 2, borderCurve: 'continuous' },
 });

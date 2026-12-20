@@ -30,6 +30,4 @@ export const restartedProfile = (p: Profile): Profile => ({
   diets: [],
   reminder: { ...emptyProfile.reminder },
   sounds: p.sounds,
-  foxName: p.foxName,
-  streakSaver: p.streakSaver,
 });

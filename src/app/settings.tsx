@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../components/Text';
 import { Icon, type IconName } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -8,8 +8,7 @@ import { PressableScale } from '../components/ui/PressableScale';
 import { useToast } from '../components/ui/Toast';
 import { Chip, Segmented } from '../components/ui';
 import { goalsOn, type Units } from '../data/mock';
-import { DEFAULT_FOX_NAME, dietOptions, timeLabel } from '../data/onboarding';
-import { askReminderPermission } from '../lib/dinnerReminders';
+import { dietOptions, timeLabel } from '../data/onboarding';
 import { showPaywall, useProGate } from '../lib/pro';
 import { MANAGE_SUBSCRIPTIONS_URL } from '../lib/purchases';
 import { noWidow } from '../lib/text';
@@ -55,29 +54,14 @@ export default function Settings() {
           <Row label="Units">
             <Segmented label="Units" value={units} onChange={(u: Units) => setUnits(u)} options={[{ label: 'Metric', value: 'metric' }, { label: 'US', value: 'us' }]} />
           </Row>
-          {/* Used in his lines and your notifications. */}
-          <Row label="Fox’s name" value={profile.foxName?.trim() || DEFAULT_FOX_NAME} onPress={() => router.push('/fox-name')} testID="fox-name-setting" />
           <Row label="Sounds">{toggle(profile.sounds !== false, (on) => setProfile({ sounds: on }), 'Sounds', 'sounds-switch')}</Row>
           {/* Pro: daily protein and calorie goals on Profile. */}
           {isPro && <Row label="Daily goals">{toggle(goalsOn(goals), (on) => setGoals({ ...goals, on }), 'Daily goals', 'goals-switch')}</Row>}
         </Group>
 
-        <Group title="Notifications" footer={noWidow('The dinner idea skips days you cooked. The streak saver comes at 8\u00A0pm when a 3\u2011day streak hasn’t had today’s cook.')}>
+        <Group title="Notifications" footer={noWidow('One idea on the nights you cook, from your saved recipes.')}>
           {/* The time and tone are set in one place: the Reminder screen. */}
           <Row label="Daily dinner idea" value={reminder.enabled ? timeLabel(reminder.time) : 'Off'} valueTestID="reminder-value" onPress={() => router.push('/reminder')} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? timeLabel(reminder.time) : 'off'}`} testID="reminder-row" />
-          <Row label="Streak saver">
-            {toggle(
-              !!profile.streakSaver,
-              async (on) => {
-                setProfile({ streakSaver: on });
-                if (!on || (await askReminderPermission()) || Platform.OS === 'web') return;
-                setProfile({ streakSaver: false });
-                toast({ message: 'Turn on notifications in Settings', tone: 'warning' });
-              },
-              'Streak saver',
-              'saver-switch',
-            )}
-          </Row>
         </Group>
 
         {/* Your diet from onboarding: Home and every pick only show recipes that fit it. */}

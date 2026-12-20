@@ -24,7 +24,7 @@ const old: Profile = {
 
 test('restart forgets every answer and keeps only settings', () => {
   const p = restartedProfile(old);
-  assert.deepEqual(p, { ...emptyProfile, sounds: false, foxName: undefined, streakSaver: undefined });
+  assert.deepEqual(p, { ...emptyProfile, sounds: false });
   assert.deepEqual(answersOf(p), { ...DEFAULTS, diets: [] });
 });
 

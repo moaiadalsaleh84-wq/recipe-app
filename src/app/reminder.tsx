@@ -1,27 +1,20 @@
-/**
- * Reminder tone (redesign 21): Gentle, Cheeky (recommended) or Dramatic,
- * three example notifications in that tone (with tonight's real dish, what's at home and your
- * streak), the time, and Save. Saving turns the dinner reminder on (asking for permission).
- */
-import { OptionRow } from '../components/ui/OptionRow';
+/** The dinner idea: what it looks like, the time, and Save. Saving turns it on (asking for permission). */
 import { IconButton } from '../components/ui/IconButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MonoLabel, TextButton } from '../components/night';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
-import { timeLabel, type ReminderTone } from '../data/onboarding';
+import { timeLabel } from '../data/onboarding';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { haptics } from '../lib/haptics';
 import { pantryMatch } from '../lib/moods';
-import { TONES, toneText } from '../lib/reminderTone';
+import { reminderBody } from '../lib/reminderText';
 import { useTonightPick } from '../lib/tonightPick';
 import { useReminderPermission } from '../lib/useReminderPermission';
 import { Icon } from '../components/Icon';
-import { useStats } from '../state/stats';
 import { useStore } from '../state/store';
 import { box, radii, roles, typography, useTheme } from '../theme';
 import { TopFade } from '../components/TopFade';
@@ -45,31 +38,23 @@ export default function ReminderScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { profile, setProfile, pantry } = useStore();
-  const { streak } = useStats();
   const { tonight } = useTonightPick();
   const { perm: permParam } = useLocalSearchParams<{ perm?: string }>();
   const perm = useReminderPermission(permParam);
-  const saved = profile.reminder ?? { enabled: false, time: '17:00' };
-  const [tone, setTone] = useState<ReminderTone>(saved.tone ?? 'cheeky');
+  const saved = profile.reminder ?? { enabled: false, time: '17:30' };
   const [time, setTime] = useState(saved.time);
+  // Only a real dish of yours is shown as the example.
   const recipe = tonight?.recipe;
-  const match = recipe ? pantryMatch(recipe, pantry) : { have: 2, needed: 5 };
-  const ctx = { title: recipe?.title ?? 'Margherita Pizza', minutes: recipe?.minutes ?? 50, have: match.have || 2, needed: match.needed || 5, streak: Math.max(streak, 3) };
-  const label = TONES.find((x) => x.id === tone)?.label ?? 'Cheeky';
-  const previews = [
-    { at: clock(time), text: toneText(tone, 'idea', ctx) },
-    { at: clock(shift(time, 150)), text: toneText(tone, 'pantry', ctx) },
-    { at: '9:45 pm', text: toneText(tone, 'streak', ctx) },
-  ];
+  const example = recipe ? reminderBody({ title: recipe.title, minutes: recipe.minutes, ...pantryMatch(recipe, pantry) }) : 'Save a recipe first: your ideas come from what you save.';
   const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
   const save = async () => {
     // Saved and closed with the tap; off again if notifications turn out not to be allowed.
-    setProfile({ reminder: { enabled: true, time, tone } });
+    setProfile({ reminder: { enabled: true, time } });
     haptics.success();
     close();
     const granted = (await askReminderPermission()) || Platform.OS === 'web';
-    if (!granted) setProfile({ reminder: { enabled: false, time, tone } });
-    toast(granted ? { message: `${label} reminders at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Turn on notifications in Settings', tone: 'warning' });
+    if (!granted) setProfile({ reminder: { enabled: false, time } });
+    toast(granted ? { message: `Dinner idea at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Turn on notifications in Settings', tone: 'warning' });
   };
   const turnOff = () => {
     setProfile({ reminder: { ...saved, enabled: false } });
@@ -91,32 +76,23 @@ export default function ReminderScreen() {
               <Icon name="bell" size={18} color={roles.streak} />
               <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]}>Notifications are off</Text>
             </View>
-            <Text style={[t.type.callout, { color: t.c.ink, marginTop: 4 }]}>Your streak reminders and dinner nudges need them to reach you. Turn them on for Brio in Settings.</Text>
+            <Text style={[t.type.callout, { color: t.c.ink, marginTop: 4 }]}>Your dinner ideas need them to reach you. Turn them on for Brio in Settings.</Text>
             <Button label="Open Settings" kind="secondary" size="small" onPress={() => void Linking.openSettings()} style={{ marginTop: 12, alignSelf: 'flex-start' }} faceStyle={{ paddingHorizontal: 16 }} testID="open-settings" />
           </View>
         )}
-        <View style={styles.options} accessibilityRole="radiogroup">
-          {TONES.map((o) => (
-            <OptionRow key={o.id} label={o.label} detail={o.detail} selected={o.id === tone} onPress={() => setTone(o.id)} testID={`tone-${o.id}`} />
-          ))}
-        </View>
-        <MonoLabel color={t.c.ink} style={{ marginTop: 24, marginBottom: 12 }}>{`What ${label.toLowerCase()} sounds like`}</MonoLabel>
-        <Animated.View key={tone} entering={FadeIn.duration(180)} style={{ gap: 12 }}>
-          {previews.map((p, i) => (
-            <View key={i} style={styles.notif} accessible accessibilityLabel={`Example at ${p.at}: ${p.text}`}>
-              <View style={[styles.appIcon, { backgroundColor: t.c.brand }]}>
-                <Text style={styles.appIconText}>pp</Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <View style={styles.notifHead}>
-                  <Text style={[t.type.headline, { color: t.c.ink, ...typography.headline }]}>Brio</Text>
-                  <Text style={[t.type.callout, { color: t.c.ink2 }]}>{p.at}</Text>
-                </View>
-                <Text style={[t.type.body, { color: t.c.ink, marginTop: 4 }]}>{p.text}</Text>
-              </View>
+        <MonoLabel color={t.c.ink} style={{ marginTop: 24, marginBottom: 12 }}>What it looks like</MonoLabel>
+        <View style={styles.notif} accessible accessibilityLabel={`Example at ${clock(time)}: ${example}`}>
+          <View style={[styles.appIcon, { backgroundColor: t.c.brand }]}>
+            <Text style={styles.appIconText}>b</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.notifHead}>
+              <Text style={[t.type.headline, { color: t.c.ink, ...typography.headline }]}>Brio</Text>
+              <Text style={[t.type.callout, { color: t.c.ink2 }]}>{clock(time)}</Text>
             </View>
-          ))}
-        </Animated.View>
+            <Text style={[t.type.body, { color: t.c.ink, marginTop: 4 }]}>{example}</Text>
+          </View>
+        </View>
         <View style={[styles.timeRow, { marginTop: 24 }]}>
           <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]}>Remind me at</Text>
           <IconButton icon="minus" label="30 minutes earlier" onPress={() => setTime((x) => shift(x, -30))} />
@@ -138,7 +114,6 @@ export default function ReminderScreen() {
 }
 
 const styles = StyleSheet.create({
-  options: { gap: 12, marginTop: 20 },
   off: { marginTop: 20, padding: 16, borderRadius: radii.card, borderCurve: 'continuous' },
   offHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   notif: { ...box, flexDirection: 'row', gap: 16, padding: 16, borderRadius: radii.card, borderCurve: 'continuous' },

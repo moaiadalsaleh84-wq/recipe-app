@@ -27,3 +27,12 @@ test('a night is left open when nothing else fits, and weekends may run long', (
   assert.equal(week.length, 7);
   assert.equal(week[4].recipe?.id, 'slow');
 });
+
+test('night one is the most appetizing dinner that fits; lunches and snacks are never dinner', () => {
+  const toastie = { ...recipe('three-cheese-toastie', 10), category: 'Lunch' } as Recipe;
+  const wings = { ...recipe('sticky-chicken-wings', 10), category: 'Snacks' } as Recipe;
+  const week = firstWeek({ ...base, nights: 5, recipes: [toastie, wings, recipe('plain', 15), recipe('butter-chicken', 45), recipe('double-smash-burger', 20)] });
+  assert.equal(week[0].recipe?.id, 'butter-chicken');
+  assert.deepEqual(week.flatMap((d) => d.recipe?.id ?? []).sort(), ['butter-chicken', 'double-smash-burger', 'plain']);
+  assert.equal(firstWeek({ ...base, maxMinutes: 30, recipes: [recipe('butter-chicken', 45), recipe('double-smash-burger', 20)] })[0].recipe?.id, 'double-smash-burger');
+});

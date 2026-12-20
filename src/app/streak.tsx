@@ -15,10 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { Icon } from '../components/Icon';
 import { Mascot } from '../components/mascot/Fox';
-import { CountUp, Glow, PopIn, SpeechBubble } from '../components/night';
-import { MILESTONE_LINES, foxLine } from '../components/mascot/lineBank';
+import { CountUp, Glow, PopIn } from '../components/night';
 import { streakSticker } from '../data/stickers';
-import { useFoxMemory } from '../lib/foxContext';
 import { useStore } from '../state/store';
 import { Text } from '../components/Text';
 import { haptics } from '../lib/haptics';
@@ -41,7 +39,6 @@ export default function StreakScreen() {
   const reduceMotion = useReducedMotion();
   const { streak, streakDates } = useStats();
   const best = longestStreak(streakDates);
-  const memory = useFoxMemory();
   const { fun, addStickers } = useStore();
   // 3, 7, 14, 30, 50 and 100 days: a bigger celebration, its own line and a sticker.
   const milestone = streakSticker(streak);
@@ -53,7 +50,6 @@ export default function StreakScreen() {
     // Once, when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const line = milestone ? MILESTONE_LINES[streak](memory) : foxLine('streakExtended', { ...memory, streak, best }, new Date().toDateString());
 
   // This week, Monday to Sunday: which days count, and which one is today.
   const monday = weekStart(new Date());
@@ -86,12 +82,9 @@ export default function StreakScreen() {
       <View style={[StyleSheet.absoluteFill, { backgroundColor: roles.brand }]} />
       {/* The content scrolls on short phones (only then, so a swipe down closes the page); the buttons stay pinned and fully visible. */}
       <ScrollView scrollEnabled={content > frame + 1} onLayout={(e) => setFrame(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setContent(h)} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-      <SpeechBubble tail="down" center style={{ alignSelf: 'center', maxWidth: 330 }}>
-        {line}
-      </SpeechBubble>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 20 }}>
         <Glow size={fox * 1.7} color={roles.foxCircle} opacity={0.9} />
-        <Mascot pose={milestone ? 'champion' : 'celebration'} size={fox} mood="lively" entrance="drop" delay={120} shadow says="streakExtended" testID="streak-fox" />
+        <Mascot pose={milestone ? 'champion' : 'celebration'} size={fox} mood="lively" entrance="drop" delay={120} shadow testID="streak-fox" />
       </View>
       <Animated.View entering={celebrateIn(200, reduceMotion)} style={{ alignItems: 'center', marginTop: 12 }} accessible accessibilityRole="header" accessibilityLabel={`${streak} day streak`}>
         <CountUp to={streak} from={Math.max(0, streak - 1)} delay={350} style={[styles.number, { color: roles.onBrand }]} />

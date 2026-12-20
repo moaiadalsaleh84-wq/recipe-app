@@ -18,10 +18,7 @@ export type Profile = {
   /** When the "what's for dinner?" moment hits, "HH:MM" (16:00, 17:00, 18:00, 19:30). */
   dinnerTime: string | null;
   /** The daily dinner idea: on or off, and at what time ("HH:MM"). Off unless they said yes. */
-  /** The dinner reminder; tone = how pushy the fox is (Gentle, Cheeky or Dramatic). */
-  reminder: { enabled: boolean; time: string; tone?: ReminderTone };
-  /** Optional 8 pm nudge when a 3+ day streak hasn't had today's cook yet. Off unless turned on. */
-  streakSaver?: boolean;
+  reminder: { enabled: boolean; time: string };
   /** Soft app sounds (ticks, celebrations). On unless turned off in Settings. */
   sounds?: boolean;
   /** Onboarding answers (see app/onboarding). Where their recipes are now, how many, and how many they cooked. */
@@ -41,17 +38,7 @@ export type Profile = {
   firstWeek?: { date: string; recipeId: string }[];
   /** How Discover looks: the full-screen feed (the default) or the older grid of cards. */
   discover?: 'feed' | 'grid';
-  /** What you named the fox (onboarding, or Settings). Empty = the suggested name. */
-  foxName?: string;
 };
-
-/** The fox's suggested name (Settings changes it). */
-export const DEFAULT_FOX_NAME = 'Pip';
-/** The fox's name: yours, or the suggested one. */
-export const foxNameOf = (p: Pick<Profile, 'foxName'>) => p.foxName?.trim() || DEFAULT_FOX_NAME;
-
-/** How pushy the dinner reminders are. Cheeky is the default. */
-export type ReminderTone = 'gentle' | 'cheeky' | 'dramatic';
 
 export const emptyProfile: Profile = { name: '', goals: [], diets: [], household: null, dinnerTime: null, reminder: { enabled: false, time: '18:00' } };
 
