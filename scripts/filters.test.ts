@@ -28,7 +28,7 @@ test('Cozy = exactly the new recipes tagged "Comfort"', () => {
 
 test('My pantry finds new recipes from what you have', () => {
   const mine = recipesForMood('pantry', all, ['Chicken', 'Garlic', 'Butter']).map((r) => r.id);
-  assert.ok(mine.includes('marry-me-chicken'), 'Marry Me Chicken uses chicken, garlic and butter');
+  assert.ok(mine.includes('creamy-tomato-chicken'), 'Marry Me Chicken uses chicken, garlic and butter');
   assert.ok(mine.some((id) => fresh.some((r) => r.id === id)));
 });
 
@@ -36,8 +36,8 @@ test('diet preferences use the JSON diet flags as given', () => {
   const pairs: [string, keyof PantryPopFile['recipes'][number]['diet']][] = [['Vegetarian', 'vegetarian'], ['Vegan', 'vegan'], ['Gluten free', 'glutenFree'], ['Dairy free', 'dairyFree'], ['No pork', 'porkFree']];
   for (const r of fresh) for (const [pref, flag] of pairs) assert.equal(fitsDiet(r, [pref]), src(r.id).diet[flag], `${r.title} / ${pref}`);
   for (const r of fresh) assert.equal(fitsDiet(r, ['High protein']), src(r.id).tags.includes('High protein'), `${r.title} / High protein`);
-  // The dumpling bake has pork dumplings: "No pork" leaves it out.
-  assert.equal(fitsDiet(fresh.find((r) => r.id === 'red-curry-dumpling-bake')!, ['No pork']), false);
+  // No built-in recipe has pork (the owner's rule for the photo set).
+  for (const r of all) assert.equal(fitsDiet(r, ['No pork']), true, r.title);
 });
 
 test("Tonight's pick: 45 minutes or less, and new recipes can be picked", () => {
@@ -49,5 +49,5 @@ test("Tonight's pick: 45 minutes or less, and new recipes can be picked", () => 
   const top = rankPicks({ recipes: all, pantry: ['Chicken', 'Garlic', 'Butter', 'Cream'], diets: [], goal: 'muscle' }).slice(0, 3).map((p) => p.recipe.id);
   assert.ok(top.some((id) => fresh.some((r) => r.id === id)), `top picks ${top}`);
   // Samosas (60 min) only when nothing else fits.
-  assert.ok(!rankPicks({ recipes: all, pantry: [], diets: [] }).some((p) => p.recipe.id === 'crispy-samosas'));
+  assert.ok(!rankPicks({ recipes: all, pantry: [], diets: [] }).some((p) => p.recipe.id === 'sticky-chicken-wings'));
 });

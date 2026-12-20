@@ -3,7 +3,7 @@
   "recipes": [
     {
       "id": "crispy-beef-tacos",
-      "title": "Crispy Beef Tacos",
+      "title": "Beef Tacos",
       "description": "Juicy spiced beef and melty cheese folded into tortillas and pan-fried until crackly. Dunk them in a zingy cilantro-lime crema.",
       "mealType": "dinner",
       "cuisine": "Mexican",
@@ -476,158 +476,141 @@
       }
     },
     {
-      "id": "baked-feta-pasta",
-      "title": "Baked Feta Pasta",
-      "description": "A whole block of feta roasted with bursting cherry tomatoes, then stirred into a silky, tangy sauce. The internet favourite, made easy.",
+      "id": "salmon-poke-bowl",
+      "title": "Salmon Poke Bowl",
+      "description": "Cool salmon in a soy and sesame dressing over warm rice, with crunchy vegetables and crispy onions.",
       "mealType": "dinner",
-      "cuisine": "Mediterranean",
+      "cuisine": "Hawaiian",
       "tags": [
-        "Comfort",
-        "One pan",
-        "Vegetarian"
+        "High protein",
+        "Quick"
       ],
       "difficulty": "Easy",
-      "prepMinutes": 10,
-      "cookMinutes": 35,
-      "totalMinutes": 45,
-      "baseServings": 4,
+      "prepMinutes": 15,
+      "cookMinutes": 15,
+      "totalMinutes": 30,
+      "baseServings": 2,
       "diet": {
-        "vegetarian": true,
+        "vegetarian": false,
         "vegan": false,
         "glutenFree": false,
-        "dairyFree": false,
+        "dairyFree": true,
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 614,
-        "proteinG": 20,
-        "carbsG": 75,
-        "fatG": 26,
+        "kcal": 610,
+        "proteinG": 35,
+        "carbsG": 68,
+        "fatG": 22,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "tom",
-          "name": "Cherry tomatoes",
-          "quantity": 600,
+          "id": "rice",
+          "name": "Sushi rice",
+          "quantity": 150,
           "unit": "g"
         },
         {
-          "id": "feta",
-          "name": "Feta",
-          "quantity": 200,
-          "unit": "g"
+          "id": "salmon",
+          "name": "Sushi-grade salmon",
+          "quantity": 250,
+          "unit": "g",
+          "note": "cubed"
         },
         {
-          "id": "oil",
-          "name": "Olive oil",
-          "quantity": 4,
+          "id": "soy",
+          "name": "Soy sauce",
+          "quantity": 2,
           "unit": "tbsp"
         },
         {
-          "id": "gar",
-          "name": "Garlic",
-          "quantity": 3,
-          "unit": "clove",
-          "note": "peeled and smashed"
-        },
-        {
-          "id": "ore",
-          "name": "Dried oregano",
+          "id": "ses",
+          "name": "Sesame oil",
           "quantity": 1,
-          "unit": "tsp"
+          "unit": "tbsp"
         },
         {
-          "id": "cf",
-          "name": "Chili flakes",
+          "id": "cuc",
+          "name": "Cucumber",
           "quantity": 0.5,
-          "unit": "tsp"
+          "unit": ""
         },
         {
-          "id": "salt",
-          "name": "Salt",
-          "quantity": 0.5,
-          "unit": "tsp"
+          "id": "rad",
+          "name": "Radishes",
+          "quantity": 6,
+          "unit": ""
         },
         {
-          "id": "pep",
-          "name": "Black pepper",
-          "quantity": 0.25,
-          "unit": "tsp"
-        },
-        {
-          "id": "pasta",
-          "name": "Short pasta (penne or rigatoni)",
-          "quantity": 350,
+          "id": "edam",
+          "name": "Frozen shelled edamame",
+          "quantity": 100,
           "unit": "g"
         },
         {
-          "id": "bas",
-          "name": "Fresh basil",
-          "quantity": 10,
-          "unit": "g",
-          "note": "torn"
+          "id": "onions",
+          "name": "Crispy fried onions",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "seeds",
+          "name": "Sesame seeds",
+          "quantity": 1,
+          "unit": "tsp"
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Heat the oven to 200°C (400°F), or 180°C fan.",
-          "ingredientIds": [],
-          "timerSeconds": null
+          "text": "Cook the rice.",
+          "ingredientIds": [
+            "rice"
+          ],
+          "timerSeconds": 900
         },
         {
           "n": 2,
-          "text": "Put the tomatoes and garlic in a baking dish, set the feta in the middle, drizzle with the oil and sprinkle with oregano, chili flakes, salt and pepper. Toss the tomatoes to coat.",
+          "text": "Mix the salmon with the soy sauce and sesame oil.",
           "ingredientIds": [
-            "tom",
-            "feta",
-            "oil",
-            "gar",
-            "ore",
-            "cf",
-            "salt",
-            "pep"
+            "salmon",
+            "soy",
+            "ses"
           ],
           "timerSeconds": null
         },
         {
           "n": 3,
-          "text": "Bake until the tomatoes burst and the feta is soft and golden at the edges.",
-          "ingredientIds": [],
-          "timerSeconds": 2100
+          "text": "Slice the cucumber and radishes, and thaw the edamame in hot water.",
+          "ingredientIds": [
+            "cuc",
+            "rad",
+            "edam"
+          ],
+          "timerSeconds": null
         },
         {
           "n": 4,
-          "text": "Meanwhile, cook the pasta in salted water until al dente. Save a mug of pasta water before draining.",
+          "text": "Fill two bowls with rice, salmon and vegetables. Top with crispy onions and sesame seeds. Eat straight away, and only use fish sold for eating raw.",
           "ingredientIds": [
-            "pasta"
-          ],
-          "timerSeconds": 600
-        },
-        {
-          "n": 5,
-          "text": "Mash the feta and tomatoes together into a creamy sauce. Stir in the pasta, adding splashes of pasta water until silky. Top with basil.",
-          "ingredientIds": [
-            "bas"
+            "onions",
+            "seeds"
           ],
           "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 45.0
-      }
+      ]
     },
     {
-      "id": "marry-me-chicken",
-      "title": "Marry Me Chicken",
-      "description": "Golden chicken simmered in a creamy parmesan and sun-dried tomato sauce. Rich, cosy and very proposal-worthy.",
+      "id": "creamy-tomato-chicken",
+      "title": "Creamy Tomato Chicken",
+      "description": "Golden chicken thighs with sweet burst cherry tomatoes in a light creamy sauce.",
       "mealType": "dinner",
-      "cuisine": "Italian-American",
+      "cuisine": "Italian",
       "tags": [
-        "Comfort",
         "High protein",
-        "One pan"
+        "One pan",
+        "Comfort"
       ],
       "difficulty": "Easy",
       "prepMinutes": 10,
@@ -637,24 +620,23 @@
       "diet": {
         "vegetarian": false,
         "vegan": false,
-        "glutenFree": false,
+        "glutenFree": true,
         "dairyFree": false,
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 504,
-        "proteinG": 41,
-        "carbsG": 10,
-        "fatG": 33,
+        "kcal": 420,
+        "proteinG": 38,
+        "carbsG": 9,
+        "fatG": 26,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "ch",
-          "name": "Chicken breasts",
-          "quantity": 600,
-          "unit": "g",
-          "note": "halved horizontally into thin fillets"
+          "id": "chk",
+          "name": "Boneless chicken thighs",
+          "quantity": 700,
+          "unit": "g"
         },
         {
           "id": "salt",
@@ -663,16 +645,10 @@
           "unit": "tsp"
         },
         {
-          "id": "pep",
-          "name": "Black pepper",
-          "quantity": 0.5,
+          "id": "pap",
+          "name": "Smoked paprika",
+          "quantity": 1,
           "unit": "tsp"
-        },
-        {
-          "id": "fl",
-          "name": "All-purpose flour",
-          "quantity": 2,
-          "unit": "tbsp"
         },
         {
           "id": "oil",
@@ -681,9 +657,9 @@
           "unit": "tbsp"
         },
         {
-          "id": "but",
-          "name": "Butter",
-          "quantity": 15,
+          "id": "tom",
+          "name": "Cherry tomatoes",
+          "quantity": 400,
           "unit": "g"
         },
         {
@@ -691,129 +667,99 @@
           "name": "Garlic",
           "quantity": 3,
           "unit": "clove",
-          "note": "minced"
-        },
-        {
-          "id": "sdt",
-          "name": "Sun-dried tomatoes in oil",
-          "quantity": 60,
-          "unit": "g",
-          "note": "drained and chopped"
+          "note": "sliced"
         },
         {
           "id": "stock",
           "name": "Chicken stock",
-          "quantity": 180,
-          "unit": "ml"
+          "quantity": 100,
+          "unit": "ml",
+          "note": "check it is gluten free"
         },
         {
           "id": "cream",
-          "name": "Heavy cream",
-          "quantity": 180,
+          "name": "Single cream",
+          "quantity": 100,
           "unit": "ml"
         },
         {
-          "id": "herbs",
-          "name": "Dried Italian herbs",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "cf",
-          "name": "Chili flakes",
-          "quantity": 0.25,
-          "unit": "tsp"
-        },
-        {
-          "id": "parm",
-          "name": "Grated parmesan",
-          "quantity": 40,
+          "id": "basil",
+          "name": "Fresh basil",
+          "quantity": 10,
           "unit": "g"
         },
         {
-          "id": "bas",
-          "name": "Fresh basil",
-          "quantity": 8,
-          "unit": "g",
-          "note": "torn"
+          "id": "green",
+          "name": "Spring onions",
+          "quantity": 2,
+          "unit": ""
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Season the chicken with salt and pepper, then dust both sides with flour.",
+          "text": "Season the chicken with the salt and paprika.",
           "ingredientIds": [
-            "ch",
+            "chk",
             "salt",
-            "pep",
-            "fl"
+            "pap"
           ],
           "timerSeconds": null
         },
         {
           "n": 2,
-          "text": "Heat the oil in a large pan over medium-high heat. Sear the chicken until golden, about 4 minutes per side. Move it to a plate (it finishes cooking later).",
+          "text": "Brown it in the oil on both sides, then lift it out.",
           "ingredientIds": [
+            "chk",
             "oil"
           ],
-          "timerSeconds": 240
+          "timerSeconds": 480
         },
         {
           "n": 3,
-          "text": "Lower the heat to medium. Melt the butter, add the garlic and sun-dried tomatoes and cook for 1 minute.",
+          "text": "Fry the tomatoes and garlic in the same pan until the tomatoes start to burst.",
           "ingredientIds": [
-            "but",
-            "gar",
-            "sdt"
+            "tom",
+            "gar"
           ],
-          "timerSeconds": 60
+          "timerSeconds": 300
         },
         {
           "n": 4,
-          "text": "Pour in the stock and scrape up the browned bits. Add the cream, herbs and chili flakes and simmer.",
+          "text": "Pour in the stock and cream, put the chicken back and simmer until cooked through.",
           "ingredientIds": [
             "stock",
             "cream",
-            "herbs",
-            "cf"
+            "chk"
           ],
-          "timerSeconds": 180
+          "timerSeconds": 720
         },
         {
           "n": 5,
-          "text": "Stir in the parmesan until melted.",
+          "text": "Top with basil and sliced spring onions.",
           "ingredientIds": [
-            "parm"
+            "basil",
+            "green"
           ],
           "timerSeconds": null
-        },
-        {
-          "n": 6,
-          "text": "Return the chicken and simmer until cooked through (74°C / 165°F inside). Top with basil.",
-          "ingredientIds": [
-            "bas"
-          ],
-          "timerSeconds": 420
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 15.0
-      }
+      ]
     },
     {
-      "id": "smash-burger-tacos",
-      "title": "Smash Burger Tacos",
-      "description": "Beef smashed straight onto tortillas and seared until crusty, then topped with cheese, pickles and burger sauce. A burger you can fold.",
+      "id": "double-smash-burger",
+      "title": "Double Smash Burger",
+      "description": "Two thin, crisp-edged beef patties with melted cheese, pickles and burger sauce.",
       "mealType": "dinner",
       "cuisine": "American",
       "tags": [
+        "High protein",
         "Quick",
         "Comfort"
       ],
       "difficulty": "Easy",
       "prepMinutes": 10,
-      "cookMinutes": 20,
-      "totalMinutes": 30,
+      "cookMinutes": 10,
+      "totalMinutes": 20,
       "baseServings": 4,
       "diet": {
         "vegetarian": false,
@@ -823,54 +769,18 @@
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 771,
-        "proteinG": 37,
-        "carbsG": 34,
-        "fatG": 54,
+        "kcal": 720,
+        "proteinG": 42,
+        "carbsG": 38,
+        "fatG": 44,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "mayo",
-          "name": "Mayonnaise",
-          "quantity": 60,
-          "unit": "g"
-        },
-        {
-          "id": "ket",
-          "name": "Ketchup",
-          "quantity": 1,
-          "unit": "tbsp"
-        },
-        {
-          "id": "mus",
-          "name": "Yellow mustard",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "pj",
-          "name": "Pickle juice",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "sp",
-          "name": "Smoked paprika",
-          "quantity": 0.25,
-          "unit": "tsp"
-        },
-        {
           "id": "beef",
           "name": "Ground beef (20% fat)",
-          "quantity": 500,
+          "quantity": 600,
           "unit": "g"
-        },
-        {
-          "id": "tor",
-          "name": "Small flour tortillas (15 cm)",
-          "quantity": 8,
-          "unit": "piece"
         },
         {
           "id": "salt",
@@ -888,145 +798,13 @@
           "id": "ched",
           "name": "Cheddar slices",
           "quantity": 8,
-          "unit": "slice"
+          "unit": ""
         },
         {
-          "id": "ice",
-          "name": "Shredded iceberg lettuce",
-          "quantity": 100,
-          "unit": "g"
-        },
-        {
-          "id": "pick",
-          "name": "Dill pickles",
-          "quantity": 60,
-          "unit": "g",
-          "note": "chopped"
-        },
-        {
-          "id": "on",
-          "name": "Onion",
-          "quantity": 40,
-          "unit": "g",
-          "note": "very thinly sliced"
-        }
-      ],
-      "steps": [
-        {
-          "n": 1,
-          "text": "Make the burger sauce: mix the mayonnaise, ketchup, mustard, pickle juice and smoked paprika.",
-          "ingredientIds": [
-            "mayo",
-            "ket",
-            "mus",
-            "pj",
-            "sp"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 2,
-          "text": "Divide the beef into 8 equal balls. Put one on each tortilla and press it out into a thin layer that reaches the edges. Season with salt and pepper.",
-          "ingredientIds": [
-            "beef",
-            "tor",
-            "salt",
-            "pep"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 3,
-          "text": "Heat a large dry pan over high heat. Cook the tacos beef-side down, 2 at a time, until deeply browned and crusty.",
-          "ingredientIds": [],
-          "timerSeconds": 180
-        },
-        {
-          "n": 4,
-          "text": "Flip, lay a cheese slice on the beef side and cook until the tortilla is crisp and the cheese melts.",
-          "ingredientIds": [
-            "ched"
-          ],
-          "timerSeconds": 90
-        },
-        {
-          "n": 5,
-          "text": "Top with lettuce, pickles, onion and burger sauce. Fold and eat right away.",
-          "ingredientIds": [
-            "ice",
-            "pick",
-            "on"
-          ],
-          "timerSeconds": null
-        }
-      ],
-      "_check": {
-        "timerMinutesSum": 4.5
-      }
-    },
-    {
-      "id": "crispy-rice-salmon-bites",
-      "title": "Crispy Rice Salmon Bites",
-      "description": "Golden, crunchy rice squares topped with spicy creamy salmon and avocado. Restaurant-style bites, made at home with cooked salmon.",
-      "mealType": "lunch",
-      "cuisine": "Japanese-inspired",
-      "tags": [],
-      "difficulty": "Medium",
-      "prepMinutes": 20,
-      "cookMinutes": 40,
-      "totalMinutes": 60,
-      "baseServings": 4,
-      "diet": {
-        "vegetarian": false,
-        "vegan": false,
-        "glutenFree": false,
-        "dairyFree": true,
-        "porkFree": true
-      },
-      "nutritionPerServing": {
-        "kcal": 520,
-        "proteinG": 19,
-        "carbsG": 34,
-        "fatG": 34,
-        "estimated": true
-      },
-      "ingredients": [
-        {
-          "id": "rice",
-          "name": "Cold cooked short-grain rice",
-          "quantity": 400,
-          "unit": "g"
-        },
-        {
-          "id": "vin",
-          "name": "Rice vinegar",
-          "quantity": 1,
-          "unit": "tbsp"
-        },
-        {
-          "id": "sug",
-          "name": "Sugar",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "sr",
-          "name": "Salt",
-          "quantity": 0.5,
-          "unit": "tsp"
-        },
-        {
-          "id": "sal",
-          "name": "Salmon fillet",
-          "quantity": 300,
-          "unit": "g",
-          "note": "skinless"
-        },
-        {
-          "id": "soy",
-          "name": "Soy sauce",
-          "quantity": 1,
-          "unit": "tbsp"
+          "id": "buns",
+          "name": "Brioche buns",
+          "quantity": 4,
+          "unit": ""
         },
         {
           "id": "mayo",
@@ -1035,105 +813,216 @@
           "unit": "tbsp"
         },
         {
-          "id": "sri",
-          "name": "Sriracha",
+          "id": "ket",
+          "name": "Ketchup",
           "quantity": 1,
           "unit": "tbsp"
         },
         {
-          "id": "oil",
-          "name": "Vegetable oil",
-          "quantity": 3,
-          "unit": "tbsp"
-        },
-        {
-          "id": "avo",
-          "name": "Avocado",
-          "quantity": 1,
-          "unit": "piece",
-          "note": "thinly sliced"
-        },
-        {
-          "id": "go",
-          "name": "Green onions",
-          "quantity": 2,
-          "unit": "piece",
-          "note": "thinly sliced"
-        },
-        {
-          "id": "ses",
-          "name": "Sesame seeds",
+          "id": "mus",
+          "name": "Yellow mustard",
           "quantity": 1,
           "unit": "tsp"
+        },
+        {
+          "id": "pick",
+          "name": "Dill pickle slices",
+          "quantity": 12,
+          "unit": ""
+        },
+        {
+          "id": "onion",
+          "name": "Onion",
+          "quantity": 1,
+          "unit": "",
+          "note": "thinly sliced"
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Mix the rice with the vinegar, sugar and salt. Press it firmly into a 20 × 20 cm dish lined with baking paper, about 2 cm thick. Chill until firm.",
+          "text": "Stir the mayonnaise, ketchup and mustard into a sauce. Roll the beef into 8 balls.",
           "ingredientIds": [
-            "rice",
-            "vin",
-            "sug",
-            "sr"
+            "mayo",
+            "ket",
+            "mus",
+            "beef"
           ],
-          "timerSeconds": 1800
+          "timerSeconds": null
         },
         {
           "n": 2,
-          "text": "Meanwhile, heat the oven to 200°C (400°F). Brush the salmon with soy sauce and bake until it flakes easily.",
+          "text": "Toast the buns in a very hot pan.",
           "ingredientIds": [
-            "sal",
-            "soy"
+            "buns"
           ],
-          "timerSeconds": 720
+          "timerSeconds": 120
         },
         {
           "n": 3,
-          "text": "Flake the salmon and mix it with the mayonnaise and sriracha.",
+          "text": "Smash the balls flat in the pan, season, and fry until the edges are dark and crisp.",
           "ingredientIds": [
-            "mayo",
-            "sri"
+            "beef",
+            "salt",
+            "pep"
           ],
-          "timerSeconds": null
+          "timerSeconds": 120
         },
         {
           "n": 4,
-          "text": "Lift out the rice and cut it into 16 squares. Heat the oil in a non-stick pan over medium-high heat and fry the squares until golden and crisp, about 3 minutes per side.",
+          "text": "Flip, add the cheese and cook until it melts and the beef is cooked through.",
           "ingredientIds": [
-            "oil"
+            "ched"
           ],
-          "timerSeconds": 180
+          "timerSeconds": 120
         },
         {
           "n": 5,
-          "text": "Top each square with salmon, a slice of avocado, green onions and sesame seeds.",
+          "text": "Stack two patties in each bun with sauce, pickles and onion.",
           "ingredientIds": [
-            "avo",
-            "go",
-            "ses"
+            "pick",
+            "onion",
+            "buns"
           ],
           "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 45.0
-      }
+      ]
     },
     {
-      "id": "gochujang-butter-noodles",
-      "title": "Gochujang Butter Noodles",
-      "description": "Chewy noodles tossed in a glossy, garlicky gochujang butter sauce. Sweet, spicy, buttery and ready in 15 minutes.",
+      "id": "honey-glazed-salmon",
+      "title": "Honey Glazed Salmon",
+      "description": "Salmon with a sticky honey and soy glaze, with garlicky spinach.",
       "mealType": "dinner",
-      "cuisine": "Korean-inspired",
+      "cuisine": "Asian",
       "tags": [
-        "Quick",
-        "Vegetarian"
+        "High protein",
+        "Quick"
       ],
       "difficulty": "Easy",
       "prepMinutes": 5,
-      "cookMinutes": 10,
-      "totalMinutes": 15,
+      "cookMinutes": 15,
+      "totalMinutes": 20,
+      "baseServings": 2,
+      "diet": {
+        "vegetarian": false,
+        "vegan": false,
+        "glutenFree": false,
+        "dairyFree": true,
+        "porkFree": true
+      },
+      "nutritionPerServing": {
+        "kcal": 480,
+        "proteinG": 36,
+        "carbsG": 22,
+        "fatG": 27,
+        "estimated": true
+      },
+      "ingredients": [
+        {
+          "id": "sal",
+          "name": "Salmon fillets",
+          "quantity": 2,
+          "unit": "piece"
+        },
+        {
+          "id": "oil",
+          "name": "Olive oil",
+          "quantity": 1,
+          "unit": "tbsp"
+        },
+        {
+          "id": "honey",
+          "name": "Honey",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "soy",
+          "name": "Soy sauce",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "gar",
+          "name": "Garlic",
+          "quantity": 2,
+          "unit": "clove",
+          "note": "grated"
+        },
+        {
+          "id": "lime",
+          "name": "Lime",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "spin",
+          "name": "Baby spinach",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "id": "cil",
+          "name": "Fresh cilantro",
+          "quantity": 5,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Stir together the honey, soy sauce, half the garlic and the lime juice.",
+          "ingredientIds": [
+            "honey",
+            "soy",
+            "gar",
+            "lime"
+          ],
+          "timerSeconds": null
+        },
+        {
+          "n": 2,
+          "text": "Fry the salmon skin side up in the oil until golden.",
+          "ingredientIds": [
+            "sal",
+            "oil"
+          ],
+          "timerSeconds": 300
+        },
+        {
+          "n": 3,
+          "text": "Flip, pour in the glaze and spoon it over until the salmon is cooked and sticky.",
+          "ingredientIds": [
+            "sal"
+          ],
+          "timerSeconds": 300
+        },
+        {
+          "n": 4,
+          "text": "Wilt the spinach with the rest of the garlic. Serve with the salmon and cilantro.",
+          "ingredientIds": [
+            "spin",
+            "gar",
+            "cil"
+          ],
+          "timerSeconds": 120
+        }
+      ]
+    },
+    {
+      "id": "fresh-tomato-basil-pasta",
+      "title": "Fresh Tomato Basil Pasta",
+      "description": "Penne in a quick sauce of burst cherry tomatoes, garlic and lots of basil.",
+      "mealType": "dinner",
+      "cuisine": "Italian",
+      "tags": [
+        "Vegetarian",
+        "Quick"
+      ],
+      "difficulty": "Easy",
+      "prepMinutes": 5,
+      "cookMinutes": 15,
+      "totalMinutes": 20,
       "baseServings": 2,
       "diet": {
         "vegetarian": true,
@@ -1143,112 +1032,95 @@
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 530,
-        "proteinG": 13,
-        "carbsG": 87,
-        "fatG": 14,
+        "kcal": 590,
+        "proteinG": 20,
+        "carbsG": 92,
+        "fatG": 16,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "nod",
-          "name": "Dried ramen noodles",
+          "id": "penne",
+          "name": "Penne",
           "quantity": 200,
-          "unit": "g",
-          "note": "without the seasoning packet"
+          "unit": "g"
         },
         {
-          "id": "but",
-          "name": "Butter",
-          "quantity": 30,
-          "unit": "g"
+          "id": "oil",
+          "name": "Olive oil",
+          "quantity": 2,
+          "unit": "tbsp"
         },
         {
           "id": "gar",
           "name": "Garlic",
           "quantity": 2,
           "unit": "clove",
-          "note": "minced"
+          "note": "sliced"
         },
         {
-          "id": "gch",
-          "name": "Gochujang",
-          "quantity": 1.5,
-          "unit": "tbsp"
+          "id": "tom",
+          "name": "Cherry tomatoes",
+          "quantity": 400,
+          "unit": "g"
         },
         {
-          "id": "soy",
-          "name": "Soy sauce",
-          "quantity": 1,
-          "unit": "tbsp"
-        },
-        {
-          "id": "hon",
-          "name": "Honey",
-          "quantity": 1,
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 0.5,
           "unit": "tsp"
         },
         {
-          "id": "go",
-          "name": "Green onions",
-          "quantity": 2,
-          "unit": "piece",
-          "note": "thinly sliced"
+          "id": "parm",
+          "name": "Grated parmesan",
+          "quantity": 30,
+          "unit": "g"
         },
         {
-          "id": "ses",
-          "name": "Sesame seeds",
-          "quantity": 1,
-          "unit": "tsp"
+          "id": "basil",
+          "name": "Fresh basil",
+          "quantity": 20,
+          "unit": "g"
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Cook the noodles according to the package. Save a small cup of the cooking water, then drain.",
+          "text": "Cook the penne in salted water until al dente. Keep a mug of the water.",
           "ingredientIds": [
-            "nod"
+            "penne"
           ],
-          "timerSeconds": 240
+          "timerSeconds": 660
         },
         {
           "n": 2,
-          "text": "In the same pot over low heat, melt the butter and cook the garlic until fragrant.",
+          "text": "Meanwhile fry the garlic gently in the oil.",
           "ingredientIds": [
-            "but",
+            "oil",
             "gar"
           ],
           "timerSeconds": 60
         },
         {
           "n": 3,
-          "text": "Stir in the gochujang, soy sauce and honey until smooth.",
+          "text": "Add the tomatoes and salt and cook until they burst.",
           "ingredientIds": [
-            "gch",
-            "soy",
-            "hon"
+            "tom",
+            "salt"
           ],
-          "timerSeconds": null
+          "timerSeconds": 480
         },
         {
           "n": 4,
-          "text": "Add the noodles and a splash of the cooking water and toss until glossy and coated.",
-          "ingredientIds": [],
-          "timerSeconds": 60
-        },
-        {
-          "n": 5,
-          "text": "Top with green onions and sesame seeds.",
+          "text": "Toss in the penne with a splash of pasta water. Top with parmesan and basil.",
           "ingredientIds": [
-            "go",
-            "ses"
+            "parm",
+            "basil",
+            "penne"
           ],
           "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 6.0
-      }
+      ]
     },
     {
       "id": "hot-honey-salmon-bowl",
@@ -1425,20 +1297,20 @@
       }
     },
     {
-      "id": "garlic-parmesan-smashed-potatoes",
-      "title": "Garlic Parmesan Smashed Potatoes",
-      "description": "Baby potatoes boiled until tender, smashed flat and roasted until the edges shatter, then finished with garlic and parmesan.",
-      "mealType": "side",
-      "cuisine": "International",
+      "id": "greek-salad",
+      "title": "Greek Salad",
+      "description": "Juicy tomatoes, cucumber, red onion and olives with a thick slice of feta.",
+      "mealType": "lunch",
+      "cuisine": "Greek",
       "tags": [
         "Vegetarian",
-        "Comfort"
+        "Quick"
       ],
       "difficulty": "Easy",
-      "prepMinutes": 10,
-      "cookMinutes": 50,
-      "totalMinutes": 60,
-      "baseServings": 4,
+      "prepMinutes": 15,
+      "cookMinutes": 0,
+      "totalMinutes": 15,
+      "baseServings": 2,
       "diet": {
         "vegetarian": true,
         "vegan": false,
@@ -1447,160 +1319,162 @@
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 344,
-        "proteinG": 9,
-        "carbsG": 40,
-        "fatG": 16,
+        "kcal": 380,
+        "proteinG": 13,
+        "carbsG": 16,
+        "fatG": 30,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "pot",
-          "name": "Baby potatoes",
+          "id": "tom",
+          "name": "Tomatoes",
+          "quantity": 4,
+          "unit": ""
+        },
+        {
+          "id": "cuc",
+          "name": "Cucumber",
           "quantity": 1,
-          "unit": "kg"
+          "unit": ""
+        },
+        {
+          "id": "onion",
+          "name": "Red onion",
+          "quantity": 0.5,
+          "unit": ""
+        },
+        {
+          "id": "pepper",
+          "name": "Green pepper",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "olive",
+          "name": "Kalamata olives",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "id": "feta",
+          "name": "Feta",
+          "quantity": 150,
+          "unit": "g"
         },
         {
           "id": "oil",
           "name": "Olive oil",
-          "quantity": 4,
+          "quantity": 3,
           "unit": "tbsp"
         },
         {
-          "id": "gar",
-          "name": "Garlic",
-          "quantity": 3,
-          "unit": "clove",
-          "note": "minced"
+          "id": "vin",
+          "name": "Red wine vinegar",
+          "quantity": 1,
+          "unit": "tbsp"
         },
         {
-          "id": "salt",
-          "name": "Salt",
+          "id": "ore",
+          "name": "Dried oregano",
           "quantity": 1,
           "unit": "tsp"
         },
         {
-          "id": "pep",
-          "name": "Black pepper",
-          "quantity": 0.5,
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 0.25,
           "unit": "tsp"
-        },
-        {
-          "id": "parm",
-          "name": "Grated parmesan",
-          "quantity": 40,
-          "unit": "g",
-          "note": "or a vegetarian hard cheese"
-        },
-        {
-          "id": "par",
-          "name": "Fresh parsley",
-          "quantity": 10,
-          "unit": "g",
-          "note": "chopped"
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Boil the potatoes in well-salted water until a knife slides in easily.",
+          "text": "Cut the tomatoes, cucumber and pepper into chunks and slice the onion thinly.",
           "ingredientIds": [
-            "pot"
+            "tom",
+            "cuc",
+            "pepper",
+            "onion"
           ],
-          "timerSeconds": 1080
+          "timerSeconds": null
         },
         {
           "n": 2,
-          "text": "Drain and let them steam-dry for a few minutes. Heat the oven to 220°C (425°F), or 200°C fan.",
-          "ingredientIds": [],
+          "text": "Toss with the olives, oil, vinegar and salt.",
+          "ingredientIds": [
+            "olive",
+            "oil",
+            "vin",
+            "salt"
+          ],
           "timerSeconds": null
         },
         {
           "n": 3,
-          "text": "Spread the potatoes on a lined tray and press each one flat with the bottom of a glass.",
-          "ingredientIds": [],
-          "timerSeconds": null
-        },
-        {
-          "n": 4,
-          "text": "Mix the oil and garlic and brush it over the potatoes. Season with salt and pepper and roast until golden and crisp.",
+          "text": "Put the feta on top and sprinkle with oregano.",
           "ingredientIds": [
-            "oil",
-            "gar",
-            "salt",
-            "pep"
-          ],
-          "timerSeconds": 1500
-        },
-        {
-          "n": 5,
-          "text": "Sprinkle with parmesan and roast until melted and lacy.",
-          "ingredientIds": [
-            "parm"
-          ],
-          "timerSeconds": 300
-        },
-        {
-          "n": 6,
-          "text": "Top with parsley and serve hot.",
-          "ingredientIds": [
-            "par"
+            "feta",
+            "ore"
           ],
           "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 48.0
-      }
+      ]
     },
     {
-      "id": "oven-doner-kebab-wraps",
-      "title": "Oven Doner Kebab Wraps",
-      "description": "Spiced meat baked in a tight log and shaved thin like at the kebab shop, wrapped up with crunchy salad and garlic yogurt.",
+      "id": "shakshuka",
+      "title": "Shakshuka",
+      "description": "Eggs poached in a spiced tomato and pepper sauce. Bring bread for dipping.",
       "mealType": "dinner",
-      "cuisine": "Turkish-inspired",
+      "cuisine": "Middle Eastern",
       "tags": [
-        "High protein"
+        "Vegetarian",
+        "One pan",
+        "Quick"
       ],
-      "difficulty": "Medium",
-      "prepMinutes": 15,
-      "cookMinutes": 45,
-      "totalMinutes": 60,
-      "baseServings": 4,
+      "difficulty": "Easy",
+      "prepMinutes": 5,
+      "cookMinutes": 25,
+      "totalMinutes": 30,
+      "baseServings": 2,
       "diet": {
-        "vegetarian": false,
+        "vegetarian": true,
         "vegan": false,
         "glutenFree": false,
-        "dairyFree": false,
+        "dairyFree": true,
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 631,
-        "proteinG": 31,
-        "carbsG": 45,
-        "fatG": 36,
+        "kcal": 470,
+        "proteinG": 21,
+        "carbsG": 48,
+        "fatG": 22,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "lamb",
-          "name": "Ground lamb (or beef)",
-          "quantity": 500,
-          "unit": "g"
+          "id": "oil",
+          "name": "Olive oil",
+          "quantity": 2,
+          "unit": "tbsp"
         },
         {
-          "id": "on",
+          "id": "onion",
           "name": "Onion",
-          "quantity": 80,
-          "unit": "g",
-          "note": "finely grated"
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "pepper",
+          "name": "Red pepper",
+          "quantity": 1,
+          "unit": ""
         },
         {
           "id": "gar",
           "name": "Garlic",
           "quantity": 2,
-          "unit": "clove",
-          "note": "grated"
+          "unit": "clove"
         },
         {
           "id": "cum",
@@ -1615,900 +1489,340 @@
           "unit": "tsp"
         },
         {
-          "id": "cor",
-          "name": "Ground coriander",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "ore",
-          "name": "Dried oregano",
-          "quantity": 1,
-          "unit": "tsp"
+          "id": "can",
+          "name": "Canned chopped tomatoes",
+          "quantity": 400,
+          "unit": "g"
         },
         {
           "id": "salt",
           "name": "Salt",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "pep",
-          "name": "Black pepper",
           "quantity": 0.5,
           "unit": "tsp"
         },
         {
-          "id": "cf",
-          "name": "Chili flakes",
-          "quantity": 0.25,
-          "unit": "tsp"
+          "id": "egg",
+          "name": "Eggs",
+          "quantity": 4,
+          "unit": ""
         },
         {
-          "id": "yog",
-          "name": "Greek yogurt",
-          "quantity": 150,
+          "id": "pars",
+          "name": "Fresh parsley",
+          "quantity": 10,
           "unit": "g"
         },
         {
-          "id": "gy",
-          "name": "Garlic",
-          "quantity": 1,
-          "unit": "clove",
-          "note": "for the sauce, grated"
-        },
-        {
-          "id": "lem",
-          "name": "Lemon juice",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "ys",
-          "name": "Salt",
-          "quantity": null,
-          "unit": "pinch",
-          "note": "for the sauce"
-        },
-        {
-          "id": "wrap",
-          "name": "Large flatbreads or wraps",
-          "quantity": 4,
-          "unit": "piece"
-        },
-        {
-          "id": "cab",
-          "name": "Red cabbage",
-          "quantity": 100,
-          "unit": "g",
-          "note": "finely shredded"
-        },
-        {
-          "id": "tom",
-          "name": "Tomatoes",
+          "id": "bread",
+          "name": "Crusty bread",
           "quantity": 2,
-          "unit": "piece",
-          "note": "sliced"
-        },
-        {
-          "id": "cuc",
-          "name": "Cucumber",
-          "quantity": 100,
-          "unit": "g",
-          "note": "sliced"
-        },
-        {
-          "id": "ro",
-          "name": "Red onion",
-          "quantity": 50,
-          "unit": "g",
-          "note": "thinly sliced"
+          "unit": "slice"
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Heat the oven to 200°C (400°F), or 180°C fan.",
-          "ingredientIds": [],
-          "timerSeconds": null
+          "text": "Soften the chopped onion and pepper in the oil.",
+          "ingredientIds": [
+            "oil",
+            "onion",
+            "pepper"
+          ],
+          "timerSeconds": 420
         },
         {
           "n": 2,
-          "text": "Put the meat, grated onion, garlic, spices, salt, pepper and chili flakes in a bowl. Knead firmly until the mixture is sticky and smooth.",
+          "text": "Add the garlic, cumin and paprika and stir for a minute.",
           "ingredientIds": [
-            "lamb",
-            "on",
             "gar",
             "cum",
-            "pap",
-            "cor",
-            "ore",
-            "salt",
-            "pep",
-            "cf"
+            "pap"
           ],
-          "timerSeconds": 120
+          "timerSeconds": 60
         },
         {
           "n": 3,
-          "text": "Shape it into a tight log on baking paper, roll it up and twist the ends like a candy wrapper. Bake on a tray until cooked through (71°C / 160°F inside).",
-          "ingredientIds": [],
-          "timerSeconds": 2100
+          "text": "Add the tomatoes and salt and simmer until thick.",
+          "ingredientIds": [
+            "can",
+            "salt"
+          ],
+          "timerSeconds": 600
         },
         {
           "n": 4,
-          "text": "Meanwhile, stir the yogurt, garlic, lemon juice and a pinch of salt into a sauce.",
+          "text": "Make four wells, crack in the eggs, cover and cook until the whites are set.",
           "ingredientIds": [
-            "yog",
-            "gy",
-            "lem",
-            "ys"
+            "egg"
           ],
-          "timerSeconds": null
+          "timerSeconds": 360
         },
         {
           "n": 5,
-          "text": "Rest the meat for 5 minutes, then slice it as thinly as you can. For crispy edges, sear the slices in a hot dry pan.",
-          "ingredientIds": [],
-          "timerSeconds": 300
-        },
-        {
-          "n": 6,
-          "text": "Warm the wraps, then fill with meat, cabbage, tomato, cucumber, red onion and garlic sauce. Roll up tightly.",
+          "text": "Scatter with parsley and serve with the bread.",
           "ingredientIds": [
-            "wrap",
-            "cab",
-            "tom",
-            "cuc",
-            "ro"
+            "pars",
+            "bread"
           ],
           "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 42.0
-      }
+      ]
     },
     {
-      "id": "red-curry-dumpling-bake",
-      "title": "Coconut Red Curry Dumpling Bake",
-      "description": "Frozen dumplings baked straight in a creamy coconut red curry until golden on top. Almost no prep, all the flavour.",
+      "id": "chilli-oil-dumplings",
+      "title": "Chilli Oil Chicken Dumplings",
+      "description": "Soft chicken dumplings tossed in chilli oil, soy and vinegar, with greens and crunchy peanuts.",
       "mealType": "dinner",
-      "cuisine": "Thai-inspired",
+      "cuisine": "Chinese",
       "tags": [
-        "Comfort",
-        "One pan",
         "Quick"
       ],
       "difficulty": "Easy",
       "prepMinutes": 5,
-      "cookMinutes": 25,
-      "totalMinutes": 30,
-      "baseServings": 4,
+      "cookMinutes": 8,
+      "totalMinutes": 13,
+      "baseServings": 2,
       "diet": {
         "vegetarian": false,
         "vegan": false,
         "glutenFree": false,
         "dairyFree": true,
-        "porkFree": false
+        "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 541,
-        "proteinG": 17,
-        "carbsG": 43,
-        "fatG": 34,
+        "kcal": 540,
+        "proteinG": 26,
+        "carbsG": 54,
+        "fatG": 25,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "cm",
-          "name": "Coconut milk",
+          "id": "dump",
+          "name": "Frozen chicken dumplings",
           "quantity": 400,
-          "unit": "ml"
+          "unit": "g",
+          "note": "check they contain no pork"
         },
         {
-          "id": "cp",
-          "name": "Thai red curry paste",
+          "id": "oil",
+          "name": "Chilli oil",
           "quantity": 2,
           "unit": "tbsp"
         },
         {
           "id": "soy",
           "name": "Soy sauce",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "vin",
+          "name": "Rice vinegar",
           "quantity": 1,
           "unit": "tbsp"
         },
         {
-          "id": "bs",
-          "name": "Brown sugar",
+          "id": "sug",
+          "name": "Sugar",
           "quantity": 1,
           "unit": "tsp"
         },
         {
-          "id": "spi",
-          "name": "Baby spinach",
-          "quantity": 100,
-          "unit": "g"
-        },
-        {
-          "id": "dum",
-          "name": "Frozen pork or chicken dumplings",
-          "quantity": 600,
-          "unit": "g",
-          "note": "no need to thaw"
-        },
-        {
-          "id": "lime",
-          "name": "Lime",
-          "quantity": 1,
-          "unit": "piece",
-          "note": "juiced"
-        },
-        {
-          "id": "go",
-          "name": "Green onions",
+          "id": "pak",
+          "name": "Pak choi",
           "quantity": 2,
-          "unit": "piece",
-          "note": "sliced"
-        }
-      ],
-      "steps": [
-        {
-          "n": 1,
-          "text": "Heat the oven to 200°C (400°F), or 180°C fan.",
-          "ingredientIds": [],
-          "timerSeconds": null
+          "unit": ""
         },
         {
-          "n": 2,
-          "text": "Whisk the coconut milk, curry paste, soy sauce and brown sugar in a baking dish. Stir in the spinach.",
-          "ingredientIds": [
-            "cm",
-            "cp",
-            "soy",
-            "bs",
-            "spi"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 3,
-          "text": "Arrange the frozen dumplings on top in a single layer.",
-          "ingredientIds": [
-            "dum"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 4,
-          "text": "Bake uncovered until the dumplings are hot all the way through and golden on top.",
-          "ingredientIds": [],
-          "timerSeconds": 1500
-        },
-        {
-          "n": 5,
-          "text": "Squeeze over the lime juice and scatter with green onions.",
-          "ingredientIds": [
-            "lime",
-            "go"
-          ],
-          "timerSeconds": null
-        }
-      ],
-      "_check": {
-        "timerMinutesSum": 25.0
-      }
-    },
-    {
-      "id": "greek-chicken-bowls",
-      "title": "Greek Chicken Bowls",
-      "description": "Lemon-garlic chicken over rice with a crunchy Greek salad, feta and homemade tzatziki. Fresh, filling and packed with protein.",
-      "mealType": "dinner",
-      "cuisine": "Greek",
-      "tags": [
-        "High protein"
-      ],
-      "difficulty": "Easy",
-      "prepMinutes": 25,
-      "cookMinutes": 25,
-      "totalMinutes": 50,
-      "baseServings": 4,
-      "diet": {
-        "vegetarian": false,
-        "vegan": false,
-        "glutenFree": true,
-        "dairyFree": false,
-        "porkFree": true
-      },
-      "nutritionPerServing": {
-        "kcal": 678,
-        "proteinG": 57,
-        "carbsG": 65,
-        "fatG": 21,
-        "estimated": true
-      },
-      "ingredients": [
-        {
-          "id": "ch",
-          "name": "Chicken breasts",
-          "quantity": 700,
-          "unit": "g"
-        },
-        {
-          "id": "ym",
-          "name": "Greek yogurt",
-          "quantity": 100,
-          "unit": "g",
-          "note": "for the marinade"
-        },
-        {
-          "id": "lm",
-          "name": "Lemon juice",
-          "quantity": 2,
-          "unit": "tbsp"
-        },
-        {
-          "id": "gm",
+          "id": "gar",
           "name": "Garlic",
-          "quantity": 3,
+          "quantity": 1,
           "unit": "clove",
           "note": "grated"
         },
         {
-          "id": "ore",
-          "name": "Dried oregano",
-          "quantity": 2,
-          "unit": "tsp"
-        },
-        {
-          "id": "oil",
-          "name": "Olive oil",
-          "quantity": 2,
-          "unit": "tbsp"
-        },
-        {
-          "id": "salt",
-          "name": "Salt",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "pep",
-          "name": "Black pepper",
-          "quantity": 0.5,
-          "unit": "tsp"
-        },
-        {
-          "id": "rice",
-          "name": "Long-grain rice",
-          "quantity": 250,
-          "unit": "g",
-          "note": "uncooked"
-        },
-        {
-          "id": "yt",
-          "name": "Greek yogurt",
-          "quantity": 200,
-          "unit": "g",
-          "note": "for the tzatziki"
-        },
-        {
-          "id": "ct",
-          "name": "Cucumber",
-          "quantity": 100,
-          "unit": "g",
-          "note": "grated, for the tzatziki"
-        },
-        {
-          "id": "gt",
-          "name": "Garlic",
-          "quantity": 1,
-          "unit": "clove",
-          "note": "for the tzatziki"
-        },
-        {
-          "id": "dill",
-          "name": "Fresh dill",
-          "quantity": 1,
-          "unit": "tbsp",
-          "note": "chopped"
-        },
-        {
-          "id": "lt",
-          "name": "Lemon juice",
-          "quantity": 1,
-          "unit": "tbsp",
-          "note": "for the tzatziki"
-        },
-        {
-          "id": "cuc",
-          "name": "Cucumber",
-          "quantity": 200,
-          "unit": "g",
-          "note": "diced"
-        },
-        {
-          "id": "tom",
-          "name": "Cherry tomatoes",
-          "quantity": 250,
-          "unit": "g",
-          "note": "halved"
-        },
-        {
-          "id": "ro",
-          "name": "Red onion",
-          "quantity": 50,
-          "unit": "g",
-          "note": "thinly sliced"
-        },
-        {
-          "id": "ol",
-          "name": "Kalamata olives",
-          "quantity": 60,
+          "id": "nuts",
+          "name": "Roasted peanuts",
+          "quantity": 30,
           "unit": "g"
         },
         {
-          "id": "feta",
-          "name": "Feta",
-          "quantity": 100,
-          "unit": "g",
-          "note": "crumbled"
+          "id": "green",
+          "name": "Spring onions",
+          "quantity": 2,
+          "unit": ""
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Mix the yogurt, lemon juice, garlic, oregano, oil, salt and pepper. Coat the chicken and marinate for at least 20 minutes.",
+          "text": "Mix the chilli oil, soy sauce, vinegar, sugar and garlic in a large bowl.",
           "ingredientIds": [
-            "ch",
-            "ym",
-            "lm",
-            "gm",
-            "ore",
             "oil",
-            "salt",
-            "pep"
+            "soy",
+            "vin",
+            "sug",
+            "gar"
           ],
-          "timerSeconds": 1200
+          "timerSeconds": null
         },
         {
           "n": 2,
-          "text": "Cook the rice according to the package.",
+          "text": "Boil the dumplings as the packet says, adding the pak choi for the last minute.",
           "ingredientIds": [
-            "rice"
+            "dump",
+            "pak"
           ],
-          "timerSeconds": 900
+          "timerSeconds": 480
         },
         {
           "n": 3,
-          "text": "Make the tzatziki: squeeze the grated cucumber dry, then stir it with the yogurt, garlic, dill and lemon juice.",
+          "text": "Drain, toss in the sauce and top with peanuts and spring onions.",
           "ingredientIds": [
-            "yt",
-            "ct",
-            "gt",
-            "dill",
-            "lt"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 4,
-          "text": "Heat a large pan or grill pan over medium-high heat. Cook the chicken until golden and cooked through (74°C / 165°F inside), about 6 minutes per side.",
-          "ingredientIds": [],
-          "timerSeconds": 360
-        },
-        {
-          "n": 5,
-          "text": "Rest the chicken for 5 minutes, then slice.",
-          "ingredientIds": [],
-          "timerSeconds": 300
-        },
-        {
-          "n": 6,
-          "text": "Fill bowls with rice, chicken, cucumber, tomatoes, red onion, olives and feta. Add a big spoon of tzatziki.",
-          "ingredientIds": [
-            "cuc",
-            "tom",
-            "ro",
-            "ol",
-            "feta"
+            "nuts",
+            "green"
           ],
           "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 46.0
-      }
+      ]
     },
     {
-      "id": "cottage-cheese-flatbread",
-      "title": "Cottage Cheese Flatbread Wraps",
-      "description": "A 2-ingredient high-protein flatbread made from cottage cheese and eggs, baked thin and rolled up with fresh fillings.",
-      "mealType": "lunch",
-      "cuisine": "International",
+      "id": "chicken-avocado-salad",
+      "title": "Chicken Avocado Salad",
+      "description": "Grilled chicken strips over crisp leaves with avocado, tomatoes and a lemon dressing.",
+      "mealType": "dinner",
+      "cuisine": "Mediterranean",
       "tags": [
         "High protein",
-        "Vegetarian"
-      ],
-      "difficulty": "Easy",
-      "prepMinutes": 10,
-      "cookMinutes": 35,
-      "totalMinutes": 45,
-      "baseServings": 2,
-      "diet": {
-        "vegetarian": true,
-        "vegan": false,
-        "glutenFree": true,
-        "dairyFree": false,
-        "porkFree": true
-      },
-      "nutritionPerServing": {
-        "kcal": 327,
-        "proteinG": 27,
-        "carbsG": 15,
-        "fatG": 18,
-        "estimated": true
-      },
-      "ingredients": [
-        {
-          "id": "cc",
-          "name": "Cottage cheese",
-          "quantity": 250,
-          "unit": "g"
-        },
-        {
-          "id": "egg",
-          "name": "Eggs",
-          "quantity": 2,
-          "unit": "piece"
-        },
-        {
-          "id": "herbs",
-          "name": "Dried Italian herbs",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "gp",
-          "name": "Garlic powder",
-          "quantity": 0.5,
-          "unit": "tsp"
-        },
-        {
-          "id": "salt",
-          "name": "Salt",
-          "quantity": 0.25,
-          "unit": "tsp"
-        },
-        {
-          "id": "hum",
-          "name": "Hummus",
-          "quantity": 60,
-          "unit": "g"
-        },
-        {
-          "id": "spi",
-          "name": "Baby spinach",
-          "quantity": 40,
-          "unit": "g"
-        },
-        {
-          "id": "tom",
-          "name": "Tomato",
-          "quantity": 1,
-          "unit": "piece",
-          "note": "sliced"
-        },
-        {
-          "id": "cuc",
-          "name": "Cucumber",
-          "quantity": 80,
-          "unit": "g",
-          "note": "cut into sticks"
-        },
-        {
-          "id": "feta",
-          "name": "Feta",
-          "quantity": 40,
-          "unit": "g",
-          "note": "crumbled"
-        }
-      ],
-      "steps": [
-        {
-          "n": 1,
-          "text": "Heat the oven to 180°C (350°F), or 160°C fan, and line a large tray with baking paper.",
-          "ingredientIds": [],
-          "timerSeconds": null
-        },
-        {
-          "n": 2,
-          "text": "Blend the cottage cheese, eggs, herbs, garlic powder and salt until completely smooth.",
-          "ingredientIds": [
-            "cc",
-            "egg",
-            "herbs",
-            "gp",
-            "salt"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 3,
-          "text": "Spread the mixture thinly and evenly over the paper, about 30 × 25 cm.",
-          "ingredientIds": [],
-          "timerSeconds": null
-        },
-        {
-          "n": 4,
-          "text": "Bake until golden and dry to the touch.",
-          "ingredientIds": [],
-          "timerSeconds": 2100
-        },
-        {
-          "n": 5,
-          "text": "Cool for 5 minutes, then peel off the paper and cut in half.",
-          "ingredientIds": [],
-          "timerSeconds": 300
-        },
-        {
-          "n": 6,
-          "text": "Spread each half with hummus, add spinach, tomato, cucumber and feta, then roll up tightly.",
-          "ingredientIds": [
-            "hum",
-            "spi",
-            "tom",
-            "cuc",
-            "feta"
-          ],
-          "timerSeconds": null
-        }
-      ],
-      "_check": {
-        "timerMinutesSum": 40.0
-      }
-    },
-    {
-      "id": "smash-falafel-pita",
-      "title": "Smash Falafel Pita",
-      "description": "Herby falafel smashed straight onto pita and fried until crisp, then piled with salad and creamy tahini sauce.",
-      "mealType": "lunch",
-      "cuisine": "Middle Eastern",
-      "tags": [
-        "Vegetarian",
         "Quick"
       ],
       "difficulty": "Easy",
-      "prepMinutes": 10,
-      "cookMinutes": 15,
+      "prepMinutes": 15,
+      "cookMinutes": 10,
       "totalMinutes": 25,
-      "baseServings": 4,
+      "baseServings": 2,
       "diet": {
-        "vegetarian": true,
-        "vegan": true,
-        "glutenFree": false,
+        "vegetarian": false,
+        "vegan": false,
+        "glutenFree": true,
         "dairyFree": true,
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 450,
-        "proteinG": 14,
-        "carbsG": 59,
-        "fatG": 18,
+        "kcal": 490,
+        "proteinG": 42,
+        "carbsG": 16,
+        "fatG": 29,
         "estimated": true
       },
       "ingredients": [
         {
           "id": "chk",
-          "name": "Canned chickpeas",
-          "quantity": 240,
-          "unit": "g",
-          "note": "drained"
-        },
-        {
-          "id": "on",
-          "name": "Onion",
-          "quantity": 40,
-          "unit": "g",
-          "note": "roughly chopped"
-        },
-        {
-          "id": "gar",
-          "name": "Garlic",
+          "name": "Chicken breasts",
           "quantity": 2,
-          "unit": "clove"
-        },
-        {
-          "id": "par",
-          "name": "Fresh parsley",
-          "quantity": 15,
-          "unit": "g"
-        },
-        {
-          "id": "cil",
-          "name": "Fresh cilantro",
-          "quantity": 15,
-          "unit": "g"
-        },
-        {
-          "id": "cum",
-          "name": "Ground cumin",
-          "quantity": 1.5,
-          "unit": "tsp"
-        },
-        {
-          "id": "cor",
-          "name": "Ground coriander",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "salt",
-          "name": "Salt",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "bp",
-          "name": "Baking powder",
-          "quantity": 0.5,
-          "unit": "tsp"
-        },
-        {
-          "id": "fl",
-          "name": "All-purpose flour",
-          "quantity": 2,
-          "unit": "tbsp"
-        },
-        {
-          "id": "tah",
-          "name": "Tahini",
-          "quantity": 60,
-          "unit": "g"
-        },
-        {
-          "id": "lem",
-          "name": "Lemon juice",
-          "quantity": 2,
-          "unit": "tbsp"
-        },
-        {
-          "id": "wat",
-          "name": "Water",
-          "quantity": 45,
-          "unit": "ml",
-          "note": "cold"
-        },
-        {
-          "id": "ts",
-          "name": "Salt",
-          "quantity": null,
-          "unit": "pinch",
-          "note": "for the sauce"
-        },
-        {
-          "id": "pita",
-          "name": "Pita breads",
-          "quantity": 4,
           "unit": "piece"
         },
         {
           "id": "oil",
           "name": "Olive oil",
-          "quantity": 2,
+          "quantity": 3,
           "unit": "tbsp"
         },
         {
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 0.5,
+          "unit": "tsp"
+        },
+        {
+          "id": "lem",
+          "name": "Lemon",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "leaf",
+          "name": "Salad leaves",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "id": "avo",
+          "name": "Avocado",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
           "id": "tom",
-          "name": "Tomatoes",
-          "quantity": 2,
-          "unit": "piece",
-          "note": "diced"
+          "name": "Cherry tomatoes",
+          "quantity": 150,
+          "unit": "g"
         },
         {
           "id": "cuc",
           "name": "Cucumber",
-          "quantity": 100,
-          "unit": "g",
-          "note": "diced"
-        },
-        {
-          "id": "ro",
-          "name": "Red onion",
-          "quantity": 30,
-          "unit": "g",
-          "note": "thinly sliced"
-        },
-        {
-          "id": "pick",
-          "name": "Pickles",
-          "quantity": 40,
-          "unit": "g",
-          "note": "sliced"
+          "quantity": 0.5,
+          "unit": ""
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Pulse the chickpeas, onion, garlic, parsley, cilantro, spices, salt, baking powder and flour in a food processor into a coarse, sticky paste.",
+          "text": "Slice the chicken into strips and coat with 1 tbsp of the oil and the salt.",
           "ingredientIds": [
             "chk",
-            "on",
-            "gar",
-            "par",
-            "cil",
-            "cum",
-            "cor",
-            "salt",
-            "bp",
-            "fl"
+            "oil",
+            "salt"
           ],
           "timerSeconds": null
         },
         {
           "n": 2,
-          "text": "Whisk the tahini, lemon juice, water and a pinch of salt until smooth and creamy.",
+          "text": "Grill or fry until golden and cooked through.",
           "ingredientIds": [
-            "tah",
-            "lem",
-            "wat",
-            "ts"
+            "chk"
           ],
-          "timerSeconds": null
+          "timerSeconds": 480
         },
         {
           "n": 3,
-          "text": "Spread a quarter of the falafel mix over one side of each pita and press it flat.",
+          "text": "Whisk the lemon juice with the rest of the oil.",
           "ingredientIds": [
-            "pita"
+            "lem",
+            "oil"
           ],
           "timerSeconds": null
         },
         {
           "n": 4,
-          "text": "Heat the oil in a large pan over medium heat. Fry the pitas falafel-side down until deep golden and crisp.",
+          "text": "Toss the leaves, tomatoes and cucumber with the dressing and top with avocado and chicken.",
           "ingredientIds": [
-            "oil"
-          ],
-          "timerSeconds": 240
-        },
-        {
-          "n": 5,
-          "text": "Flip and toast the other side.",
-          "ingredientIds": [],
-          "timerSeconds": 90
-        },
-        {
-          "n": 6,
-          "text": "Top with tomatoes, cucumber, red onion, pickles and tahini sauce. Fold and serve.",
-          "ingredientIds": [
+            "leaf",
             "tom",
             "cuc",
-            "ro",
-            "pick"
+            "avo"
           ],
           "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 5.5
-      }
+      ]
     },
     {
-      "id": "pesto-eggs-toast",
-      "title": "Pesto Eggs on Toast",
-      "description": "Eggs fried in sizzling pesto until crispy-edged and jammy, on toast with smashed avocado. Breakfast in 10 minutes.",
-      "mealType": "breakfast",
-      "cuisine": "International",
+      "id": "three-cheese-toastie",
+      "title": "Three Cheese Toastie",
+      "description": "Crisp golden bread with a long, stretchy pull of three cheeses.",
+      "mealType": "lunch",
+      "cuisine": "British",
       "tags": [
+        "Vegetarian",
         "Quick",
-        "Vegetarian"
+        "Comfort"
       ],
       "difficulty": "Easy",
-      "prepMinutes": 3,
-      "cookMinutes": 7,
-      "totalMinutes": 10,
-      "baseServings": 2,
+      "prepMinutes": 5,
+      "cookMinutes": 8,
+      "totalMinutes": 13,
+      "baseServings": 1,
       "diet": {
         "vegetarian": true,
         "vegan": false,
@@ -2517,10 +1831,10 @@
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 475,
-        "proteinG": 20,
-        "carbsG": 35,
-        "fatG": 29,
+        "kcal": 690,
+        "proteinG": 32,
+        "carbsG": 42,
+        "fatG": 43,
         "estimated": true
       },
       "ingredients": [
@@ -2528,130 +1842,7 @@
           "id": "bread",
           "name": "Sourdough slices",
           "quantity": 2,
-          "unit": "slice"
-        },
-        {
-          "id": "avo",
-          "name": "Avocado",
-          "quantity": 1,
-          "unit": "piece"
-        },
-        {
-          "id": "salt",
-          "name": "Salt",
-          "quantity": null,
-          "unit": "pinch"
-        },
-        {
-          "id": "pesto",
-          "name": "Basil pesto",
-          "quantity": 2,
-          "unit": "tbsp"
-        },
-        {
-          "id": "egg",
-          "name": "Eggs",
-          "quantity": 4,
-          "unit": "piece"
-        },
-        {
-          "id": "tom",
-          "name": "Cherry tomatoes",
-          "quantity": 100,
-          "unit": "g",
-          "note": "halved"
-        },
-        {
-          "id": "cf",
-          "name": "Chili flakes",
-          "quantity": null,
-          "unit": "pinch"
-        }
-      ],
-      "steps": [
-        {
-          "n": 1,
-          "text": "Toast the bread. Mash the avocado with a pinch of salt and spread it on the toast.",
-          "ingredientIds": [
-            "bread",
-            "avo",
-            "salt"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 2,
-          "text": "Heat the pesto in a non-stick pan over medium heat until it sizzles.",
-          "ingredientIds": [
-            "pesto"
-          ],
-          "timerSeconds": 60
-        },
-        {
-          "n": 3,
-          "text": "Crack the eggs into the pesto, cover and cook until the whites are set and the yolks still runny.",
-          "ingredientIds": [
-            "egg"
-          ],
-          "timerSeconds": 180
-        },
-        {
-          "n": 4,
-          "text": "Slide the eggs onto the toast and top with tomatoes and chili flakes.",
-          "ingredientIds": [
-            "tom",
-            "cf"
-          ],
-          "timerSeconds": null
-        }
-      ],
-      "_check": {
-        "timerMinutesSum": 4.0
-      }
-    },
-    {
-      "id": "creamy-tuscan-gnocchi",
-      "title": "Creamy Tuscan Gnocchi",
-      "description": "Pan-fried golden gnocchi in a creamy garlic, spinach and sun-dried tomato sauce. Cosy comfort in 20 minutes.",
-      "mealType": "dinner",
-      "cuisine": "Italian",
-      "tags": [
-        "Quick",
-        "Vegetarian",
-        "Comfort",
-        "One pan"
-      ],
-      "difficulty": "Easy",
-      "prepMinutes": 5,
-      "cookMinutes": 15,
-      "totalMinutes": 20,
-      "baseServings": 4,
-      "diet": {
-        "vegetarian": true,
-        "vegan": false,
-        "glutenFree": false,
-        "dairyFree": false,
-        "porkFree": true
-      },
-      "nutritionPerServing": {
-        "kcal": 518,
-        "proteinG": 13,
-        "carbsG": 48,
-        "fatG": 31,
-        "estimated": true
-      },
-      "ingredients": [
-        {
-          "id": "gn",
-          "name": "Potato gnocchi",
-          "quantity": 500,
-          "unit": "g"
-        },
-        {
-          "id": "oil",
-          "name": "Olive oil",
-          "quantity": 1,
-          "unit": "tbsp"
+          "unit": ""
         },
         {
           "id": "but",
@@ -2660,576 +1851,123 @@
           "unit": "g"
         },
         {
-          "id": "gar",
-          "name": "Garlic",
-          "quantity": 3,
-          "unit": "clove",
-          "note": "minced"
-        },
-        {
-          "id": "sdt",
-          "name": "Sun-dried tomatoes in oil",
+          "id": "moz",
+          "name": "Grated mozzarella",
           "quantity": 60,
-          "unit": "g",
-          "note": "drained and chopped"
+          "unit": "g"
         },
         {
-          "id": "stock",
-          "name": "Vegetable stock",
-          "quantity": 120,
-          "unit": "ml"
-        },
-        {
-          "id": "cream",
-          "name": "Heavy cream",
-          "quantity": 200,
-          "unit": "ml"
-        },
-        {
-          "id": "herbs",
-          "name": "Dried Italian herbs",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "salt",
-          "name": "Salt",
-          "quantity": 0.5,
-          "unit": "tsp"
-        },
-        {
-          "id": "pep",
-          "name": "Black pepper",
-          "quantity": 0.25,
-          "unit": "tsp"
+          "id": "ched",
+          "name": "Grated cheddar",
+          "quantity": 40,
+          "unit": "g"
         },
         {
           "id": "parm",
           "name": "Grated parmesan",
-          "quantity": 50,
-          "unit": "g",
-          "note": "or a vegetarian hard cheese"
-        },
-        {
-          "id": "spi",
-          "name": "Baby spinach",
-          "quantity": 100,
+          "quantity": 10,
           "unit": "g"
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Heat the oil in a large pan over medium-high heat. Fry the gnocchi, stirring now and then, until golden. Move to a plate.",
+          "text": "Butter the bread on the outside.",
           "ingredientIds": [
-            "gn",
-            "oil"
+            "bread",
+            "but"
           ],
-          "timerSeconds": 360
+          "timerSeconds": null
         },
         {
           "n": 2,
-          "text": "Lower the heat to medium. Melt the butter and cook the garlic and sun-dried tomatoes for 1 minute.",
+          "text": "Fill with the three cheeses.",
           "ingredientIds": [
-            "but",
-            "gar",
-            "sdt"
+            "moz",
+            "ched",
+            "parm"
           ],
-          "timerSeconds": 60
+          "timerSeconds": null
         },
         {
           "n": 3,
-          "text": "Pour in the stock and cream, add the herbs, salt and pepper and simmer until slightly thickened.",
-          "ingredientIds": [
-            "stock",
-            "cream",
-            "herbs",
-            "salt",
-            "pep"
-          ],
-          "timerSeconds": 180
+          "text": "Fry over a medium-low heat until golden, pressing gently.",
+          "ingredientIds": [],
+          "timerSeconds": 240
         },
         {
           "n": 4,
-          "text": "Stir in the parmesan and spinach until the spinach wilts.",
-          "ingredientIds": [
-            "parm",
-            "spi"
-          ],
-          "timerSeconds": 60
-        },
-        {
-          "n": 5,
-          "text": "Return the gnocchi and toss until coated. Serve right away.",
+          "text": "Flip and fry until the cheese is fully melted.",
           "ingredientIds": [],
-          "timerSeconds": null
+          "timerSeconds": 240
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 11.0
-      }
+      ]
     },
     {
-      "id": "korean-beef-bowls",
-      "title": "Korean Beef Bowls",
-      "description": "Sweet, savoury and gingery ground beef over rice with cucumber and kimchi. A 25-minute weeknight favourite.",
-      "mealType": "dinner",
-      "cuisine": "Korean-inspired",
+      "id": "berry-acai-bowl",
+      "title": "Berry Acai Bowl",
+      "description": "A thick, cold acai blend piled with berries and granola.",
+      "mealType": "breakfast",
+      "cuisine": "Brazilian",
       "tags": [
-        "Quick",
-        "High protein"
+        "Vegetarian",
+        "Quick"
       ],
       "difficulty": "Easy",
       "prepMinutes": 10,
-      "cookMinutes": 15,
-      "totalMinutes": 25,
-      "baseServings": 4,
+      "cookMinutes": 0,
+      "totalMinutes": 10,
+      "baseServings": 2,
       "diet": {
-        "vegetarian": false,
-        "vegan": false,
+        "vegetarian": true,
+        "vegan": true,
         "glutenFree": false,
         "dairyFree": true,
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 573,
-        "proteinG": 33,
-        "carbsG": 72,
-        "fatG": 17,
+        "kcal": 360,
+        "proteinG": 7,
+        "carbsG": 62,
+        "fatG": 10,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "rice",
-          "name": "Jasmine rice",
-          "quantity": 300,
-          "unit": "g",
-          "note": "uncooked"
-        },
-        {
-          "id": "soy",
-          "name": "Soy sauce",
-          "quantity": 4,
-          "unit": "tbsp"
-        },
-        {
-          "id": "bs",
-          "name": "Brown sugar",
-          "quantity": 2,
-          "unit": "tbsp"
-        },
-        {
-          "id": "so",
-          "name": "Sesame oil",
-          "quantity": 1,
-          "unit": "tbsp"
-        },
-        {
-          "id": "cf",
-          "name": "Chili flakes",
-          "quantity": 0.5,
-          "unit": "tsp"
-        },
-        {
-          "id": "beef",
-          "name": "Ground beef (10% fat)",
-          "quantity": 500,
-          "unit": "g"
-        },
-        {
-          "id": "gar",
-          "name": "Garlic",
-          "quantity": 3,
-          "unit": "clove",
-          "note": "minced"
-        },
-        {
-          "id": "gin",
-          "name": "Fresh ginger",
-          "quantity": 1,
-          "unit": "tbsp",
-          "note": "grated"
-        },
-        {
-          "id": "go",
-          "name": "Green onions",
-          "quantity": 3,
-          "unit": "piece",
-          "note": "sliced"
-        },
-        {
-          "id": "cuc",
-          "name": "Cucumber",
-          "quantity": 150,
-          "unit": "g",
-          "note": "sliced"
-        },
-        {
-          "id": "kim",
-          "name": "Kimchi",
-          "quantity": 150,
-          "unit": "g"
-        },
-        {
-          "id": "ses",
-          "name": "Sesame seeds",
-          "quantity": 1,
-          "unit": "tsp"
-        }
-      ],
-      "steps": [
-        {
-          "n": 1,
-          "text": "Cook the rice according to the package.",
-          "ingredientIds": [
-            "rice"
-          ],
-          "timerSeconds": 900
-        },
-        {
-          "n": 2,
-          "text": "Mix the soy sauce, brown sugar, sesame oil and chili flakes into a sauce.",
-          "ingredientIds": [
-            "soy",
-            "bs",
-            "so",
-            "cf"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 3,
-          "text": "Brown the beef in a large pan over medium-high heat, breaking it up.",
-          "ingredientIds": [
-            "beef"
-          ],
-          "timerSeconds": 360
-        },
-        {
-          "n": 4,
-          "text": "Add the garlic and ginger and cook until fragrant.",
-          "ingredientIds": [
-            "gar",
-            "gin"
-          ],
-          "timerSeconds": 60
-        },
-        {
-          "n": 5,
-          "text": "Pour in the sauce and simmer until the beef is glossy and the sauce has thickened. Stir in most of the green onions.",
-          "ingredientIds": [
-            "go"
-          ],
-          "timerSeconds": 120
-        },
-        {
-          "n": 6,
-          "text": "Serve over rice with cucumber and kimchi, topped with the rest of the green onions and sesame seeds.",
-          "ingredientIds": [
-            "cuc",
-            "kim",
-            "ses"
-          ],
-          "timerSeconds": null
-        }
-      ],
-      "_check": {
-        "timerMinutesSum": 24.0
-      }
-    },
-    {
-      "id": "chicken-birria-quesadillas",
-      "title": "Chicken Birria-Style Quesadillas",
-      "description": "Tender chicken simmered in a smoky chili broth, tucked into cheesy tortillas, fried crisp and dunked in the rich consommé.",
-      "mealType": "dinner",
-      "cuisine": "Mexican",
-      "tags": [
-        "Comfort"
-      ],
-      "difficulty": "Medium",
-      "prepMinutes": 15,
-      "cookMinutes": 50,
-      "totalMinutes": 65,
-      "baseServings": 4,
-      "diet": {
-        "vegetarian": false,
-        "vegan": false,
-        "glutenFree": false,
-        "dairyFree": false,
-        "porkFree": true
-      },
-      "nutritionPerServing": {
-        "kcal": 608,
-        "proteinG": 48,
-        "carbsG": 42,
-        "fatG": 28,
-        "estimated": true
-      },
-      "ingredients": [
-        {
-          "id": "oil",
-          "name": "Vegetable oil",
-          "quantity": 1,
-          "unit": "tbsp"
-        },
-        {
-          "id": "on",
-          "name": "Onion",
-          "quantity": 150,
-          "unit": "g",
-          "note": "sliced"
-        },
-        {
-          "id": "gar",
-          "name": "Garlic",
-          "quantity": 4,
-          "unit": "clove",
-          "note": "smashed"
-        },
-        {
-          "id": "cum",
-          "name": "Ground cumin",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "ore",
-          "name": "Dried oregano",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "pap",
-          "name": "Smoked paprika",
-          "quantity": 2,
-          "unit": "tsp"
-        },
-        {
-          "id": "cin",
-          "name": "Ground cinnamon",
-          "quantity": 0.25,
-          "unit": "tsp"
-        },
-        {
-          "id": "tom",
-          "name": "Canned chopped tomatoes",
+          "id": "acai",
+          "name": "Frozen acai purée",
           "quantity": 200,
-          "unit": "g"
-        },
-        {
-          "id": "chip",
-          "name": "Chipotle paste",
-          "quantity": 1,
-          "unit": "tbsp"
-        },
-        {
-          "id": "stock",
-          "name": "Chicken stock",
-          "quantity": 500,
-          "unit": "ml"
-        },
-        {
-          "id": "vin",
-          "name": "Apple cider vinegar",
-          "quantity": 1,
-          "unit": "tbsp"
-        },
-        {
-          "id": "bay",
-          "name": "Bay leaf",
-          "quantity": 1,
-          "unit": "piece"
-        },
-        {
-          "id": "salt",
-          "name": "Salt",
-          "quantity": 1,
-          "unit": "tsp"
-        },
-        {
-          "id": "ch",
-          "name": "Boneless skinless chicken thighs",
-          "quantity": 600,
-          "unit": "g"
-        },
-        {
-          "id": "tor",
-          "name": "Small flour tortillas (15 cm)",
-          "quantity": 8,
-          "unit": "piece"
-        },
-        {
-          "id": "moz",
-          "name": "Grated mozzarella",
-          "quantity": 200,
-          "unit": "g"
-        },
-        {
-          "id": "cil",
-          "name": "Fresh cilantro",
-          "quantity": 10,
-          "unit": "g",
-          "note": "chopped"
-        },
-        {
-          "id": "wo",
-          "name": "Onion",
-          "quantity": 40,
-          "unit": "g",
-          "note": "finely chopped, to serve"
-        },
-        {
-          "id": "lime",
-          "name": "Lime",
-          "quantity": 1,
-          "unit": "piece",
-          "note": "cut into wedges"
-        }
-      ],
-      "steps": [
-        {
-          "n": 1,
-          "text": "Heat the oil in a pot over medium heat and cook the sliced onion until soft.",
-          "ingredientIds": [
-            "oil",
-            "on"
-          ],
-          "timerSeconds": 240
-        },
-        {
-          "n": 2,
-          "text": "Add the garlic and spices and cook for 1 minute.",
-          "ingredientIds": [
-            "gar",
-            "cum",
-            "ore",
-            "pap",
-            "cin"
-          ],
-          "timerSeconds": 60
-        },
-        {
-          "n": 3,
-          "text": "Add the tomatoes, chipotle paste, stock, vinegar, bay leaf, salt and chicken. Cover and simmer until the chicken is very tender.",
-          "ingredientIds": [
-            "tom",
-            "chip",
-            "stock",
-            "vin",
-            "bay",
-            "salt",
-            "ch"
-          ],
-          "timerSeconds": 1500
-        },
-        {
-          "n": 4,
-          "text": "Lift out the chicken and shred it with two forks. Remove the bay leaf and blend the broth until smooth. This is your consommé.",
-          "ingredientIds": [],
-          "timerSeconds": null
-        },
-        {
-          "n": 5,
-          "text": "Dip one side of a tortilla into the consommé and lay it dipped-side down in a hot pan. Cover half with cheese, chicken and cilantro, then fold.",
-          "ingredientIds": [
-            "tor",
-            "moz",
-            "cil"
-          ],
-          "timerSeconds": null
-        },
-        {
-          "n": 6,
-          "text": "Fry until crisp and the cheese melts, about 2½ minutes per side. Repeat with the rest.",
-          "ingredientIds": [],
-          "timerSeconds": 150
-        },
-        {
-          "n": 7,
-          "text": "Serve with cups of hot consommé for dipping, chopped onion and lime wedges.",
-          "ingredientIds": [
-            "wo",
-            "lime"
-          ],
-          "timerSeconds": null
-        }
-      ],
-      "_check": {
-        "timerMinutesSum": 32.5
-      }
-    },
-    {
-      "id": "protein-baked-oats",
-      "title": "Protein Baked Oats",
-      "description": "Blended oats baked into a soft, cake-like breakfast with bursting blueberries and a protein boost.",
-      "mealType": "breakfast",
-      "cuisine": "International",
-      "tags": [
-        "High protein",
-        "Vegetarian"
-      ],
-      "difficulty": "Easy",
-      "prepMinutes": 5,
-      "cookMinutes": 22,
-      "totalMinutes": 27,
-      "baseServings": 2,
-      "diet": {
-        "vegetarian": true,
-        "vegan": false,
-        "glutenFree": false,
-        "dairyFree": false,
-        "porkFree": true
-      },
-      "nutritionPerServing": {
-        "kcal": 359,
-        "proteinG": 23,
-        "carbsG": 50,
-        "fatG": 7,
-        "estimated": true
-      },
-      "ingredients": [
-        {
-          "id": "oats",
-          "name": "Rolled oats",
-          "quantity": 80,
-          "unit": "g"
-        },
-        {
-          "id": "whey",
-          "name": "Vanilla protein powder",
-          "quantity": 30,
           "unit": "g"
         },
         {
           "id": "ban",
-          "name": "Ripe banana",
-          "quantity": 120,
-          "unit": "g",
-          "note": "peeled"
+          "name": "Frozen banana",
+          "quantity": 1,
+          "unit": ""
         },
         {
-          "id": "egg",
-          "name": "Egg",
-          "quantity": 1,
-          "unit": "piece"
+          "id": "berry",
+          "name": "Frozen mixed berries",
+          "quantity": 150,
+          "unit": "g"
         },
         {
           "id": "milk",
-          "name": "Milk",
-          "quantity": 120,
+          "name": "Oat milk",
+          "quantity": 100,
           "unit": "ml"
         },
         {
-          "id": "bp",
-          "name": "Baking powder",
-          "quantity": 1,
-          "unit": "tsp"
+          "id": "gran",
+          "name": "Granola",
+          "quantity": 60,
+          "unit": "g"
         },
         {
-          "id": "cin",
-          "name": "Ground cinnamon",
-          "quantity": 0.5,
-          "unit": "tsp"
+          "id": "straw",
+          "name": "Strawberries",
+          "quantity": 100,
+          "unit": "g"
         },
         {
           "id": "blue",
@@ -3241,64 +1979,699 @@
       "steps": [
         {
           "n": 1,
-          "text": "Heat the oven to 180°C (350°F), or 160°C fan.",
-          "ingredientIds": [],
+          "text": "Blend the acai, banana, frozen berries and oat milk until thick.",
+          "ingredientIds": [
+            "acai",
+            "ban",
+            "berry",
+            "milk"
+          ],
           "timerSeconds": null
         },
         {
           "n": 2,
-          "text": "Blend the oats, protein powder, banana, egg, milk, baking powder and cinnamon until smooth.",
+          "text": "Spoon into two bowls.",
+          "ingredientIds": [],
+          "timerSeconds": null
+        },
+        {
+          "n": 3,
+          "text": "Top with granola, sliced strawberries and blueberries.",
           "ingredientIds": [
-            "oats",
-            "whey",
-            "ban",
-            "egg",
-            "milk",
-            "bp",
-            "cin"
+            "gran",
+            "straw",
+            "blue"
+          ],
+          "timerSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "runny-eggs-toast",
+      "title": "Runny Eggs on Toast",
+      "description": "Crisp buttered toast, melted cheese and a soft yolk that runs everywhere.",
+      "mealType": "breakfast",
+      "cuisine": "British",
+      "tags": [
+        "Vegetarian",
+        "Quick"
+      ],
+      "difficulty": "Easy",
+      "prepMinutes": 2,
+      "cookMinutes": 8,
+      "totalMinutes": 10,
+      "baseServings": 1,
+      "diet": {
+        "vegetarian": true,
+        "vegan": false,
+        "glutenFree": false,
+        "dairyFree": false,
+        "porkFree": true
+      },
+      "nutritionPerServing": {
+        "kcal": 470,
+        "proteinG": 24,
+        "carbsG": 32,
+        "fatG": 27,
+        "estimated": true
+      },
+      "ingredients": [
+        {
+          "id": "bread",
+          "name": "Sourdough slices",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "but",
+          "name": "Butter",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "id": "ched",
+          "name": "Cheddar slices",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "egg",
+          "name": "Eggs",
+          "quantity": 2,
+          "unit": ""
+        },
+        {
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 1,
+          "unit": "pinch"
+        },
+        {
+          "id": "chive",
+          "name": "Chives",
+          "quantity": 5,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Toast the bread and butter it.",
+          "ingredientIds": [
+            "bread",
+            "but"
+          ],
+          "timerSeconds": 180
+        },
+        {
+          "n": 2,
+          "text": "Lay the cheese on the hot toast.",
+          "ingredientIds": [
+            "ched"
           ],
           "timerSeconds": null
         },
         {
           "n": 3,
-          "text": "Pour into 2 small oven dishes and scatter the blueberries on top.",
+          "text": "Fry the eggs until the whites are set and the yolks still runny.",
           "ingredientIds": [
-            "blue"
+            "egg"
+          ],
+          "timerSeconds": 240
+        },
+        {
+          "n": 4,
+          "text": "Slide the eggs on top, season and snip over the chives.",
+          "ingredientIds": [
+            "salt",
+            "chive"
+          ],
+          "timerSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "tomato-mozzarella-gnocchi",
+      "title": "Tomato Mozzarella Gnocchi",
+      "description": "Pillowy gnocchi in a rich tomato sauce with little pearls of mozzarella.",
+      "mealType": "dinner",
+      "cuisine": "Italian",
+      "tags": [
+        "Vegetarian",
+        "Quick",
+        "One pan",
+        "Comfort"
+      ],
+      "difficulty": "Easy",
+      "prepMinutes": 5,
+      "cookMinutes": 15,
+      "totalMinutes": 20,
+      "baseServings": 2,
+      "diet": {
+        "vegetarian": true,
+        "vegan": false,
+        "glutenFree": false,
+        "dairyFree": false,
+        "porkFree": true
+      },
+      "nutritionPerServing": {
+        "kcal": 620,
+        "proteinG": 23,
+        "carbsG": 88,
+        "fatG": 19,
+        "estimated": true
+      },
+      "ingredients": [
+        {
+          "id": "gno",
+          "name": "Potato gnocchi",
+          "quantity": 500,
+          "unit": "g"
+        },
+        {
+          "id": "oil",
+          "name": "Olive oil",
+          "quantity": 1,
+          "unit": "tbsp"
+        },
+        {
+          "id": "gar",
+          "name": "Garlic",
+          "quantity": 2,
+          "unit": "clove"
+        },
+        {
+          "id": "pass",
+          "name": "Passata",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 0.5,
+          "unit": "tsp"
+        },
+        {
+          "id": "moz",
+          "name": "Mini mozzarella balls",
+          "quantity": 125,
+          "unit": "g"
+        },
+        {
+          "id": "basil",
+          "name": "Fresh basil",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Fry the sliced garlic in the oil.",
+          "ingredientIds": [
+            "oil",
+            "gar"
+          ],
+          "timerSeconds": 60
+        },
+        {
+          "n": 2,
+          "text": "Add the passata and salt and simmer.",
+          "ingredientIds": [
+            "pass",
+            "salt"
+          ],
+          "timerSeconds": 480
+        },
+        {
+          "n": 3,
+          "text": "Stir in the gnocchi and cook until soft.",
+          "ingredientIds": [
+            "gno"
+          ],
+          "timerSeconds": 240
+        },
+        {
+          "n": 4,
+          "text": "Dot with mozzarella, let it soften and top with basil.",
+          "ingredientIds": [
+            "moz",
+            "basil"
+          ],
+          "timerSeconds": 120
+        }
+      ]
+    },
+    {
+      "id": "korean-fried-chicken",
+      "title": "Korean Fried Chicken",
+      "description": "Extra-crisp chicken in a sweet, sticky gochujang glaze with sesame.",
+      "mealType": "dinner",
+      "cuisine": "Korean",
+      "tags": [
+        "High protein",
+        "Comfort"
+      ],
+      "difficulty": "Medium",
+      "prepMinutes": 15,
+      "cookMinutes": 25,
+      "totalMinutes": 40,
+      "baseServings": 4,
+      "diet": {
+        "vegetarian": false,
+        "vegan": false,
+        "glutenFree": false,
+        "dairyFree": true,
+        "porkFree": true
+      },
+      "nutritionPerServing": {
+        "kcal": 610,
+        "proteinG": 38,
+        "carbsG": 48,
+        "fatG": 29,
+        "estimated": true
+      },
+      "ingredients": [
+        {
+          "id": "chk",
+          "name": "Boneless chicken thighs",
+          "quantity": 700,
+          "unit": "g"
+        },
+        {
+          "id": "corn",
+          "name": "Cornstarch",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 1,
+          "unit": "tsp"
+        },
+        {
+          "id": "oil",
+          "name": "Vegetable oil",
+          "quantity": 500,
+          "unit": "ml",
+          "note": "for frying"
+        },
+        {
+          "id": "goch",
+          "name": "Gochujang",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "soy",
+          "name": "Soy sauce",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "honey",
+          "name": "Honey",
+          "quantity": 3,
+          "unit": "tbsp"
+        },
+        {
+          "id": "gar",
+          "name": "Garlic",
+          "quantity": 3,
+          "unit": "clove",
+          "note": "grated"
+        },
+        {
+          "id": "seeds",
+          "name": "Sesame seeds",
+          "quantity": 1,
+          "unit": "tbsp"
+        },
+        {
+          "id": "green",
+          "name": "Spring onions",
+          "quantity": 2,
+          "unit": ""
+        }
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Cut the chicken into pieces, salt it and toss in the cornstarch.",
+          "ingredientIds": [
+            "chk",
+            "salt",
+            "corn"
+          ],
+          "timerSeconds": null
+        },
+        {
+          "n": 2,
+          "text": "Fry in hot oil in batches until pale gold and cooked through.",
+          "ingredientIds": [
+            "oil"
+          ],
+          "timerSeconds": 720
+        },
+        {
+          "n": 3,
+          "text": "Fry everything a second time until very crisp.",
+          "ingredientIds": [],
+          "timerSeconds": 300
+        },
+        {
+          "n": 4,
+          "text": "Simmer the gochujang, soy sauce, honey and garlic until glossy.",
+          "ingredientIds": [
+            "goch",
+            "soy",
+            "honey",
+            "gar"
+          ],
+          "timerSeconds": 180
+        },
+        {
+          "n": 5,
+          "text": "Toss the chicken in the glaze and top with sesame and spring onions.",
+          "ingredientIds": [
+            "seeds",
+            "green"
+          ],
+          "timerSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "chicken-birria-tacos",
+      "title": "Chicken Birria Tacos",
+      "description": "Cheesy, crisp tacos dipped in a deep red chilli broth.",
+      "mealType": "dinner",
+      "cuisine": "Mexican",
+      "tags": [
+        "High protein",
+        "Comfort"
+      ],
+      "difficulty": "Medium",
+      "prepMinutes": 15,
+      "cookMinutes": 45,
+      "totalMinutes": 60,
+      "baseServings": 4,
+      "diet": {
+        "vegetarian": false,
+        "vegan": false,
+        "glutenFree": false,
+        "dairyFree": false,
+        "porkFree": true
+      },
+      "nutritionPerServing": {
+        "kcal": 640,
+        "proteinG": 44,
+        "carbsG": 46,
+        "fatG": 31,
+        "estimated": true
+      },
+      "ingredients": [
+        {
+          "id": "chk",
+          "name": "Boneless skinless chicken thighs",
+          "quantity": 700,
+          "unit": "g"
+        },
+        {
+          "id": "oil",
+          "name": "Vegetable oil",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "onion",
+          "name": "Onion",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "gar",
+          "name": "Garlic",
+          "quantity": 3,
+          "unit": "clove"
+        },
+        {
+          "id": "chip",
+          "name": "Chipotle paste",
+          "quantity": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "cum",
+          "name": "Ground cumin",
+          "quantity": 2,
+          "unit": "tsp"
+        },
+        {
+          "id": "ore",
+          "name": "Dried oregano",
+          "quantity": 1,
+          "unit": "tsp"
+        },
+        {
+          "id": "can",
+          "name": "Canned chopped tomatoes",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "id": "stock",
+          "name": "Chicken stock",
+          "quantity": 500,
+          "unit": "ml"
+        },
+        {
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 1,
+          "unit": "tsp"
+        },
+        {
+          "id": "tort",
+          "name": "Small corn or flour tortillas",
+          "quantity": 12,
+          "unit": ""
+        },
+        {
+          "id": "moz",
+          "name": "Grated mozzarella",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "id": "cil",
+          "name": "Fresh cilantro",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "id": "lime",
+          "name": "Lime",
+          "quantity": 1,
+          "unit": ""
+        }
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Soften the onion and garlic in the oil, then stir in the chipotle, cumin and oregano.",
+          "ingredientIds": [
+            "oil",
+            "onion",
+            "gar",
+            "chip",
+            "cum",
+            "ore"
+          ],
+          "timerSeconds": 300
+        },
+        {
+          "n": 2,
+          "text": "Add the tomatoes, stock, salt and chicken and simmer until tender.",
+          "ingredientIds": [
+            "can",
+            "stock",
+            "salt",
+            "chk"
+          ],
+          "timerSeconds": 1800
+        },
+        {
+          "n": 3,
+          "text": "Lift out the chicken, shred it and blend the broth smooth.",
+          "ingredientIds": [
+            "chk"
           ],
           "timerSeconds": null
         },
         {
           "n": 4,
-          "text": "Bake until risen and set in the middle.",
-          "ingredientIds": [],
-          "timerSeconds": 1260
+          "text": "Dip each tortilla in the top of the broth, fill with chicken and cheese, fold and fry until crisp.",
+          "ingredientIds": [
+            "tort",
+            "moz"
+          ],
+          "timerSeconds": 480
         },
         {
           "n": 5,
-          "text": "Cool for 3 minutes before eating.",
-          "ingredientIds": [],
-          "timerSeconds": 180
+          "text": "Serve with a bowl of broth, cilantro and lime.",
+          "ingredientIds": [
+            "cil",
+            "lime"
+          ],
+          "timerSeconds": null
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 24.0
-      }
+      ]
     },
     {
-      "id": "garlic-butter-steak-bites",
-      "title": "Garlic Butter Steak Bites",
-      "description": "Juicy cubes of steak seared hard in a screaming-hot pan and tossed in sizzling garlic butter. Ready in 20 minutes.",
+      "id": "blueberry-pancakes",
+      "title": "Blueberry Pancakes",
+      "description": "A tall fluffy stack with blueberries and syrup running down the sides.",
+      "mealType": "breakfast",
+      "cuisine": "American",
+      "tags": [
+        "Vegetarian",
+        "Quick",
+        "Comfort"
+      ],
+      "difficulty": "Easy",
+      "prepMinutes": 10,
+      "cookMinutes": 15,
+      "totalMinutes": 25,
+      "baseServings": 2,
+      "diet": {
+        "vegetarian": true,
+        "vegan": false,
+        "glutenFree": false,
+        "dairyFree": false,
+        "porkFree": true
+      },
+      "nutritionPerServing": {
+        "kcal": 590,
+        "proteinG": 17,
+        "carbsG": 94,
+        "fatG": 17,
+        "estimated": true
+      },
+      "ingredients": [
+        {
+          "id": "flour",
+          "name": "All-purpose flour",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "id": "bp",
+          "name": "Baking powder",
+          "quantity": 2,
+          "unit": "tsp"
+        },
+        {
+          "id": "sug",
+          "name": "Sugar",
+          "quantity": 1,
+          "unit": "tbsp"
+        },
+        {
+          "id": "salt",
+          "name": "Salt",
+          "quantity": 1,
+          "unit": "pinch"
+        },
+        {
+          "id": "egg",
+          "name": "Eggs",
+          "quantity": 1,
+          "unit": ""
+        },
+        {
+          "id": "milk",
+          "name": "Milk",
+          "quantity": 250,
+          "unit": "ml"
+        },
+        {
+          "id": "but",
+          "name": "Butter",
+          "quantity": 30,
+          "unit": "g"
+        },
+        {
+          "id": "blue",
+          "name": "Blueberries",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "id": "syr",
+          "name": "Maple syrup",
+          "quantity": 4,
+          "unit": "tbsp"
+        }
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Whisk the flour, baking powder, sugar and salt, then the egg, milk and half the butter, melted.",
+          "ingredientIds": [
+            "flour",
+            "bp",
+            "sug",
+            "salt",
+            "egg",
+            "milk",
+            "but"
+          ],
+          "timerSeconds": null
+        },
+        {
+          "n": 2,
+          "text": "Cook ladlefuls in a buttered pan until bubbles appear.",
+          "ingredientIds": [
+            "but"
+          ],
+          "timerSeconds": 120
+        },
+        {
+          "n": 3,
+          "text": "Flip and cook the other side. Repeat with the rest.",
+          "ingredientIds": [],
+          "timerSeconds": 600
+        },
+        {
+          "n": 4,
+          "text": "Stack and top with blueberries and syrup.",
+          "ingredientIds": [
+            "blue",
+            "syr"
+          ],
+          "timerSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "seared-garlic-steak",
+      "title": "Seared Garlic Butter Steak",
+      "description": "A dark crust, a pink middle and foaming garlic butter.",
       "mealType": "dinner",
       "cuisine": "American",
       "tags": [
-        "Quick",
-        "High protein"
+        "High protein",
+        "Quick"
       ],
       "difficulty": "Easy",
-      "prepMinutes": 5,
-      "cookMinutes": 12,
-      "totalMinutes": 17,
-      "baseServings": 4,
+      "prepMinutes": 10,
+      "cookMinutes": 10,
+      "totalMinutes": 20,
+      "baseServings": 2,
       "diet": {
         "vegetarian": false,
         "vegan": false,
@@ -3307,19 +2680,18 @@
         "porkFree": true
       },
       "nutritionPerServing": {
-        "kcal": 355,
-        "proteinG": 37,
+        "kcal": 520,
+        "proteinG": 47,
         "carbsG": 2,
-        "fatG": 22,
+        "fatG": 36,
         "estimated": true
       },
       "ingredients": [
         {
-          "id": "st",
-          "name": "Sirloin steak",
-          "quantity": 700,
-          "unit": "g",
-          "note": "cut into 2.5 cm cubes"
+          "id": "steak",
+          "name": "Sirloin steaks",
+          "quantity": 2,
+          "unit": "piece"
         },
         {
           "id": "salt",
@@ -3330,7 +2702,7 @@
         {
           "id": "pep",
           "name": "Black pepper",
-          "quantity": 0.5,
+          "quantity": 1,
           "unit": "tsp"
         },
         {
@@ -3342,36 +2714,29 @@
         {
           "id": "but",
           "name": "Butter",
-          "quantity": 40,
+          "quantity": 30,
           "unit": "g"
         },
         {
           "id": "gar",
           "name": "Garlic",
-          "quantity": 4,
+          "quantity": 3,
           "unit": "clove",
-          "note": "minced"
+          "note": "crushed"
         },
         {
-          "id": "cf",
-          "name": "Chili flakes",
-          "quantity": 0.25,
-          "unit": "tsp"
-        },
-        {
-          "id": "par",
-          "name": "Fresh parsley",
-          "quantity": 8,
-          "unit": "g",
-          "note": "chopped"
+          "id": "thy",
+          "name": "Fresh thyme",
+          "quantity": 3,
+          "unit": "sprig"
         }
       ],
       "steps": [
         {
           "n": 1,
-          "text": "Pat the steak dry and season with salt and pepper.",
+          "text": "Take the steaks out early, pat them dry and season well.",
           "ingredientIds": [
-            "st",
+            "steak",
             "salt",
             "pep"
           ],
@@ -3379,7 +2744,7 @@
         },
         {
           "n": 2,
-          "text": "Heat the oil in a large pan over high heat until smoking. Sear the steak in 2 batches in a single layer, turning once, until browned outside and pink inside.",
+          "text": "Sear in very hot oil on the first side.",
           "ingredientIds": [
             "oil"
           ],
@@ -3387,26 +2752,21 @@
         },
         {
           "n": 3,
-          "text": "Lower the heat to medium. Melt the butter with the garlic and chili flakes.",
+          "text": "Flip, add the butter, garlic and thyme and spoon it over.",
           "ingredientIds": [
             "but",
             "gar",
-            "cf"
+            "thy"
           ],
-          "timerSeconds": 60
+          "timerSeconds": 180
         },
         {
           "n": 4,
-          "text": "Return all the steak and toss in the garlic butter for 30 seconds. Sprinkle with parsley.",
-          "ingredientIds": [
-            "par"
-          ],
-          "timerSeconds": null
+          "text": "Rest before slicing against the grain.",
+          "ingredientIds": [],
+          "timerSeconds": 300
         }
-      ],
-      "_check": {
-        "timerMinutesSum": 4.0
-      }
+      ]
     }
   ]
 }

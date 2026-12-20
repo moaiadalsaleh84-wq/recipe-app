@@ -104,7 +104,7 @@ export function Practice({ step, onNext, onSkip }: { step: number; onNext: () =>
 function Video({ dim }: { dim: number }) {
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Image source={recipePhotos['pepper-feta-penne'].card} contentFit="cover" contentPosition={{ left: '60%' }} style={StyleSheet.absoluteFill} />
+      <Image source={recipePhotos['cheesy-baked-penne'].card} contentFit="cover" contentPosition={{ left: '60%' }} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={['rgba(0,0,0,0.35)', 'transparent', 'transparent', 'rgba(0,0,0,0.7)']} locations={[0, 0.16, 0.55, 1]} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${dim})` }]} />
     </View>
@@ -164,7 +164,7 @@ function ShareSheet({ onSwipe, onMore }: { onSwipe: (x: number) => void; onMore:
     <View style={[styles.sheet, { height: SHARE_SHEET }]}>
       <View style={styles.grab} />
       <View style={styles.head}>
-        <Image source={recipePhotos['pepper-feta-penne'].square} style={styles.thumb} />
+        <Image source={recipePhotos['cheesy-baked-penne'].square} style={styles.thumb} />
         <View>
           <Text style={styles.headTitle}>{VIDEO.title}</Text>
           <Text style={styles.headSub}>{`${VIDEO.user} · Video`}</Text>

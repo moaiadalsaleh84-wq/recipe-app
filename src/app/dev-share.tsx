@@ -11,7 +11,7 @@ import { SAMPLE_RECEIVED } from '../data/sharePractice';
 export default function DevShare() {
   const { step } = useLocalSearchParams<{ step?: string }>();
   if (!__DEV__ && process.env.EXPO_PUBLIC_DEV_ROUTES !== '1') return null;
-  const sample = step === 'first' ? { ...SAMPLE_RECEIVED, photo: recipePhotos['pepper-feta-penne'].card } : undefined;
+  const sample = step === 'first' ? { ...SAMPLE_RECEIVED, photo: recipePhotos['cheesy-baked-penne'].card } : undefined;
   return (
     <TextCap.Provider value={1}>
       <SharePractice received={sample} onBack={() => router.back()} onDone={() => router.back()} />

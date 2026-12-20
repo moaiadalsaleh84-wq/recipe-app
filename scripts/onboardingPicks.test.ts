@@ -22,16 +22,16 @@ test('the 15 quick-add items match the names used in recipes', () => {
   assert.ok(pantryHas(['Bread'], 'Brioche buns'));
   assert.ok(pantryHas(['Tomatoes'], 'Passata'));
   assert.ok(!pantryHas(['Cheese'], 'Chicken breast'));
-  // Every item finds at least one recipe ingredient (no bundled recipe uses milk yet).
-  for (const item of ONBOARDING_ITEMS.filter((i) => i !== 'Milk')) assert.ok(recipes.some((r: { ingredients: { name: string }[] }) => r.ingredients.some((i) => pantryHas([item], i.name))), item);
+  // Every item finds at least one recipe ingredient (no bundled recipe uses potatoes now).
+  for (const item of ONBOARDING_ITEMS.filter((i) => i !== 'Potatoes')) assert.ok(recipes.some((r: { ingredients: { name: string }[] }) => r.ingredients.some((i) => pantryHas([item], i.name))), item);
 });
 
 test('diets filter by tags and ingredients', () => {
-  assert.ok(fitsDiet(byId('mushroom-spaghetti'), ['Vegetarian']));
+  assert.ok(fitsDiet(byId('cheesy-baked-penne'), ['Vegetarian']));
   assert.ok(!fitsDiet(byId('butter-chicken'), ['Vegetarian']));
   assert.ok(!fitsDiet(byId('butter-chicken'), ['Pescatarian']));
-  assert.ok(!fitsDiet(byId('mushroom-spaghetti'), ['Dairy free']));
-  assert.ok(fitsDiet(byId('masala-dosa'), ['Vegan', 'Dairy free']));
+  assert.ok(!fitsDiet(byId('cheesy-baked-penne'), ['Dairy free']));
+  assert.ok(fitsDiet(byId('prawn-fried-rice'), ['Pescatarian', 'Dairy free']));
   assert.ok(fitsDiet(byId('butter-chicken'), ['No pork']));
 });
 

@@ -56,6 +56,10 @@ const words: [RegExp, FoodKind][] = [
   [/\bcake\b|\bsponge\b/i, 'cake'],
   [/\bbread\b|\bloaf|\btoast|\bbaguette/i, 'bread'],
   [/\bcoffee/i, 'coffee'],
+  [/\bginger\b|\bcurry paste|\bbaking powder/i, 'spice'],
+  [/\bcourgette/i, 'cabbage'],
+  [/\bgreen beans/i, 'peas'],
+  [/\bbiscuits?\b/i, 'cake'],
 ];
 const byAisle: Record<string, FoodKind> = { Produce: 'produce', Bakery: 'bakery', 'Meat & Fish': 'meat', 'Dairy & Eggs': 'dairy', Pantry: 'pantry', Other: 'basket' };
 

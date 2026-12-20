@@ -234,7 +234,7 @@ export function When({ dinner, onDinner, nights, onNights }: { dinner: string; o
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.previewText}>
-            <Text style={styles.previewBold}>Feta pasta tonight?</Text> <Text style={{ color: '#A9A49A' }}>{ideaTime(clock(minutesOf(dinner)))}</Text>
+            <Text style={styles.previewBold}>Baked penne tonight?</Text> <Text style={{ color: '#A9A49A' }}>{ideaTime(clock(minutesOf(dinner)))}</Text>
           </Text>
           <Text style={[styles.previewText, { color: '#D7D2C8' }]}>One idea, an hour before dinner. Never more than one a day.</Text>
         </View>

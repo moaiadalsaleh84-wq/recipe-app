@@ -11,15 +11,15 @@ import { BookmarkIcon } from './icons';
 
 const PILE: [string, number, number, number][] = [
   ['butter-chicken', 22, 40, -9],
-  ['masala-dosa', 84, 18, 6],
-  ['crispy-samosas', 146, 44, -4],
+  ['chicken-egg-ramen', 84, 18, 6],
+  ['sticky-chicken-wings', 146, 44, -4],
   ['margherita-pizza', 40, 118, 8],
-  ['apple-turnovers', 108, 104, -12],
-  ['mushroom-spaghetti', 170, 122, 5],
-  ['chicken-fried-rice', 14, 196, -6],
-  ['strawberry-cream-squares', 78, 190, 10],
-  ['crispy-chicken-burger', 142, 204, -3],
-  ['chocolate-raspberry-cake', 206, 58, 11],
+  ['berry-french-toast', 108, 104, -12],
+  ['chicken-green-curry', 170, 122, 5],
+  ['prawn-fried-rice', 14, 196, -6],
+  ['strawberry-cheesecake', 78, 190, 10],
+  ['grilled-chicken-skewers', 142, 204, -3],
+  ['chocolate-lava-cake', 206, 58, 11],
 ];
 const W = 390;
 const H = 322;
@@ -70,7 +70,7 @@ export function Hello({ onStart }: { onStart: () => void }) {
               </View>
             </View>
           ))}
-          <Plate source={recipePhotos['pepper-feta-penne'].card} size={124} style={styles.plate} onLoadEnd={loaded} />
+          <Plate source={recipePhotos['cheesy-baked-penne'].card} size={124} style={styles.plate} onLoadEnd={loaded} />
           <Stamp size={64} day="3" ring="cooked" seed="hello-three" backing style={styles.stamp} />
           <View style={[styles.label, styles.saved]}>
             <BookmarkIcon color={color.butter} size={11} />

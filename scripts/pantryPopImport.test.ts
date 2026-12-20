@@ -50,7 +50,7 @@ test('every step ingredient id exists in its recipe', () => {
 });
 
 test('same title as an existing recipe: the existing one wins', () => {
-  const { kept, skipped } = withoutDuplicates(recipes, [{ ...recipes[0], id: 'mine', title: ' crispy beef TACOS ' }]);
+  const { kept, skipped } = withoutDuplicates(recipes, [{ ...recipes[0], id: 'mine', title: ' beef TACOS ' }]);
   assert.equal(kept.length, 19);
-  assert.deepEqual(skipped, ['Crispy Beef Tacos']);
+  assert.deepEqual(skipped, ['Beef Tacos']);
 });

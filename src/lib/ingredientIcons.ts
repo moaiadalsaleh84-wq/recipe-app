@@ -31,7 +31,7 @@ const words: [RegExp, IconKey][] = [
   [/\bsweetcorn|\bcorn\b|\bmaize/i, 'corn'], [/\baubergine|\beggplant/i, 'eggplant'], [/\bbanana/i, 'banana'], [/\bpineapple/i, 'pineapple'],
   [/\bmango/i, 'mango'], [/\bpeach|\bnectarine|\bapricot/i, 'peach'], [/\bpears?\b/i, 'pear'], [/\bcherr(y|ies)/i, 'cherry'], [/\bgrapes?\b|\braisin|\bsultana/i, 'grapes'],
   [/\bcoconut/i, 'coconut'], [/\borange|\btangerine|\bclementine|\bmandarin/i, 'orange'],
-  [/\bsalt\b/i, 'salt'], [/\bbacon|\bpancetta|\bchorizo|\bsausage|\bsalami|\bham\b/i, 'bacon'], [/\bprawns?\b|\bshrimp/i, 'shrimp'],
+  [/\bbaking powder/i, 'flour'], [/\bsalt\b/i, 'salt'], [/\bbacon|\bpancetta|\bchorizo|\bsausage|\bsalami|\bham\b/i, 'bacon'], [/\bprawns?\b|\bshrimp/i, 'shrimp'],
   [/\bpeanut|\balmond|\bcashew|\bwalnut|\bpistachio|\bhazelnut|\bpecan|\bnuts?\b|\btahini/i, 'nuts'], [/\bolives?\b/i, 'olive'],
   [/\bchickpea|\bbeans?\b|\blentil|\bhummus/i, 'beans'], [/\btortilla|\bwrap|\bnaan|\bpitta?\b|\bflatbread|\bchapati|\bdosa/i, 'dough'],
   [/\bchilli|\bchili|\bjalape|\bcayenne|\bgochujang|\bsriracha|\bharissa/i, 'chili'],

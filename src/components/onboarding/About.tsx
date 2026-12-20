@@ -189,7 +189,7 @@ function Proof({ id }: { id: string }) {
   if (id === 'what')
     return (
       <View style={styles.note}>
-        <Text style={styles.noteText}>Feta pasta tonight?</Text>
+        <Text style={styles.noteText}>Baked penne tonight?</Text>
         <Text style={[styles.noteText, { color: '#A9A49A', fontWeight: '400' }]}>{clock(17 * 60 + 30)}</Text>
       </View>
     );
@@ -207,7 +207,7 @@ function Proof({ id }: { id: string }) {
   if (id === 'forget')
     return (
       <View style={{ flexDirection: 'row' }}>
-        {['butter-chicken', 'masala-dosa', 'mushroom-spaghetti'].map((r, i) => (
+        {['butter-chicken', 'chicken-egg-ramen', 'chicken-green-curry'].map((r, i) => (
           <Plate key={r} source={recipePhotos[r].square} size={38} style={i ? { marginLeft: -12 } : undefined} />
         ))}
       </View>
@@ -222,7 +222,7 @@ function Proof({ id }: { id: string }) {
     return (
       <View style={{ flexDirection: 'row' }}>
         {[0, 1].map((i) => (
-          <Plate key={i} source={recipePhotos['chicken-fried-rice'].square} size={42} style={i ? { marginLeft: -10 } : undefined} />
+          <Plate key={i} source={recipePhotos['prawn-fried-rice'].square} size={42} style={i ? { marginLeft: -10 } : undefined} />
         ))}
       </View>
     );
@@ -237,7 +237,7 @@ function Proof({ id }: { id: string }) {
         ))}
       </View>
     );
-  return <Plate source={recipePhotos['garlic-butter-steak-bites'].square} size={58} />;
+  return <Plate source={recipePhotos['seared-garlic-steak'].square} size={58} />;
 }
 
 const styles = StyleSheet.create({

@@ -24,13 +24,13 @@ export function Intro({ onBack, onStart, onLater }: { onBack: () => void; onStar
       }>
       <View style={styles.phone} accessible accessibilityRole="image" accessibilityLabel="A recipe video with the note Saved to Brio">
         <View style={styles.screen}>
-          <Image source={recipePhotos['pepper-feta-penne'].card} contentFit="cover" contentPosition={{ left: '60%' }} style={StyleSheet.absoluteFill} />
+          <Image source={recipePhotos['cheesy-baked-penne'].card} contentFit="cover" contentPosition={{ left: '60%' }} style={StyleSheet.absoluteFill} />
           <LinearGradient colors={['rgba(0,0,0,0.35)', 'transparent', 'transparent', 'rgba(0,0,0,0.7)']} locations={[0, 0.16, 0.55, 1]} style={StyleSheet.absoluteFill} />
           <View style={styles.saved}>
             <AppIcon size={36} />
             <View style={styles.flex}>
               <Text style={[type.s, { fontSize: 16, lineHeight: 20 }]}>Saved to Brio</Text>
-              <Text style={[type.caption, styles.savedSub]}>Baked feta pasta · 8 ingredients</Text>
+              <Text style={[type.caption, styles.savedSub]}>Cheesy baked penne · 7 ingredients</Text>
             </View>
             <CheckDot size={26} />
           </View>
