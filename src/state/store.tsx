@@ -6,6 +6,7 @@ import { NavigationContext } from 'expo-router/react-navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { BuddyId } from '../components/cats/types';
 import { emptyProfile, type Profile } from '../data/onboarding';
+import { restartedProfile } from '../lib/answers';
 import type { RecipeDraft } from '../lib/importApi';
 import { entitlementActive, type Entitlement } from '../lib/purchases';
 import {
@@ -413,7 +414,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setProfile = useCallback((p: Partial<Profile>) => update((s) => ({ profile: { ...s.profile, ...p } })), [update]);
   const completeOnboarding = useCallback(() => update(() => ({ onboarded: true })), [update]);
   const restartOnboarding = useCallback(
-    () => update((s) => ({ onboarded: false, profile: { ...s.profile, ...emptyProfile, sources: undefined, savedCount: undefined, cookedShare: undefined, blockers: undefined, maxMinutes: undefined, weekendsLonger: undefined, nightsPerWeek: undefined, dealSignedAt: undefined, firstWeek: undefined } })),
+    () => update((s) => ({ onboarded: false, profile: restartedProfile(s.profile) })),
     [update],
   );
   const setPro = useCallback((pro: Entitlement | null) => update(() => ({ pro })), [update]);

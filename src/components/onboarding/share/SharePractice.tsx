@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 import type { Received } from '../../../data/sharePractice';
 import { haptics } from '../../../lib/haptics';
+import { Fit } from '../Fit';
 import { Practice } from './Practice';
 import { Intro, RealSave, FirstSave } from './Screens';
 
@@ -30,5 +31,9 @@ export function SharePractice({ received, onBack, onDone }: { received?: Receive
   if (received) return <FirstSave recipe={received} onBack={onBack} onContinue={onDone} />;
   if (at === 0) return <Intro onBack={onBack} onLater={onDone} onStart={() => go(1)} />;
   if (at === 6) return <RealSave onBack={back} onLater={onDone} />;
-  return <Practice step={at} onNext={() => go(at + 1)} onSkip={onDone} />;
+  return (
+    <Fit>
+      <Practice step={at} onNext={() => go(at + 1)} onSkip={onDone} />
+    </Fit>
+  );
 }

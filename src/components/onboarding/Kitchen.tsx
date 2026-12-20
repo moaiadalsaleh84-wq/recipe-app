@@ -9,6 +9,7 @@ import { fitsDiet } from '../../lib/onboardingPicks';
 import { color, type } from '../../theme/brio';
 import { Chip, Plate, Stamp } from '../brio';
 import { Text } from '../Text';
+import { useCompact } from '../brio/compact';
 import { toggle } from './About';
 import { ClockIcon } from './icons';
 import { Title } from './kit';
@@ -38,16 +39,17 @@ function Card({ on, onPress, label, style, children }: { on: boolean; onPress: (
 }
 
 export function Household({ size, onPick }: { size: number; onPick: (n: number) => void }) {
+  const compact = useCompact();
   return (
     <>
       <Title sub="Every recipe gets scaled to this, so you never do the maths.">Who are you cooking for?</Title>
-      <View style={styles.grid} accessibilityRole="radiogroup">
+      <View style={[styles.grid, compact && { marginTop: 14 }]} accessibilityRole="radiogroup">
         {TABLES.map((t) => (
-          <Card key={t.size} on={size === t.size} onPress={() => onPick(t.size)} label={`${t.title}, ${t.detail}`} style={styles.table}>
-            <View style={styles.plates}>
+          <Card key={t.size} on={size === t.size} onPress={() => onPick(t.size)} label={`${t.title}, ${t.detail}`} style={[styles.table, compact && styles.tableTight]}>
+            <View style={[styles.plates, compact && { gap: 5 }]}>
               {Array.from({ length: t.plates }, (_, i) => (
-                <View key={i} style={styles.dish}>
-                  <View style={[styles.dishInner, size === t.size && { backgroundColor: '#F4C21B' }]} />
+                <View key={i} style={[styles.dish, compact && styles.dishTight]}>
+                  <View style={[styles.dishInner, compact && styles.dishInnerTight, size === t.size && { backgroundColor: '#F4C21B' }]} />
                 </View>
               ))}
             </View>
@@ -76,10 +78,11 @@ const DIETS = [
 ];
 
 export function Diet({ picked, onPick, onNone }: { picked: string[]; onPick: (v: string[]) => void; onNone: () => void }) {
+  const compact = useCompact();
   return (
     <>
       <Title sub="We’ll leave recipes that don’t fit out of your dinner ideas.">Anything you don’t eat?</Title>
-      <View style={styles.chips}>
+      <View style={[styles.chips, compact && { marginTop: 14 }]}>
         {DIETS.map(([id, label = id]) => (
           <Chip key={id} large tick label={label} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
         ))}
@@ -110,12 +113,13 @@ function examples(recipes: Recipe[], max: number, diets: string[]) {
 
 export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }: { max: number; onPick: (n: number) => void; weekends: boolean; onWeekends: (v: boolean) => void; recipes: Recipe[]; diets: string[] }) {
   const fit = examples(recipes, max, diets);
+  const compact = useCompact();
   return (
     <>
       <Title>On a weeknight, dinner can take…</Title>
-      <View style={styles.times} accessibilityRole="radiogroup">
+      <View style={[styles.times, compact && { marginTop: 14 }]} accessibilityRole="radiogroup">
         {TIMES.map((t, i) => (
-          <Card key={t.max} on={max === t.max} onPress={() => onPick(t.max)} label={`${t.label} minutes`} style={styles.time}>
+          <Card key={t.max} on={max === t.max} onPress={() => onPick(t.max)} label={`${t.label} minutes`} style={[styles.time, compact && { height: 96 }]}>
             <ClockIcon quarters={(i + 1) as 1 | 2 | 3 | 4} />
             <Text maxFontSizeMultiplier={1.2} style={[type.m, styles.timeNumber]}>
               {t.label}
@@ -126,9 +130,9 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
           </Card>
         ))}
       </View>
-      <Text style={[type.footnote, styles.bold, styles.fits]}>{fit.length ? 'That fits recipes like' : 'Our own recipes all take a bit longer. Yours can be quicker.'}</Text>
+      <Text style={[type.footnote, styles.bold, styles.fits, compact && { marginTop: 14 }]}>{fit.length ? 'That fits recipes like' : 'Our own recipes all take a bit longer. Yours can be quicker.'}</Text>
       {fit.map((r, i) => (
-        <View key={r.id} style={[styles.example, i > 0 && styles.line]}>
+        <View key={r.id} style={[styles.example, compact && { height: 48 }, i > 0 && styles.line]}>
           <Plate source={recipePhotos[r.id]?.card ?? r.image!} size={40} />
           <Text numberOfLines={1} style={[type.callout, styles.bold, { flex: 1 }]}>
             {r.title}
@@ -156,27 +160,29 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
   );
 }
 
-const ROW = 56;
 /** 16:00 to 22:00, every half hour. */
 const SLOTS = Array.from({ length: 13 }, (_, i) => clock(16 * 60 + i * 30));
 const NIGHTS = [2, 3, 4, 5, 7];
 
 export function When({ dinner, onDinner, nights, onNights }: { dinner: string; onDinner: (v: string) => void; nights: number; onNights: (n: number) => void }) {
+  const compact = useCompact();
+  const ROW = compact ? 46 : 56;
   const list = useRef<ScrollViewInstance>(null);
   const [start] = useState(() => Math.max(0, SLOTS.indexOf(dinner)) * ROW);
-  // Only a finger changes the time: the wheel also reports scrolling while it first places itself.
-  const touched = useRef(false);
+  // Only a finger dragging the wheel (or tapping a time) changes the answer. The wheel also scrolls by itself
+  // while it places itself or the page is laid out again, and that must never be saved.
+  const dragging = useRef(false);
   const scrolled = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const slot = SLOTS[Math.max(0, Math.min(SLOTS.length - 1, Math.round(e.nativeEvent.contentOffset.y / ROW)))];
-    if (!touched.current || slot === dinner) return;
+    if (!dragging.current || slot === dinner) return;
     haptics.select();
     onDinner(slot);
   };
   return (
     <>
       <Title>When’s dinner, usually?</Title>
-      <View style={styles.wheel} onTouchStart={() => (touched.current = true)}>
-        <View style={styles.selected} />
+      <View style={[styles.wheel, { height: ROW * 3 }, compact && { marginTop: 12 }]}>
+        <View style={[styles.selected, { top: ROW, height: ROW }]} />
         <ScrollView
           ref={list}
           nestedScrollEnabled
@@ -186,12 +192,23 @@ export function When({ dinner, onDinner, nights, onNights }: { dinner: string; o
           contentOffset={{ x: 0, y: start }}
           onLayout={() => list.current?.scrollTo({ y: start, animated: false })}
           onScroll={scrolled}
+          onScrollBeginDrag={() => (dragging.current = true)}
+          onMomentumScrollEnd={(e) => {
+            scrolled(e);
+            dragging.current = false;
+          }}
+          onScrollEndDrag={(e) => {
+            // A flick goes on to momentum, which finishes it.
+            if (Math.abs(e.nativeEvent.velocity?.y ?? 0) > 0.05) return;
+            scrolled(e);
+            dragging.current = false;
+          }}
           scrollEventThrottle={16}
           contentContainerStyle={{ paddingVertical: ROW }}
           testID="ob-wheel">
           {SLOTS.map((s, i) => (
-            <Pressable key={s} style={styles.slot} onPress={() => {
-              touched.current = true;
+            <Pressable key={s} style={[styles.slot, { height: ROW }]} onPress={() => {
+              dragging.current = false;
               haptics.select();
               onDinner(s);
               list.current?.scrollTo({ y: i * ROW, animated: true });
@@ -203,7 +220,7 @@ export function When({ dinner, onDinner, nights, onNights }: { dinner: string; o
           ))}
         </ScrollView>
       </View>
-      <Text style={[type.s, styles.nightsQ]}>How many nights a week do you want to cook?</Text>
+      <Text style={[type.s, styles.nightsQ, compact && { marginTop: 14 }]}>How many nights a week do you want to cook?</Text>
       <View style={styles.nights} accessibilityRole="radiogroup">
         {NIGHTS.map((n) => (
           <Card key={n} on={nights === n} onPress={() => onNights(n)} label={`${n} nights`} style={styles.night}>
@@ -214,7 +231,7 @@ export function When({ dinner, onDinner, nights, onNights }: { dinner: string; o
         ))}
       </View>
       <Text style={[type.footnote, { color: color.ink2, marginTop: 8 }]}>Start small. Three is easy to keep, and you can change it anytime.</Text>
-      <View style={styles.preview}>
+      <View style={[styles.preview, compact && { marginTop: 12 }]}>
         <View style={styles.appIcon}>
           <Text maxFontSizeMultiplier={1} style={styles.appLetter}>
             b
@@ -276,10 +293,13 @@ const styles = StyleSheet.create({
   card: { backgroundColor: color.fill, borderWidth: 2.5, borderColor: 'transparent' },
   cardOn: { backgroundColor: color.butter, borderColor: color.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 22 },
-  table: { width: '48%', flexGrow: 1, height: 168, borderRadius: 24, padding: 11.5, justifyContent: 'flex-end' },
+  table: { width: '48%', flexGrow: 1, height: 176, borderRadius: 24, padding: 11.5, justifyContent: 'flex-end' },
+  tableTight: { height: 144 },
   plates: { position: 'absolute', top: 13.5, left: 11.5, right: 11.5, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  dish: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 2px 4px rgba(0,0,0,0.1)' },
-  dishInner: { width: 20, height: 20, borderRadius: 10, backgroundColor: color.line },
+  dish: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 8px -2px rgba(60,30,0,0.28)' },
+  dishTight: { width: 32, height: 32, borderRadius: 16 },
+  dishInner: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.line, boxShadow: 'inset 0px 1.5px 3px rgba(60,30,0,0.16)' },
+  dishInnerTight: { width: 21, height: 21, borderRadius: 11 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 22 },
   allergy: { color: color.ink2, marginTop: 18 },
   all: { alignSelf: 'center', marginTop: 18, minHeight: 32, justifyContent: 'center' },
@@ -292,9 +312,9 @@ const styles = StyleSheet.create({
   weekends: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, borderRadius: 20, backgroundColor: color.fill, paddingVertical: 12, paddingHorizontal: 14 },
   switch: { width: 51, height: 31, borderRadius: 16, backgroundColor: color.ink },
   knob: { position: 'absolute', top: 2, width: 27, height: 27, borderRadius: 14 },
-  wheel: { marginTop: 18, height: ROW * 3, borderRadius: 26, backgroundColor: color.fill, overflow: 'hidden' },
-  selected: { position: 'absolute', left: 12, right: 12, top: ROW, height: ROW, borderRadius: 16, backgroundColor: '#fff', boxShadow: '0px 2px 8px rgba(0,0,0,0.08)' },
-  slot: { height: ROW, alignItems: 'center', justifyContent: 'center' },
+  wheel: { marginTop: 18, borderRadius: 26, backgroundColor: color.fill, overflow: 'hidden' },
+  selected: { position: 'absolute', left: 12, right: 12, borderRadius: 16, backgroundColor: '#fff', boxShadow: '0px 2px 8px rgba(0,0,0,0.08)' },
+  slot: { alignItems: 'center', justifyContent: 'center' },
   slotOn: { fontSize: 34, lineHeight: 40 },
   slotOff: { color: '#B7B2A8' },
   nightsQ: { marginTop: 22 },

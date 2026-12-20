@@ -39,26 +39,26 @@ export function Screen({ children, tone = 'paper', header, footer, scroll = true
   // Only a page taller than its space gets the fades.
   const [room, setRoom] = useState(0);
   const [height, setHeight] = useState(0);
+  const [scrolledPage, setScrolledPage] = useState<string | false>(false);
+  const scrolled = scrolledPage === (page ?? '');
   const below = tabs ? tabSpace : footer ? 16 : insets.bottom + 16;
   return (
     <View style={[styles.fill, { backgroundColor: BG[tone], paddingTop: insets.top, paddingBottom: keyboard / scale }]}>
       {tone === 'butter' && <Grain />}
       <StatusBar style={tone === 'ink' ? 'light' : 'dark'} />
-      {header && <View style={styles.header}>{header}</View>}
+      {/* A solid bar: the page goes under it, and a line shows once it has. */}
+      {header && <View style={[styles.header, scrolled && styles.under, scrolled && tone === 'ink' && styles.underDark]}>{header}</View>}
       <View style={styles.fill}>
       {scroll ? (
-        <ScrollView key={page} style={styles.fill} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setHeight(h)} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: below }]}>
+        <ScrollView key={page} onScroll={(e) => setScrolledPage(e.nativeEvent.contentOffset.y > 2 ? (page ?? '') : false)} scrollEventThrottle={32} style={styles.fill} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setHeight(h)} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: below }]}>
           {children}
         </ScrollView>
       ) : (
         <View style={[styles.fill, styles.content, !footer && { paddingBottom: tabs ? tabSpace : insets.bottom }]}>{children}</View>
       )}
-      {/* A screen too tall for a small phone fades away at the edges instead of being sliced off. */}
+      {/* A screen too tall for a small phone fades out above the button, so you can see there's more. */}
       {scroll && !tabs && height > room + 1 && (
-        <>
-          <LinearGradient colors={[BG[tone], `${BG[tone]}00`]} style={[styles.fade, styles.fadeTop]} />
-          <LinearGradient colors={[`${BG[tone]}00`, BG[tone]]} style={[styles.fade, styles.fadeBottom]} />
-        </>
+        <LinearGradient colors={[`${BG[tone]}00`, BG[tone]]} style={[styles.fade, styles.fadeBottom]} />
       )}
       </View>
       {footer && <View style={[styles.footer, { paddingBottom: typing ? 14 : Math.max(insets.bottom + 6, margin) }]}>{footer}</View>}
@@ -99,9 +99,10 @@ export function Grain() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   fade: { position: 'absolute', left: 0, right: 0, height: 20, pointerEvents: 'none' },
-  fadeTop: { top: 0 },
   fadeBottom: { bottom: 0 },
-  header: { minHeight: 52, justifyContent: 'center', paddingHorizontal: margin },
+  header: { minHeight: 52, justifyContent: 'center', paddingHorizontal: margin, borderBottomWidth: 1, borderBottomColor: 'transparent' },
+  under: { borderBottomColor: 'rgba(0,0,0,0.1)' },
+  underDark: { borderBottomColor: 'rgba(255,255,255,0.14)' },
   content: { paddingHorizontal: margin },
   footer: { paddingHorizontal: margin, paddingTop: 8, gap: 12 },
   grain: { width: '100%', height: '100%', opacity: 0.16 },

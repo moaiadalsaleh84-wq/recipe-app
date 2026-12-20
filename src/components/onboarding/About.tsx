@@ -5,8 +5,9 @@ import { clock } from '../../lib/dinnerTime';
 import { color, type } from '../../theme/brio';
 import { Grain, OptionRow, Plate, Stamp, Tick } from '../brio';
 import { Text } from '../Text';
+import { smallHead, useCompact } from '../brio/compact';
 import { Title } from './kit';
-import { BookIcon, BookmarkIcon, CardIcon, GlobeIcon, LockIcon, PhoneIcon, StackIcon, VideoIcon } from './icons';
+import { BookIcon, BookmarkIcon, CardIcon, ClockIcon, GlobeIcon, LockIcon, PhoneIcon, StackIcon, VideoIcon } from './icons';
 
 export const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -19,10 +20,11 @@ const SOURCES = [
 ];
 
 export function Where({ picked, onPick }: { picked: string[]; onPick: (v: string[]) => void }) {
+  const compact = useCompact();
   return (
     <>
       <Title sub="Pick all that apply. We’ll set Brio up for each one.">Where do your recipes live now?</Title>
-      <View style={styles.rows}>
+      <View style={[styles.rows, compact && styles.rowsTight]}>
         {SOURCES.map(({ id, title, detail, Icon }) => (
           <OptionRow key={id} many title={title} detail={detail} icon={(c) => <Icon color={c} />} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
         ))}
@@ -39,10 +41,11 @@ const COUNTS = [
 ];
 
 export function Count({ picked, onPick }: { picked?: string; onPick: (v: string) => void }) {
+  const compact = useCompact();
   return (
     <>
       <Title sub="Across all of those places.">How many recipes have you saved, roughly?</Title>
-      <View style={styles.rows}>
+      <View style={[styles.rows, compact && styles.rowsTight]}>
         {COUNTS.map((c, i) => (
           <OptionRow
             key={c.id}
@@ -72,10 +75,11 @@ const SHARES = [
 ];
 
 export function Cooked({ picked, onPick }: { picked?: string; onPick: (v: string) => void }) {
+  const compact = useCompact();
   return (
     <>
       <Title sub="No judgement. That gap is exactly what Brio is for.">And how many have you actually cooked?</Title>
-      <View style={styles.rows}>
+      <View style={[styles.rows, compact && styles.rowsTight]}>
         {SHARES.map((s) => (
           <OptionRow key={s.id} title={s.title} selected={picked === s.id} onPress={() => onPick(s.id)} />
         ))}
@@ -91,14 +95,15 @@ export function Cooked({ picked, onPick }: { picked?: string; onPick: (v: string
 /** 05, on black. */
 export function Insight({ name }: { name: string }) {
   const today = new Date();
+  const compact = useCompact();
   return (
     <>
-      <Text style={[type.xl, styles.insightHead]} accessibilityRole="header">
+      <Text style={[type.xl, styles.insightHead, compact && smallHead]} accessibilityRole="header">
         It’s not you. Saving just feels like cooking.
       </Text>
       <Text style={[type.body, styles.insightBody]}>Tapping save gives you a small “done” feeling, so the recipe never gets made. Brio moves that feeling to the end.</Text>
-      <View style={styles.compare}>
-        <View style={[styles.side, { backgroundColor: '#1C1C1C' }]}>
+      <View style={[styles.compare, compact && { marginTop: 16 }]}>
+        <View style={[styles.side, compact && styles.sideTight, { backgroundColor: '#1C1C1C' }]}>
           <Text style={[type.footnote, styles.bold, { color: '#8F8A80' }]}>Other apps</Text>
           <View style={styles.middle}>
             <View style={styles.savedTile}>
@@ -107,7 +112,7 @@ export function Insight({ name }: { name: string }) {
           </View>
           <Text style={[type.s, styles.sideText, { color: color.paper }]}>{'Reward when\nyou save'}</Text>
         </View>
-        <View style={[styles.side, styles.butter]}>
+        <View style={[styles.side, compact && styles.sideTight, styles.butter]}>
           <Grain />
           <Text style={[type.footnote, styles.bold, { color: color.butterInk }]}>Brio</Text>
           <View style={styles.middle}>
@@ -132,10 +137,11 @@ export const BLOCKERS = [
 const DEFAULT_ANSWERS = ['what', 'missing', 'forget'];
 
 export function Blockers({ picked, onPick }: { picked: string[]; onPick: (v: string[]) => void }) {
+  const compact = useCompact();
   return (
     <>
       <Title sub="Pick as many as you like.">What usually stops you from cooking them?</Title>
-      <View style={styles.rows}>
+      <View style={[styles.rows, compact && styles.rowsTight]}>
         {BLOCKERS.map((b) => (
           <OptionRow key={b.id} many title={b.title} selected={picked.includes(b.id)} onPress={() => onPick(toggle(picked, b.id))} />
         ))}
@@ -144,19 +150,22 @@ export function Blockers({ picked, onPick }: { picked: string[]; onPick: (v: str
   );
 }
 
-/** 07: their own words back, each with what changes. */
+/** 07: their own words back, each with what changes and a small picture of it. */
 export function Answer({ picked }: { picked: string[] }) {
   const shown = BLOCKERS.filter((b) => (picked.length ? picked : DEFAULT_ANSWERS).includes(b.id));
+  const compact = useCompact();
   return (
     <>
       <Title>Got it. Here’s what changes.</Title>
-      <View style={[styles.rows, { marginTop: 22 }]}>
+      <View style={[styles.rows, compact ? styles.rowsTight : { marginTop: 22 }]}>
         {shown.map((b) => (
-          <View key={b.id} style={styles.card}>
+          <View key={b.id} style={[styles.card, compact && styles.cardTight]}>
             <Text style={[type.callout, styles.quote]}>{`“${b.title}”`}</Text>
             <View style={styles.answerRow}>
-              <Text style={[type.s, { flex: 1 }]}>{b.answer}</Text>
-              <Proof id={b.id} />
+              <Text style={[type.s, styles.answer]}>{b.answer}</Text>
+              <View style={[styles.visual, compact && styles.visualTight]}>
+                <Proof id={b.id} />
+              </View>
             </View>
           </View>
         ))}
@@ -165,26 +174,22 @@ export function Answer({ picked }: { picked: string[] }) {
   );
 }
 
-/** The small picture beside three of the answers. */
+/** The small picture beside each answer. */
 function Proof({ id }: { id: string }) {
   if (id === 'what')
     return (
       <View style={styles.note}>
-        <Text maxFontSizeMultiplier={1} style={styles.noteText}>
-          Feta pasta tonight?
-        </Text>
-        <Text maxFontSizeMultiplier={1} style={[styles.noteText, { color: '#A9A49A', fontWeight: '400' }]}>
-          {clock(17 * 60 + 30)}
-        </Text>
+        <Text style={styles.noteText}>Feta pasta tonight?</Text>
+        <Text style={[styles.noteText, { color: '#A9A49A', fontWeight: '400' }]}>{clock(17 * 60 + 30)}</Text>
       </View>
     );
   if (id === 'missing')
     return (
       <View style={styles.have} accessible accessibilityLabel="6 of 8 ingredients">
         <View style={styles.haveDot}>
-          <Tick size={10} color="#fff" />
+          <Tick size={11} color="#fff" />
         </View>
-        <Text maxFontSizeMultiplier={1} style={styles.haveText}>
+        <Text numberOfLines={1} style={styles.haveText}>
           6 of 8
         </Text>
       </View>
@@ -193,15 +198,23 @@ function Proof({ id }: { id: string }) {
     return (
       <View style={{ flexDirection: 'row' }}>
         {['butter-chicken', 'masala-dosa', 'mushroom-spaghetti'].map((r, i) => (
-          <Plate key={r} source={recipePhotos[r].card} size={38} style={i ? { marginLeft: -12 } : undefined} />
+          <Plate key={r} source={recipePhotos[r].square} size={38} style={i ? { marginLeft: -12 } : undefined} />
         ))}
       </View>
     );
-  return null;
+  if (id === 'long')
+    return (
+      <View style={styles.clock}>
+        <ClockIcon quarters={2} />
+      </View>
+    );
+  return <Plate source={recipePhotos['garlic-butter-steak-bites'].square} size={58} />;
 }
 
 const styles = StyleSheet.create({
   rows: { gap: 10, marginTop: 20 },
+  rowsTight: { gap: 8, marginTop: 12 },
+  sideTight: { minHeight: 190, padding: 12 },
   private: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 18 },
   bold: { fontWeight: '600' },
   insightHead: { color: color.butter, fontSize: 42, lineHeight: 42, marginTop: 22 },
@@ -213,12 +226,17 @@ const styles = StyleSheet.create({
   savedTile: { width: 84, height: 84, borderRadius: 24, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
   sideText: { minHeight: 42 },
   insightNote: { color: '#8F8A80', marginTop: 16 },
-  card: { borderRadius: 22, backgroundColor: color.fill, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 10 },
-  quote: { color: color.ink2, fontStyle: 'italic', fontSize: 14 },
+  card: { borderRadius: 24, backgroundColor: color.fill, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 20, gap: 14, minHeight: 128 },
+  cardTight: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 8, minHeight: 0 },
+  quote: { color: color.ink2, fontStyle: 'italic' },
   answerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  note: { width: 92, borderRadius: 12, backgroundColor: '#2B2B2B', paddingVertical: 7, paddingHorizontal: 8 },
-  noteText: { fontSize: 10.5, lineHeight: 13, fontWeight: '700', color: '#fff' },
-  have: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: color.basilSoft },
-  haveDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: color.basil, alignItems: 'center', justifyContent: 'center' },
-  haveText: { fontSize: 13, fontWeight: '700', color: color.basilText },
+  answer: { flex: 1, fontSize: 19, lineHeight: 23 },
+  visual: { width: 98, alignItems: 'flex-end' },
+  visualTight: { width: 94 },
+  note: { borderRadius: 14, backgroundColor: '#2B2B2B', paddingVertical: 10, paddingHorizontal: 10 },
+  noteText: { fontSize: 12, lineHeight: 15, fontWeight: '700', color: '#fff' },
+  have: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 9, borderRadius: 17, backgroundColor: color.basilSoft },
+  haveDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: color.basil, alignItems: 'center', justifyContent: 'center' },
+  haveText: { fontSize: 15, fontWeight: '700', color: color.basilText },
+  clock: { width: 58, height: 58, borderRadius: 29, backgroundColor: color.butter, alignItems: 'center', justifyContent: 'center' },
 });

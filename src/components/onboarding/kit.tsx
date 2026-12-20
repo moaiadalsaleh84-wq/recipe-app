@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { haptics } from '../../lib/haptics';
 import { EASE_OUT } from '../../motion';
 import { color, type } from '../../theme/brio';
+import { smallHead, useCompact } from '../brio/compact';
 import { Text } from '../Text';
 
 const CHAPTERS = ['About you', 'Your kitchen', 'One-tap saving', 'Your plan'];
@@ -71,9 +72,10 @@ function Growing({ to, tint }: { to: number; tint: string }) {
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
+  const compact = useCompact();
   return (
-    <View style={styles.title}>
-      <Text style={[type.xl, styles.head]} accessibilityRole="header">
+    <View style={[styles.title, compact && styles.titleTight]}>
+      <Text style={[type.xl, styles.head, compact && smallHead]} accessibilityRole="header">
         {children}
       </Text>
       {!!sub && <Text style={[type.body, { color: color.ink2 }]}>{sub}</Text>}
@@ -94,4 +96,5 @@ const styles = StyleSheet.create({
   skip: { fontWeight: '600', color: color.ink2 },
   title: { gap: 10, marginTop: 22 },
   head: { lineHeight: 40 },
+  titleTight: { gap: 6, marginTop: 8 },
 });

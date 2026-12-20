@@ -10,6 +10,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { longDate, nextMonday } from '../../../lib/firstWeek';
 import { color, type } from '../../../theme/brio';
 import { Button, Screen, Stamp } from '../../brio';
+import { useCompact } from '../../brio/compact';
 import { Text } from '../../Text';
 import { TopBar } from '../kit';
 
@@ -35,6 +36,7 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
   const [justNow] = useState(!signedAt);
   const [today] = useState(() => new Date());
   const on = signedAt ? new Date(signedAt) : today;
+  const compact = useCompact();
   const rows: [string, string][] = [
     ['Starts', longDate(nextMonday(on))],
     ['Dinner at', dinner],
@@ -47,27 +49,27 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
       footer={
         signedAt ? (
           <View>
-            <Text style={[type.l, styles.seeYou]} accessibilityRole="header">
+            <Text style={[type.l, styles.seeYou, compact && { marginBottom: 14 }]} accessibilityRole="header">
               Deal. See you Monday.
             </Text>
             <Button label="Continue" onPress={onContinue} testID="deal-continue" />
           </View>
         ) : (
           <View style={styles.center}>
-            <Text style={styles.promise}>A promise to yourself, not to us. Change it anytime.</Text>
+            <Text style={[styles.promise, compact && { marginBottom: 10 }]}>A promise to yourself, not to us. Change it anytime.</Text>
             <HoldButton onDone={onSign} />
             <Text style={styles.holdLabel}>Hold to stamp it</Text>
           </View>
         )
       }>
-      <View style={styles.ticket}>
+      <View style={[styles.ticket, compact && styles.ticketTight]}>
         <Text style={styles.kicker} numberOfLines={1}>
           {name ? `${name}’s kitchen deal` : 'Your kitchen deal'}
         </Text>
-        <Text style={[type.xl, styles.promiseBig]} accessibilityRole="header">
+        <Text style={[type.xl, styles.promiseBig, compact && styles.promiseSmall]} accessibilityRole="header">
           {`I’ll cook ${nights} of the recipes I save, every week.`}
         </Text>
-        <View style={styles.tear}>
+        <View style={[styles.tear, compact && styles.tearTight]}>
           <Svg width="100%" height={2}>
             <Line x1="0" y1="1" x2="100%" y2="1" stroke="rgba(92,71,0,0.22)" strokeWidth={2} strokeDasharray="6 5" />
           </Svg>
@@ -80,10 +82,10 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
             <Text style={styles.value}>{value}</Text>
           </View>
         ))}
-        <View style={styles.spot}>
+        <View style={[styles.spot, compact && styles.spotTight]}>
           {signedAt ? (
             <View style={styles.stamp}>
-              <Stamp press={justNow} size={180} seed={`deal-${name}`} day={String(on.getDate())} month={MONTHS[on.getMonth()]} ring={name ? `deal · ${name.toLowerCase()}` : 'deal'} label="Deal stamped" />
+              <Stamp press={justNow} size={compact ? 140 : 180} seed={`deal-${name}`} day={String(on.getDate())} month={MONTHS[on.getMonth()]} ring={name ? `deal · ${name.toLowerCase()}` : 'deal'} label="Deal stamped" />
             </View>
           ) : (
             <View style={styles.empty}>
@@ -154,6 +156,10 @@ function HoldButton({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center' },
+  ticketTight: { marginTop: 8, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 14 },
+  promiseSmall: { fontSize: 26, lineHeight: 29 },
+  tearTight: { marginTop: 14, marginBottom: 10 },
+  spotTight: { height: 96 },
   ticket: { marginTop: 22, marginHorizontal: 4, backgroundColor: '#FFFDF6', borderRadius: 26, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 20, boxShadow: '0px 24px 40px -18px rgba(90,60,0,0.55), 0px 0px 0px 1px rgba(92,71,0,0.08)' },
   kicker: { ...type.footnote, fontWeight: '700', letterSpacing: 0.8, color: color.butterInk, textTransform: 'uppercase' },
   promiseBig: { fontSize: 34, lineHeight: 36, marginTop: 8 },

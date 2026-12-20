@@ -10,7 +10,6 @@ import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button, Screen, type Tone } from '../components/brio';
 import { Answer, Blockers, Cooked, Count, Insight, Where } from '../components/onboarding/About';
-import { Fit } from '../components/onboarding/Fit';
 import { Hello } from '../components/onboarding/Hello';
 import { Diet, Household, Name, Weeknight, When } from '../components/onboarding/Kitchen';
 import { TopBar } from '../components/onboarding/kit';
@@ -21,8 +20,8 @@ import { SharePractice } from '../components/onboarding/share/SharePractice';
 import { STEP_KEY } from '../components/onboarding/stepKey';
 import { Text, TextCap } from '../components/Text';
 import { track } from '../lib/analytics';
+import { answersOf, dinnerPatch } from '../lib/answers';
 import { askReminderPermission } from '../lib/dinnerReminders';
-import { ideaTime } from '../lib/dinnerTime';
 import { SHARE_PRACTICE } from '../lib/features';
 import { dayKey, firstWeek } from '../lib/firstWeek';
 import { haptics } from '../lib/haptics';
@@ -47,16 +46,11 @@ const PROGRESS: Record<Exclude<Step, 'hello' | 'share' | 'deal' | 'week' | 'payw
   when: [1, 0.75],
   name: [1, 0.95],
 };
-/** What applies if a question is never touched. */
-const DEFAULTS = { household: 2, maxMinutes: 45, weekendsLonger: true, dinnerTime: '18:30', nightsPerWeek: 3 };
-
-/** Every screen is drawn to fit without scrolling, so the phone's text size setting doesn't enlarge it. */
+/** The phone's text size setting doesn't enlarge these pages; they're set at readable sizes. */
 export default function Onboarding() {
   return (
     <TextCap.Provider value={1}>
-      <Fit>
-        <Steps />
-      </Fit>
+      <Steps />
     </TextCap.Provider>
   );
 }
@@ -106,14 +100,10 @@ function Steps() {
 
   const sources = profile.sources ?? [];
   const blockers = profile.blockers ?? [];
-  const household = profile.household ?? DEFAULTS.household;
-  const maxMinutes = profile.maxMinutes ?? DEFAULTS.maxMinutes;
-  const weekends = profile.weekendsLonger ?? DEFAULTS.weekendsLonger;
-  const dinner = profile.dinnerTime ?? DEFAULTS.dinnerTime;
-  const nights = profile.nightsPerWeek ?? DEFAULTS.nightsPerWeek;
+  const { household, maxMinutes, weekendsLonger: weekends, dinnerTime: dinner, nightsPerWeek: nights } = answersOf(profile);
 
   /** Dinner is saved; the daily idea is on only after a yes here and on the phone's own question. */
-  const saveDinner = (wants: boolean) => setProfile({ dinnerTime: dinner, nightsPerWeek: nights, reminder: { ...profile.reminder, enabled: wants, time: ideaTime(dinner) } });
+  const saveDinner = (wants: boolean) => setProfile(dinnerPatch(profile, wants));
   const askForIdeas = async () => {
     if (asking) return;
     setAsking(true);
@@ -197,7 +187,11 @@ function Steps() {
           }}
         />
       );
-      skip = next;
+      // Skipping means "nothing to leave out", not "keep what was ticked".
+      skip = () => {
+        setProfile({ diets: [] });
+        next();
+      };
       break;
     case 'weeknight':
       body = <Weeknight max={maxMinutes} onPick={(n) => setProfile({ maxMinutes: n })} weekends={weekends} onWeekends={(v) => setProfile({ weekendsLonger: v })} recipes={allRecipes} diets={profile.diets} />;

@@ -6,6 +6,7 @@ import { clock, minutesOf } from '../../../lib/dinnerTime';
 import { DAY_NAMES, type WeekDay } from '../../../lib/firstWeek';
 import { color, type } from '../../../theme/brio';
 import { Button, Plate, Screen } from '../../brio';
+import { smallHead, useCompact } from '../../brio/compact';
 import { Text } from '../../Text';
 import { TopBar } from '../kit';
 
@@ -13,7 +14,8 @@ type Props = { name: string; people: number; maxMinutes: number; diets: readonly
 
 export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, onContinue }: Props) {
   const chips = [`For ${people}`, maxMinutes >= 60 ? 'Any length' : `Up to ${maxMinutes} min`, diets.length ? diets.slice(0, 2).join(' · ') + (diets.length > 2 ? ` +${diets.length - 2}` : '') : '', dinner].filter(Boolean);
-  const tight = week.length > 5;
+  const compact = useCompact();
+  const tight = compact || week.length > 5;
   return (
     <Screen
       header={<TopBar chapter={3} fraction={0.8} onBack={onBack} />}
@@ -23,7 +25,7 @@ export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, on
           <Button label="Looks good" onPress={onContinue} testID="week-continue" />
         </View>
       }>
-      <Text style={[type.xl, styles.title]} accessibilityRole="header">
+      <Text style={[type.xl, styles.title, compact && smallHead, compact && { marginTop: 8 }]} accessibilityRole="header">
         {name ? `Your first week, ${name}.` : 'Your first week.'}
       </Text>
       <View style={styles.chips}>

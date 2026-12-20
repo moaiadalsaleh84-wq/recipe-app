@@ -1,7 +1,6 @@
 /**
- * Onboarding is drawn for a 390 × 844 iPhone. On a smaller screen (an SE, or Display Zoom, which acts like 320 wide)
- * the whole page is laid out bigger and shrunk to fit, so the headline, rows and gaps all get tighter together and
- * nothing has to scroll.
+ * Only for the share practice (14–18), which is a drawing of an iPhone screen with a spotlight at fixed places:
+ * on a smaller screen the drawing is shrunk as a whole. Ordinary pages never are (see brio/compact).
  */
 import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';

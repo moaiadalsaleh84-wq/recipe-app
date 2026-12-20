@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fit } from '../components/onboarding/Fit';
 import { SharePractice } from '../components/onboarding/share/SharePractice';
 import { TextCap } from '../components/Text';
 import { recipePhotos } from '../data/recipePhotos';
@@ -15,9 +14,7 @@ export default function DevShare() {
   const sample = step === 'first' ? { ...SAMPLE_RECEIVED, photo: recipePhotos['pepper-feta-penne'].card } : undefined;
   return (
     <TextCap.Provider value={1}>
-      <Fit>
-        <SharePractice received={sample} onBack={() => router.back()} onDone={() => router.back()} />
-      </Fit>
+      <SharePractice received={sample} onBack={() => router.back()} onDone={() => router.back()} />
     </TextCap.Provider>
   );
 }
