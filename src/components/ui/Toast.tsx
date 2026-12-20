@@ -161,11 +161,13 @@ function AppToaster({ tappable }: { tappable: boolean }) {
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const tabBar = useTabBarHeight();
-  const onTab = TAB_PAGES.includes(path);
+  // A cookbook's page has no bottom bar either, and its messages (Renamed, Removed) would crowd its big title at the top.
+  const lowPage = !TAB_PAGES.includes(path) && path.startsWith('/cookbook/');
+  const onTab = TAB_PAGES.includes(path) || lowPage;
   return (
     <Toaster
       position={onTab ? 'bottom-center' : 'top-center'}
-      offset={onTab ? tabBar + 12 : insets.top + BELOW_BUTTONS}
+      offset={lowPage ? insets.bottom + 24 : onTab ? tabBar + 12 : insets.top + BELOW_BUTTONS}
       ToastWrapper={tappable ? Touchable : TouchThrough}
       duration={TOAST_MS}
       theme={isDarkScheme ? 'dark' : 'light'}

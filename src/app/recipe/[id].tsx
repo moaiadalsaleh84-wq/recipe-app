@@ -232,7 +232,7 @@ function RecipeScreen() {
   const fromCookbook = fromBook ? cookbooks.find((c) => c.id === fromBook && c.recipeIds.includes(recipe.id)) : undefined;
   const menuRows = [
     ...(fromCookbook ? [{ label: 'Remove from this cookbook', hint: `Stays in your recipes`, icon: 'close' as const, onPress: () => { toggleInCookbook(fromCookbook.id, recipe.id); toast({ message: `Removed from ${shortName(fromCookbook.name, 16)}`, icon: 'book', tone: 'info' }); goBack(); } }] : []),
-    { label: inCookbooks > 0 ? 'Saved to a cookbook' : 'Save to a cookbook', icon: inCookbooks > 0 ? ('bookmarkFill' as const) : ('bookmark' as const), onPress: () => router.push({ pathname: '/save-to-cookbook', params: { id: recipe.id } }) },
+    { label: 'Add to a cookbook', icon: inCookbooks > 0 ? ('bookmarkFill' as const) : ('bookmark' as const), onPress: () => router.push({ pathname: '/save-to-cookbook', params: { id: recipe.id } }) },
     ...(recipe.custom ? [{ label: 'Edit recipe', icon: 'edit' as const, onPress: () => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } }) }] : []),
     ...(imported && recipe.creatorUrl ? [{ label: 'Open creator’s profile', icon: 'people' as const, onPress: () => openLink(recipe.creatorUrl) }] : []),
     ...(needsPhotoRetry(recipe) ? [{ label: 'Retry photo', icon: 'camera' as const, onPress: () => void retryPhoto() }] : []),

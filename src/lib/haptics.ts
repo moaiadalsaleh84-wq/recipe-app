@@ -101,6 +101,14 @@ export const haptics = {
   build: (rigid = false) => {
     if (enabled) Haptics.impactAsync(rigid ? Haptics.ImpactFeedbackStyle.Rigid : Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
   },
+  /**
+   * A timer ringing: the same stacked Heavy and Rigid hits and Error buzz as the stamp, every time, never held back by the
+   * one-at-a-time rule. The alarm calls it again and again until Stop.
+   */
+  alarm: () => {
+    if (enabled) slam();
+    if (enabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+  },
   /** Older name for medium. */
   heavy: () => fire('medium'),
   /** For pressables: the default haptic, which yields to a stronger one fired by the action. */

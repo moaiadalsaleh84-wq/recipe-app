@@ -6,11 +6,13 @@ import { markAlarmRinging, soundsEnabled } from './sounds';
 const CHIME = require('../../assets/sounds/timer-chime.wav');
 /** Stop ringing on its own after this long, in case nobody is in the kitchen. */
 const MAX_RING_MS = 60_000;
-const BUZZ_EVERY_MS = 1900;
+/** A strong pulse (the stamp's hit) this often, together with the chime, until Stop. */
+const BUZZ_EVERY_MS = 800;
 
 /**
  * Kitchen-timer alarm: a looping chime plus repeated vibration until stopped.
- * Quiet when the phone is on silent (the owner's choice): it still vibrates. Lowers other audio instead of cutting it off.
+ * Plays even when the phone is on silent (a timer must be heard); Settings → Sounds still turns the chime off. Lowers other
+ * audio instead of cutting it off. The vibration is the stamp's hit, repeated until Stop.
  */
 export function useAlarm() {
   const player = useRef<AudioPlayer | null>(null);
@@ -48,12 +50,12 @@ export function useAlarm() {
   }, []);
 
   const start = useCallback(() => {
-    // Done: a success tap right away; the chime only when Settings → Sounds is on.
-    haptics.success();
+    // Done: the hardest hit right away, then again every pulse; the chime only when Settings → Sounds is on.
+    haptics.alarm();
     const p = player.current;
     if (p && soundsEnabled()) {
       markAlarmRinging(true);
-      setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'duckOthers' }).catch(() => {});
+      setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {});
       try {
         p.loop = true;
         p.seekTo(0).catch(() => {});
@@ -63,7 +65,7 @@ export function useAlarm() {
       }
     }
     clearInterval(buzz.current);
-    buzz.current = setInterval(() => haptics.warning(), BUZZ_EVERY_MS);
+    buzz.current = setInterval(() => haptics.alarm(), BUZZ_EVERY_MS);
     clearTimeout(autoStop.current);
     autoStop.current = setTimeout(stop, MAX_RING_MS);
   }, [stop]);

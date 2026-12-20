@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 import { Text } from '../components/Text';
 import { FitSheet } from '../components/FitSheet';
@@ -22,6 +22,11 @@ export default function CookbookEdit() {
   const { cookbooks, addCookbook, renameCookbook, toggleInCookbook } = useStore();
   const existing = cookbooks.find((c) => c.id === id);
   const [name, setName] = useState(existing?.name ?? '');
+  // The sheet can open before the cookbook is known: fill in its name as soon as it is, unless they already typed.
+  const typed = useRef(false);
+  useEffect(() => {
+    if (existing && !typed.current) setName(existing.name);
+  }, [existing]);
   const valid = name.trim().length > 0;
   const { canAddCookbook } = useProGate();
 
@@ -46,11 +51,14 @@ export default function CookbookEdit() {
   };
 
   return (
-    <FitSheet header={<PageHeader title={existing ? 'Rename cookbook' : 'New cookbook'} mode="cancel" inSheet />} contentStyle={styles.body} testID="cookbook-sheet">
+    <FitSheet header={<PageHeader title={existing ? 'Rename' : 'New cookbook'} mode="cancel" inSheet />} contentStyle={styles.body} testID="cookbook-sheet">
         <Text style={[t.type.footnote, { color: t.c.ink2, marginBottom: 8, ...t.fonts.semibold, ...typography.callout }]}>Name</Text>
         <TextInput maxFontSizeMultiplier={1.3}
           value={name}
-          onChangeText={setName}
+          onChangeText={(v) => {
+            typed.current = true;
+            setName(v);
+          }}
           placeholder="e.g. Meal prep, Date night"
           placeholderTextColor={t.c.ink3}
           autoFocus

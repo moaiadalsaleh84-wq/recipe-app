@@ -209,13 +209,16 @@ export default function YourRecipesScreen() {
             )}
           </View>
         </View>
-        {cookbooks.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.shelves}>
-            {cookbooks.map((c, i) => (
-              <Shelf key={c.id} book={c} look={SHELVES[i % SHELVES.length]} width={shelf} />
-            ))}
-          </ScrollView>
-        )}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.shelves}>
+          {cookbooks.map((c, i) => (
+            <Shelf key={c.id} book={c} look={SHELVES[i % SHELVES.length]} width={shelf} />
+          ))}
+          {/* Always the last card, even with no cookbook yet. */}
+          <PressableScale haptic="tap" onPress={() => pushOnce('/cookbook-edit')} style={[styles.shelf, styles.newShelf, { width: shelf }]} accessibilityRole="button" accessibilityLabel="New cookbook" testID="home-new-cookbook">
+            <Icon name="plus" size={20} color={color.ink} />
+            <Text style={type.s} numberOfLines={2}>New cookbook</Text>
+          </PressableScale>
+        </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipScroll} contentContainerStyle={styles.chips}>
           {CHIPS.map((c) => (
             <View key={c.id} testID={`home-chip-${c.id}`}>
@@ -271,6 +274,7 @@ const styles = StyleSheet.create({
   shelves: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
   shelf: { height: 106, borderRadius: 22, paddingTop: 12, paddingHorizontal: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
   fan: { position: 'absolute', right: 8, bottom: 8, width: 74, height: 38 },
+  newShelf: { backgroundColor: color.paper, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', gap: 6 },
   plus: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   chipScroll: { flexGrow: 0, marginTop: 16, marginBottom: 16 },
   chips: { gap: 8, paddingHorizontal: 16 },

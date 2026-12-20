@@ -12,12 +12,13 @@ import Animated, { FadeIn, LayoutAnimationConfig, useReducedMotion } from 'react
 import { balanceColumns } from '../../lib/columns';
 import type { Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
-import { duration } from '../../lib/text';
+import { duration, shortName } from '../../lib/text';
 import { useToggleFavorite } from '../../lib/useFavorite';
 import { fadeInReduced, leave, listLayout, PRESS } from '../../motion';
 import { prefetchHero } from '../../lib/prefetch';
 import { pushOnce } from '../../lib/pushOnce';
-import { useStoreSelector } from '../../state/store';
+import { useStore, useStoreSelector } from '../../state/store';
+import { useToast } from './Toast';
 import { radii, roles, shade, typography } from '../../theme';
 import { HeartPop } from '../Feel';
 import { Icon, type IconName } from '../Icon';
@@ -108,7 +109,10 @@ function FavoriteHeart({ recipe }: { recipe: Recipe }) {
  * The card's press-and-hold menu: cook it, put it on a day of the plan, favorite it. It's the app's
  * own menu, next to the card: the phone's one lifted a copy of the card over itself, with a ghost of the title.
  */
-export function CardMenu({ recipe, at, onClose }: { recipe: Recipe; at: { x: number; y: number } | null; onClose: () => void }) {
+export function CardMenu({ recipe, at, onClose, bookId }: { recipe: Recipe; at: { x: number; y: number } | null; onClose: () => void; /** Held inside this cookbook: adds "Remove from this cookbook". */ bookId?: string }) {
+  const { cookbooks, toggleInCookbook } = useStore();
+  const toast = useToast();
+  const book = bookId ? cookbooks.find((c) => c.id === bookId && c.recipeIds.includes(recipe.id)) : undefined;
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const toggleFavorite = useToggleFavorite();
   const pick = (run: () => void) => () => {
@@ -125,6 +129,7 @@ export function CardMenu({ recipe, at, onClose }: { recipe: Recipe; at: { x: num
         { label: 'Cook', icon: 'pot', onPress: pick(() => pushOnce({ pathname: '/cook/[id]', params: { id: recipe.id } })) },
         { label: 'Add to plan', icon: 'calendar', onPress: pick(() => pushOnce({ pathname: '/plan-picker', params: { recipe: recipe.id } })) },
         { label: fav ? 'Remove from favorites' : 'Favorite', icon: fav ? 'heartFill' : 'heart', onPress: pick(() => toggleFavorite(recipe.id)) },
+        ...(book ? [{ label: 'Remove from this cookbook', hint: 'Stays in your recipes', icon: 'close' as const, onPress: pick(() => { toggleInCookbook(book.id, recipe.id); toast({ message: `Removed from ${shortName(book.name, 16)}`, icon: 'book', tone: 'info' }); }) }] : []),
       ]}
     />
   );

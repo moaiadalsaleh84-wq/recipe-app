@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { FitSheet } from '../components/FitSheet';
 import { Plate } from '../components/brio';
 import { PageHeader } from '../components/PageHeader';
@@ -9,6 +9,8 @@ import { Checkbox } from '../components/ui/Checkbox';
 import { PressableScale } from '../components/ui/PressableScale';
 import { recipePhotos } from '../data/recipePhotos';
 import { useMyRecipes } from '../lib/myRecipes';
+import { Icon } from '../components/Icon';
+import { searchRecipes } from '../lib/recipeSearch';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
@@ -20,6 +22,8 @@ export default function CookbookAdd() {
   const book = cookbooks.find((c) => c.id === id);
   // Yours first, then the app's, each once.
   const recipes = useMemo(() => [...new Map([...mine, ...allRecipes].map((r) => [r.id, r])).values()], [mine, allRecipes]);
+  const [q, setQ] = useState('');
+  const shown = useMemo(() => searchRecipes(recipes, q), [recipes, q]);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/recipes'));
   if (!book) return null;
   return (
@@ -27,8 +31,17 @@ export default function CookbookAdd() {
       tall
       testID="cookbook-add-sheet"
       contentStyle={styles.body}
-      header={<PageHeader title="Add recipes" subtitle={book.name} mode="cancel" cancelLabel="Done" inSheet />}>
-      {recipes.map((r) => {
+      header={
+        <View>
+          <PageHeader title="Add recipes" subtitle={book.name} mode="cancel" cancelLabel="Done" inSheet />
+          <View style={styles.search}>
+            <Icon name="search" size={17} color={color.ink2} />
+            <TextInput value={q} onChangeText={setQ} placeholder="Search your recipes" placeholderTextColor={color.ink3} autoCorrect={false} returnKeyType="search" accessibilityLabel="Search your recipes" style={styles.input} testID="cookbook-add-search" />
+          </View>
+        </View>
+      }>
+      {shown.length === 0 && <Text style={[type.body, styles.end]}>{`No recipe matches “${q.trim()}”.`}</Text>}
+      {shown.map((r) => {
         const inBook = book.recipeIds.includes(r.id);
         return (
           <PressableScale key={r.id} onPress={() => toggleInCookbook(book.id, r.id)} haptic="tap" accessibilityRole="checkbox" aria-checked={inBook} accessibilityLabel={r.title} style={styles.row} testID={`add-${r.id}`}>
@@ -49,5 +62,7 @@ export default function CookbookAdd() {
 const styles = StyleSheet.create({
   body: { paddingTop: 4, paddingHorizontal: 16, paddingBottom: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: color.line },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, marginHorizontal: 16, marginBottom: 6, paddingHorizontal: 14, borderRadius: 22, backgroundColor: color.fill },
+  input: { flex: 1, ...type.body, outlineStyle: 'none' } as never,
   end: { color: color.ink3, textAlign: 'center', marginTop: 14 },
 });

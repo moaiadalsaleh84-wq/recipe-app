@@ -91,7 +91,7 @@ export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, 
           )}
         </Animated.View>
       </Pressable>
-      {held && <CardMenu recipe={recipe} at={menu} onClose={() => setMenu(null)} />}
+      {held && <CardMenu recipe={recipe} at={menu} onClose={() => setMenu(null)} bookId={bookId} />}
     </View>
   );
 });
