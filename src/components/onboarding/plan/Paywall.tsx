@@ -2,6 +2,7 @@
  * 24: the paywall. Prices and the trial come from the store (lib/purchases loadOffer), dates are real, and
  * it lists only what Pro really unlocks today. "Not now" and the close button always work.
  */
+import { recipePhotos } from '../../../data/recipePhotos';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -13,12 +14,14 @@ import { loadOffer, PurchaseCancelled, purchase, PURCHASES_ARE_MOCK, restore, TE
 import { scheduleTrialReminder } from '../../../lib/trialReminder';
 import { FREE_LIMITS, useStore } from '../../../state/store';
 import { color, type } from '../../../theme/brio';
-import { Button, Screen } from '../../brio';
+import { Button, Plate, Screen } from '../../brio';
 import { smallHead, useCompact } from '../../brio/compact';
 import { Text } from '../../Text';
 
 export function Paywall({ name, onDone }: { name: string; onDone: () => void }) {
-  const { pro, setPro } = useStore();
+  const { pro, setPro, profile, getRecipe } = useStore();
+  /** The dinners they were just shown as their first week (never made-up ones). */
+  const dinners = [...new Set(profile.firstWeek?.map((d) => d.recipeId))].filter((r) => getRecipe(r) && recipePhotos[r]).slice(0, 4);
   /** undefined while asking the store, null when it can't be reached. */
   const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
   const [picked, setPicked] = useState<PlanId>('yearly');
@@ -101,6 +104,7 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
 
   return (
     <Screen
+      grow
       header={
         <Pressable
           onPress={() => {
@@ -190,7 +194,7 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
       <Text style={[type.xl, styles.title, compact && smallHead]} accessibilityRole="header">
         {name ? `${name}, your kitchen is ready.` : 'Your kitchen is ready.'}
       </Text>
-      <View style={[styles.timeline, compact && { marginTop: 14 }]}>
+      <View style={[styles.timeline, compact && { marginTop: 10 }]}>
         <Step first last={!trial} dot={<Icon name="check" />} tint={color.butter} when="Today" text="everything unlocked." />
         {trial > 0 && (
           <>
@@ -206,6 +210,16 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
         )}
       </View>
       {!trial && <Text style={[type.body, styles.sub]}>{`Free has ${FREE_LIMITS.imports} saved recipes. Pro has no limit.`}</Text>}
+      {dinners.length > 0 && (
+        <View style={[styles.week, compact && styles.weekTight]}>
+          <Text style={[type.footnote, styles.weekLabel]}>Your first week</Text>
+          <View style={[styles.plates, compact && { gap: 14 }]}>
+            {dinners.map((r) => (
+              <Plate key={r} source={recipePhotos[r].square} size={compact ? 42 : 72} label={getRecipe(r)?.title} />
+            ))}
+          </View>
+        </View>
+      )}
     </Screen>
   );
 }
@@ -227,8 +241,9 @@ function Icon({ name }: { name: 'check' | 'bell' | 'card' }) {
 
 /** One line of the timeline: "Fri 25 Dec: we remind you." */
 function Step({ dot, tint, when, text, first, last, children }: { dot: React.ReactNode; tint: string; when: string; text?: string; first?: boolean; last?: boolean; children?: React.ReactNode }) {
+  const compact = useCompact();
   return (
-    <View style={[styles.step, !last && styles.stepGap]}>
+    <View style={[styles.step, !last && styles.stepGap, !last && compact && styles.stepGapTight]}>
       {!last && <View style={[styles.rail, { backgroundColor: first ? color.butter : color.line }]} />}
       <View style={[styles.dot, { backgroundColor: tint }]}>{dot}</View>
       <Text style={styles.stepText}>
@@ -254,6 +269,11 @@ const styles = StyleSheet.create({
   remind: { textDecorationLine: 'underline', fontWeight: '600' },
   offline: { marginBottom: 12, textAlign: 'center' },
   wait: { marginBottom: 16 },
+  week: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  weekLabel: { color: color.ink2, fontWeight: '700' },
+  weekTight: { gap: 4, paddingVertical: 0 },
+  stepGapTight: { marginBottom: 8 },
+  plates: { flexDirection: 'row', gap: 18 },
   plans: { flexDirection: 'row', gap: 10, marginTop: 10 },
   plan: { flex: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: color.fill },
   on: { backgroundColor: color.paper, boxShadow: 'inset 0px 0px 0px 2.5px #000' },

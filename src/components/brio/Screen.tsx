@@ -25,12 +25,14 @@ type Props = {
   scroll?: boolean;
   /** A tab's page: leave room under the content for the floating tab bar. */
   tabs?: boolean;
+  /** A scrolling page whose content may stretch to fill the free height. */
+  grow?: boolean;
   /** Change it to start at the top again (another step of the same screen). */
   page?: string;
 };
 
 /** Every Brio screen: safe at the top and bottom, 16 at the sides, the right status bar for its color. */
-export function Screen({ children, tone = 'paper', header, footer, scroll = true, tabs, page }: Props) {
+export function Screen({ children, tone = 'paper', header, footer, scroll = true, tabs, grow, page }: Props) {
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const keyboard = useKeyboard();
@@ -50,7 +52,7 @@ export function Screen({ children, tone = 'paper', header, footer, scroll = true
       {header && <View style={[styles.header, scrolled && styles.under, scrolled && tone === 'ink' && styles.underDark]}>{header}</View>}
       <View style={styles.fill}>
       {scroll ? (
-        <ScrollView key={page} onScroll={(e) => setScrolledPage(e.nativeEvent.contentOffset.y > 2 ? (page ?? '') : false)} scrollEventThrottle={32} style={styles.fill} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setHeight(h)} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: below }]}>
+        <ScrollView key={page} onScroll={(e) => setScrolledPage(e.nativeEvent.contentOffset.y > 2 ? (page ?? '') : false)} scrollEventThrottle={32} style={styles.fill} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setHeight(h)} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, grow && styles.grow, { paddingBottom: below }]}>
           {children}
         </ScrollView>
       ) : (
@@ -104,6 +106,7 @@ const styles = StyleSheet.create({
   under: { borderBottomColor: 'rgba(0,0,0,0.1)' },
   underDark: { borderBottomColor: 'rgba(255,255,255,0.14)' },
   content: { paddingHorizontal: margin },
+  grow: { flexGrow: 1 },
   footer: { paddingHorizontal: margin, paddingTop: 8, gap: 12 },
   grain: { width: '100%', height: '100%', opacity: 0.16 },
 });
