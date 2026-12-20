@@ -42,7 +42,7 @@ import { isStaple, pantryHas } from '../../lib/pantry';
 import { useStore } from '../../state/store';
 import { macroPercents } from '../../lib/percent';
 import { StepText } from '../../components/StepText';
-import { duration, keepTogether, nb } from '../../lib/text';
+import { duration, keepTogether, nb, shortName } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { HorizontalList } from '../../components/HorizontalList';
 
@@ -66,8 +66,8 @@ function RecipeScreen() {
   const toast = useToast();
   const toggleFavorite = useToggleFavorite();
   // `cooked`: opened from a stamp on the Wall, on that dinner's date.
-  const { id, cooked: stampDate } = useLocalSearchParams<{ id: string; cooked?: string }>();
-  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
+  const { id, cooked: stampDate, book: fromBook } = useLocalSearchParams<{ id: string; cooked?: string; book?: string }>();
+  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry, toggleInCookbook } = useStore();
   const recipe = getRecipe(id);
   const openLink = useOpenLink();
   // Recipes this user imported from a link carry their creator's credit, always shown.
@@ -228,7 +228,10 @@ function RecipeScreen() {
   ) : null;
 
   // Everything else lives in the ⋯ menu, which only shows when there's something in it.
+  // Opened from inside a cookbook: taking it out of that cookbook comes first and is the safe choice.
+  const fromCookbook = fromBook ? cookbooks.find((c) => c.id === fromBook && c.recipeIds.includes(recipe.id)) : undefined;
   const menuRows = [
+    ...(fromCookbook ? [{ label: 'Remove from this cookbook', hint: `Stays in your recipes`, icon: 'close' as const, onPress: () => { toggleInCookbook(fromCookbook.id, recipe.id); toast({ message: `Removed from ${shortName(fromCookbook.name, 16)}`, icon: 'book', tone: 'info' }); goBack(); } }] : []),
     { label: inCookbooks > 0 ? 'Saved to a cookbook' : 'Save to a cookbook', icon: inCookbooks > 0 ? ('bookmarkFill' as const) : ('bookmark' as const), onPress: () => router.push({ pathname: '/save-to-cookbook', params: { id: recipe.id } }) },
     ...(recipe.custom ? [{ label: 'Edit recipe', icon: 'edit' as const, onPress: () => router.push({ pathname: '/recipe/new', params: { edit: recipe.id } }) }] : []),
     ...(imported && recipe.creatorUrl ? [{ label: 'Open creator’s profile', icon: 'people' as const, onPress: () => openLink(recipe.creatorUrl) }] : []),
@@ -238,7 +241,7 @@ function RecipeScreen() {
     ...(usingOwnPhoto && !recipe.coverReplaced && recipe.importedImage ? [{ label: 'Use imported photo', icon: 'undo' as const, onPress: () => setRecipeImage(recipe.id, { uri: recipe.importedImage!.card }) }] : []),
     ...(recipe.custom && !imported && recipe.image ? [{ label: 'Change photo', icon: 'camera' as const, onPress: () => void pickOwnPhoto() }] : []),
     ...(imported ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
-    ...(recipe.custom ? [{ label: 'Delete recipe', icon: 'trash' as const, destructive: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id } }) }] : []),
+    ...(recipe.custom ? [{ label: 'Delete recipe', hint: 'Deletes it everywhere, not only here', icon: 'trash' as const, destructive: true, apart: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id } }) }] : []),
   ];
 
   const light = !barSolid && !!recipe.image;
@@ -586,25 +589,30 @@ function Nutrition({ recipe, proteinGoal }: { recipe: Recipe; proteinGoal?: numb
 const DANGER = '#C4210C';
 
 /** The ⋯ menu: save to a cookbook, edit, report and the like. */
-function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: () => void; top: number; rows: { label: string; icon: IconName; onPress: () => void; destructive?: boolean }[] }) {
+function MoreMenu({ visible, onClose, top, rows }: { visible: boolean; onClose: () => void; top: number; rows: { label: string; hint?: string; icon: IconName; onPress: () => void; destructive?: boolean; apart?: boolean }[] }) {
   return (
     // Springs out of the ⋯ button's corner (top right) and back.
     <Popover visible={visible} onClose={onClose} style={[styles.menu, { top }]}>
         <View style={styles.menuFace} accessibilityRole="menu">
           {rows.map((r) => (
-            <PressableScale
-              key={r.label}
-              onPress={() => {
-                onClose();
-                r.onPress();
-              }}
-              accessibilityLabel={r.label}
-              accessibilityRole="menuitem"
-              style={styles.menuRow}
-            >
-              <Icon name={r.icon} size={18} color={r.destructive ? DANGER : color.ink} />
-              <Text style={[type.body, { flex: 1 }, r.destructive && { color: DANGER }]}>{r.label}</Text>
-            </PressableScale>
+            <View key={r.label}>
+              {r.apart && <View style={styles.menuLine} />}
+              <PressableScale
+                onPress={() => {
+                  onClose();
+                  r.onPress();
+                }}
+                accessibilityLabel={r.hint ? `${r.label}. ${r.hint}` : r.label}
+                accessibilityRole="menuitem"
+                style={[styles.menuRow, !!r.hint && styles.menuRowTall]}
+              >
+                <Icon name={r.icon} size={18} color={r.destructive ? DANGER : color.ink} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.body, r.destructive && { color: DANGER }]}>{r.label}</Text>
+                  {!!r.hint && <Text style={[type.footnote, { color: r.destructive ? DANGER : color.ink2 }]}>{r.hint}</Text>}
+                </View>
+              </PressableScale>
+            </View>
           ))}
         </View>
     </Popover>
@@ -671,6 +679,8 @@ const styles = StyleSheet.create({
   menu: { position: 'absolute', right: 16, width: 260, maxWidth: '90%' },
   menuFace: { backgroundColor: color.paper, borderRadius: 24, borderCurve: 'continuous', paddingVertical: 8, boxShadow: '0px 12px 32px -8px rgba(0,0,0,0.3)' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 48 },
+  menuRowTall: { paddingVertical: 8, minHeight: 56 },
+  menuLine: { height: 1, backgroundColor: color.line, marginVertical: 6, marginHorizontal: 16 },
 });
 
 export default withProfiler('Recipe', RecipeScreen);

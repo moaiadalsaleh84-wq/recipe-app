@@ -4,7 +4,7 @@
  */
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { fadeInReduced } from '../../motion';
@@ -14,7 +14,10 @@ import { RecipeTile } from '../../components/brio/RecipeTile';
 import { Icon, type IconName } from '../../components/Icon';
 import { Text } from '../../components/Text';
 import { GRID_ASPECT, RecipeCardSkeleton } from '../../components/ui/RecipeCard';
-import type { Recipe } from '../../data/mock';
+import type { Cookbook, Recipe } from '../../data/mock';
+import { Menu } from '../../components/Menu';
+import { haptics } from '../../lib/haptics';
+import { pushOnce } from '../../lib/pushOnce';
 import { recipePhotos } from '../../data/recipePhotos';
 import { onTabReselect, useTabBarSpace } from '../../navigation/tabs';
 import { useBackgroundImport } from '../../lib/importStatus';
@@ -28,7 +31,7 @@ import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 import { PressableScale } from '../../components/ui/PressableScale';
 
-type Filter = 'all' | 'saves' | 'favorites' | 'quick' | 'most' | 'new' | `book:${string}`;
+type Filter = 'all' | 'saves' | 'favorites' | 'quick' | 'most' | 'new';
 
 const CHIPS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -53,12 +56,71 @@ const SHELVES = [
 ];
 const FROM: Partial<Record<string, string>> = { tiktok: 'From TikTok', instagram: 'From Instagram', youtube: 'From YouTube', web: 'From the web' };
 
+/** A cookbook on the shelf. Tap opens its page; press and hold: Rename or Delete cookbook. An empty one says how to fill it. */
+function Shelf({ book, look, width }: { book: Cookbook; look: { bg: string; ink: string }; width: number }) {
+  const { getRecipe } = useStore();
+  const card = useRef<ComponentRef<typeof View>>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const inside = book.recipeIds.map((r) => getRecipe(r)).filter((r): r is Recipe => !!r);
+  const count = `${inside.length} ${inside.length === 1 ? 'recipe' : 'recipes'}`;
+  const hold = () => {
+    haptics.press('medium');
+    card.current?.measureInWindow((x, y) => setMenu({ x: x + 12, y: y + 12 }));
+  };
+  const close = () => setMenu(null);
+  return (
+    <View ref={card} collapsable={false}>
+      <PressableScale
+        haptic="tap"
+        onPress={() => pushOnce({ pathname: '/cookbook/[id]', params: { id: book.id } })}
+        onLongPress={hold}
+        style={[styles.shelf, { width, backgroundColor: look.bg }]}
+        accessibilityRole="button"
+        accessibilityLabel={inside.length ? `${book.name}, ${count}` : `${book.name}, empty. Tap to add recipes`}
+        accessibilityHint="Opens the cookbook. Press and hold to rename or delete it"
+        accessibilityActions={[{ name: 'longpress', label: 'Rename or delete' }]}
+        onAccessibilityAction={hold}
+        testID={`home-shelf-${book.id}`}>
+        <Text style={type.s} numberOfLines={1}>{book.name}</Text>
+        {inside.length > 0 ? (
+          <>
+            <Text style={[type.footnote, { color: look.ink }]} numberOfLines={1}>{count}</Text>
+            <View style={styles.fan} pointerEvents="none">
+              {inside.slice(0, 3).map((r, n) => {
+                const source = recipePhotos[r.id]?.square ?? r.image;
+                return source ? <Plate key={r.id} source={source} size={34} style={{ position: 'absolute', left: n * 20, top: n === 1 ? 0 : 4 }} /> : null;
+              })}
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={[type.footnote, { color: look.ink }]} numberOfLines={2}>Tap to add recipes</Text>
+            <View style={[styles.fan, styles.plus]} pointerEvents="none">
+              <Icon name="plus" size={16} color={look.ink} />
+            </View>
+          </>
+        )}
+      </PressableScale>
+      <Menu
+        visible={!!menu}
+        at={menu}
+        onClose={close}
+        label={`${book.name} options`}
+        rows={[
+          { label: 'Rename', icon: 'edit', onPress: () => (close(), pushOnce({ pathname: '/cookbook-edit', params: { id: book.id } })) },
+          { label: 'Delete cookbook', hint: 'Your recipes stay', icon: 'trash', danger: true, onPress: () => (close(), pushOnce({ pathname: '/delete-cookbook', params: { id: book.id } })) },
+        ]}
+      />
+    </View>
+  );
+}
+
 export default function YourRecipesScreen() {
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const tabSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
-  const { favorites, cookbooks, getRecipe, allRecipes, pantry } = useStore();
+  const { favorites, cookbooks, allRecipes, pantry } = useStore();
   const { canAddRecipe } = useProGate();
   const { mine, times } = useMyRecipes();
   const importing = useBackgroundImport();
@@ -70,9 +132,7 @@ export default function YourRecipesScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   useEffect(() => onTabReselect((tab) => tab === 'recipes' && scroll.current?.scrollTo({ y: 0, animated: true })), []);
 
-  // A cookbook that was just deleted: back to All.
-  const book = filter.startsWith('book:') ? cookbooks.find((c) => `book:${c.id}` === filter) : undefined;
-  const active: Filter = filter.startsWith('book:') && !book ? 'all' : filter;
+  const active: Filter = filter;
   const haveMost = (r: Recipe) => {
     const need = r.ingredients.filter((i) => !isStaple(i.name));
     return need.length > 0 && need.filter((i) => pantryHas(pantry, i.name)).length * 2 > need.length;
@@ -84,11 +144,7 @@ export default function YourRecipesScreen() {
     quick: (r) => r.minutes <= 30,
     new: (r) => !times.has(r.id),
   };
-  const listed = book
-    ? book.recipeIds.map((id) => getRecipe(id)).filter((r): r is Recipe => !!r)
-    : active === 'all'
-      ? everything
-      : everything.filter(keep[active] ?? (() => true));
+  const listed = active === 'all' ? everything : everything.filter(keep[active] ?? (() => true));
   const words = searchWords(q);
   const shown = words.length ? searchRecipes(everything, q) : listed;
 
@@ -155,31 +211,9 @@ export default function YourRecipesScreen() {
         </View>
         {cookbooks.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.shelves}>
-            {cookbooks.map((c, i) => {
-              const look = SHELVES[i % SHELVES.length];
-              const id: Filter = `book:${c.id}`;
-              const inside = c.recipeIds.map((r) => getRecipe(r)).filter((r): r is Recipe => !!r);
-              const count = `${inside.length} ${inside.length === 1 ? 'recipe' : 'recipes'}`;
-              return (
-                <PressableScale haptic="tap"
-                  key={c.id}
-                  onPress={() => setFilter(active === id ? 'all' : id)}
-                  style={[styles.shelf, { width: shelf, backgroundColor: look.bg }, active === id && styles.shelfOn]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active === id }}
-                  accessibilityLabel={`${c.name}, ${count}`}
-                  testID={`home-shelf-${c.id}`}>
-                  <Text style={type.s} numberOfLines={1}>{c.name}</Text>
-                  <Text style={[type.footnote, { color: look.ink }]} numberOfLines={1}>{count}</Text>
-                  <View style={styles.fan} pointerEvents="none">
-                    {inside.slice(0, 3).map((r, n) => {
-                      const source = recipePhotos[r.id]?.square ?? r.image;
-                      return source ? <Plate key={r.id} source={source} size={34} style={{ position: 'absolute', left: n * 20, top: n === 1 ? 0 : 4 }} /> : null;
-                    })}
-                  </View>
-                </PressableScale>
-              );
-            })}
+            {cookbooks.map((c, i) => (
+              <Shelf key={c.id} book={c} look={SHELVES[i % SHELVES.length]} width={shelf} />
+            ))}
           </ScrollView>
         )}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipScroll} contentContainerStyle={styles.chips}>
@@ -192,7 +226,7 @@ export default function YourRecipesScreen() {
         <View style={styles.side}>
           {shown.length === 0 && !importing ? (
             <Text style={[type.body, styles.none]} testID="home-none">
-              {words.length ? `No recipe matches “${q.trim()}”.` : book ? 'Nothing in this cookbook yet.' : EMPTY[active]}
+              {words.length ? `No recipe matches “${q.trim()}”.` : EMPTY[active]}
             </Text>
           ) : (
             // One clean fade whenever the list is a different one: the old one is simply gone, never underneath.
@@ -236,8 +270,8 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, height: 40, fontSize: 16, color: color.ink, padding: 0, outlineStyle: 'none' } as never,
   shelves: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
   shelf: { height: 106, borderRadius: 22, paddingTop: 12, paddingHorizontal: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
-  shelfOn: { borderColor: color.ink },
   fan: { position: 'absolute', right: 8, bottom: 8, width: 74, height: 38 },
+  plus: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   chipScroll: { flexGrow: 0, marginTop: 16, marginBottom: 16 },
   chips: { gap: 8, paddingHorizontal: 16 },
   none: { color: color.ink2 },

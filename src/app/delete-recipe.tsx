@@ -26,8 +26,8 @@ export default function DeleteRecipe() {
   return (
     <FitSheet contentStyle={styles.body} testID="delete-sheet">
       <Text style={[t.type.title2, { color: t.c.ink }]} accessibilityRole="header">{`Delete ${recipe.title}?`}</Text>
-      <Text style={[t.type.body, { color: t.c.ink }]}>It leaves your recipes and your plan. This can’t be undone.</Text>
-      <Button label="Delete recipe" kind="dark" onPress={onDelete} haptic="warning" testID="confirm-delete" />
+      <Text style={[t.type.body, { color: t.c.ink }]}>This deletes the recipe everywhere: every cookbook, your favorites and your plan. This can’t be undone. To only take it out of one cookbook, choose “Remove from this cookbook” instead.</Text>
+      <Button label="Delete everywhere" kind="dark" onPress={onDelete} haptic="warning" testID="confirm-delete" />
       <Button label="Keep it" kind="plain" onPress={close} testID="keep-recipe" />
     </FitSheet>
   );

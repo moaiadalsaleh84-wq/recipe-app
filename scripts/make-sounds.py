@@ -110,23 +110,35 @@ x = [b + 0.3 * t for b, t in zip(body, lowpass(thud, 600))]
 save('stamp.wav', finish(lowpass(x, 1200), 0.6, 0.06))
 
 
-# The kitchen chime: three warm bell notes, G3 C4 E4, rising gently. Used for the timer.
+# A glassy-soft "ding": a sine with a quiet octave, two very slightly detuned copies for warmth, quick soft attack.
+def ding(freq, tau=0.34, sec=1.0):
+    out = []
+    for det in (0.997, 1.003):
+        out.append(tone(freq * det, sec, tau, [(1, 1.0, 1.0), (2.0, 0.12, 0.5), (3.0, 0.03, 0.3)]))
+    x = [(a + b) * 0.5 for a, b in zip(*out)]
+    n = int(SR * 0.008)
+    for i in range(min(n, len(x))):
+        x[i] *= i / n
+    return x
+
+
+# The timer chime: two soft notes rising (G4 then D5), like a gentle notification from a modern phone app. About 1.3 s.
 def chime():
     x = silence(0)
-    for i, f in enumerate([196.0, 261.63, 329.63]):
-        mix(x, bell(f), 0.34 * i)
-    return lowpass(x, 2600)
+    mix(x, ding(392.0, 0.30, 0.9), 0.0)
+    mix(x, ding(587.33, 0.42, 1.2), 0.2)
+    return lowpass(x, 3200)
 
 
-# timer-chime: played in the app while a timer rings; the file ends in a quiet gap, so it repeats gently
+# timer-chime: played in the app while a timer rings. It is the chime, then a long quiet gap, so it repeats gently (about every 3.5 s)
 c = chime()
-c += silence(0.9)
-save('timer-chime.wav', finish(c, 0.45, 0.2))
+c += silence(max(0, 3.5 - len(c) / SR))
+save('timer-chime.wav', finish(c, 0.42, 0.2))
 
 # timer-alarm: the sound of the timer notification when the app is closed (iOS plays the whole file):
-# the same chime four times, each a little softer, about 3.4 s apart, 13 s in all
+# the same chime three times, each softer, 4 s apart (about 10 s in all)
 x = silence(0)
-for i, gain in enumerate([1.0, 0.85, 0.7, 0.6]):
-    mix(x, [v * gain for v in chime()], 3.4 * i)
-x += silence(max(0, 13 - len(x) / SR))
-save('timer-alarm.wav', finish(x, 0.5, 0.3))
+for i, gain in enumerate([1.0, 0.8, 0.65]):
+    mix(x, [v * gain for v in chime()], 4.0 * i)
+x += silence(max(0, 9.5 - len(x) / SR))
+save('timer-alarm.wav', finish(x, 0.45, 0.3))

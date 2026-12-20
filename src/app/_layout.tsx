@@ -115,6 +115,8 @@ export default function RootLayout() {
                 <Stack.Screen name="add-items" options={fitSheet} />
                 <Stack.Screen name="save-to-cookbook" options={fitSheet} />
                 <Stack.Screen name="cookbook-edit" options={fitSheet} />
+                <Stack.Screen name="cookbook-add" options={fitSheet} />
+                <Stack.Screen name="delete-cookbook" options={fitSheet} />
                 <Stack.Screen name="goals" options={fitSheet} />
                 <Stack.Screen name="delete-recipe" options={fitSheet} />
                 <Stack.Screen name="cook-ingredients" options={fitSheet} />

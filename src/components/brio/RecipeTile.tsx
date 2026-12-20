@@ -26,10 +26,12 @@ type Props = {
   metaIcon?: IconName;
   /** How often it was cooked: shown as a stamp. A favorite never cooked gets a heart stamp. */
   times?: number;
+  /** Opened from inside this cookbook: its page then offers "Remove from this cookbook". */
+  bookId?: string;
 };
 
 /** A recipe in a grid: the photo with its time, then the name. Tap opens it; press and hold shows Cook, Add to plan and Favorite. */
-export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, metaIcon, times = 0 }: Props) {
+export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, metaIcon, times = 0, bookId }: Props) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const card = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -54,7 +56,7 @@ export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, 
         onPressOut={press.onPressOut}
         onPress={() => {
           haptics.tap();
-          pushOnce({ pathname: '/recipe/[id]', params: { id: recipe.id } });
+          pushOnce({ pathname: '/recipe/[id]', params: bookId ? { id: recipe.id, book: bookId } : { id: recipe.id } });
         }}
         onLongPress={hold}
         accessibilityRole="button"

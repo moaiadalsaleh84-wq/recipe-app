@@ -15,6 +15,8 @@ export type MenuRow = {
   icon?: IconName;
   /** Shows a check: the current choice (e.g. the sort order). */
   selected?: boolean;
+  /** Red: it deletes something. */
+  danger?: boolean;
   onPress: () => void;
 };
 
@@ -84,11 +86,11 @@ export function Menu({ visible, onClose, rows, top = 64, at, label }: { at?: { x
             >
               {r.icon && (
                 <View style={styles.icon}>
-                  <Icon name={r.icon} size={20} color={t.c.ink} />
+                  <Icon name={r.icon} size={20} color={r.danger ? '#C4210C' : t.c.ink} />
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={[t.type.headline, { color: t.c.ink }]}>{r.label}</Text>
+                <Text style={[t.type.headline, { color: r.danger ? '#C4210C' : t.c.ink }]}>{r.label}</Text>
                 {r.hint && <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{r.hint}</Text>}
               </View>
               {r.selected && <Icon name="check" size={16} color={t.c.ink} weight="bold" />}
