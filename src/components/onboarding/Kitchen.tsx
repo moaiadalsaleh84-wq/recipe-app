@@ -15,14 +15,11 @@ import { ClockIcon } from './icons';
 import { Title } from './kit';
 
 const TABLES = [
-  { size: 1, title: 'Just me', detail: '1 plate', plates: 1 },
-  { size: 2, title: 'Two of us', detail: '2 plates', plates: 2 },
-  { size: 4, title: 'Family', detail: '3 to 4 plates', plates: 4 },
-  { size: 6, title: 'A crowd', detail: '5 or more', plates: 6 },
+  { size: 1, title: 'Just me', big: '1' },
+  { size: 2, title: 'Two of us', big: '2' },
+  { size: 4, title: 'Family', big: '3–4' },
+  { size: 6, title: 'A crowd', big: '5+' },
 ];
-
-/** One dish per plate. */
-const PHOTOS = ['pepper-feta-penne', 'butter-chicken', 'chicken-fried-rice', 'garlic-butter-steak-bites', 'masala-dosa', 'mushroom-spaghetti'];
 
 /** A choice with a butter face and an ink ring when picked. */
 function Card({ on, onPress, label, style, children }: { on: boolean; onPress: () => void; label: string; style: object; children: React.ReactNode }) {
@@ -48,14 +45,11 @@ export function Household({ size, onPick }: { size: number; onPick: (n: number) 
       <Title sub="Every recipe gets scaled to this, so you never do the maths.">Who are you cooking for?</Title>
       <View style={[styles.grid, compact && { marginTop: 14 }]} accessibilityRole="radiogroup">
         {TABLES.map((t) => (
-          <Card key={t.size} on={size === t.size} onPress={() => onPick(t.size)} label={`${t.title}, ${t.detail}`} style={[styles.table, compact && styles.tableTight]}>
-            <View style={[styles.plates, compact && { gap: 8 }]}>
-              {PHOTOS.slice(0, t.plates).map((id) => (
-                <Plate key={id} source={recipePhotos[id].square} size={compact ? 30 : 42} style={size !== t.size && styles.faded} />
-              ))}
-            </View>
+          <Card key={t.size} on={size === t.size} onPress={() => onPick(t.size)} label={`${t.title}, ${t.big}`} style={[styles.table, compact && styles.tableTight]}>
+            <Text maxFontSizeMultiplier={1} style={[type.xxl, compact && styles.bigTight]}>
+              {t.big}
+            </Text>
             <Text style={type.s}>{t.title}</Text>
-            <Text style={[type.footnote, { color: size === t.size ? color.butterInk : color.ink2 }]}>{t.detail}</Text>
           </Card>
         ))}
       </View>
@@ -294,10 +288,9 @@ const styles = StyleSheet.create({
   card: { backgroundColor: color.fill, borderWidth: 2.5, borderColor: 'transparent' },
   cardOn: { backgroundColor: color.butter, borderColor: color.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 22 },
-  table: { width: '48%', flexGrow: 1, height: 176, borderRadius: 24, padding: 11.5, justifyContent: 'flex-end' },
-  tableTight: { height: 144 },
-  plates: { position: 'absolute', top: 13.5, left: 11.5, right: 11.5, flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  faded: { opacity: 0.55 },
+  table: { width: '48%', flexGrow: 1, height: 152, borderRadius: 24, padding: 11.5, justifyContent: 'center', alignItems: 'center', gap: 4 },
+  tableTight: { height: 128 },
+  bigTight: { fontSize: 40, lineHeight: 42 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 22 },
   allergy: { color: color.ink2, marginTop: 18 },
   all: { alignSelf: 'center', marginTop: 18, minHeight: 32, justifyContent: 'center' },

@@ -118,6 +118,46 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
       }
       footer={
         <View>
+          {/* The prices sit right above the button, so they're in view when it's pressed. */}
+          {offer === undefined && <ActivityIndicator style={styles.wait} color={color.ink} />}
+          {offer === null && <Text style={[type.body, styles.sub, styles.offline]}>We can’t reach the App Store, so we can’t show prices right now.</Text>}
+          {offer && (
+            <View style={styles.plans} accessibilityRole="radiogroup">
+              {(['yearly', 'monthly'] as const).map((p) => {
+                const it = offer[p];
+                if (!it) return null;
+                const on = p === id;
+                const title = p === 'yearly' ? 'Yearly' : 'Monthly';
+                const price = `${it.price} a ${p === 'yearly' ? 'year' : 'month'}`;
+                const small = it.perWeek ? `${it.perWeek} a week` : 'Cancel anytime';
+                return (
+                  <Pressable
+                    key={p}
+                    onPress={() => {
+                      haptics.select();
+                      setPicked(p);
+                    }}
+                    style={[styles.plan, on && styles.on]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={`${title}, ${price}${it.trialDays ? `, ${it.trialDays} days free` : ''}`}
+                    testID={`paywall-${p}`}>
+                    {it.trialDays > 0 && (
+                      <View style={styles.tag}>
+                        <Text style={styles.tagText}>{`${it.trialDays} days free`}</Text>
+                      </View>
+                    )}
+                    <Text style={[type.s, styles.planName]}>{title}</Text>
+                    <Text style={[type.callout, styles.bold]} numberOfLines={1} adjustsFontSizeToFit>
+                      {price}
+                    </Text>
+                    <Text style={[type.footnote, styles.mute]}>{small}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+          {!!plan && <Text style={styles.renews}>{`Renews every ${every} until cancelled.`}</Text>}
           {offer === null ? (
             <Button label="Try again" onPress={load} />
           ) : (
@@ -166,45 +206,6 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
         )}
       </View>
       {!trial && <Text style={[type.body, styles.sub]}>{`Free has ${FREE_LIMITS.imports} saved recipes. Pro has no limit.`}</Text>}
-      {offer === undefined && <ActivityIndicator style={styles.wait} color={color.ink} />}
-      {offer === null && <Text style={[type.body, styles.sub]}>We can’t reach the App Store, so we can’t show prices right now.</Text>}
-      {offer && (
-        <View style={styles.plans} accessibilityRole="radiogroup">
-          {(['yearly', 'monthly'] as const).map((p) => {
-            const it = offer[p];
-            if (!it) return null;
-            const on = p === id;
-            const title = p === 'yearly' ? 'Yearly' : 'Monthly';
-            const price = `${it.price} a ${p === 'yearly' ? 'year' : 'month'}`;
-            const small = it.perWeek ? `${it.perWeek} a week` : 'Cancel anytime';
-            return (
-              <Pressable
-                key={p}
-                onPress={() => {
-                  haptics.select();
-                  setPicked(p);
-                }}
-                style={[styles.plan, on && styles.on]}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={`${title}, ${price}${it.trialDays ? `, ${it.trialDays} days free` : ''}`}
-                testID={`paywall-${p}`}>
-                {it.trialDays > 0 && (
-                  <View style={styles.tag}>
-                    <Text style={styles.tagText}>{`${it.trialDays} days free`}</Text>
-                  </View>
-                )}
-                <Text style={[type.s, styles.planName]}>{title}</Text>
-                <Text style={[type.callout, styles.bold]} numberOfLines={1} adjustsFontSizeToFit>
-                  {price}
-                </Text>
-                <Text style={[type.footnote, styles.mute]}>{small}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-      {!!plan && <Text style={styles.renews}>{`Renews every ${every} until cancelled.`}</Text>}
     </Screen>
   );
 }
@@ -251,8 +252,9 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, fontSize: 16, lineHeight: 21 },
   stepWhen: { fontWeight: '700' },
   remind: { textDecorationLine: 'underline', fontWeight: '600' },
-  wait: { marginTop: 24 },
-  plans: { flexDirection: 'row', gap: 10, marginTop: 22 },
+  offline: { marginBottom: 12, textAlign: 'center' },
+  wait: { marginBottom: 16 },
+  plans: { flexDirection: 'row', gap: 10, marginTop: 10 },
   plan: { flex: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: color.fill },
   on: { backgroundColor: color.paper, boxShadow: 'inset 0px 0px 0px 2.5px #000' },
   tag: { position: 'absolute', top: -10, left: 12, height: 22, paddingHorizontal: 9, borderRadius: 11, backgroundColor: color.butter, justifyContent: 'center' },
@@ -260,7 +262,7 @@ const styles = StyleSheet.create({
   planName: { marginTop: 4, marginBottom: 2 },
   bold: { fontWeight: '700' },
   mute: { color: color.ink2 },
-  renews: { ...type.caption, fontWeight: '400', color: color.ink3, textAlign: 'center', marginTop: 8 },
+  renews: { ...type.caption, fontWeight: '400', color: color.ink3, textAlign: 'center', marginTop: 8, marginBottom: 10 },
   note: { color: color.ink2, textAlign: 'center', marginTop: 8 },
   notNow: { alignSelf: 'center', marginTop: 14 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 12 },
