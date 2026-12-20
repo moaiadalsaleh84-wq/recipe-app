@@ -16,12 +16,12 @@ import type { Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { useTabBarSpace } from '../../navigation/tabs';
 import { answersOf } from '../../lib/answers';
-import { splitWeek, weekPlan, weeksInRow } from '../../lib/dinnerPlan';
+import { splitWeek, weeksInRow } from '../../lib/dinnerPlan';
 import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { duration } from '../../lib/text';
-import { usePlannedDinners, useSavedDinners, useTonightPick, useWeekAhead } from '../../lib/tonightPick';
+import { useSavedDinners, useTonightPick, useWeek } from '../../lib/tonightPick';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 
@@ -37,9 +37,8 @@ export default function Today() {
   const compact = useCompact();
   const { width } = useWindowDimensions();
   const { canImport } = useProGate();
-  const { saves, dinners } = useSavedDinners();
-  const planned = usePlannedDinners();
-  const ahead = useWeekAhead();
+  const { saves } = useSavedDinners();
+  const { days, next, thisWeek } = useWeek();
   const [shift, setShift] = useState(0);
   const { tonight, ideas } = useTonightPick(shift);
   // The clock and "today" are read again each time you come back.
@@ -47,8 +46,8 @@ export default function Today() {
   useFocusEffect(useCallback(() => setNow(new Date()), []));
   const [under, setUnder] = useState(false);
 
-  const { nightsPerWeek, maxMinutes, weekendsLonger } = answersOf(profile);
-  const week = weekPlan({ now, nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned });
+  const { maxMinutes } = answersOf(profile);
+  const week = thisWeek;
   const today = dayKey(now);
   const run = weeksInRow(cooked.map((c) => c.date), now);
   const doneToday = getRecipe(week.find((d) => dayKey(d.date) === today)?.cooked);
@@ -56,19 +55,20 @@ export default function Today() {
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
   const name = profile.name.trim().split(/\s+/)[0];
   const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 2);
-  const picHeight = compact ? 130 : 214;
+  const picHeight = compact ? 108 : 214;
 
   const save = () => (canImport ? router.push('/import') : showPaywall('imports'));
   const open = (r: Recipe) => router.push({ pathname: '/recipe/[id]', params: { id: r.id } });
   // Nothing for tonight: the next planned day takes the top, never "save your first".
-  const { top, rest } = splitWeek(ahead, !!tonight);
-  const shown = doneToday ?? tonight?.recipe ?? top.recipe;
-  const nextDay = !doneToday && !tonight && top.recipe ? DAY_LONG[top.date.getDay()] : '';
+  const { top, rest } = splitWeek(days, now, !!tonight);
+  const accepted = !!profile.firstWeek;
+  const shown = doneToday ?? tonight?.recipe ?? top?.recipe;
+  const nextDay = !doneToday && !tonight && top?.recipe ? DAY_LONG[top.date.getDay()] : '';
 
   return (
     <View style={styles.page}>
       <StatusBar style="dark" />
-      <ScrollView onScroll={(e) => setUnder(e.nativeEvent.contentOffset.y > 300)} scrollEventThrottle={32} contentContainerStyle={{ paddingBottom: tabSpace }}>
+      <ScrollView onScroll={(e) => setUnder(e.nativeEvent.contentOffset.y > 300)} scrollEventThrottle={32} contentContainerStyle={{ paddingBottom: tabSpace + 16 }}>
         <View style={{ paddingTop: insets.top + 6 }}>
           {/* The butter sky ends partway down the photo (or behind the empty card). */}
           <View style={styles.side}>
@@ -128,15 +128,15 @@ export default function Today() {
         <View style={styles.side}>
             {!shown ? (
               <View style={styles.none} testID="today-empty">
-                <Text style={[type.l, styles.noneTitle]}>{saves.length === 0 ? 'Save your first recipe.' : 'Nothing you saved fits tonight.'}</Text>
+                <Text style={[type.l, styles.noneTitle]}>{saves.length === 0 && !accepted ? 'Save your first recipe.' : 'No dinner fits yet.'}</Text>
                 <Text style={[type.callout, styles.mute]}>
-                  {saves.length === 0
+                  {saves.length === 0 && !accepted
                     ? 'Tonight’s idea comes from your own saves. Add one you want to cook and it shows up here.'
-                    : `We look for dinners${maxMinutes >= 60 ? '' : ` up to ${maxMinutes} min`}${profile.diets.length ? ' that fit your diet' : ''}. Save another, or change your week.`}
+                    : `Nothing fits your diet${maxMinutes >= 60 ? '' : ` and ${maxMinutes} minutes`}. Save a recipe that does, or change your week.`}
                 </Text>
                 <Button label="Save a recipe" onPress={save} style={{ marginTop: 16 }} testID="today-save" />
-                <Button label={saves.length === 0 ? 'Browse our recipes' : 'Change your week'} kind="outline" onPress={() => router.push(saves.length === 0 ? '/recipes' : '/your-week')} style={{ marginTop: 10 }} testID="today-other" />
-                {saves.length === 0 && <Text style={[type.footnote, styles.mute, styles.hint]}>Tap the heart on any recipe to save it.</Text>}
+                <Button label={saves.length === 0 && !accepted ? 'Browse our recipes' : 'Change your week'} kind="outline" onPress={() => router.push(saves.length === 0 && !accepted ? '/recipes' : '/your-week')} style={{ marginTop: 10 }} testID="today-other" />
+                {saves.length === 0 && !accepted && <Text style={[type.footnote, styles.mute, styles.hint]}>Tap the heart on any recipe to save it.</Text>}
               </View>
             ) : (
               <>
@@ -185,19 +185,33 @@ export default function Today() {
                 </View>
               </>
             )}
-          {ahead.some((d) => d.recipe) && (
+          {days.some((d) => d.recipe || d.cooked) && (
             <View style={styles.ahead}>
               <Text style={type.s} accessibilityRole="header">
-                This week
+                {next ? 'Next week' : 'This week'}
               </Text>
               <View style={styles.aheadRow}>
                 {rest.map((d) => {
-                  const dish = d.recipe ?? getRecipe(d.cooked);
-                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? dish.title : d.cooking ? 'nothing yet' : 'night off'}`;
+                  const eaten = getRecipe(d.cooked);
+                  const dish = eaten ?? d.recipe;
+                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : d.cooking ? 'nothing fits your diet' : 'night off'}`;
                   return (
                     <Pressable key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={styles.aheadDay} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
-                      {dish ? <Plate source={photoOf(dish, 'square')} size={40} /> : <View style={[styles.blank, d.cooking ? styles.open : styles.off]} />}
-                      <Text maxFontSizeMultiplier={1} style={[styles.aheadName, !dish && !d.cooking && styles.mute]}>
+                      {dish ? (
+                        <View>
+                          <Plate source={photoOf(dish, 'square')} size={40} />
+                          {!!eaten && (
+                            <View style={styles.tick}>
+                              <Tick size={12} color="#fff" />
+                            </View>
+                          )}
+                        </View>
+                      ) : (
+                        <View style={styles.off}>
+                          <Text maxFontSizeMultiplier={1} style={styles.offText}>{d.cooking ? 'None' : 'Off'}</Text>
+                        </View>
+                      )}
+                      <Text maxFontSizeMultiplier={1} style={[styles.aheadName, !dish && styles.mute]}>
                         {DAY_NAMES[d.date.getDay()]}
                       </Text>
                     </Pressable>
@@ -246,7 +260,7 @@ function Goal({ count, thisWeek, compact }: { count: number; thisWeek: boolean; 
         {thisWeek ? (
           <>
             <Text style={styles.ink}>This week counts.</Text>
-            {count > 1 ? ` ${count} weeks in a row` : ' Your run has started'}
+            {compact ? '' : count > 1 ? ` ${count} weeks in a row` : ' Your run has started'}
           </>
         ) : count ? (
           <>
@@ -310,9 +324,8 @@ const styles = StyleSheet.create({
   ahead: { marginTop: 18 },
   aheadRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   aheadDay: { alignItems: 'center', gap: 6, minWidth: 44 },
-  blank: { width: 40, height: 40, borderRadius: 20 },
-  off: { backgroundColor: color.fill },
-  open: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#CFCBC2' },
+  off: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
+  offText: { fontSize: 12, fontWeight: '600', color: color.ink3 },
   aheadName: { fontSize: 12, fontWeight: '600', color: color.ink },
   waiting: { marginTop: 28 },
   waitingHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },

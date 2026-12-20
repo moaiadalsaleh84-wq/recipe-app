@@ -1,6 +1,8 @@
 /**
- * Today's week: the dinners you accepted as your plan, and on other cooking nights your own saved recipes, on as many
- * nights as you said, inside your weeknight time. Nothing is filled in that you didn't accept or save. Plain functions, unit-tested in Node.
+ * The one plan: Monday to Sunday, on as many nights as you said, every cooking night with a dinner and no dish twice
+ * in a week. For each night: the dinner you accepted for that date, else one you saved, else one from your first
+ * week, else one of ours; always inside your diet. Today, Your week and the reminders all read this. It depends on
+ * the dates, never on the time of day, so it doesn't shuffle as the week goes by. Plain functions, tested in Node.
  */
 import type { Recipe } from '../data/mock';
 // The .ts endings let the unit tests (plain Node) load these files too.
@@ -25,37 +27,63 @@ type Input = {
   cooked: { recipeId: string; date: string }[];
   /** Date (YYYY-MM-DD) → the dinner you accepted for it. */
   planned?: Record<string, Recipe>;
+  /** Our own dinners that fit your diet, best first: they fill what's left. Empty until you have a week or a save. */
+  ours?: Recipe[];
+  /** A dinner you put on today yourself. */
+  picked?: Recipe;
 };
 
+const maxFor = (date: Date, maxMinutes: number, weekendsLonger: boolean) => (maxMinutes >= 60 || ((date.getDay() === 0 || date.getDay() === 6) && weekendsLonger) ? Infinity : maxMinutes);
+
 /** Saved dinners short enough for that day, ones you never cooked first. */
-export function fitting({ date, maxMinutes, weekendsLonger, saved, cooked }: Omit<Input, 'now' | 'nights'> & { date: Date }) {
-  const weekend = date.getDay() === 0 || date.getDay() === 6;
-  const max = maxMinutes >= 60 || (weekend && weekendsLonger) ? Infinity : maxMinutes;
+export function fitting({ date, maxMinutes, weekendsLonger, saved, cooked }: Pick<Input, 'maxMinutes' | 'weekendsLonger' | 'saved' | 'cooked'> & { date: Date }) {
   const done = new Set(cooked.map((c) => c.recipeId));
-  return saved.filter((r) => r.minutes <= max).sort((a, b) => Number(done.has(a.id)) - Number(done.has(b.id)));
+  return saved.filter((r) => r.minutes <= maxFor(date, maxMinutes, weekendsLonger)).sort((a, b) => Number(done.has(a.id)) - Number(done.has(b.id)));
 }
 
-/** Monday to Sunday of this week. Days from today on get a dinner on cooking nights. */
+/** Monday to Sunday of the week `now` is in. */
 export function weekPlan(input: Input): PlanDay[] {
-  const { now, nights, cooked, planned = {} } = input;
+  const { now, nights, maxMinutes, weekendsLonger, saved, cooked, ours = [], picked } = input;
   const cooking = NIGHTS[Math.min(7, Math.max(1, Math.round(nights)))];
   const monday = mondayOf(now);
   const today = dayKey(now);
-  // Cooked this week already: not planned again.
-  const used = new Set(cooked.filter((c) => dayKey(new Date(c.date)) >= dayKey(monday)).map((c) => c.recipeId));
-  for (const [key, r] of Object.entries(planned)) if (key >= today) used.add(r.id);
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(monday, i);
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const planned = picked ? { ...input.planned, [today]: picked } : (input.planned ?? {});
+  // What's already taken this week: cooked, or accepted for one of its nights.
+  const eaten = dates.map((date) => cooked.find((c) => dayKey(new Date(c.date)) === dayKey(date))?.recipeId);
+  const used = new Set<string>(eaten.filter((id) => id !== undefined));
+  const days: PlanDay[] = dates.map((date, i) => {
     const key = dayKey(date);
-    const done = cooked.find((c) => dayKey(new Date(c.date)) === key)?.recipeId;
-    const day: PlanDay = { date, cooking: cooking.includes(i), cooked: done };
-    // Never more nights than you asked for: a planned dinner shows on a cooking night only.
-    if (day.cooking && !done && key >= today) {
-      day.recipe = planned[key] ?? fitting({ ...input, date }).find((r) => !used.has(r.id));
-      if (day.recipe) used.add(day.recipe.id);
-    }
-    return day;
+    const done = eaten[i];
+    const night = cooking.includes(i) || (!!picked && key === today);
+    // Planned for this night but cooked on another: something else takes its place (yours for today always stays).
+    const recipe = night && !done && planned[key] && (!used.has(planned[key].id) || planned[key] === picked) ? planned[key] : undefined;
+    if (recipe) used.add(recipe.id);
+    return { date, cooking: night, cooked: done, recipe };
   });
+  const firstWeek = Object.values(input.planned ?? {});
+  const open = days.filter((d) => d.cooking && !d.cooked && !d.recipe);
+  const free = (r: Recipe) => !used.has(r.id);
+  const take = (day: PlanDay, r: Recipe | undefined) => {
+    if (r) used.add(r.id);
+    day.recipe = r;
+  };
+  // Every night that something fits first, so a long dish still waits for the weekend.
+  for (const day of open) {
+    const fits = (r: Recipe) => free(r) && r.minutes <= maxFor(day.date, maxMinutes, weekendsLonger);
+    take(day, fitting({ date: day.date, maxMinutes, weekendsLonger, saved, cooked }).find(free) ?? firstWeek.find(fits) ?? ours.find(fits));
+  }
+  // Nothing left that is quick enough: the quickest of the rest, rather than an empty night.
+  for (const day of open) if (!day.recipe) take(day, [...saved, ...ours].filter(free).sort((a, b) => a.minutes - b.minutes)[0]);
+  return days;
+}
+
+/** The week to show: this one, or the next once this one has no dinner left from today on. */
+export function shownWeek(input: Input) {
+  const today = dayKey(input.now);
+  const days = weekPlan(input);
+  if (days.some((d) => dayKey(d.date) >= today && (d.cooking || d.cooked))) return { days, next: false };
+  return { days: weekPlan({ ...input, now: addDays(mondayOf(input.now), 7), picked: undefined }), next: true };
 }
 
 /** Weeks (Monday to Sunday) with at least one dinner cooked, without a gap, up to this week or the last one. */
@@ -70,23 +98,12 @@ export function weeksInRow(dates: string[], now: Date) {
 }
 
 /**
- * The next seven days, today first: the one list Today, Your week and the reminders all read. Seven days in a row
- * hold exactly the nights you asked for. `picked`: a dinner you put on today yourself.
+ * What Today shows of that week: the day at the top (today, or the next planned one when there is nothing for today,
+ * not even a saved `idea`) and the other days for the row under it.
  */
-export function weekAhead(input: Input & { picked?: Recipe }): PlanDay[] {
-  const monday = addDays(mondayOf(input.now), 7);
-  const from = dayKey(input.now);
-  const to = dayKey(addDays(input.now, 6));
-  const days = [...weekPlan(input), ...weekPlan({ ...input, now: monday })].filter((d) => dayKey(d.date) >= from && dayKey(d.date) <= to);
-  if (input.picked && !days[0].cooked) days[0] = { ...days[0], cooking: true, recipe: input.picked };
-  return days;
-}
-
-/**
- * What Today shows from that list: the day at the top (today, or the next planned one when there is nothing for
- * today, not even a saved `idea`) and the other days for the "This week" row.
- */
-export function splitWeek(days: PlanDay[], idea: boolean) {
-  const top = days[0].recipe || days[0].cooked || idea ? days[0] : (days.find((d) => d.recipe) ?? days[0]);
+export function splitWeek(days: PlanDay[], now: Date, idea: boolean) {
+  const today = dayKey(now);
+  const mine = days.find((d) => dayKey(d.date) === today);
+  const top = mine && (mine.recipe || mine.cooked || idea) ? mine : idea ? undefined : days.find((d) => d.recipe && dayKey(d.date) > today);
   return { top, rest: days.filter((d) => d !== top) };
 }

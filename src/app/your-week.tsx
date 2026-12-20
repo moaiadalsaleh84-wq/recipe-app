@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { answersOf } from '../lib/answers';
 import { clock, ideaTime, minutesOf } from '../lib/dinnerTime';
 import { DAY_NAMES, replan } from '../lib/firstWeek';
-import { useWeekAhead } from '../lib/tonightPick';
+import { useWeek } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
@@ -16,7 +16,7 @@ const NIGHTS = [2, 3, 4, 5, 6, 7];
 
 export default function YourWeek() {
   const { profile, setProfile, getRecipe, allRecipes, pantry } = useStore();
-  const coming = useWeekAhead();
+  const { days } = useWeek();
   const { household, nightsPerWeek: nights, dinnerTime, maxMinutes, weekendsLonger } = answersOf(profile);
   // An answer that decides what's for dinner also picks your accepted week again.
   const answer = (patch: Partial<typeof profile>) => {
@@ -31,7 +31,8 @@ export default function YourWeek() {
     setProfile({ dinnerTime: next, reminder: { ...profile.reminder, time: ideaTime(next) } });
   };
   const toggle = (id: string) => {
-    const diets = profile.diets as string[];
+    // Only the choices shown here are kept (an older "High protein" goes).
+    const diets = (profile.diets as string[]).filter((d) => DIETS.some(([known]) => known === d));
     answer({ diets: (diets.includes(id) ? diets.filter((d) => d !== id) : [...diets, id]) as typeof profile.diets });
   };
 
@@ -88,13 +89,13 @@ export default function YourWeek() {
       <Text style={[type.footnote, styles.mute, { marginTop: 10 }]}>With an allergy, always check the ingredients and labels yourself.</Text>
 
       <Text style={[type.s, styles.label]}>Coming up</Text>
-      {coming.map((d) => {
+      {days.map((d) => {
         const dish = d.recipe ?? getRecipe(d.cooked);
         return (
           <View key={d.date.getDate()} style={styles.planned} testID="week-day">
             <Text style={[type.callout, styles.plannedDay]}>{`${DAY_NAMES[d.date.getDay()]} ${d.date.getDate()}`}</Text>
             <Text style={[type.callout, { flex: 1 }, !dish && styles.mute]} numberOfLines={1}>
-              {dish ? dish.title : d.cooking ? 'Nothing yet' : 'Night off'}
+              {dish ? dish.title : d.cooking ? 'Nothing fits your diet' : 'Night off'}
             </Text>
           </View>
         );

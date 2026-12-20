@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { syncDinnerReminders } from '../lib/dinnerReminders';
 import { addDays, dayKey } from '../lib/firstWeek';
 import { pantryMatch } from '../lib/moods';
-import { useWeekAhead } from '../lib/tonightPick';
+import { useComingDinners } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 
 /**
@@ -11,11 +11,11 @@ import { useStore } from '../state/store';
  */
 export function ReminderSync() {
   const { profile, hydrated, pantry, pro } = useStore();
-  const week = useWeekAhead();
+  const coming = useComingDinners();
   const { enabled, time } = profile.reminder ?? { enabled: false, time: '17:30' };
   // The day the trial reminder goes out, two days before the trial ends.
   const quietDays = pro?.trialEndsAt ? [dayKey(addDays(new Date(pro.trialEndsAt), -2))] : [];
-  const ideas = week.flatMap((d) => (d.recipe ? [{ date: dayKey(d.date), recipe: d.recipe, ...pantryMatch(d.recipe, pantry) }] : []));
+  const ideas = coming.map((d) => ({ date: dayKey(d.date), recipe: d.recipe!, ...pantryMatch(d.recipe!, pantry) }));
   const key = [enabled, time, quietDays.join(), ideas.map((i) => `${i.date} ${i.recipe.id} ${i.recipe.title} ${i.have}`).join('|')].join('#');
   useEffect(() => {
     if (!hydrated) return;

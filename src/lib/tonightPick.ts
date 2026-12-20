@@ -8,8 +8,9 @@ import type { Recipe } from '../data/mock';
 import type { Goal } from '../data/onboarding';
 import { useStore } from '../state/store';
 import { answersOf } from './answers';
-import { fitting, isDinner, weekAhead } from './dinnerPlan';
-import { dayKey } from './firstWeek';
+import { appetite } from '../data/appetite';
+import { fitting, isDinner, mondayOf, shownWeek, weekPlan } from './dinnerPlan';
+import { addDays, dayKey } from './firstWeek';
 import { pantryMatch } from './moods';
 import { fitsDiet, rankPicks, type Pick, type Ratings } from './onboardingPicks';
 
@@ -55,20 +56,44 @@ export function usePlannedDinners() {
   }, [profile.firstWeek, profile.diets, getRecipe]);
 }
 
-/** The next seven days of dinners (see lib/dinnerPlan). Every screen that names a dinner for a day reads this. */
-export function useWeekAhead() {
-  const { plan, getRecipe, cooked, profile } = useStore();
+/** Everything the plan (lib/dinnerPlan) needs. Every screen that names a dinner for a day goes through here. */
+function usePlanInput() {
+  const { plan, getRecipe, cooked, profile, allRecipes } = useStore();
   const { maxMinutes, weekendsLonger, nightsPerWeek } = answersOf(profile);
-  const { dinners } = useSavedDinners();
+  const { saves, dinners } = useSavedDinners();
   const planned = usePlannedDinners();
   const picked = getRecipe(plan[todayIndex()]?.Dinner);
+  // Our dinners fill a plan you have; with no week and nothing saved, nothing is put in for you.
+  const started = !!profile.firstWeek || saves.length > 0;
+  const ours = useMemo(() => {
+    if (!started) return [];
+    const taste = (r: Recipe) => (appetite.indexOf(r.id) + 1 || appetite.length + 1);
+    return allRecipes.filter((r) => isDinner(r) && fitsDiet(r, profile.diets)).sort((a, b) => taste(a) - taste(b) || a.title.localeCompare(b.title));
+  }, [started, allRecipes, profile.diets]);
   const today = dayKey(new Date());
   return useMemo(
-    () => weekAhead({ now: new Date(), nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned, picked }),
-    // `today`: the list moves on when the date does.
+    () => ({ now: new Date(), nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned, ours, picked }),
+    // `today`: the plan moves on when the date does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [today, nightsPerWeek, maxMinutes, weekendsLonger, dinners, cooked, planned, picked],
+    [today, nightsPerWeek, maxMinutes, weekendsLonger, dinners, cooked, planned, ours, picked],
   );
+}
+
+/** The week Today and Your week show, and this calendar week (for the circles on Today). */
+export function useWeek() {
+  const input = usePlanInput();
+  return useMemo(() => ({ ...shownWeek(input), thisWeek: weekPlan(input) }), [input]);
+}
+
+/** The dinners of the next seven days, for the reminders. */
+export function useComingDinners() {
+  const input = usePlanInput();
+  return useMemo(() => {
+    const from = dayKey(input.now);
+    const to = dayKey(addDays(input.now, 6));
+    const next = weekPlan({ ...input, now: addDays(mondayOf(input.now), 7), picked: undefined });
+    return [...weekPlan(input), ...next].filter((d) => d.recipe && dayKey(d.date) >= from && dayKey(d.date) <= to);
+  }, [input]);
 }
 
 /** `shift`: "another idea" moves to the next one. */
@@ -78,16 +103,13 @@ export function useTonightPick(shift = 0) {
   const pantry = useDeferredValue(store.pantry);
   const { maxMinutes, weekendsLonger } = answersOf(store.profile);
   const { dinners } = useSavedDinners();
-  const accepted = usePlannedDinners();
-  const picked = store.getRecipe(store.plan[todayIndex()]?.Dinner);
-  const today = useWeekAhead()[0].recipe;
+  const key = dayKey(new Date());
+  const today = useWeek().thisWeek.find((d) => dayKey(d.date) === key)?.recipe;
 
   const ideas: TonightPick[] = useMemo(() => {
-    const now = new Date();
-    const planned = picked ?? accepted[dayKey(now)];
-    const rest = fitting({ date: now, maxMinutes, weekendsLonger, saved: dinners, cooked }).filter((r) => r.id !== today?.id);
-    return [...(today ? [today] : []), ...rest].map((recipe) => ({ ...withMatch(recipe, pantry), fromPlan: recipe === planned }));
-  }, [picked, accepted, today, dinners, cooked, pantry, maxMinutes, weekendsLonger]);
+    const rest = fitting({ date: new Date(), maxMinutes, weekendsLonger, saved: dinners, cooked }).filter((r) => r.id !== today?.id);
+    return [...(today ? [today] : []), ...rest].map((recipe) => ({ ...withMatch(recipe, pantry), fromPlan: recipe === today }));
+  }, [today, dinners, cooked, pantry, maxMinutes, weekendsLonger]);
   const tonight = ideas.length ? ideas[shift % ideas.length] : undefined;
 
   return { tonight, ideas };

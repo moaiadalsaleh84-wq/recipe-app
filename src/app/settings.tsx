@@ -6,9 +6,9 @@ import { Icon, type IconName } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { PressableScale } from '../components/ui/PressableScale';
 import { useToast } from '../components/ui/Toast';
-import { Chip, Segmented } from '../components/ui';
+import { Segmented } from '../components/ui';
 import { goalsOn, type Units } from '../data/mock';
-import { dietOptions, timeLabel } from '../data/onboarding';
+import { timeLabel } from '../data/onboarding';
 import { showPaywall, useProGate } from '../lib/pro';
 import { MANAGE_SUBSCRIPTIONS_URL } from '../lib/purchases';
 import { noWidow } from '../lib/text';
@@ -59,18 +59,15 @@ export default function Settings() {
           {isPro && <Row label="Daily goals">{toggle(goalsOn(goals), (on) => setGoals({ ...goals, on }), 'Daily goals', 'goals-switch')}</Row>}
         </Group>
 
-        <Group title="Notifications" footer={noWidow('One idea on the nights you cook, from your saved recipes.')}>
+        <Group title="Notifications" footer={noWidow('One idea on the nights you cook.')}>
           {/* The time and tone are set in one place: the Reminder screen. */}
           <Row label="Daily dinner idea" value={reminder.enabled ? timeLabel(reminder.time) : 'Off'} valueTestID="reminder-value" onPress={() => router.push('/reminder')} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? timeLabel(reminder.time) : 'off'}`} testID="reminder-row" />
         </Group>
 
         {/* Your diet from onboarding: Home and every pick only show recipes that fit it. */}
+        {/* Changed in one place, with the rest of your week. */}
         <Group title="Diet" footer={profile.diets.length ? 'Only recipes that fit are shown.' : 'No preference: every recipe is shown.'}>
-          <View style={styles.chips} testID="diet-setting">
-            {dietOptions.map((d) => (
-              <Chip key={d} label={d} selected={profile.diets.includes(d)} onPress={() => setProfile({ diets: profile.diets.includes(d) ? profile.diets.filter((x) => x !== d) : [...profile.diets, d] })} />
-            ))}
-          </View>
+          <Row label="Diet" value={profile.diets.length ? (profile.diets.length > 2 ? `${profile.diets.length} choices` : profile.diets.join(', ')) : 'Everything'} onPress={() => router.push('/your-week')} testID="diet-setting" />
         </Group>
 
         <Group title="About">
@@ -143,5 +140,4 @@ const styles = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: roles.hairline, marginLeft: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
   value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16 },
 });
