@@ -20,7 +20,7 @@ import { SharePractice } from '../components/onboarding/share/SharePractice';
 import { STEP_KEY } from '../components/onboarding/stepKey';
 import { Text, TextCap } from '../components/Text';
 import { track } from '../lib/analytics';
-import { answersOf, dinnerPatch } from '../lib/answers';
+import { answersOf, dinnerPatch, shownDefaults } from '../lib/answers';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { SHARE_PRACTICE } from '../lib/features';
 import { dayKey, firstWeek } from '../lib/firstWeek';
@@ -72,6 +72,13 @@ function Steps() {
     AsyncStorage.setItem(STEP_KEY, step).catch(() => {});
     track('onboarding_step_viewed', { step });
   }, [step]);
+
+  // What a question opens on is saved as soon as it is on screen: the answer is what they see, touched or not.
+  useEffect(() => {
+    if (!step) return;
+    const patch = shownDefaults(profile, step);
+    if (Object.keys(patch).length) setProfile(patch);
+  }, [step, profile, setProfile]);
 
   const index = step ? ON.indexOf(step) : 0;
   const go = (by: 1 | -1) => {

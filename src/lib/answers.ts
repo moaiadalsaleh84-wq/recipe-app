@@ -17,6 +17,21 @@ export const answersOf = (p: Profile) => ({
   diets: p.diets,
 });
 
+/** Which answers each question screen shows. */
+const SHOWN = { household: ['household'], weeknight: ['maxMinutes', 'weekendsLonger'], when: ['dinnerTime', 'nightsPerWeek'] } as const;
+
+/**
+ * What a question screen shows but nobody has saved yet (the default it opens on). It is saved the moment the screen
+ * appears, so whatever is on screen is what the deal, the week and the reminders use: nothing depends on touching it.
+ */
+export function shownDefaults(p: Profile, step: string): Partial<Profile> {
+  const keys = (SHOWN as Record<string, readonly (keyof ReturnType<typeof answersOf>)[]>)[step] ?? [];
+  const shown = answersOf(p);
+  const patch: Record<string, unknown> = {};
+  for (const k of keys) if ((p as Record<string, unknown>)[k] == null) patch[k] = shown[k];
+  return patch as Partial<Profile>;
+}
+
 /** The dinner screen saves the time and the nights either way; `wantsIdea` is only about the daily notification. */
 export function dinnerPatch(p: Profile, wantsIdea: boolean): Partial<Profile> {
   const { dinnerTime, nightsPerWeek } = answersOf(p);

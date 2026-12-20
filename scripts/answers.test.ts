@@ -55,3 +55,19 @@ test('the deal, the first week and the reminder all read the one answer they pic
   assert.equal(week.filter((d) => d.recipe).length, 3);
   assert.ok(week.every((d) => !d.recipe || d.recipe.minutes <= 45));
 });
+
+test('what a question screen shows by default is saved, even if never touched', async () => {
+  const { shownDefaults } = await import('../src/lib/answers.ts');
+  const fresh: Profile = { ...emptyProfile, name: 'Sam' };
+  assert.deepEqual(shownDefaults(fresh, 'when'), { dinnerTime: '18:30', nightsPerWeek: 3 });
+  assert.deepEqual(shownDefaults(fresh, 'weeknight'), { maxMinutes: 45, weekendsLonger: true });
+  assert.deepEqual(shownDefaults(fresh, 'household'), { household: 2 });
+  assert.deepEqual(shownDefaults(fresh, 'name'), {});
+  // An answer that is already there is never replaced.
+  assert.deepEqual(shownDefaults({ ...fresh, dinnerTime: '20:00' }, 'when'), { nightsPerWeek: 3 });
+  // Restarting forgets the old answers, so the screen and the saved value agree on the defaults again.
+  const old: Profile = { ...fresh, dinnerTime: '17:30', nightsPerWeek: 5, maxMinutes: 60 };
+  const again = { ...restartedProfile(old), ...shownDefaults(restartedProfile(old), 'when') };
+  assert.equal(again.dinnerTime, '18:30');
+  assert.equal(again.nightsPerWeek, 3);
+});
