@@ -49,11 +49,9 @@ export function weekPlan(input: Input): PlanDay[] {
     const key = dayKey(date);
     const done = cooked.find((c) => dayKey(new Date(c.date)) === key)?.recipeId;
     const day: PlanDay = { date, cooking: cooking.includes(i), cooked: done };
-    if (planned[key] && !done && key >= today) {
-      day.cooking = true;
-      day.recipe = planned[key];
-    } else if (day.cooking && !done && key >= today) {
-      day.recipe = fitting({ ...input, date }).find((r) => !used.has(r.id));
+    // Never more nights than you asked for: a planned dinner shows on a cooking night only.
+    if (day.cooking && !done && key >= today) {
+      day.recipe = planned[key] ?? fitting({ ...input, date }).find((r) => !used.has(r.id));
       if (day.recipe) used.add(day.recipe.id);
     }
     return day;
@@ -71,10 +69,24 @@ export function weeksInRow(dates: string[], now: Date) {
   return { count, thisWeek };
 }
 
-/** The dinners of the next seven days, today included, across the two weeks they fall in. */
-export function comingDinners(input: Input) {
+/**
+ * The next seven days, today first: the one list Today, Your week and the reminders all read. Seven days in a row
+ * hold exactly the nights you asked for. `picked`: a dinner you put on today yourself.
+ */
+export function weekAhead(input: Input & { picked?: Recipe }): PlanDay[] {
   const monday = addDays(mondayOf(input.now), 7);
-  const today = dayKey(input.now);
-  const last = dayKey(addDays(input.now, 7));
-  return [...weekPlan(input), ...weekPlan({ ...input, now: monday }).filter((d) => dayKey(d.date) >= dayKey(monday))].filter((d) => d.recipe && dayKey(d.date) >= today && dayKey(d.date) <= last);
+  const from = dayKey(input.now);
+  const to = dayKey(addDays(input.now, 6));
+  const days = [...weekPlan(input), ...weekPlan({ ...input, now: monday })].filter((d) => dayKey(d.date) >= from && dayKey(d.date) <= to);
+  if (input.picked && !days[0].cooked) days[0] = { ...days[0], cooking: true, recipe: input.picked };
+  return days;
+}
+
+/**
+ * What Today shows from that list: the day at the top (today, or the next planned one when there is nothing for
+ * today, not even a saved `idea`) and the other days for the "This week" row.
+ */
+export function splitWeek(days: PlanDay[], idea: boolean) {
+  const top = days[0].recipe || days[0].cooked || idea ? days[0] : (days.find((d) => d.recipe) ?? days[0]);
+  return { top, rest: days.filter((d) => d !== top) };
 }

@@ -8,7 +8,7 @@ import type { Recipe } from '../data/mock';
 import type { Goal } from '../data/onboarding';
 import { useStore } from '../state/store';
 import { answersOf } from './answers';
-import { fitting, isDinner, weekPlan } from './dinnerPlan';
+import { fitting, isDinner, weekAhead } from './dinnerPlan';
 import { dayKey } from './firstWeek';
 import { pantryMatch } from './moods';
 import { fitsDiet, rankPicks, type Pick, type Ratings } from './onboardingPicks';
@@ -55,24 +55,39 @@ export function usePlannedDinners() {
   }, [profile.firstWeek, profile.diets, getRecipe]);
 }
 
+/** The next seven days of dinners (see lib/dinnerPlan). Every screen that names a dinner for a day reads this. */
+export function useWeekAhead() {
+  const { plan, getRecipe, cooked, profile } = useStore();
+  const { maxMinutes, weekendsLonger, nightsPerWeek } = answersOf(profile);
+  const { dinners } = useSavedDinners();
+  const planned = usePlannedDinners();
+  const picked = getRecipe(plan[todayIndex()]?.Dinner);
+  const today = dayKey(new Date());
+  return useMemo(
+    () => weekAhead({ now: new Date(), nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned, picked }),
+    // `today`: the list moves on when the date does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [today, nightsPerWeek, maxMinutes, weekendsLonger, dinners, cooked, planned, picked],
+  );
+}
+
 /** `shift`: "another idea" moves to the next one. */
 export function useTonightPick(shift = 0) {
   const store = useStore();
-  const { plan, getRecipe, cooked } = store;
+  const { cooked } = store;
   const pantry = useDeferredValue(store.pantry);
-  const { maxMinutes, weekendsLonger, nightsPerWeek } = answersOf(store.profile);
+  const { maxMinutes, weekendsLonger } = answersOf(store.profile);
   const { dinners } = useSavedDinners();
   const accepted = usePlannedDinners();
-  const picked = getRecipe(plan[todayIndex()]?.Dinner);
+  const picked = store.getRecipe(store.plan[todayIndex()]?.Dinner);
+  const today = useWeekAhead()[0].recipe;
 
   const ideas: TonightPick[] = useMemo(() => {
     const now = new Date();
-    const input = { now, nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned: accepted };
     const planned = picked ?? accepted[dayKey(now)];
-    const first = planned ?? weekPlan(input)[todayIndex()].recipe;
-    const rest = fitting({ ...input, date: now }).filter((r) => r.id !== first?.id);
-    return [...(first ? [first] : []), ...rest].map((recipe) => ({ ...withMatch(recipe, pantry), fromPlan: recipe === planned }));
-  }, [picked, accepted, dinners, cooked, pantry, maxMinutes, weekendsLonger, nightsPerWeek]);
+    const rest = fitting({ date: now, maxMinutes, weekendsLonger, saved: dinners, cooked }).filter((r) => r.id !== today?.id);
+    return [...(today ? [today] : []), ...rest].map((recipe) => ({ ...withMatch(recipe, pantry), fromPlan: recipe === planned }));
+  }, [picked, accepted, today, dinners, cooked, pantry, maxMinutes, weekendsLonger]);
   const tonight = ideas.length ? ideas[shift % ideas.length] : undefined;
 
   return { tonight, ideas };

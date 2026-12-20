@@ -16,12 +16,12 @@ import type { Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { useTabBarSpace } from '../../navigation/tabs';
 import { answersOf } from '../../lib/answers';
-import { weekPlan, weeksInRow } from '../../lib/dinnerPlan';
+import { splitWeek, weekPlan, weeksInRow } from '../../lib/dinnerPlan';
 import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { duration } from '../../lib/text';
-import { usePlannedDinners, useSavedDinners, useTonightPick } from '../../lib/tonightPick';
+import { usePlannedDinners, useSavedDinners, useTonightPick, useWeekAhead } from '../../lib/tonightPick';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 
@@ -39,6 +39,7 @@ export default function Today() {
   const { canImport } = useProGate();
   const { saves, dinners } = useSavedDinners();
   const planned = usePlannedDinners();
+  const ahead = useWeekAhead();
   const [shift, setShift] = useState(0);
   const { tonight, ideas } = useTonightPick(shift);
   // The clock and "today" are read again each time you come back.
@@ -59,10 +60,10 @@ export default function Today() {
 
   const save = () => (canImport ? router.push('/import') : showPaywall('imports'));
   const open = (r: Recipe) => router.push({ pathname: '/recipe/[id]', params: { id: r.id } });
-  // Nothing for tonight yet, but the week you accepted is still ahead: its next dinner, never "save your first".
-  const next = Object.keys(planned).sort().find((k) => k > today && !cookedIds.has(planned[k].id));
-  const shown = doneToday ?? tonight?.recipe ?? (next ? planned[next] : undefined);
-  const nextDay = !doneToday && !tonight && next ? DAY_LONG[new Date(`${next}T12:00:00`).getDay()] : '';
+  // Nothing for tonight: the next planned day takes the top, never "save your first".
+  const { top, rest } = splitWeek(ahead, !!tonight);
+  const shown = doneToday ?? tonight?.recipe ?? top.recipe;
+  const nextDay = !doneToday && !tonight && top.recipe ? DAY_LONG[top.date.getDay()] : '';
 
   return (
     <View style={styles.page}>
@@ -184,6 +185,27 @@ export default function Today() {
                 </View>
               </>
             )}
+          {ahead.some((d) => d.recipe) && (
+            <View style={styles.ahead}>
+              <Text style={type.s} accessibilityRole="header">
+                This week
+              </Text>
+              <View style={styles.aheadRow}>
+                {rest.map((d) => {
+                  const dish = d.recipe ?? getRecipe(d.cooked);
+                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? dish.title : d.cooking ? 'nothing yet' : 'night off'}`;
+                  return (
+                    <Pressable key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={styles.aheadDay} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
+                      {dish ? <Plate source={photoOf(dish, 'square')} size={40} /> : <View style={[styles.blank, d.cooking ? styles.open : styles.off]} />}
+                      <Text maxFontSizeMultiplier={1} style={[styles.aheadName, !dish && !d.cooking && styles.mute]}>
+                        {DAY_NAMES[d.date.getDay()]}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
         </View>
 
         {waiting.length > 0 && (
@@ -285,6 +307,13 @@ const styles = StyleSheet.create({
   mute: { color: color.ink2 },
   bold: { fontWeight: '600' },
   hint: { textAlign: 'center', marginTop: 12 },
+  ahead: { marginTop: 18 },
+  aheadRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  aheadDay: { alignItems: 'center', gap: 6, minWidth: 44 },
+  blank: { width: 40, height: 40, borderRadius: 20 },
+  off: { backgroundColor: color.fill },
+  open: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#CFCBC2' },
+  aheadName: { fontSize: 12, fontWeight: '600', color: color.ink },
   waiting: { marginTop: 28 },
   waitingHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   row: { gap: 14, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
