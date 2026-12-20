@@ -15,6 +15,7 @@ import { addDays, dayKey } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
 import { dinnerStamp } from '../../lib/stampSeed';
+import { popStamp } from '../../state/stampPop';
 import { rememberFinish, forgetFinish, handFinish, type FinishEntry } from '../../state/finishReturn';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
@@ -115,6 +116,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   };
   const toWall = () => {
     void forgetFinish();
+    if (entry) popStamp(entry.date);
     router.dismissTo('/wall');
   };
 
@@ -139,7 +141,16 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
       </View>
 
       <ScrollView contentContainerStyle={styles.body} alwaysBounceVertical={false}>
-        <Animated.View style={[{ width: size, height: size, marginTop: compact ? 12 : 24 }, shake]}>
+        {/* Always this tall, so nothing moves when the stamp lands; the chip never sits on the plate. */}
+        <View style={{ height: 36, marginTop: compact ? 8 : 16, marginBottom: compact ? 8 : 12 }}>
+          {!!entry && (
+    <Pressable onPress={() => void snap()} style={styles.photo} accessibilityRole="button" accessibilityLabel={mine?.photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} testID="finish-photo">
+      <Icon name="camera" size={15} color={color.ink} />
+      <Text maxFontSizeMultiplier={1.1} style={styles.photoText}>{mine?.photo ? 'Change photo' : 'Add photo'}</Text>
+    </Pressable>
+  )}
+        </View>
+        <Animated.View style={[{ width: size, height: size }, shake]}>
           <View style={[styles.plate, { width: size, height: size, borderRadius: size / 2 }]}>
             {mine?.photo ? (
               <PhotoFrame uri={mine.photo} radius={size / 2} style={{ width: size, height: size }} accessibilityLabel="Your photo of the dish" />
@@ -147,12 +158,6 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
               <PhotoFrame recipe={before} square={!!before.image} radius={size / 2} style={{ width: size, height: size }} />
             )}
           </View>
-          {!!entry && (
-            <Pressable onPress={() => void snap()} style={styles.photo} accessibilityRole="button" accessibilityLabel={mine?.photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} testID="finish-photo">
-              <Icon name="camera" size={15} color={color.ink} />
-              <Text maxFontSizeMultiplier={1.1} style={styles.photoText}>{mine?.photo ? 'Change photo' : 'Add photo'}</Text>
-            </Pressable>
-          )}
           {!!stamp && (
             <View style={[styles.stamp, { width: stampSize, height: stampSize }]}>
               <Stamp press={fresh} onImpact={landed} size={stampSize} seed={stamp.seed} day={stamp.day} month={stamp.month} ring={name ? `cooked by ${name}` : 'cooked'} backing label={`Stamped: cooked ${stamp.day} ${stamp.month}`} />
@@ -203,7 +208,7 @@ const styles = StyleSheet.create({
   today: { borderColor: color.tomato },
   body: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16 },
   plate: { backgroundColor: color.paper, boxShadow: '0px 0px 0px 8px #FFFFFF, 0px 26px 40px -14px rgba(60,30,0,0.45)', overflow: 'hidden' },
-  photo: { position: 'absolute', top: -8, left: 0, flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.95)', boxShadow: '0px 4px 12px rgba(0,0,0,0.15)' },
+  photo: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.95)', boxShadow: '0px 4px 12px rgba(0,0,0,0.15)' },
   photoText: { fontSize: 14, fontWeight: '600', color: color.ink },
   stamp: { position: 'absolute', right: -20, bottom: -12 },
   title: { alignSelf: 'stretch', textAlign: 'center', marginTop: 24 },

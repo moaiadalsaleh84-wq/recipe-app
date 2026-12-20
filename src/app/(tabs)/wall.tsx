@@ -2,12 +2,12 @@
  * The Wall (design 25): every dinner you stamped (its photo with the stamp on it), newest first by month, and your
  * weeks in a row. Tapping one opens the recipe on that date. Settings open from your initial, top right.
  */
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Plate, Stamp } from '../../components/brio';
+import { Button, Plate, Pop, Stamp } from '../../components/brio';
 import { Icon } from '../../components/Icon';
 import { Text } from '../../components/Text';
 import { onTabReselect, useTabBarSpace } from '../../navigation/tabs';
@@ -17,8 +17,10 @@ import { byMonth } from '../../lib/cookedDish';
 import { weeksInRow } from '../../lib/dinnerPlan';
 import { photoUri } from '../../lib/photos';
 import { dinnerStamp } from '../../lib/stampSeed';
+import { takeStampPop } from '../../state/stampPop';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
+import { PressableScale } from '../../components/ui/PressableScale';
 
 export default function Wall() {
   const { profile, cooked, getRecipe } = useStore();
@@ -26,6 +28,14 @@ export default function Wall() {
   const tabSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
   const list = useRef<FlatList>(null);
+  // Just stamped a dinner: its stamp pops in when you land here.
+  const [fresh, setFresh] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const d = takeStampPop();
+      if (d) setFresh(d);
+    }, []),
+  );
   useEffect(() => onTabReselect((tab) => tab === 'wall' && list.current?.scrollToOffset({ offset: 0, animated: true })), []);
 
   const initial = profile.name.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase();
@@ -99,7 +109,7 @@ export default function Wall() {
                 const uri = item.photo ?? (recipe?.image && typeof recipe.image === 'object' ? recipe.image.uri : item.image);
                 const source = uri ? { uri: photoUri(uri) } : (recipePhotos[item.recipeId]?.square ?? (recipe?.image || undefined));
                 return (
-                  <Pressable
+                  <PressableScale haptic="tap"
                     key={item.date}
                     // A removed recipe has nothing to open.
                     disabled={!recipe}
@@ -111,13 +121,15 @@ export default function Wall() {
                     <View style={{ width: photo, height: photo }}>
                       <Plate source={source} name={title} size={photo} />
                       <View style={styles.mark}>
-                        <Stamp size={stamp} seed={mark.seed} day={mark.day} month={mark.month} ring={name ? `cooked by ${name}` : 'cooked'} backing />
+                        <Pop on={fresh === item.date} from={1.5} delay={250}>
+                          <Stamp size={stamp} seed={mark.seed} day={mark.day} month={mark.month} ring={name ? `cooked by ${name}` : 'cooked'} backing />
+                        </Pop>
                       </View>
                     </View>
                     <Text style={styles.name} numberOfLines={2}>
                       {title}
                     </Text>
-                  </Pressable>
+                  </PressableScale>
                 );
               })}
             </View>

@@ -10,7 +10,7 @@ const enabled = Platform.OS === 'ios' || Platform.OS === 'android';
  * - medium   medium impact: ticking an ingredient or a grocery, finishing a cooking step
  * - success  notification success: finishing a dinner, a badge, the streak, the challenge, saving
  * - warning  notification warning: delete, a timer ringing
- * - stamp    one heavy hit and a short rumble that dies away: a stamp hitting the page, and nothing else
+ * - stamp    the hardest hit we can make (stacked Heavy and Rigid impacts, then the Error buzz): a stamp hitting the page, and nothing else
  *
  * Never two at once: within 120 ms only the stronger one plays (a button's own light tap gives way
  * to the success its action fires).
@@ -36,27 +36,23 @@ const engines: Record<keyof typeof RANK, () => Promise<void>> = {
 };
 
 /**
- * The hardest hit expo-haptics can give: Heavy impacts stacked 20 ms apart (the first is the call that fired it),
- * then a short tail that dies away. The phone's Taptic Engine may merge ones this close; that is its limit.
+ * The hardest hit expo-haptics can give: Heavy and Rigid impacts stacked 12 ms apart (the first Heavy is the call that
+ * fired it), then the system's Error buzz on top, which is the strongest pattern iOS has. The Taptic Engine may merge
+ * hits this close; that is its limit.
  */
-const SLAM = [20, 40, 60, 80] as const;
+const SLAM = [
+  [12, Haptics.ImpactFeedbackStyle.Rigid],
+  [24, Haptics.ImpactFeedbackStyle.Heavy],
+  [36, Haptics.ImpactFeedbackStyle.Rigid],
+  [48, Haptics.ImpactFeedbackStyle.Heavy],
+  [60, Haptics.ImpactFeedbackStyle.Rigid],
+  [72, Haptics.ImpactFeedbackStyle.Heavy],
+] as const;
 function slam() {
-  for (const at of SLAM) setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), at);
-  rumble();
+  for (const [at, style] of SLAM) setTimeout(() => Haptics.impactAsync(style).catch(() => {}), at);
+  setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {}), 84);
 }
 
-/**
- * What follows the stamp's hit. expo-haptics only has single taps (no custom patterns), so these come so close
- * together, each weaker, that they're felt as one thump dying away over 0.15 s.
- */
-const RUMBLE = [
-  [115, Haptics.ImpactFeedbackStyle.Medium],
-  [150, Haptics.ImpactFeedbackStyle.Light],
-  [190, Haptics.ImpactFeedbackStyle.Soft],
-] as const;
-function rumble() {
-  for (const [at, style] of RUMBLE) setTimeout(() => Haptics.impactAsync(style).catch(() => {}), at);
-}
 
 function fire(kind: keyof typeof RANK) {
   const now = Date.now();
@@ -102,8 +98,8 @@ export const haptics = {
   /** A stamp hitting the page. */
   stamp: () => fire('stamp'),
   /** One pulse of the buzz while holding to stamp: always Heavy, never held back by the one-at-a-time rule. */
-  build: () => {
-    if (enabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+  build: (rigid = false) => {
+    if (enabled) Haptics.impactAsync(rigid ? Haptics.ImpactFeedbackStyle.Rigid : Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
   },
   /** Older name for medium. */
   heavy: () => fire('medium'),

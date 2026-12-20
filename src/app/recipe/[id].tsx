@@ -368,7 +368,11 @@ function RecipeScreen() {
                   Ingredients
                 </Text>
                 {listed.length > 0 && have > 0 && (
-                  <Text style={styles.have} testID="at-home-count">{`You have ${have} of ${listed.length}`}</Text>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.have} testID="at-home-count">{`You have ${have} of ${listed.length}`}</Text>
+                    {/* Salt, pepper and water show ticked in the list below but are never counted: say so. */}
+                    {listed.length < recipe.ingredients.length && <Text style={[type.footnote, styles.mute]} testID="at-home-basics">{`${recipe.ingredients.length - listed.length} basic${recipe.ingredients.length - listed.length === 1 ? '' : 's'} not counted`}</Text>}
+                  </View>
                 )}
               </View>
               {listed.length > 0 && have === 0 && <Text style={[type.footnote, styles.mute]}>Tap the circles for what you have at home.</Text>}

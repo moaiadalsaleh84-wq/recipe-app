@@ -148,7 +148,11 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
 
   const onStep = page >= 1 && page <= steps.length;
   const compact = useCompact();
+  // A step that is too tall for its room (a long text, several chips and timers) gets smaller words and chips,
+  // so everything is in view; once it has, it stays that way.
+  const [dense, setDense] = useState<Record<number, boolean>>({});
   const stepType = compact ? type.l : type.xl;
+  const denseType = compact ? type.m : type.l;
   const bar = useBottomBar();
   // Each step's text and its chef's tip: the recipe's own ("Tip: …"), or one general tip on the step
   // it's really about. Never the same one twice. Checked recipe text already gives °C and °F: shown exactly as written.
@@ -194,6 +198,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
             timer={tm}
             now={now}
             small={compact || list.length > 1 || height < SHORT_PHONE}
+            tiny={list.length > 1}
             first={slot === 0 && step === page}
             onStart={() => startTimer(step, label, seconds, String(slot))}
             onPause={() => tm && pause(tm.id)}
@@ -216,27 +221,28 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     const { main, tip } = tips[step - 1];
     const inStep = ingredientsFor(step);
     const stepTimers = timersFor(step);
+    const tight = !!dense[step];
     return (
-      <StepPage bottom={bar.height} active={step === page} timer={stepTimers.length > 0 ? timersOf(step, stepTimers) : null}>
+      <StepPage bottom={bar.height} active={step === page} onTall={() => setDense((d) => (d[step] ? d : { ...d, [step]: true }))} tight={tight} timer={stepTimers.length > 0 ? timersOf(step, stepTimers) : null}>
         <StepText
           text={keepTogether(main)}
           // Only words that have a chip below can be tapped.
           ingredients={inStep}
           quiet
           onPick={(id) => setPicked((p) => (p === id ? null : id))}
-          style={stepType}
+          style={tight ? denseType : stepType}
           testID={step === page ? 'cook-step' : undefined}
           accessibilityRole="header"
         />
 
         {inStep.length > 0 && (
-          <View style={ns.chips} testID={step === page ? 'in-step' : undefined}>
+          <View style={[ns.chips, tight && ns.chipsTight]} testID={step === page ? 'in-step' : undefined}>
             {inStep.map((ing) => {
               const { name, qty } = partsOf(ing);
               const on = picked === ing.id;
               return (
                 // Tapped (here or in the text), it turns black; its amount is on it. Same size, so nothing moves.
-                <PressableScale key={ing.id} onPress={() => setPicked(on ? null : ing.id)} haptic="tap" hitSlop={4} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${qty} ${name}`} style={[ns.chip, on && ns.chipOn]}>
+                <PressableScale key={ing.id} onPress={() => setPicked(on ? null : ing.id)} haptic="tap" hitSlop={4} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${qty} ${name}`} style={[ns.chip, tight && ns.chipTight, on && ns.chipOn]}>
                   {qty ? <Text style={[ns.chipQty, on && ns.chipTextOn]}>{qty}</Text> : null}
                   <Text style={[ns.chipName, on && ns.chipTextOn]} numberOfLines={1}>
                     {name}
@@ -441,7 +447,7 @@ function preheatOf(steps: string[], units: 'metric' | 'us', stepMeta?: Recipe['s
  * A step that fits doesn't scroll or bounce at all, so its text stays exactly where it is; a longer one scrolls
  * without bouncing. It always opens at the top: once you've left a step it goes back up, out of sight.
  */
-function StepPage({ active, timer, bottom, children }: { active: boolean; /** The height of the buttons floating over the page. */ bottom: number; timer?: ReactNode; children: ReactNode }) {
+function StepPage({ active, timer, bottom, onTall, tight, children }: { active: boolean; /** The step doesn't fit as it is: the page asks for a smaller one. */ onTall?: () => void; tight?: boolean; /** The height of the buttons floating over the page. */ bottom: number; timer?: ReactNode; children: ReactNode }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     if (active) return;
@@ -453,6 +459,9 @@ function StepPage({ active, timer, bottom, children }: { active: boolean; /** Th
   // Anything that doesn't fit scrolls: words never sit under the fade or the timer (the padding under the text lets the
   // last line scroll clear of the fade).
   const scrolls = room > 0 && tall > room + 1;
+  useEffect(() => {
+    if (scrolls && !tight) onTall?.();
+  }, [scrolls, tight, onTall]);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, minHeight: 0 }}>
@@ -517,7 +526,7 @@ const SHORT_PHONE = 720;
  * time) to start, pause or go on (and to stop it when it rings); "+1 min" and "Reset" once it has started. It
  * never starts on its own.
  */
-function TimerCard({ label, seconds, timer: tm, now, small, first, onStart, onPause, onResume, onReset, onStop, onAddMinute }: { label: string; seconds: number; timer?: CookTimer; now: number; small: boolean; first: boolean; onStart: () => void; onPause: () => void; onResume: () => void; onReset: () => void; onStop: () => void; onAddMinute: () => void }) {
+function TimerCard({ label, seconds, timer: tm, now, small, tiny = false, first, onStart, onPause, onResume, onReset, onStop, onAddMinute }: { label: string; seconds: number; timer?: CookTimer; now: number; small: boolean; /** Two or more timers on one step: slimmer, so the ingredients above them keep their room. */ tiny?: boolean; first: boolean; onStart: () => void; onPause: () => void; onResume: () => void; onReset: () => void; onStop: () => void; onAddMinute: () => void }) {
   const ringing = tm?.status === 'ringing';
   const done = ringing || tm?.status === 'done';
   const ready = !tm || isReady(tm);
@@ -527,14 +536,14 @@ function TimerCard({ label, seconds, timer: tm, now, small, first, onStart, onPa
   const full = tm?.total ?? seconds;
   const main = !tm ? onStart : done ? onStop : running ? onPause : onResume;
   const says = ringing ? 'Time’s up' : done ? 'Done' : running ? 'Running' : ready ? durationLabel(seconds) : 'Paused';
-  const size = small ? 68 : 92;
+  const size = tiny ? 52 : small ? 68 : 92;
   return (
-    <View style={[ns.card, small && ns.cardSmall]} testID={first ? 'timer-card' : undefined}>
+    <View style={[ns.card, small && ns.cardSmall, tiny && ns.cardTiny]} testID={first ? 'timer-card' : undefined}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={ns.cardLabel} maxFontSizeMultiplier={1.1} numberOfLines={1}>
           {says}
         </Text>
-        <Text style={[ns.time, small && ns.timeSmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.1} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
+        <Text style={[ns.time, small && ns.timeSmall, tiny && ns.timeTiny]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.1} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
           {clock(done ? 0 : left)}
         </Text>
         {started && (
@@ -557,7 +566,7 @@ function TimerCard({ label, seconds, timer: tm, now, small, first, onStart, onPa
       >
         <Ring size={size} stroke={5} value={done ? 1 : left / full} ticking={running} color={ringing ? color.tomato : color.butter} track="rgba(255,255,255,0.18)">
           <View style={[ns.play, { width: size - 18, height: size - 18, borderRadius: size }]}>
-            {done ? <Tick size={small ? 18 : 24} color={color.ink} /> : <Icon name={running ? 'pause' : 'play'} size={small ? 18 : 24} color={color.ink} />}
+            {done ? <Tick size={small ? 18 : 24} color={color.ink} /> : <Icon name={running ? 'pause' : 'play'} size={tiny ? 15 : small ? 18 : 24} color={color.ink} />}
           </View>
         </Ring>
       </PressableScale>
@@ -622,6 +631,8 @@ const ns = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#CFCBC2', alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: color.basil, borderColor: color.basil },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  chipsTight: { gap: 6, marginTop: 10 },
+  chipTight: { minHeight: 34, paddingHorizontal: 11, borderRadius: 14 },
   chip: { ...WHITE_CARD, flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 16 },
   chipOn: { backgroundColor: color.ink },
   chipTextOn: { color: color.paper },
@@ -631,6 +642,8 @@ const ns = StyleSheet.create({
   timers: { gap: 8 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 16, borderRadius: 28, borderCurve: 'continuous', backgroundColor: color.ink },
   cardSmall: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22 },
+  cardTiny: { paddingVertical: 6, paddingHorizontal: 18, borderRadius: 20 },
+  timeTiny: { fontSize: 28, lineHeight: 32 },
   cardLabel: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.65)' },
   time: { ...type.xxl, color: color.paper, fontVariant: ['tabular-nums'] },
   timeSmall: { fontSize: 34, lineHeight: 38 },

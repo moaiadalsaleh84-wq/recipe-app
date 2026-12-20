@@ -1,33 +1,43 @@
-/** The browser preview's stand-in for the phone's pager: the same pages, moved by the buttons only. */
+/** The browser preview's stand-in for the phone's pager: the same pages, moved by the buttons only (same fade-and-come-in as the phone). */
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { EASE_IN_OUT } from '../motion';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import type { StepPagerProps } from './StepPager';
-
-const SLIDE_MS = 300;
 
 export function StepPager({ page, count, renderPage }: StepPagerProps) {
   const reduce = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const x = useSharedValue(page);
+  const [shown, setShown] = useState(page);
   const at = useRef(page);
-  const sentAt = useRef(0);
+  const opacity = useSharedValue(1);
+  const shift = useSharedValue(0);
+  const show = (dir: number) => {
+    setShown(at.current);
+    shift.set(dir * 28);
+    opacity.set(withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) }));
+    shift.set(withSpring(0, { damping: 26, stiffness: 320 }));
+  };
   useEffect(() => {
     if (at.current === page) return;
-    const now = Date.now();
-    const slide = !reduce && Math.abs(page - at.current) === 1 && now - sentAt.current > SLIDE_MS;
+    const dir = page > at.current ? 1 : -1;
     at.current = page;
-    sentAt.current = now;
-    x.set(slide ? withTiming(page, { duration: SLIDE_MS, easing: EASE_IN_OUT }) : page);
-  }, [page, reduce, x]);
-  const row = useAnimatedStyle(() => ({ transform: [{ translateX: -x.get() * width }] }));
+    if (reduce) {
+      requestAnimationFrame(() => setShown(page));
+      return;
+    }
+    opacity.set(withTiming(0, { duration: 80, easing: Easing.in(Easing.quad) }, (done) => {
+      if (done) scheduleOnRN(show, dir);
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, reduce]);
+  const row = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ translateX: shift.get() }] }));
   return (
     <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <Animated.View style={[{ flex: 1, flexDirection: 'row', width: width * count }, row]}>
+      <Animated.View style={[{ flex: 1, flexDirection: 'row', width: width * count, marginLeft: -shown * width }, row]}>
         {Array.from({ length: count }, (_, i) => (
-          <View key={i} style={{ width }} aria-hidden={i !== page}>
-            {Math.abs(i - page) <= 2 ? renderPage(i) : null}
+          <View key={i} style={{ width }} aria-hidden={i !== shown}>
+            {Math.abs(i - shown) <= 2 ? renderPage(i) : null}
           </View>
         ))}
       </Animated.View>

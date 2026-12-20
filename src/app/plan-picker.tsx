@@ -10,6 +10,7 @@ import { haptics } from '../lib/haptics';
 import { useComingDays } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
+import { PressableScale } from '../components/ui/PressableScale';
 
 const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -49,12 +50,12 @@ export default function PlanPicker() {
           const has = getRecipe(d.cooked)?.title ?? d.recipe?.title;
           const now = d.cooked ? `Cooked: ${has}` : (has ?? (d.cooking ? 'Nothing planned' : 'Night off'));
           return (
-            <Pressable key={dayKey(d.date)} disabled={!!d.cooked} onPress={() => choose(d.date, name)} style={[styles.row, !!d.cooked && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={`${name}, ${now}`} testID="plan-day">
+            <PressableScale haptic="tap" key={dayKey(d.date)} disabled={!!d.cooked} onPress={() => choose(d.date, name)} style={[styles.row, !!d.cooked && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={`${name}, ${now}`} testID="plan-day">
               <Text style={[type.body, styles.day]}>{`${DAY_LONG[d.date.getDay()].slice(0, 3)} ${d.date.getDate()}`}</Text>
               <Text style={[type.callout, styles.mute, { flex: 1 }]} numberOfLines={1}>
                 {now}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>

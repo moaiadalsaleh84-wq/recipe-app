@@ -34,7 +34,7 @@ export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, 
   const card = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [held, setHeld] = useState(false);
-  const press = usePress({ scale: PRESS.card });
+  const press = usePress({ scale: PRESS.base });
   const hold = () => {
     haptics.press('medium');
     card.current?.measureInWindow((x, y) => {
@@ -52,7 +52,10 @@ export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, 
           press.onPressIn();
         }}
         onPressOut={press.onPressOut}
-        onPress={() => pushOnce({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
+        onPress={() => {
+          haptics.tap();
+          pushOnce({ pathname: '/recipe/[id]', params: { id: recipe.id } });
+        }}
         onLongPress={hold}
         accessibilityRole="button"
         accessibilityLabel={[recipe.title, time, meta, fav ? 'favorite' : ''].filter(Boolean).join(', ')}

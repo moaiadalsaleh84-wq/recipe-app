@@ -7,7 +7,7 @@ import { router, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, TextInput, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useAnimatedReaction, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useAnimatedReaction, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
 import { Icon, type IconName } from '../../../components/Icon';
@@ -294,6 +294,15 @@ const GroceryRow = memo(function GroceryRow({ item, act }: { item: GroceryItem; 
   useEffect(() => () => clearTimeout(tickTimer.current), []);
   const swiping = useRef(false);
   const check = useRef<ViewInstance>(null);
+  // The check lands: the circle squeezes a little, then springs back (Reduce Motion: nothing moves).
+  const reduce = useReducedMotion();
+  const bump = useSharedValue(1);
+  const wasShown = useRef(shown);
+  useEffect(() => {
+    if (shown && !wasShown.current && !reduce) bump.set(withSequence(withTiming(0.78, { duration: 70 }), withSpring(1, { damping: 9, stiffness: 380 })));
+    wasShown.current = shown;
+  }, [shown, reduce, bump]);
+  const bumped = useAnimatedStyle(() => ({ transform: [{ scale: bump.get() }] }));
   const toggleNow = () => {
     clearTimeout(tickTimer.current);
     setTicking(false);
@@ -359,7 +368,7 @@ const GroceryRow = memo(function GroceryRow({ item, act }: { item: GroceryItem; 
         accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
         testID={`grocery-${item.key}`}>
-        <View style={[styles.circle, shown && styles.circleOn]}>{shown && <Tick size={16} color={color.paper} />}</View>
+        <Animated.View style={[styles.circle, shown && styles.circleOn, bumped]}>{shown && <Tick size={16} color={color.paper} />}</Animated.View>
         <View style={styles.what}>
           <Text style={[styles.itemName, shown && styles.struck]}>{item.name}</Text>
           {!shown && !!sub && (

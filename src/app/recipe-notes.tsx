@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FitSheet } from '../components/FitSheet';
 import { Button } from '../components/brio';
 import { Text } from '../components/Text';
@@ -15,6 +16,19 @@ import { color, type } from '../theme/brio';
  */
 export default function RecipeNotes() {
   const [focused, setFocused] = useState(false);
+  // With the keyboard up the sheet is pushed up too: the box only gets the room that is left, so the title
+  // never ends up under the status bar.
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', (e) => setKeyboard(e.endCoordinates.height));
+    const showed = Keyboard.addListener('keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(0));
+    return () => [show, showed, hide].forEach((l) => l.remove());
+  }, []);
+  // Title block (about 86) + button (about 64) + the gaps, under the status bar with a margin.
+  const room = Math.max(72, height - keyboard - insets.top - 24 - 86 - 64 - 32);
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getRecipe, notes, setNote } = useStore();
@@ -68,7 +82,7 @@ export default function RecipeNotes() {
         onBlur={() => setFocused(false)}
         multiline
         accessibilityLabel={`My notes for ${recipe.title}`}
-        style={[styles.field, focused && styles.focused]}
+        style={[styles.field, { minHeight: Math.min(140, room), maxHeight: Math.min(220, room) }, focused && styles.focused]}
         testID="notes-field"
       />
     </FitSheet>
@@ -76,7 +90,7 @@ export default function RecipeNotes() {
 }
 
 const styles = StyleSheet.create({
-  head: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16 },
+  head: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
   mute: { color: color.ink2 },
   field: { ...type.body, color: color.ink, minHeight: 140, maxHeight: 220, borderRadius: 24, backgroundColor: color.fill, borderWidth: 2, borderColor: color.fill, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', outlineStyle: 'none' } as never,
   focused: { borderColor: color.ink },

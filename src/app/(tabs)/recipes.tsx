@@ -25,6 +25,7 @@ import { recipeMatches, searchWords } from '../../lib/recipeSearch';
 import { StagedList } from '../../lib/useRenderInStages';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
+import { PressableScale } from '../../components/ui/PressableScale';
 
 type Filter = 'all' | 'saves' | 'most' | 'quick' | 'new' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
 
@@ -126,9 +127,9 @@ export default function YourRecipesScreen() {
             <Text style={type.xl} accessibilityRole="header">Recipes</Text>
             <Text style={[type.m, styles.count]} testID="home-count">{everything.length}</Text>
             <View style={{ flex: 1 }} />
-            <Pressable onPress={write} hitSlop={6} style={styles.write} accessibilityRole="button" accessibilityLabel="Write your own recipe" testID="home-write">
+            <PressableScale haptic="tap" onPress={write} hitSlop={6} style={styles.write} accessibilityRole="button" accessibilityLabel="Write your own recipe" testID="home-write">
               <Icon name="edit" size={16} color={color.ink} />
-            </Pressable>
+            </PressableScale>
           </View>
           <View style={[styles.search, typing && styles.searchOn]}>
             <Icon name="search" size={17} color={color.ink2} />
@@ -160,7 +161,7 @@ export default function YourRecipesScreen() {
               const inside = c.recipeIds.map((r) => getRecipe(r)).filter((r): r is Recipe => !!r);
               const count = `${inside.length} ${inside.length === 1 ? 'recipe' : 'recipes'}`;
               return (
-                <Pressable
+                <PressableScale haptic="tap"
                   key={c.id}
                   onPress={() => setFilter(active === id ? 'all' : id)}
                   style={[styles.shelf, { width: shelf, backgroundColor: look.bg }, active === id && styles.shelfOn]}
@@ -176,7 +177,7 @@ export default function YourRecipesScreen() {
                       return source ? <Plate key={r.id} source={source} size={34} style={{ position: 'absolute', left: n * 20, top: n === 1 ? 0 : 4 }} /> : null;
                     })}
                   </View>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </ScrollView>

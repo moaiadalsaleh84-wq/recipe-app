@@ -29,7 +29,7 @@ export default function SaveToCookbook() {
       contentStyle={styles.content}
       header={
       <PageHeader
-        title="Save to cookbook"
+        title="Cookbook"
         subtitle={recipe?.title}
         mode="cancel"
         inSheet

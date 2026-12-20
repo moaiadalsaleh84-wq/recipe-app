@@ -25,6 +25,7 @@ import { duration } from '../../lib/text';
 import { useSavedDinners, useTonightPick, useWeek } from '../../lib/tonightPick';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
+import { PressableScale } from '../../components/ui/PressableScale';
 
 const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const BUTTER_INK = '#5C4700';
@@ -144,7 +145,7 @@ export default function Today() {
               </View>
             ) : (
               <>
-                <Pressable onPress={() => open(shown)} accessibilityRole="button" accessibilityLabel={`Open ${shown.title}`} style={[styles.pic, { height: picHeight }]} testID="today-photo">
+                <PressableScale haptic="tap" onPress={() => open(shown)} accessibilityRole="button" accessibilityLabel={`Open ${shown.title}`} style={[styles.pic, { height: picHeight }]} testID="today-photo">
                   {photoOf(shown, 'card') ? <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} /> : <PhotoFrame recipe={shown} radius={28} style={styles.picImage} />}
                   <View style={[styles.glass, { left: 12 }]}>
                     <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{doneToday ? 'Cooked today' : nextDay ? `Planned for ${nextDay}` : tonight?.fromPlan ? 'Planned for tonight' : 'From your saves'}</Text>
@@ -153,7 +154,7 @@ export default function Today() {
                     <Icon name="clock" size={14} color={color.ink} />
                     <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{duration(shown.minutes)}</Text>
                   </View>
-                </Pressable>
+                </PressableScale>
                 <View style={[styles.meta, compact && { marginTop: 10 }]}>
                   <Text style={[compact ? type.m : type.l, styles.dish]} numberOfLines={2}>
                     {shown.title}
@@ -200,7 +201,7 @@ export default function Today() {
                   const dish = eaten ?? d.recipe;
                   const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : 'off'}`;
                   return (
-                    <Pressable key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={[styles.aheadDay, { width: day }]} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
+                    <PressableScale haptic="tap" key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={[styles.aheadDay, { width: day }]} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
                       {dish ? (
                         <View>
                           <Plate source={photoOf(dish, 'square')} size={plate} name={dish.title} />
@@ -218,7 +219,7 @@ export default function Today() {
                       <Text maxFontSizeMultiplier={1} style={[styles.aheadName, !dish && styles.mute]}>
                         {DAY_NAMES[d.date.getDay()]}
                       </Text>
-                    </Pressable>
+                    </PressableScale>
                   );
                 })}
               </View>
@@ -236,9 +237,9 @@ export default function Today() {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {waiting.map((r) => (
-                <Pressable key={r.id} onPress={() => open(r)} accessibilityRole="button" accessibilityLabel={r.title}>
+                <PressableScale haptic="tap" key={r.id} onPress={() => open(r)} accessibilityRole="button" accessibilityLabel={r.title}>
                   <Plate source={photoOf(r, 'square')} size={66} name={r.title} />
-                </Pressable>
+                </PressableScale>
               ))}
             </ScrollView>
           </View>

@@ -1,5 +1,5 @@
 /**
- * Hold for a second and the stamp lands; letting go early empties the ring. With VoiceOver a double-tap is enough.
+ * Hold for 1.2 seconds and the stamp lands; letting go early empties the ring. With VoiceOver a double-tap is enough.
  * While held it buzzes with rapid Heavy pulses that come faster the longer you hold (`progress`, 0 to 1, is shared so the
  * screen can shake with it). The stamp's slam on landing is played by the stamp itself.
  */
@@ -11,7 +11,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { haptics } from '../../lib/haptics';
 import { color } from '../../theme/brio';
 
-const HOLD = 1000;
+const HOLD = 1200;
 const RING = 2 * Math.PI * 52;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -45,8 +45,10 @@ export function HoldButton({ onDone, label, done: said, progress, testID }: { on
   const startBuzz = () => {
     stopBuzz();
     // Every pulse comes sooner than the last: 150 ms apart at first, 40 ms by the end.
+    let n = 0;
     const next = () => {
-      haptics.build();
+      // Heavy and Rigid in turn: two different knocks feel harder than one repeated.
+      haptics.build(n++ % 2 === 1);
       const p = Math.min(1, Math.max(0, fill.get()));
       buzz.current = setTimeout(next, 150 - 110 * p);
     };

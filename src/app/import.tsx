@@ -50,7 +50,7 @@ import { FREE_LIMITS, useStore } from '../state/store';
 import { PhotoFrame } from '../components/PhotoFrame';
 import { PressableScale } from '../components/ui/PressableScale';
 import { swapSheet } from '../lib/pushOnce';
-import { Button, Plate, Tick } from '../components/brio';
+import { Button, Plate, Pop, Tick } from '../components/brio';
 import { useCompact } from '../components/brio/compact';
 import { color, type } from '../theme/brio';
 
@@ -198,7 +198,8 @@ export default function ImportScreen() {
     if (picture) recipe.importedImage = picture;
     if (rough) updateRecipe(rough.id, replaceRough(rough, recipe));
     const id = rough?.id ?? addRecipe(recipe);
-    haptics.success();
+    // On screen, the Saved moment plays the buzz as the plate lands.
+    if (background.current) haptics.success();
     saved(id);
   };
 
@@ -496,7 +497,10 @@ export default function ImportScreen() {
 
         {made && (
           <Animated.View entering={FadeIn.duration(250)} style={styles.saved} testID="import-saved">
-            <Plate source={made.image || undefined} name={made.title} size={compact ? 150 : 190} big />
+            {/* The plate drops in with one small bounce, and the Saved buzz lands with it. */}
+            <Pop from={0.85} drop={40} haptic="success">
+              <Plate source={made.image || undefined} name={made.title} size={compact ? 150 : 190} big />
+            </Pop>
             <View style={styles.badge}>
               <Tick size={14} color={color.basilText} />
               <Text style={styles.badgeText}>Saved to your recipes</Text>

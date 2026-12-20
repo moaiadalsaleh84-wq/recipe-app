@@ -11,6 +11,7 @@ import { DAY_NAMES, replan } from '../lib/firstWeek';
 import { useComingDays } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
+import { PressableScale } from '../components/ui/PressableScale';
 
 const NIGHTS = [2, 3, 4, 5, 6, 7];
 
@@ -107,9 +108,9 @@ export default function YourWeek() {
 
 function Step({ label, sign, onPress }: { label: string; sign: 'plus' | 'minus'; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={styles.step} accessibilityRole="button" accessibilityLabel={label}>
+    <PressableScale haptic="tap" onPress={onPress} style={styles.step} accessibilityRole="button" accessibilityLabel={label}>
       <Icon name={sign} size={18} color={color.ink} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
