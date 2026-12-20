@@ -71,7 +71,7 @@ function usePlanInput() {
     return out;
   }, [profile.picks, getRecipe]);
   // Our dinners fill a plan you have; with no week and nothing saved, nothing is put in for you.
-  const started = !!profile.firstWeek || saves.length > 0;
+  const started = !!profile.firstWeek || saves.length > 0 || cooked.length > 0 || Object.keys(picks).length > 0;
   const ours = useMemo(() => {
     if (!started) return [];
     const taste = (r: Recipe) => (appetite.indexOf(r.id) + 1 || appetite.length + 1);
@@ -131,13 +131,4 @@ export function useTonightPick(shift = 0) {
 function withMatch(recipe: Recipe, pantry: string[]): Pick {
   const m = pantryMatch(recipe, pantry);
   return { recipe, have: m.have, needed: m.needed };
-}
-
-/** Tomorrow's dinner (the Streak screen): planned, else another of your saves. */
-export function useTomorrowDinner(): (Pick & { fromPlan: boolean }) | undefined {
-  const { pantry } = useStore();
-  const { ideas } = useTonightPick();
-  const planned = useComingDays()[1]?.recipe;
-  if (planned) return { ...withMatch(planned, pantry), fromPlan: true };
-  return ideas[1] ? { ...ideas[1], fromPlan: false } : undefined;
 }

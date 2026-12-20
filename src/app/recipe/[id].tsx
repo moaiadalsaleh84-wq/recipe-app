@@ -65,7 +65,8 @@ function RecipeScreen() {
   const { width, height } = useWindowDimensions();
   const toast = useToast();
   const toggleFavorite = useToggleFavorite();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `cooked`: opened from a stamp on the Wall, on that dinner's date.
+  const { id, cooked: stampDate } = useLocalSearchParams<{ id: string; cooked?: string }>();
   const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry } = useStore();
   const recipe = getRecipe(id);
   const openLink = useOpenLink();
@@ -312,6 +313,9 @@ function RecipeScreen() {
           </View>
 
           <View style={[styles.history, !history.length && !note && styles.historyEmpty]}>
+            {!!stampDate && history.some((c) => c.date === stampDate) && (
+              <Text style={[type.bodyBold, { paddingTop: 4 }]} testID="recipe-cooked-on">{`You cooked this on ${new Date(stampDate).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}.`}</Text>
+            )}
             {history.length > 0 && (
               <View style={styles.stamps} testID="recipe-history">
                 {history.slice(-4).map((c) => {

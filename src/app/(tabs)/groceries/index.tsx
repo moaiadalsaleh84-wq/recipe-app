@@ -11,7 +11,6 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useAnimatedReaction, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
-import { useCelebrating } from '../../../components/Celebration';
 import { Icon, type IconName } from '../../../components/Icon';
 import { Chip, EmptyState } from '../../../components/ui';
 import { Bar, Divider, MonoLabel, SwapNumber, TextButton } from '../../../components/night';
@@ -54,10 +53,6 @@ export default function GroceriesScreen() {
   // The row that was swiped away (it closes like a shutter), and the whole list being cleared: how their rows leave.
   const [leaving, setLeaving] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
-  // One celebration, not two: when finishing the list brings a full-screen one (a new badge), that's
-  // the celebration, and the list then shows as finished (no "All done" card after it).
-  const celebrating = useCelebrating();
-  const [quietDone, setQuietDone] = useState(false);
   // Items added while this tab is hidden (from a sheet, or from Plan) just appear: on the iPhone a hidden screen's entering
   // animations never run, which left the new rows invisible. Animations only once the tab has been on screen a moment.
   const focused = useIsFocused();
@@ -81,8 +76,6 @@ export default function GroceriesScreen() {
   const sources = useMemo(() => [...new Set(groceries.flatMap((g) => g.recipeIds))], [groceries]);
   const onlyRecipe = sources.length === 1 ? getRecipe(sources[0])?.title : undefined;
   const word = dishWord(tonight?.recipe.title);
-  if (!allDone && quietDone) setQuietDone(false);
-  if (allDone && celebrating && !quietDone) setQuietDone(true);
 
   const shareList = useCallback(async () => {
     const lines = groups.flatMap(({ aisle, items: all }) => {
@@ -124,7 +117,7 @@ export default function GroceriesScreen() {
   };
   const clearDone = () => {
     // Rows you can see sweep out to the left one after another, then the list is empty.
-    const shownRows = showBought || quietDone ? groceries.filter((g) => g.checked).length : 0;
+    const shownRows = showBought ? groceries.filter((g) => g.checked).length : 0;
     if (!shownRows || clearing) return clearNow();
     haptics.warning();
     setClearing(true);
@@ -206,13 +199,7 @@ export default function GroceriesScreen() {
           </Text>
         )}
 
-        {allDone && quietDone ? (
-          <Animated.View entering={anim(enter(0, reduceMotion))} testID="list-finished">
-            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} style={{ marginTop: 20 }} testID="start-tonight" />}
-            {cartSection(true)}
-            <TextButton label="Clear the list" color={t.c.danger} onPress={clearDone} style={{ marginTop: 20 }} />
-          </Animated.View>
-        ) : allDone ? (
+        {allDone ? (
           <Animated.View entering={anim(enter(0, reduceMotion))} testID="list-done">
             <View style={{ marginTop: 20 }}>
               <View style={styles.doneCard}>

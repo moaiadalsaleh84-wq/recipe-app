@@ -1,3 +1,4 @@
+import { findTimers } from '../src/lib/timers.ts';
 /**
  * Timer logic tests: start, pause, resume, stop, restart, several timers, app killed.
  * Run: node --test scripts/timers.test.ts
@@ -185,4 +186,13 @@ test('leaving Cook mode forgets paused timers of that recipe; running ones carry
   l = pause(l, 'a', T0 + 1000);
   assert.deepEqual(clearIdle(l, 'penne').map((t) => t.id), ['b']);
   assert.equal(clearIdle(l, 'other'), l);
+});
+
+test('every time in words gets a timer', () => {
+  const of = (s: string) => findTimers(s).map((t) => t.seconds);
+  assert.deepEqual(of('Cook gently for 10 more minutes. Serve with rice.'), [600]);
+  assert.deepEqual(of('Boil the eggs for 6 and a half minutes.'), [390]);
+  assert.deepEqual(of('Stir for a minute.'), [60]);
+  assert.deepEqual(of('Leave for half an hour.'), [1800]);
+  assert.deepEqual(of('Bake for another 5 minutes, then a second time.'), [300]);
 });

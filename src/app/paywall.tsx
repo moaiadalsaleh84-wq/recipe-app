@@ -29,7 +29,6 @@ import { haptics } from '../lib/haptics';
 import { nb, noWidow } from '../lib/text';
 import { useProGate, type PaywallSource } from '../lib/pro';
 import { useTonightPick } from '../lib/tonightPick';
-import { FOX_SIZE, Mascot } from '../components/mascot/Fox';
 import { TextButton as NightTextButton } from '../components/night';
 import {
   MANAGE_SUBSCRIPTIONS_URL,
@@ -72,7 +71,7 @@ function useSheetInsets(source: Source) {
 }
 
 /**
- * A free limit reached before your first cooked dinner: no paywall yet. The fox suggests cooking
+ * A free limit reached before your first cooked dinner: no paywall yet. It suggests cooking
  * one of the recipes you already have (tonight's pick), and "Not now" goes back.
  */
 function CookFirst({ source }: { source: Source }) {
@@ -85,8 +84,7 @@ function CookFirst({ source }: { source: Source }) {
     <View style={{ flex: 1, backgroundColor: roles.bg, paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 12 }} testID="cook-first">
       <IconButton icon="close" label="Close" onPress={back} />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Mascot pose="chef" size={FOX_SIZE.hero} shadow />
-        <Text style={[t.type.title1, { color: t.c.ink, textAlign: 'center', marginTop: 20 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
+        <Text style={[t.type.title1, { color: t.c.ink, textAlign: 'center' }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
           Let’s cook one first!
         </Text>
         <Text style={[t.type.body, { color: t.c.ink2, textAlign: 'center', marginTop: 8 }, t.noWidows.style]} {...t.noWidows.props}>
@@ -317,7 +315,7 @@ function headline(source: Source, goal: string, name: string, goalId?: Goal): { 
     case 'cookbooks':
       return { title: 'Organize without limits', subtitle: `The free version holds ${FREE_LIMITS.cookbooks} cookbooks. Pro lets you make as many as you need.` };
     case 'goals':
-      return { title: 'Set goals you can see', subtitle: 'Set daily protein and calorie targets and see your progress from every meal you cook.' };
+      return { title: 'Set goals you can see', subtitle: 'Set daily protein and calorie targets and see them on every recipe.' };
     default:
       return { title: 'Cook with everything unlocked', subtitle: 'Unlimited recipe imports from TikTok, YouTube, Instagram and any website, with step-by-step Cook Mode and meal planning.' };
   }

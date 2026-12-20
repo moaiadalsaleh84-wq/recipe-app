@@ -4,10 +4,9 @@
  * the camera opens, removed when the photo is back or you tap Done.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Bonus } from '../lib/bonus';
 
-/** What finishing recorded: the history entry's date, and the XP, streak, level and badges just before it. */
-export type FinishEntry = { date: string; xpBefore: number; streakBefore: number; levelBefore: number; badgesBefore: string[]; bonus: Bonus };
+/** What the stamp recorded: the history entry's date. */
+export type FinishEntry = { date: string };
 export type FinishReturn = { recipeId: string; servings: number; entry: FinishEntry; at: number };
 
 const KEY = 'pantry-pop-finish';

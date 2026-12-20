@@ -27,7 +27,6 @@ import Animated, {
 import { alpha, box, radii, roles, useTheme } from '../../theme';
 import { selectMotion } from '../../theme/motion';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { EmptyFox } from '../mascot/EmptyFox';
 import { Icon, type IconName } from '../Icon';
 import { PressableScale } from './PressableScale';
 import { Button } from './Button';
@@ -326,14 +325,13 @@ export function SectionHeader({ title, subtitle, action, right, style }: { title
 
 /* ---------- Empty state ---------- */
 
-/** Nothing here (yet): a small fox or an icon, one line in the title font, one quiet line, one button. Never a full page. */
+/** Nothing here (yet): an icon, one line in the title font, one quiet line, one button. Never a full page. */
 export function EmptyState({
   icon,
   title,
   message,
   action,
   secondary,
-  fox = false,
   children,
 }: {
   icon?: IconName;
@@ -343,15 +341,13 @@ export function EmptyState({
   action?: { label: string; onPress: () => void; icon?: IconName; primary?: boolean; testID?: string };
   /** A quieter alternative, as words under it. */
   secondary?: { label: string; onPress: () => void; testID?: string };
-  /** The sleeping fox: a place with nothing in it yet. Never for an error. */
-  fox?: boolean;
   /** Anything else under the message (a few words to try). */
   children?: ReactNode;
 }) {
   const t = useTheme();
   return (
     <View style={styles.empty} accessibilityRole="summary">
-      {fox ? <EmptyFox /> : icon ? <Icon name={icon} size={32} color={t.c.ink2} /> : null}
+      {icon ? <Icon name={icon} size={32} color={t.c.ink2} /> : null}
       <Text style={[t.type.title2, { color: t.c.ink, textAlign: 'center', marginTop: 12 }, t.noWidows.style]} accessibilityRole="header" {...t.noWidows.props}>
         {title}
       </Text>

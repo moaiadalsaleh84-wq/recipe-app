@@ -66,7 +66,7 @@ export function RecipePhoto({
   // Remembers which image failed (an expired link), so a new photo gets a fresh try.
   const [failed, setFailed] = useState<RecipeImage>(null);
   const [loaded, setLoaded] = useState<RecipeImage>(null);
-  // A picture too small to look sharp: the tinted placeholder with the fox instead (never blurry).
+  // A picture too small to look sharp: the tinted placeholder instead (never blurry).
   const [tooSmall, setTooSmall] = useState<RecipeImage>(null);
   const image = recipe.image;
   // Only the imported picture itself: your own photo of the dish always shows.

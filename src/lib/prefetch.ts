@@ -1,22 +1,13 @@
 /**
  * Prefetching, so pictures are ready before they're needed and never blink in:
- * - every fox pose once at launch (a pose swap is then instant),
  * - the photos of the recipes a screen is about to show (remote ones; bundled photos are local).
  */
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { Image as BundledImage, Platform } from 'react-native';
-import { FOX_ART } from '../components/mascot/foxImages';
 import type { Recipe } from '../data/mock';
 import { photoUri } from './photos';
 
-let foxWarm = false;
-/** Loads every fox pose into the image cache (once per launch, in the background). */
-export function prefetchFoxArt() {
-  if (foxWarm) return;
-  foxWarm = true;
-  for (const art of Object.values(FOX_ART)) Image.loadAsync(art.source).catch(() => {});
-}
 
 const heroes = new Set<string>();
 /**

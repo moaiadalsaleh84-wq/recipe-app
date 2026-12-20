@@ -17,7 +17,7 @@ import { box, radii, roles, useTheme } from '../theme';
 
 /**
  * Settings (Round 6): iOS grouped lists. Pro, then Kitchen, Notifications, Diet and About, each a white card with thin lines
- * between 52pt rows; a value sits on the right in grey. The fox's name opens a small sheet. Opened from your initial on the Wall.
+ * between 52pt rows; a value sits on the right in grey.  Opened from your initial on the Wall.
  */
 export default function Settings() {
   const t = useTheme();

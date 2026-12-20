@@ -18,7 +18,6 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { Mascot } from '../components/mascot/Fox';
 import { TextButton as NightTextButton } from '../components/night';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
@@ -456,9 +455,8 @@ export default function ImportScreen() {
 
         {phase.name === 'loading' && (
           <Animated.View entering={FadeIn.duration(200)} accessibilityLiveRegion="polite" testID="import-loading">
-            {/* The fox (small) and the dish, then three steps that tick. */}
+            {/* The dish, then three steps that tick. */}
             <View style={styles.loadingHead}>
-              <Mascot pose="studying" size={64} testID="import-fox" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={2}>
                   {dishName(preview?.title)}

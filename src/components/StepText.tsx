@@ -13,17 +13,18 @@ import { Text } from './Text';
  *
  * `plain` renders the other words yourself (Cook mode colours the amounts and times in them).
  */
-export function StepText({ text, ingredients, amountOf, style, onButter = false, quiet = false, plain, ...rest }: {
+export function StepText({ text, ingredients, amountOf, style, onButter = false, quiet = false, onPick, plain, ...rest }: {
   text: string;
   ingredients: Ingredient[];
   /** "700 g chicken thighs", for the bubble. */
-  amountOf: (ing: Ingredient) => string;
+  amountOf?: (ing: Ingredient) => string;
   style: StyleProp<TextStyle>;
   /** On Cook mode's butter background: the highlight is white. */
   onButter?: boolean;
   plain?: (words: string) => ReactNode;
-  /** Big step text: an ingredient is just underlined (still tap for how much), so the lines stay even. */
+  /** Big step text: an ingredient is just underlined, so the lines stay even. Tapping it calls `onPick` (no bubble). */
   quiet?: boolean;
+  onPick?: (ingredientId: string) => void;
 } & Omit<TextProps, 'style' | 'children'>) {
   const [open, setOpen] = useState<string | null>(null);
   // A comma or full stop right after a marked word goes with it, so a line never breaks between them.
@@ -58,7 +59,7 @@ export function StepText({ text, ingredients, amountOf, style, onButter = false,
                 accessibilityLabel={`${p.text}. Shows how much`}
                 onPress={() => {
                   haptics.select();
-                  setOpen((o) => (o === p.ingredient!.id ? null : p.ingredient!.id));
+                  onPick?.(p.ingredient!.id);
                 }}
                 style={styles.underline}
                 testID="step-ingredient">
@@ -91,7 +92,7 @@ export function StepText({ text, ingredients, amountOf, style, onButter = false,
           ),
         )}
       </Text>
-      {said ? (
+      {said && amountOf ? (
         <View style={[styles.bubble, { backgroundColor: roles.ink }]} accessibilityLiveRegion="polite" testID="step-bubble">
           <Text style={[typography.callout, { color: roles.onBrand, fontWeight: '600' }]}>{amountOf(said)}</Text>
         </View>

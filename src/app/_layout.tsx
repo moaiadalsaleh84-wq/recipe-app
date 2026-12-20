@@ -5,9 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { EntitlementSync } from '../components/EntitlementSync';
-import { CelebrationProvider } from '../components/Celebration';
 import { FinishReturn } from '../components/FinishReturn';
-import { ProgressWatcher } from '../components/ProgressWatcher';
 import { ReminderSync } from '../components/ReminderSync';
 import { SoundSync } from '../components/SoundSync';
 import { NotificationTaps } from '../components/NotificationTaps';
@@ -18,11 +16,9 @@ import { ImportUpkeep } from '../components/ImportUpkeep';
 import { StoreProvider, useStore } from '../state/store';
 import { TimersProvider } from '../state/timers';
 import { DevDevice } from '../components/DevDevice';
-import { LookProvider } from '../components/mascot/look';
 import { useTheme } from '../theme';
 import { fontFiles } from '../theme/brio';
 import { DISPLAY } from '../theme/typography';
-import { prefetchFoxArt } from '../lib/prefetch';
 
 // Keep the splash screen up until the fonts are loaded, so text never flashes in the wrong font.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -46,8 +42,6 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
-  // Every fox pose, ready before he first changes pose.
-  useEffect(prefetchFoxArt, []);
 
   const navTheme = useMemo(() => {
     const base = t.isDark ? DarkTheme : DefaultTheme;
@@ -90,14 +84,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.c.bg }}>
       <ThemeProvider value={navTheme}>
         <DevDevice>
-        <LookProvider>
         <StoreProvider>
           <ToastProvider>
             <StatusBar style={t.isDark ? 'light' : 'dark'} />
             <Hydrated>
               <TimersProvider>
-              <CelebrationProvider>
-              <ProgressWatcher />
               <FinishReturn />
               <ReminderSync />
               <SoundSync />
@@ -131,20 +122,12 @@ export default function RootLayout() {
                 <Stack.Screen name="cook-ingredients" options={fitSheet} />
                 {/* My notes on a recipe: a small sheet to write in. */}
                 <Stack.Screen name="recipe-notes" options={fitSheet} />
-                <Stack.Screen name="progress" options={{ animation: 'slide_from_right' }} />
-                <Stack.Screen name="badges" options={{ animation: 'slide_from_right' }} />
-                {/* Celebrations after cooking: full screen, they slide up; swipe down closes them (components/SwipeDown). */}
-                <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
-                <Stack.Screen name="challenge" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
-                <Stack.Screen name="recap" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="reminder" options={{ animation: 'slide_from_right' }} />
               </Stack>
-              </CelebrationProvider>
               </TimersProvider>
             </Hydrated>
           </ToastProvider>
         </StoreProvider>
-        </LookProvider>
         </DevDevice>
       </ThemeProvider>
       <Splash />

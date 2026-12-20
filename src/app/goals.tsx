@@ -11,7 +11,7 @@ import { useTheme } from '../theme';
 export default function Goals() {
   const t = useTheme();
   const { goals, setGoals } = useStore();
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
   return (
     <FitSheet header={<PageHeader title="Daily goals" mode="none" inSheet />} contentStyle={styles.body} footer={<Button label="Done" onPress={close} testID="goals-done" />} testID="goals-sheet">
         <View style={styles.row}>

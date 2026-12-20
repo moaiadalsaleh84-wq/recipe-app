@@ -66,7 +66,6 @@ export default function CookbookScreen() {
         {recipes.length === 0 ? (
           <EmptyState
             icon="book"
-            fox
             title={isFavorites ? 'No favorites yet' : 'Nothing in here yet'}
             message={isFavorites ? 'Tap the heart on a recipe to save it here.' : 'Open a recipe, tap ⋯ and save it here.'}
             action={{ label: 'Browse recipes', icon: 'book', onPress: () => router.dismissTo('/') }}

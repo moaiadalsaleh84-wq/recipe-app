@@ -104,7 +104,7 @@ export async function takePhoto(): Promise<string | null> {
  * 4:3 crop for the recipe page, a 1:1 crop for thumbnails (WebP under 300 KB), plus a blurhash shown
  * while they load. A sharper frame of the same video is used when there is one (YouTube). A picture
  * that is still too small to look sharp is marked `lowQuality`: the app shows the recipe's color
- * with the fox instead of a blurry, stretched image. Returns null when there is no picture to keep
+ * with a placeholder instead of a blurry, stretched image. Returns null when there is no picture to keep
  * (no link, offline, a broken image): the recipe is imported anyway, with the tinted placeholder.
  * Never throws. On web nothing is stored: the link itself is used (for testing only).
  */

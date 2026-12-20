@@ -5,35 +5,20 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
-import Animated, {
-  FadeIn,
-  FadeOut,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBar } from '../../components/BottomBar';
-import { ConfettiBurst } from '../../components/ConfettiBurst';
-import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, springs } from '../../motion';
-import { mainIngredient, rollBonus } from '../../lib/bonus';
-import { Medallion } from '../../components/Medallion';
-import { Icon, type IconName } from '../../components/Icon';
-import { useToast } from '../../components/ui/Toast';
+import { EASE_CUBIC, duration as motionDuration, springs } from '../../motion';
+import { mainIngredient } from '../../lib/bonus';
+import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/ui';
-import type { Ingredient, Rating, Recipe } from '../../data/mock';
+import type { Ingredient, Recipe } from '../../data/mock';
 import { clock, findTimer, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimers';
 import { haptics } from '../../lib/haptics';
-import { takePhoto } from '../../lib/photos';
-import { playSuccess } from '../../lib/sounds';
-import { duration, keepTogether } from '../../lib/text';
+import { keepTogether } from '../../lib/text';
 import { tipsForSteps } from '../../lib/chefTip';
-import { servedTitle } from '../../lib/servedTitle';
 import { ingredientsInStep, warnStepProblems } from '../../lib/steps';
 import { durationLabel, findTimers } from '../../lib/timers';
 import { convertStepText } from '../../lib/units';
@@ -42,27 +27,18 @@ import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
 import { radii, roles, useTheme } from '../../theme';
-import { PhotoFrame } from '../../components/PhotoFrame';
-import { Mascot } from '../../components/mascot/Fox';
-import { FadeUp, FloatHeart } from '../../components/Feel';
-import { Block } from '../../components/ui/Block';
 import { FoodIcon } from '../../components/FoodIcon';
 import { StepText } from '../../components/StepText';
-import { CountUp, PopIn } from '../../components/night';
 import { StepPager } from '../../components/StepPager';
-import { useStats } from '../../state/stats';
 import { prefetchHero } from '../../lib/prefetch';
-import { streakSticker } from '../../data/stickers';
-import { BADGES } from '../../lib/progress';
 import { PressableScale } from '../../components/ui/PressableScale';
+import { Finish } from '../../components/brio/Finish';
 import { Button as BrioButton, Grain, Tick } from '../../components/brio';
 import { useCompact } from '../../components/brio/compact';
 import { color, type } from '../../theme/brio';
-import { Button } from '../../components/ui/Button';
 import { Ring } from '../../components/ui/Ring';
-import { Chip } from '../../components/ui/Chip';
 import { clearGathered, setGathered, toggleGathered as toggleGatheredIn, useGathered } from '../../state/cookSession';
-import { forgetFinish, handedFinish, handFinish, rememberFinish, type FinishEntry } from '../../state/finishReturn';
+import { handedFinish, type FinishEntry } from '../../state/finishReturn';
 
 function CookMode() {
   const t = useTheme();
@@ -88,7 +64,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const store = useStore();
-  const { units, logCooked, rateCooked, setCookedPhoto, fun, claimBonus } = store;
+  const { units, logCooked, rateCooked, setCookedPhoto } = store;
 
   // Opened from another recipe's timer pill: straight to that timer's step.
   const [page, setPage] = useState(() => (finished ? recipe.steps.length + 1 : Math.min(Math.max(0, startStep), recipe.steps.length))); // 0 = get ready, 1..n = steps, n+1 = finish
@@ -96,7 +72,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // Shared with the "All ingredients" sheet (state/cookSession); cleared when Cook mode closes.
   const gathered = useGathered(recipe.id);
   useEffect(() => () => clearGathered(recipe.id), [recipe.id]);
-  // The cooking-history entry made when you finish, and your XP and level just before it.
+  // The cooking-history entry, made when you stamp the dinner.
   const [entry, setEntry] = useState<FinishEntry | null>(finished ?? null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
   const { timers, now, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
@@ -114,25 +90,16 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     if (recipe && recipe.source !== 'pantry-pop') warnStepProblems(recipe.title, recipe.steps, recipe.ingredients);
   }, [recipe]);
 
-  // One source for XP, the streak and the challenge (cooked dinners, leftovers and freezes).
-  const stats = useStats();
-
   const go = (p: number) => {
     const next = Math.max(0, Math.min(last, p));
     haptics.select();
     // A finished timer doesn't follow you to the next step. Running ones keep counting.
     for (const tm of timers) if (tm.status === 'ringing' || tm.status === 'done') stop(tm.id);
-    // Finishing logs the meal once: streak, XP and history update right away.
-    if (next === last && !entry) {
-      const before = { xpBefore: stats.xp, streakBefore: stats.streak, levelBefore: stats.level.level, badgesBefore: fun.badges };
-      const date = logCooked(recipe.id, servings);
-      // The one small surprise for finishing (see lib/bonus.ts): a tip, double XP, or a new sticker.
-      const bonus = surpriseFor(recipe, fun.stickers ?? []);
-      if (bonus.kind === 'lucky') claimBonus({ xp: bonus.xp });
-      if (bonus.kind === 'sticker') claimBonus({ sticker: bonus.id });
-      setEntry({ date, ...before, bonus });
-    }
     setPage(next);
+  };
+  // The stamp records the dinner, once.
+  const stampIt = () => {
+    if (!entry) setEntry({ date: logCooked(recipe.id, servings) });
   };
 
   const startTimer = (step: number, label: string, seconds: number, slot: string) => {
@@ -170,7 +137,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // Got it: a soft tick. The last one: a small "ready" moment (a chime and a success buzz).
   const toggleGathered = (key: string) => toggleGatheredIn(recipe.id, key, gatherTiles.map((g) => g.key));
   // Ingredient pills ticked off as they go in the pan (any step).
-  const [used, setUsed] = useState<Record<string, boolean>>({});
+  const [picked, setPicked] = useState<string | null>(null);
   // "I've got everything": ticks every chip and goes to the first step.
   const gotEverything = () => {
     setGathered(recipe.id, Object.fromEntries(gatherTiles.map((g) => [g.key, true])));
@@ -198,7 +165,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const timersFor = (step: number) => {
     const meta = recipe.stepMeta?.[step - 1];
     const text = stepTexts[step - 1];
-    const all = meta ? (meta.timerSeconds ? [{ label: durationLabel(meta.timerSeconds), seconds: meta.timerSeconds }] : []) : uniqueTimers(findTimers(text));
+    // A step with a time in its words always gets a timer, also when the recipe's data lists none.
+    const all = meta?.timerSeconds ? [{ label: durationLabel(meta.timerSeconds), seconds: meta.timerSeconds }] : uniqueTimers(findTimers(text));
     // The step that turns the oven on doesn't get a second, different preheat timer: the one from
     // Gather is the preheat (it floats here once started).
     return preheat && step === preheat.step && /preheat|oven/i.test(text) ? all.filter((x) => x.seconds !== preheat.seconds) : all;
@@ -251,12 +219,10 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
       <StepPage bottom={bar.height} active={step === page} timer={stepTimers.length > 0 ? timersOf(step, stepTimers) : null}>
         <StepText
           text={keepTogether(main)}
-          ingredients={recipe.ingredients}
-          amountOf={(ing) => {
-            const { name, qty } = partsOf(ing);
-            return `${qty} ${name}`.trim();
-          }}
+          // Only words that have a chip below can be tapped.
+          ingredients={inStep}
           quiet
+          onPick={(id) => setPicked((p) => (p === id ? null : id))}
           style={stepType}
           testID={step === page ? 'cook-step' : undefined}
           accessibilityRole="header"
@@ -266,12 +232,12 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
           <View style={ns.chips} testID={step === page ? 'in-step' : undefined}>
             {inStep.map((ing) => {
               const { name, qty } = partsOf(ing);
-              const on = !!used[ing.id];
+              const on = picked === ing.id;
               return (
-                // Tap one once it's in the pan: it dims (tap again to undo).
-                <PressableScale key={ing.id} onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" hitSlop={4} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={[ns.chip, on && { opacity: 0.45 }]}>
-                  {qty ? <Text style={ns.chipQty}>{qty}</Text> : null}
-                  <Text style={ns.chipName} numberOfLines={1}>
+                // Tapped (here or in the text), it turns black; its amount is on it. Same size, so nothing moves.
+                <PressableScale key={ing.id} onPress={() => setPicked(on ? null : ing.id)} haptic="tap" hitSlop={4} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${qty} ${name}`} style={[ns.chip, on && ns.chipOn]}>
+                  {qty ? <Text style={[ns.chipQty, on && ns.chipTextOn]}>{qty}</Text> : null}
+                  <Text style={[ns.chipName, on && ns.chipTextOn]} numberOfLines={1}>
                     {name}
                   </Text>
                 </PressableScale>
@@ -296,9 +262,10 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
           recipe={recipe}
           servings={servings}
           entry={entry}
+          onStamp={stampIt}
           onRate={(r) => entry && rateCooked(entry.date, r)}
           onPhoto={(uri) => entry && setCookedPhoto(entry.date, uri)}
-          onDone={goHome}
+          onClose={goHome}
         />
       ) : (
         <>
@@ -468,9 +435,6 @@ function preheatOf(steps: string[], units: 'metric' | 'us', stepMeta?: Recipe['s
   return null;
 }
 
-/** Rolls the dice for the small surprise. */
-const surpriseFor = (recipe: Recipe, found: string[]) => rollBonus(recipe, found, Math.random(), Math.random());
-
 /**
  * A page of Cook mode: it scrolls on its own over a soft fade, with its timer (if any) pinned underneath, always in view.
  * A step that fits doesn't scroll or bounce at all, so its text stays exactly where it is; a longer one scrolls
@@ -601,295 +565,6 @@ function TimerCard({ label, seconds, timer: tm, now, small, first, onStart, onPa
 }
 
 /* ------------------------------------------------------------------ */
-/* Finish                                                               */
-/* ------------------------------------------------------------------ */
-
-/** The bar at the bottom: 12 above, a 56pt button on its 4pt edge, 12 below (plus the home indicator). */
-const FINISH_BAR = 84;
-/** One line of news, and the space between two. */
-const ROW_GAP = 10;
-/** The orange block without its photo: 12 above the photo (plus the status bar), 12, the name, the title, 18 below, and its 6 pt edge. */
-const FINISH_BLOCK = 12 + 12 + 18 + 44 + 18 + 6;
-/** A butter row of news (12 + a 28 line + 12, and its edge), then the tiles (72 + edge), "How was it?" and its chips. */
-const EXTRA_ROW = 12 + 28 + 12 + 6;
-const FINISH_UNDER = 16 + (72 + 6) + 20 + 28 + 8 + 44 + 8;
-/** The fox's circle, half over the photo's bottom edge. */
-const FOX_SPOT = 88;
-
-/**
- * Finished: "Dinner's served.", the one screen after cooking. It all fits without scrolling: the
- * dish, the fox celebrating, how it was, and what this dinner did (time, XP, meals, the week's
- * challenge, the streak, and a new level, badge or small surprise) as single lines. Done goes home;
- * only a streak milestone (3, 7, 14, 30, 50, 100 days) gets its own screen first.
- */
-function Finish({ recipe, servings, entry, onRate, onPhoto, onDone }: { recipe: Recipe; servings: number; entry: FinishEntry | null; onRate: (r: Rating) => void; onPhoto: (uri: string) => void; onDone: () => void }) {
-  const t = useTheme();
-  const bar = useBottomBar();
-  const insets = useSafeAreaInsets();
-  const toast = useToast();
-  const { width, height } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
-  const stats = useStats();
-  const { fun, cooked } = useStore();
-  // The recipe's picture as it was: your photo pops in over it, even though it's the recipe's cover now.
-  const [before] = useState(recipe);
-  const [rating, setRating] = useState<Rating | null>(null);
-  // From the cooking history, so it's still here if this screen had to open again.
-  const photo = cooked.find((c) => c.date === entry?.date)?.photo ?? null;
-  const [taken, setTaken] = useState(false);
-  const celebrated = useRef(false);
-  useEffect(() => {
-    if (celebrated.current) return;
-    celebrated.current = true;
-    haptics.success();
-    playSuccess();
-  }, []);
-
-  const gained = entry ? Math.max(0, stats.xp - entry.xpBefore) : 0;
-  const { done, goal } = stats.challenge;
-  const streakUp = !!entry && stats.streak > entry.streakBefore;
-  const newLevel = entry && stats.level.level > entry.levelBefore ? stats.level : null;
-  const newBadges = entry ? BADGES.filter((b) => fun.badges.includes(b.id) && !entry.badgesBefore.includes(b.id)) : [];
-  const bonus = entry?.bonus;
-
-  // Only Done leaves this screen. If iOS closes it (or the whole app) behind the camera, it opens again.
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
-  }, []);
-  const snap = async () => {
-    if (entry) void rememberFinish({ recipeId: recipe.id, servings, entry });
-    try {
-      const uri = await takePhoto();
-      if (uri) {
-        setTaken(true);
-        onPhoto(uri);
-        haptics.success();
-        if (recipe.discover) toast({ message: 'Photo saved', icon: 'camera' });
-        else toast({ message: 'Set as recipe photo', icon: 'camera' });
-      }
-    } catch {
-      toast({ message: 'Couldn’t open the camera', tone: 'warning' });
-    }
-    void forgetFinish();
-    if (!here.current && entry) {
-      handFinish({ recipeId: recipe.id, servings, entry, at: Date.now() });
-      router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings), finish: '1' } });
-    }
-  };
-  const next = () => {
-    void forgetFinish();
-    if (streakUp && streakSticker(stats.streak)) router.replace('/streak');
-    else onDone();
-  };
-  const RATINGS: { value: Rating; label: string }[] = [
-    { value: 'meh', label: 'Not again' },
-    { value: 'yum', label: 'Good' },
-    { value: 'amazing', label: 'Loved it' },
-  ];
-
-  const zoom = useSharedValue(reduceMotion ? 1 : 1.04);
-  useEffect(() => {
-    zoom.set(withTiming(1, { duration: 600, easing: EASE_OUT }));
-  }, [zoom]);
-  const settle = useAnimatedStyle(() => ({ transform: [{ scale: zoom.get() }] }));
-  // Three coloured tiles with the numbers (XP, the streak, the week), then the rarer news as butter rows: a new badge, a level, a bonus.
-  const extras = [
-    newBadges.length > 0 && <FinishLine key="badge" lead={<Flip delay={LINES_AT + 3 * ROW_STAGGER}><Medallion icon={newBadges[0].icon} id={newBadges[0].id} size={28} /></Flip>} text={`New ${newBadges.length === 1 ? 'badge' : 'badges'}: ${newBadges.map((b) => b.title).join(', ')}`} testID="finish-badge" />,
-    newLevel && <FinishLine key="level" icon="star" color={roles.brand} text={`Level ${newLevel.level}: ${newLevel.title}`} testID="finish-level" />,
-    bonus?.kind === 'lucky' && <FinishLine key="lucky" icon="bolt" color={roles.brand} text={`Lucky pan: ${bonus.xp} XP extra`} testID="bonus-lucky" />,
-    bonus?.kind === 'sticker' && <FinishLine key="sticker" icon="gift" color={roles.brand} text={`New sticker: ${bonus.name}`} testID="bonus-sticker" />,
-  ].filter(Boolean);
-  // Worked out once, from the first frame, and kept: the page never changes height. Room for the rows there are (plus one when
-  // a first badge may still arrive), so no empty gap; more is rare and scrolls.
-  const [layout] = useState(() => {
-    const rows = extras.length + (newBadges.length === 0 && cooked.length <= 1 ? 1 : 0);
-    const under = FINISH_UNDER + rows * (EXTRA_ROW + ROW_GAP);
-    const block = insets.top + FINISH_BLOCK;
-    return { rows, photoH: Math.round(Math.max(140, Math.min((width - 40) * 0.75, height - insets.bottom - FINISH_BAR - block - under))) };
-  });
-  // The fox lands, then the confetti.
-  const FOX_AT = 200;
-
-  return (
-    <View style={{ flex: 1, backgroundColor: roles.bg }}>
-      {/* The block is orange behind the clock. */}
-      <StatusBar style="light" animated />
-      <View style={styles2.edge}>
-        <View style={[styles2.block, { paddingTop: insets.top + 12 }]}>
-          {/* The photo settles from a touch too big. */}
-          <View style={[styles2.photo, { height: layout.photoH }]}>
-            <Animated.View style={settle}>
-              <PhotoFrame recipe={before} hero radius={radii.card} iconSize={56} style={{ width: width - 40, height: layout.photoH }} />
-            </Animated.View>
-            {/* Your photo pops in over the recipe's, once the camera has slid away. */}
-            {photo && (
-              <PopIn key={photo} delay={taken && Platform.OS !== 'web' ? 350 : 0} style={StyleSheet.absoluteFill}>
-                <PhotoFrame uri={photo} radius={radii.card} accessibilityLabel="Your photo of the dish" style={{ width: width - 40, height: layout.photoH }} />
-              </PopIn>
-            )}
-          </View>
-          {/* The fox, over the photo's bottom right corner. */}
-          <View pointerEvents="none" style={[styles2.foxPlace, { top: insets.top + 12 + layout.photoH - FOX_SPOT + 16 }]}>
-            <PopIn delay={FOX_AT} style={styles2.foxSpot}>
-              <Mascot pose="celebration" size={FOX_SPOT} popIn={false} testID="finish-fox" />
-            </PopIn>
-          </View>
-          <Text style={[t.type.footnote, { color: roles.onBrand, marginTop: 12, marginRight: FOX_SPOT }]} numberOfLines={1}>{`${recipe.title} · For ${servings} · ${duration(recipe.minutes)}`}</Text>
-          <Animated.View entering={celebrateIn(60, reduceMotion)}>
-            <Text style={[t.type.display, { color: roles.onBrand, marginRight: FOX_SPOT - 20 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" testID="finish-title">
-              {servedTitle(recipe)}
-            </Text>
-          </Animated.View>
-        </View>
-      </View>
-      {/* Fits without scrolling; it can only scroll with very large text. */}
-      <ScrollView style={styles2.finishScroll} contentContainerStyle={[styles2.finishContent, { paddingBottom: bar.height + 8 }]} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} testID="finish-content">
-        <View style={styles2.tiles}>
-          <FadeUp delay={LINES_AT} style={styles2.tile}>
-            <Block color="butter" radius={20} style={styles2.tileIn}>
-              <View testID="finish-stats">
-                <CountUp to={gained} from={0} delay={LINES_AT + 150} format={(n) => `+${n}`} style={[t.type.title1, { color: roles.ink }]} />
-                <Text style={[t.type.footnote, styles2.tileLabel, { color: roles.ink }]}>XP</Text>
-              </View>
-            </Block>
-          </FadeUp>
-          {stats.streak > 0 && (
-            <FadeUp delay={LINES_AT + ROW_STAGGER} style={styles2.tile}>
-              <Block color="orange" radius={20} style={styles2.tileIn}>
-                <View testID="finish-streak">
-                  <View style={styles2.flameRow}>
-                    <CountUp to={stats.streak} from={entry?.streakBefore} delay={LINES_AT + ROW_STAGGER + 150} format={String} style={[t.type.title1, { color: roles.onBrand }]} />
-                    <Grow delay={LINES_AT + ROW_STAGGER}><Icon name="flameFill" filled size={20} color={roles.butter} /></Grow>
-                  </View>
-                  <Text style={[t.type.footnote, styles2.tileLabel, { color: roles.onBrand }]}>day streak</Text>
-                </View>
-              </Block>
-            </FadeUp>
-          )}
-          <FadeUp delay={LINES_AT + 2 * ROW_STAGGER} style={styles2.tile}>
-            <Block color="basil" radius={20} style={styles2.tileIn}>
-              <View testID="finish-challenge" accessible accessibilityLabel={`${done} of ${goal} dinners this week`}>
-                <Text style={[t.type.title1, { color: roles.onBrand }]}>{`${done}/${goal}`}</Text>
-                <Text style={[t.type.footnote, styles2.tileLabel, { color: roles.onBrand }]}>this week</Text>
-              </View>
-            </Block>
-          </FadeUp>
-        </View>
-        <View style={[styles2.extras, { minHeight: layout.rows * EXTRA_ROW + Math.max(0, layout.rows - 1) * ROW_GAP }]}>
-          {extras.map((line, i) => (
-            <FadeUp key={i} delay={LINES_AT + (3 + i) * ROW_STAGGER}>
-              <Block color="butter" radius={18} style={styles2.extra}>
-                {line}
-              </Block>
-            </FadeUp>
-          ))}
-        </View>
-
-        <Text style={[t.type.title2, { color: t.c.ink, marginTop: 20 }]}>How was it?</Text>
-        <View style={styles2.ratings} accessibilityRole="radiogroup" accessibilityLabel="How it was">
-          {RATINGS.map((r) => (
-            <View key={r.value} style={{ flex: 1 }}>
-              <Chip
-                fill
-                style={{ flex: 1 }}
-                label={r.label}
-                icon={r.value === 'amazing' ? 'heart' : undefined}
-                selected={rating === r.value}
-                accessibilityLabel={r.label}
-                onPress={() => {
-                  setRating(r.value);
-                  onRate(r.value);
-                }}
-                testID={`rate-${r.value}`}
-              />
-              {r.value === 'amazing' && rating === 'amazing' && <FloatHeart />}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-      <BottomBar bar={bar}>
-        <Button kind="secondary" icon="camera" label={photo ? 'Change photo' : 'Add photo'} onPress={snap} faceStyle={{ paddingHorizontal: 20 }} accessibilityLabel={photo ? 'Change the photo of your plate' : 'Add a photo of your plate'} />
-        <Button label="Done" onPress={next} style={{ flex: 1 }} testID="finish-done" />
-      </BottomBar>
-      {/* One burst once the fox has landed, over everything; nothing after it. */}
-      <ConfettiBurst count={36} delay={FOX_AT + 250} />
-    </View>
-  );
-}
-
-/** A flame that grows into place. */
-function Grow({ delay, children }: { delay: number; children: ReactNode }) {
-  const reduce = useReducedMotion();
-  const v = useSharedValue(reduce ? 1 : 0.3);
-  useEffect(() => {
-    if (!reduce) v.set(withDelay(delay, withSpring(1, springs.pop)));
-  }, [delay, reduce, v]);
-  const s = useAnimatedStyle(() => ({ transform: [{ scale: v.get() }] }));
-  return <Animated.View style={[{ width: 18, alignItems: 'center', transformOrigin: 'bottom' }, s]}>{children}</Animated.View>;
-}
-
-/** A new badge turning over into view, like a card. */
-function Flip({ delay, children }: { delay: number; children: ReactNode }) {
-  const reduce = useReducedMotion();
-  const v = useSharedValue(reduce ? 1 : 0);
-  useEffect(() => {
-    if (!reduce) v.set(withDelay(delay, withSpring(1, { duration: 400, dampingRatio: 0.7 })));
-  }, [delay, reduce, v]);
-  const s = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get() * 2), transform: [{ perspective: 400 }, { rotateY: `${(1 - v.get()) * 180}deg` }] }));
-  return <Animated.View style={s}>{children}</Animated.View>;
-}
-
-/** When the lines under the photo start to appear, and the time between two. */
-const LINES_AT = 500;
-const ROW_STAGGER = 120;
-
-/** One piece of news on the Dinner's served screen: a small icon and a line. */
-function FinishLine({ icon, color, lead, text, after, testID }: { icon?: IconName; color?: string; /** In place of the icon (a new badge). */ lead?: ReactNode; text: ReactNode; /** Quieter words after it. */ after?: string; testID?: string }) {
-  const t = useTheme();
-  return (
-    <View style={styles2.line} testID={testID}>
-      {lead ?? (icon ? <View style={{ width: 28, alignItems: 'center' }}><Icon name={icon} filled size={18} color={color ?? t.c.ink} weight="bold" /></View> : null)}
-      {typeof text === 'string' ? (
-        <Text style={[t.type.headline, { color: t.c.ink, flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {text}
-        </Text>
-      ) : (
-        text
-      )}
-      {after ? (
-        <Text style={[t.type.callout, { color: t.c.ink2, flex: 1 }]} numberOfLines={1}>
-          {after}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-const styles2 = StyleSheet.create({
-  finishScroll: { flex: 1 },
-  finishContent: { paddingHorizontal: 20, paddingTop: 20 },
-  edge: { backgroundColor: roles.brandPressed, borderBottomLeftRadius: radii.sheet, borderBottomRightRadius: radii.sheet, borderCurve: 'continuous' },
-  block: { backgroundColor: roles.brand, marginBottom: 6, paddingHorizontal: 20, paddingBottom: 18, borderBottomLeftRadius: radii.sheet, borderBottomRightRadius: radii.sheet, borderCurve: 'continuous' },
-  photo: { overflow: 'hidden', borderRadius: radii.card },
-  foxPlace: { position: 'absolute', right: 28, width: FOX_SPOT, height: FOX_SPOT, zIndex: 2 },
-  foxSpot: { width: FOX_SPOT, height: FOX_SPOT, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  tile: { flex: 1 },
-  tileIn: { paddingHorizontal: 12, paddingVertical: 10 },
-  tileLabel: { fontWeight: '700' },
-  flameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  extras: { gap: ROW_GAP, marginTop: 10 },
-  extra: { paddingHorizontal: 16, paddingVertical: 12 },
-  // Always one row: three equal chips.
-  ratings: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
-});
-
-/* ------------------------------------------------------------------ */
 /* Helpers                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -947,6 +622,8 @@ const ns = StyleSheet.create({
   checkOn: { backgroundColor: color.basil, borderColor: color.basil },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   chip: { ...WHITE_CARD, flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 16 },
+  chipOn: { backgroundColor: color.ink },
+  chipTextOn: { color: color.paper },
   chipQty: { fontSize: 15, fontWeight: '700', color: color.ink },
   chipName: { flexShrink: 1, fontSize: 15, color: color.ink },
   tip: { flexDirection: 'row', gap: 10, marginTop: 16, padding: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.55)' },

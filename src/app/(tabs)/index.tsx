@@ -198,7 +198,7 @@ export default function Today() {
                 {days.map((d) => {
                   const eaten = getRecipe(d.cooked);
                   const dish = eaten ?? d.recipe;
-                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : d.cooking ? 'nothing fits your diet' : 'night off'}`;
+                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : 'off'}`;
                   return (
                     <Pressable key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={[styles.aheadDay, { width: day }]} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
                       {dish ? (
@@ -212,7 +212,7 @@ export default function Today() {
                         </View>
                       ) : (
                         <View style={[styles.off, round]}>
-                          <Text maxFontSizeMultiplier={1} style={styles.offText}>{d.cooking ? 'None' : 'Off'}</Text>
+                          <Text maxFontSizeMultiplier={1} style={styles.offText}>Off</Text>
                         </View>
                       )}
                       <Text maxFontSizeMultiplier={1} style={[styles.aheadName, !dish && styles.mute]}>

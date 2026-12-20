@@ -13,7 +13,6 @@ import { AppState, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MASCOT_NAME } from '../components/mascot/Mascot';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui';
@@ -85,7 +84,7 @@ export function TimersProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
     const ops = planAlerts(sent.current, timers);
     sent.current = timers;
-    applyAlerts(ops, { buddyName: MASCOT_NAME, doneLine: 'Come take a look!' });
+    applyAlerts(ops, { buddyName: 'Brio', doneLine: 'Come take a look!' });
   }, [timers, loaded]);
 
   /* ---------- the clock: only while the app is open ---------- */

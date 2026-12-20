@@ -161,38 +161,9 @@ export type AlertContext = { buddyName: string; doneLine: string };
 
 const notifId = (timerId: string) => `${NOTIF_PREFIX}${timerId}`;
 
-/** Biscuit's face for the Live Activity, copied once into the folder the widget extension can read. */
-let faceCache: CookTimerActivityProps['faces'] | null = null;
-const FACE_ASSETS: Record<'calm' | 'worried' | 'alarm', number> = {
-  calm: require('../../assets/live-activity/biscuit-calm.png'),
-  worried: require('../../assets/live-activity/biscuit-worried.png'),
-  alarm: require('../../assets/live-activity/biscuit-alarm.png'),
-};
-
+/** The Live Activity shows no face (no mascot). */
 async function faces(): Promise<CookTimerActivityProps['faces']> {
-  if (faceCache) return faceCache;
-  const empty = { calm: '', worried: '', alarm: '' };
-  const w = W();
-  if (!w?.mod.widgetsDirectory) return empty;
-  try {
-    const { Asset } = await import('expo-asset');
-    const { Directory, File } = await import('expo-file-system');
-    const dir = new Directory(w.mod.widgetsDirectory);
-    const out = { ...empty };
-    for (const mood of ['calm', 'worried', 'alarm'] as const) {
-      // "v2": the redesigned Biscuit. A new name, so old copies aren't reused.
-      const dest = new File(dir, `cook-timer-biscuit-v2-${mood}.png`);
-      if (!dest.exists) {
-        const asset = await Asset.fromModule(FACE_ASSETS[mood]).downloadAsync();
-        if (asset.localUri) await new File(asset.localUri).copy(dest);
-      }
-      out[mood] = dest.uri;
-    }
-    faceCache = out;
-    return out;
-  } catch {
-    return empty; // the layout falls back to a timer symbol
-  }
+  return {} as CookTimerActivityProps['faces'];
 }
 
 function activityProps(t: CookTimer, ctx: AlertContext, faces: CookTimerActivityProps['faces']): CookTimerActivityProps {

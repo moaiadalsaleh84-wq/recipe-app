@@ -46,7 +46,7 @@ export default function ReminderScreen() {
   // Only a real dish of yours is shown as the example.
   const recipe = tonight?.recipe;
   const example = recipe ? reminderBody({ title: recipe.title, minutes: recipe.minutes, ...pantryMatch(recipe, pantry) }) : 'Save a recipe first: your ideas come from what you save.';
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
   const save = async () => {
     // Saved and closed with the tap; off again if notifications turn out not to be allowed.
     setProfile({ reminder: { enabled: true, time } });

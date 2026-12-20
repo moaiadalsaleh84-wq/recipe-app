@@ -92,7 +92,7 @@ export default function DevSystem() {
         {allRecipes[0] ? <RecipeCard recipe={allRecipes[0]} width={164} /> : null}
 
         <SectionHeader title="Empty state" />
-        <EmptyState fox title="Nothing planned yet" message="Pick tonight’s dinner to start the week." action={{ label: 'Plan tonight', onPress: () => {} }} />
+        <EmptyState title="Nothing planned yet" message="Pick tonight’s dinner to start the week." action={{ label: 'Plan tonight', onPress: () => {} }} />
       </ScrollView>
       <BottomBar bar={bar}>
         <Button kind="secondary" label="Show a toast" onPress={() => toast({ message: 'Recipe deleted', icon: 'trash', tone: 'info' })} />

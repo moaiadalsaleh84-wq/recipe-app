@@ -4,7 +4,6 @@ import { AppState, Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import { NavigationContext } from 'expo-router/react-navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { BuddyId } from '../components/cats/types';
 import { emptyProfile, type Profile } from '../data/onboarding';
 import { restartedProfile } from '../lib/answers';
 import type { RecipeDraft } from '../lib/importApi';
@@ -35,7 +34,6 @@ import { normalizeSourceUrl, removeDuplicateImports } from '../lib/sourceLink';
 
 /** Everything that survives an app restart. */
 type Saved = {
-  buddy: BuddyId | null;
   favorites: string[];
   plan: WeekPlan;
   groceries: GroceryItem[];
@@ -73,7 +71,6 @@ const STORAGE_KEY = 'recipe-app-state-v1';
 export { groceryName } from '../lib/groceries';
 
 const initialSaved: Saved = {
-  buddy: null,
   // A new user starts empty: no pretend favorites, plans or shopping lists.
   favorites: [],
   plan: {},
@@ -105,24 +102,12 @@ export const FREE_LIMITS = { customRecipes: 5, cookbooks: 3, imports: 10, pantry
  */
 type Store = Saved & {
   hydrated: boolean;
-  setBuddy: (b: BuddyId) => void;
   setProfile: (p: Partial<Profile>) => void;
   completeOnboarding: () => void;
   /** Dev page only: show onboarding again, with its answers cleared. Recipes and history stay. */
   restartOnboarding: () => void;
   setPro: (e: Entitlement | null) => void;
-  /** Fun counters */
-  addPet: () => void;
-  /** The after-cook surprise: extra XP (Lucky pan) or a sticker for the Sticker book. */
-  claimBonus: (b: { xp?: number; sticker?: string }) => void;
-  addListDone: () => void;
-  addStickers: (ids: string[]) => void;
-  unlockBadges: (ids: string[]) => void;
-  setLastLevel: (n: number) => void;
   markImportHintSeen: () => void;
-  markXpHintSeen: () => void;
-  /** The fox offered the dinner reminder (yes or no, he won't ask again). */
-  markReminderAsked: () => void;
   /** Remembers that a one-time fix for saved imports has run. */
   markUpkeepDone: (job: string) => void;
   isPro: boolean;
@@ -169,15 +154,6 @@ type Store = Saved & {
   logCooked: (recipeId: string, servings: number) => string;
   /** "How'd it taste?" on the Finish screen. */
   rateCooked: (date: string, rating: Rating) => void;
-  /** "Log leftovers": today counts for the streak. */
-  logLeftovers: (recipeId?: string) => void;
-  /** "Use a freeze": today keeps the streak without cooking. */
-  /** Use the week's freeze: today ("night out"), or a past day you missed (repairing the streak). */
-  spendFreeze: (date?: string) => void;
-  /** "Claim reward" on a finished weekly challenge (+100 XP, once per week). */
-  claimChallenge: (weekKey: string) => void;
-  /** The weekly recap for this week was shown. */
-  markRecapSeen: (weekKey: string) => void;
   /** "Snap your plate": a photo of what you cooked. */
   setCookedPhoto: (date: string, photo: string) => void;
 
@@ -410,7 +386,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setNote = useCallback((id: string, text: string) => update((s) => ({ notes: { ...s.notes, [id]: text } })), [update]);
   const setUnits = useCallback((units: Units) => update(() => ({ units })), [update]);
   const setGoals = useCallback((goals: Goals) => update(() => ({ goals })), [update]);
-  const setBuddy = useCallback((buddy: BuddyId) => update(() => ({ buddy })), [update]);
   const setProfile = useCallback((p: Partial<Profile>) => update((s) => ({ profile: { ...s.profile, ...p } })), [update]);
   const completeOnboarding = useCallback(() => update(() => ({ onboarded: true })), [update]);
   const restartOnboarding = useCallback(
@@ -418,33 +393,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [update],
   );
   const setPro = useCallback((pro: Entitlement | null) => update(() => ({ pro })), [update]);
-  const addPet = useCallback(() => update((s) => ({ fun: { ...s.fun, pets: s.fun.pets + 1 } })), [update]);
-  const claimBonus = useCallback(
-    (b: { xp?: number; sticker?: string }) =>
-      update((s) => {
-        const have = s.fun.stickers ?? [];
-        return { fun: { ...s.fun, bonusXp: (s.fun.bonusXp ?? 0) + (b.xp ?? 0), stickers: b.sticker && !have.includes(b.sticker) ? [...have, b.sticker] : have } };
-      }),
-    [update],
-  );
-  /** Adds stickers to the book (the ones that come with a level). */
-  const addStickers = useCallback(
-    (ids: string[]) =>
-      update((s) => {
-        const have = s.fun.stickers ?? [];
-        const add = ids.filter((id) => !have.includes(id));
-        return add.length ? { fun: { ...s.fun, stickers: [...have, ...add] } } : {};
-      }),
-    [update],
-  );
-  const addListDone = useCallback(() => update((s) => ({ fun: { ...s.fun, listsDone: s.fun.listsDone + 1 } })), [update]);
-  const unlockBadges = useCallback(
-    (ids: string[]) => update((s) => ({ fun: { ...s.fun, badges: [...s.fun.badges, ...ids.filter((id) => !s.fun.badges.includes(id))] } })),
-    [update],
-  );
-  const setLastLevel = useCallback((n: number) => update((s) => ({ fun: { ...s.fun, lastLevel: n } })), [update]);
-  const markXpHintSeen = useCallback(() => update((s) => (s.fun.seenXpHint ? {} : { fun: { ...s.fun, seenXpHint: true } })), [update]);
-  const markReminderAsked = useCallback(() => update((s) => (s.fun.askedReminder ? {} : { fun: { ...s.fun, askedReminder: true } })), [update]);
   const markImportHintSeen = useCallback(() => update((s) => (s.fun.seenImportHint ? {} : { fun: { ...s.fun, seenImportHint: true } })), [update]);
   const markUpkeepDone = useCallback(
     (job: string) => update((s) => (s.fun.upkeep?.includes(job) ? {} : { fun: { ...s.fun, upkeep: [...(s.fun.upkeep ?? []), job] } })),
@@ -456,16 +404,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       update((s) => ({ cooked: [{ recipeId, servings, date }, ...s.cooked] }));
       return date;
     },
-    [update],
-  );
-  const logLeftovers = useCallback((recipeId?: string) => update((s) => ({ leftovers: [{ date: new Date().toISOString(), recipeId }, ...s.leftovers] })), [update]);
-  const spendFreeze = useCallback((date?: string) => update((s) => ({ freezes: [date ?? new Date().toISOString(), ...s.freezes] })), [update]);
-  const claimChallenge = useCallback(
-    (weekKey: string) => update((s) => (s.fun.challenges?.includes(weekKey) ? {} : { fun: { ...s.fun, challenges: [...(s.fun.challenges ?? []), weekKey] } })),
-    [update],
-  );
-  const markRecapSeen = useCallback(
-    (weekKey: string) => update((s) => (s.fun.recapsSeen?.includes(weekKey) ? {} : { fun: { ...s.fun, recapsSeen: [...(s.fun.recapsSeen ?? []), weekKey] } })),
     [update],
   );
   const rateCooked = useCallback(
@@ -610,20 +548,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...saved,
       customRecipes,
       hydrated,
-      setBuddy,
       setProfile,
       completeOnboarding,
       restartOnboarding,
       setPro,
-      addPet,
-      claimBonus,
-      addListDone,
-      addStickers,
-      unlockBadges,
-      setLastLevel,
       markImportHintSeen,
-      markXpHintSeen,
-      markReminderAsked,
       markUpkeepDone,
       isPro: entitlementActive(saved.pro),
       countImport,
@@ -651,10 +580,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setGoals,
       logCooked,
       rateCooked,
-      logLeftovers,
-      spendFreeze,
-      claimChallenge,
-      markRecapSeen,
       setCookedPhoto,
       category,
       tags,
@@ -677,7 +602,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearCompleted,
     }),
     [
-      saved, customRecipes, hydrated, setBuddy, setProfile, completeOnboarding, restartOnboarding, setPro, addPet, claimBonus, addListDone, addStickers, unlockBadges, setLastLevel, markImportHintSeen, markXpHintSeen, markReminderAsked, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, logLeftovers, spendFreeze, claimChallenge, markRecapSeen, setCookedPhoto,
+      saved, customRecipes, hydrated, setProfile, completeOnboarding, restartOnboarding, setPro, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted,
