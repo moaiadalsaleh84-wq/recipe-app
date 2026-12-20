@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Recipe } from '../src/data/mock.ts';
-import { weekPlan, weeksInRow } from '../src/lib/dinnerPlan.ts';
+import { comingDinners, weekPlan, weeksInRow } from '../src/lib/dinnerPlan.ts';
+import { replan } from '../src/lib/firstWeek.ts';
 
-const recipe = (id: string, minutes: number) => ({ id, title: id, minutes, category: 'Dinner' }) as unknown as Recipe;
+const recipe = (id: string, minutes: number) => ({ id, title: id, minutes, category: 'Dinner', tags: [], ingredients: [], nutrition: { calories: 500, protein: 20, carbs: 30, fat: 10 } }) as unknown as Recipe;
 const saved = [recipe('a', 20), recipe('slow', 90), recipe('b', 30)];
 // Monday 14 December 2026.
 const base = { now: new Date(2026, 11, 14, 9), nights: 3, maxMinutes: 45, weekendsLonger: true, saved, cooked: [] as { recipeId: string; date: string }[] };
@@ -38,4 +39,21 @@ test('weeks in a row', () => {
   assert.deepEqual(weeksInRow([on(1), on(8)], now), { count: 2, thisWeek: false });
   assert.deepEqual(weeksInRow([on(1), on(8), on(15)], now), { count: 3, thisWeek: true });
   assert.deepEqual(weeksInRow([on(1), on(15)], now), { count: 1, thisWeek: true });
+});
+
+test('an accepted dinner comes first on its night; saves fill the others', () => {
+  const planned = { '2026-12-14': recipe('mine', 45) };
+  const week = weekPlan({ ...base, planned });
+  assert.deepEqual(week.map((d) => d.recipe?.id), ['mine', undefined, 'a', undefined, 'b', undefined, undefined]);
+  assert.equal(weekPlan({ ...base, saved: [], planned })[0].recipe?.id, 'mine');
+  // Seen from the Sunday before, the accepted Monday is coming.
+  assert.deepEqual(comingDinners({ ...base, saved: [], planned, now: new Date(2026, 11, 13, 9) }).map((d) => d.recipe?.id), ['mine']);
+});
+
+test('changing an answer picks the accepted week again, from today on', () => {
+  const recipes = ['a', 'b', 'c', 'd'].map((id) => recipe(id, 20));
+  const accepted = [{ date: '2026-12-21', recipeId: 'a' }];
+  const answers = { nights: 3, maxMinutes: 45, weekendsLonger: false, diets: [], recipes };
+  assert.deepEqual(replan(accepted, answers, new Date(2026, 11, 20, 9)).map((d) => d.date), ['2026-12-21', '2026-12-23', '2026-12-25']);
+  assert.deepEqual(replan(accepted, answers, new Date(2026, 11, 28, 9)), accepted);
 });

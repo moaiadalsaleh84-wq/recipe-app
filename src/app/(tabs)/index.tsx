@@ -21,7 +21,7 @@ import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { duration } from '../../lib/text';
-import { useSavedDinners, useTonightPick } from '../../lib/tonightPick';
+import { usePlannedDinners, useSavedDinners, useTonightPick } from '../../lib/tonightPick';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 
@@ -38,6 +38,7 @@ export default function Today() {
   const { width } = useWindowDimensions();
   const { canImport } = useProGate();
   const { saves, dinners } = useSavedDinners();
+  const planned = usePlannedDinners();
   const [shift, setShift] = useState(0);
   const { tonight, ideas } = useTonightPick(shift);
   // The clock and "today" are read again each time you come back.
@@ -46,7 +47,7 @@ export default function Today() {
   const [under, setUnder] = useState(false);
 
   const { nightsPerWeek, maxMinutes, weekendsLonger } = answersOf(profile);
-  const week = weekPlan({ now, nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked });
+  const week = weekPlan({ now, nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned });
   const today = dayKey(now);
   const run = weeksInRow(cooked.map((c) => c.date), now);
   const doneToday = getRecipe(week.find((d) => dayKey(d.date) === today)?.cooked);
@@ -58,7 +59,10 @@ export default function Today() {
 
   const save = () => (canImport ? router.push('/import') : showPaywall('imports'));
   const open = (r: Recipe) => router.push({ pathname: '/recipe/[id]', params: { id: r.id } });
-  const shown = doneToday ?? tonight?.recipe;
+  // Nothing for tonight yet, but the week you accepted is still ahead: its next dinner, never "save your first".
+  const next = Object.keys(planned).sort().find((k) => k > today && !cookedIds.has(planned[k].id));
+  const shown = doneToday ?? tonight?.recipe ?? (next ? planned[next] : undefined);
+  const nextDay = !doneToday && !tonight && next ? DAY_LONG[new Date(`${next}T12:00:00`).getDay()] : '';
 
   return (
     <View style={styles.page}>
@@ -138,7 +142,7 @@ export default function Today() {
                 <Pressable onPress={() => open(shown)} accessibilityRole="button" accessibilityLabel={`Open ${shown.title}`} style={[styles.pic, { height: picHeight }]} testID="today-photo">
                   <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} />
                   <View style={[styles.glass, { left: 12 }]}>
-                    <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{doneToday ? 'Cooked today' : tonight?.fromPlan ? 'From your plan' : 'From your saves'}</Text>
+                    <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{doneToday ? 'Cooked today' : nextDay ? `Planned for ${nextDay}` : tonight?.fromPlan ? 'Planned for tonight' : 'From your saves'}</Text>
                   </View>
                   <View style={[styles.glass, { right: 12 }]}>
                     <Icon name="clock" size={14} color={color.ink} />

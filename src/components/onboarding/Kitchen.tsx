@@ -90,7 +90,7 @@ export function Diet({ picked, onPick, onNone }: { picked: string[]; onPick: (v:
   );
 }
 
-const TIMES = [
+export const TIMES = [
   { max: 15, label: '15' },
   { max: 30, label: '30' },
   { max: 45, label: '45' },
@@ -157,7 +157,7 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
 
 /** 16:00 to 22:00, every half hour. */
 const SLOTS = Array.from({ length: 13 }, (_, i) => clock(16 * 60 + i * 30));
-const NIGHTS = [2, 3, 4, 5, 7];
+const NIGHTS = [2, 3, 4, 5, 6, 7];
 
 export function When({ dinner, onDinner, nights, onNights }: { dinner: string; onDinner: (v: string) => void; nights: number; onNights: (n: number) => void }) {
   const compact = useCompact();

@@ -2,24 +2,31 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Chip, Screen } from '../components/brio';
-import { DIETS, TABLES } from '../components/onboarding/Kitchen';
+import { DIETS, TABLES, TIMES } from '../components/onboarding/Kitchen';
 import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
 import { answersOf } from '../lib/answers';
-import { weekPlan } from '../lib/dinnerPlan';
+import { comingDinners } from '../lib/dinnerPlan';
 import { clock, ideaTime, minutesOf } from '../lib/dinnerTime';
-import { DAY_NAMES } from '../lib/firstWeek';
-import { useSavedDinners } from '../lib/tonightPick';
+import { DAY_NAMES, replan } from '../lib/firstWeek';
+import { usePlannedDinners, useSavedDinners } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
-const NIGHTS = [2, 3, 4, 5, 7];
+const NIGHTS = [2, 3, 4, 5, 6, 7];
 
 export default function YourWeek() {
-  const { profile, setProfile, cooked } = useStore();
+  const { profile, setProfile, cooked, allRecipes, pantry } = useStore();
+  const planned = usePlannedDinners();
   const { dinners } = useSavedDinners();
   const { household, nightsPerWeek: nights, dinnerTime, maxMinutes, weekendsLonger } = answersOf(profile);
-  const coming = weekPlan({ now: new Date(), nights, maxMinutes, weekendsLonger, saved: dinners, cooked }).filter((d) => d.recipe);
+  const coming = comingDinners({ now: new Date(), nights, maxMinutes, weekendsLonger, saved: dinners, cooked, planned });
+  // An answer that decides what's for dinner also picks your accepted week again.
+  const answer = (patch: Partial<typeof profile>) => {
+    const a = answersOf({ ...profile, ...patch });
+    const firstWeek = replan(profile.firstWeek ?? [], { nights: a.nightsPerWeek, maxMinutes: a.maxMinutes, weekendsLonger: a.weekendsLonger, diets: a.diets, goal: profile.goals, pantry, recipes: allRecipes }, new Date());
+    setProfile({ ...patch, firstWeek });
+  };
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   // The daily idea moves with dinner: an hour before it.
   const move = (by: number) => {
@@ -28,7 +35,7 @@ export default function YourWeek() {
   };
   const toggle = (id: string) => {
     const diets = profile.diets as string[];
-    setProfile({ diets: (diets.includes(id) ? diets.filter((d) => d !== id) : [...diets, id]) as typeof profile.diets });
+    answer({ diets: (diets.includes(id) ? diets.filter((d) => d !== id) : [...diets, id]) as typeof profile.diets });
   };
 
   return (
@@ -43,10 +50,20 @@ export default function YourWeek() {
       </Text>
 
       <Text style={[type.s, styles.label]}>Nights you cook</Text>
-      <View style={styles.chips}>
+      <View style={[styles.chips, { gap: 6 }]}>
         {NIGHTS.map((n) => (
-          <Chip key={n} large label={String(n)} selected={nights === n} onPress={() => setProfile({ nightsPerWeek: n })} />
+          <Chip key={n} large label={String(n)} selected={nights === n} onPress={() => answer({ nightsPerWeek: n })} />
         ))}
+      </View>
+
+      <Text style={[type.s, styles.label]}>On a weeknight, dinner can take</Text>
+      <View style={styles.chips}>
+        {TIMES.map((t) => (
+          <Chip key={t.max} large label={`${t.label} min`} selected={maxMinutes === t.max} onPress={() => answer({ maxMinutes: t.max })} />
+        ))}
+      </View>
+      <View style={[styles.chips, { marginTop: 8 }]}>
+        <Chip large tick label="Weekends can take longer" selected={weekendsLonger} onPress={() => answer({ weekendsLonger: !weekendsLonger })} />
       </View>
 
       <Text style={[type.s, styles.label]}>Dinner time</Text>
@@ -73,13 +90,13 @@ export default function YourWeek() {
       </View>
       <Text style={[type.footnote, styles.mute, { marginTop: 10 }]}>With an allergy, always check the ingredients and labels yourself.</Text>
 
-      <Text style={[type.s, styles.label]}>Planned this week</Text>
+      <Text style={[type.s, styles.label]}>Coming up</Text>
       {coming.length === 0 ? (
         <Text style={[type.callout, styles.mute]}>Nothing yet. Dinners you save are planned here.</Text>
       ) : (
         coming.map((d) => (
           <View key={d.date.getDate()} style={styles.planned}>
-            <Text style={[type.callout, styles.plannedDay]}>{DAY_NAMES[d.date.getDay()]}</Text>
+            <Text style={[type.callout, styles.plannedDay]}>{`${DAY_NAMES[d.date.getDay()]} ${d.date.getDate()}`}</Text>
             <Text style={[type.callout, { flex: 1 }]} numberOfLines={1}>
               {d.recipe!.title}
             </Text>
@@ -109,5 +126,5 @@ const styles = StyleSheet.create({
   step: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   mute: { color: color.ink2 },
   planned: { flexDirection: 'row', gap: 12, minHeight: 36, alignItems: 'center' },
-  plannedDay: { width: 40, fontWeight: '700' },
+  plannedDay: { width: 56, fontWeight: '700' },
 });

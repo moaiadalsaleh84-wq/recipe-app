@@ -65,3 +65,15 @@ export function firstWeek({
     return { date, cooking: true, weekend, recipe };
   });
 }
+
+/** Your accepted week again, after you changed an answer: days from today on are picked anew, past ones stay. */
+export function replan(accepted: { date: string; recipeId: string }[], answers: Omit<Parameters<typeof firstWeek>[0], 'now'>, now: Date) {
+  const today = dayKey(now);
+  if (!accepted.some((d) => d.date >= today)) return accepted;
+  const [y, m, d] = accepted[0].date.split('-').map(Number);
+  const start = new Date(y, m - 1, d, 12);
+  // The day before that week's Monday, so the same week comes out.
+  const before = addDays(start, -((start.getDay() + 6) % 7) - 1);
+  const next = firstWeek({ ...answers, now: before }).flatMap((x) => (x.recipe && dayKey(x.date) >= today ? [{ date: dayKey(x.date), recipeId: x.recipe.id }] : []));
+  return next.length ? [...accepted.filter((x) => x.date < today), ...next] : accepted;
+}
