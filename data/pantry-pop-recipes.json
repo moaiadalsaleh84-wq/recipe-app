@@ -1011,7 +1011,7 @@
     },
     {
       "id": "fresh-tomato-basil-pasta",
-      "title": "Fresh Tomato Basil Pasta",
+      "title": "Tomato Basil Pasta",
       "description": "Penne in a quick sauce of burst cherry tomatoes, garlic and lots of basil.",
       "mealType": "dinner",
       "cuisine": "Italian",
@@ -1570,7 +1570,7 @@
     },
     {
       "id": "chilli-oil-dumplings",
-      "title": "Chilli Oil Chicken Dumplings",
+      "title": "Chilli Dumplings",
       "description": "Soft chicken dumplings tossed in chilli oil, soy and vinegar, with greens and crunchy peanuts.",
       "mealType": "dinner",
       "cuisine": "Chinese",
@@ -2112,7 +2112,7 @@
     },
     {
       "id": "tomato-mozzarella-gnocchi",
-      "title": "Tomato Mozzarella Gnocchi",
+      "title": "Mozzarella Gnocchi",
       "description": "Pillowy gnocchi in a rich tomato sauce with little pearls of mozzarella.",
       "mealType": "dinner",
       "cuisine": "Italian",
@@ -2659,7 +2659,7 @@
     },
     {
       "id": "seared-garlic-steak",
-      "title": "Seared Garlic Butter Steak",
+      "title": "Garlic Butter Steak",
       "description": "A dark crust, a pink middle and foaming garlic butter.",
       "mealType": "dinner",
       "cuisine": "American",
