@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rating, Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
@@ -58,6 +59,23 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   // The dish as it was: your photo becomes the recipe's cover, and shows here over it.
   const [before] = useState(recipe);
   const mine = cooked.find((c) => c.date === entry?.date);
+  // Holding: the plate and stamp shake more the longer you hold. The stamp landing: the whole screen shakes once.
+  const reduce = useReducedMotion();
+  const hold = useSharedValue(0);
+  const clock = useSharedValue(0);
+  const slam = useSharedValue(0);
+  useFrameCallback((f) => {
+    if (hold.get() > 0) clock.set(f.timeSinceFirstFrame);
+  });
+  const shake = useAnimatedStyle(() => {
+    const amp = reduce ? 0 : hold.get() * hold.get() * 4;
+    const t = clock.get();
+    return { transform: [{ translateX: Math.sin(t * 0.09) * amp }, { translateY: Math.cos(t * 0.13) * amp * 0.6 }, { rotate: `${Math.sin(t * 0.07) * amp * 0.35}deg` }] };
+  });
+  const jolt = useAnimatedStyle(() => ({ transform: [{ translateX: slam.get() }] }));
+  const landed = () => {
+    if (!reduce) slam.set(withSequence(withTiming(-7, { duration: 28 }), withTiming(6, { duration: 40 }), withTiming(-3, { duration: 40 }), withTiming(0, { duration: 50 })));
+  };
   const size = Math.round(Math.min(width - 72, height * 0.33, 300));
   const stampSize = Math.round(size * 0.58);
 
@@ -101,7 +119,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   };
 
   return (
-    <View style={[styles.page, { paddingTop: insets.top + 6 }]}>
+    <Animated.View style={[styles.page, { paddingTop: insets.top + 6 }, jolt]}>
       <StatusBar style="dark" />
       <View style={styles.top}>
         <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close" testID="finish-close">
@@ -121,7 +139,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
       </View>
 
       <ScrollView contentContainerStyle={styles.body} alwaysBounceVertical={false}>
-        <View style={{ width: size, height: size, marginTop: compact ? 12 : 24 }}>
+        <Animated.View style={[{ width: size, height: size, marginTop: compact ? 12 : 24 }, shake]}>
           <View style={[styles.plate, { width: size, height: size, borderRadius: size / 2 }]}>
             {mine?.photo ? (
               <PhotoFrame uri={mine.photo} radius={size / 2} style={{ width: size, height: size }} accessibilityLabel="Your photo of the dish" />
@@ -137,10 +155,10 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
           )}
           {!!stamp && (
             <View style={[styles.stamp, { width: stampSize, height: stampSize }]}>
-              <Stamp press={fresh} size={stampSize} seed={stamp.seed} day={stamp.day} month={stamp.month} ring={name ? `cooked by ${name}` : 'cooked'} backing label={`Stamped: cooked ${stamp.day} ${stamp.month}`} />
+              <Stamp press={fresh} onImpact={landed} size={stampSize} seed={stamp.seed} day={stamp.day} month={stamp.month} ring={name ? `cooked by ${name}` : 'cooked'} backing label={`Stamped: cooked ${stamp.day} ${stamp.month}`} />
             </View>
           )}
-        </View>
+        </Animated.View>
 
         <Text style={[compact ? type.l : type.xl, styles.title]} accessibilityRole="header" testID="finish-title">
           {entry ? `That’s ${count} this week.` : 'Dinner’s served.'}
@@ -166,12 +184,12 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
           <Button label="Put it on my wall" onPress={toWall} testID="finish-done" />
         ) : (
           <View style={styles.center}>
-            <HoldButton onDone={onStamp} label="Stamp your dinner" done="Dinner stamped" testID="finish-hold" />
+            <HoldButton progress={hold} onDone={onStamp} label="Stamp your dinner" done="Dinner stamped" testID="finish-hold" />
             <Text style={styles.holdLabel}>Hold to stamp it</Text>
           </View>
         )}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

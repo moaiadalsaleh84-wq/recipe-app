@@ -26,10 +26,11 @@ import { StagedList } from '../../lib/useRenderInStages';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 
-type Filter = 'all' | 'most' | 'quick' | 'new' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
+type Filter = 'all' | 'saves' | 'most' | 'quick' | 'new' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
 
 const CHIPS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
+  { id: 'saves', label: 'Your saves' },
   { id: 'most', label: 'I have most of it' },
   { id: 'quick', label: 'Under 30 min' },
   { id: 'new', label: 'Never cooked' },
@@ -40,6 +41,7 @@ const CHIPS: { id: Filter; label: string }[] = [
 ];
 const EMPTY: Record<string, string> = {
   all: 'Nothing here yet. Your imported, saved and cooked recipes land here.',
+  saves: 'Recipes you add yourself, from TikTok, Instagram, a link, a photo or typed, show up here.',
   most: 'Tick what you have at home on a recipe, and the ones you can nearly make show up here.',
   quick: 'No recipe of 30 minutes or less yet.',
   new: 'You’ve cooked every one of these.',
@@ -89,7 +91,7 @@ export default function YourRecipesScreen() {
       ? everything
       : keep[active]
         ? everything.filter(keep[active])
-        : mine.filter((r) => (active === 'favorites' ? favorites.includes(r.id) : active === 'cooked' ? times.has(r.id) : r.source === active));
+        : mine.filter((r) => (active === 'saves' ? !!r.custom : active === 'favorites' ? favorites.includes(r.id) : active === 'cooked' ? times.has(r.id) : r.source === active));
   const words = searchWords(q);
   const shown = words.length ? listed.filter((r) => recipeMatches(r, words)) : listed;
 
@@ -171,7 +173,7 @@ export default function YourRecipesScreen() {
                   <View style={styles.fan} pointerEvents="none">
                     {inside.slice(0, 3).map((r, n) => {
                       const source = recipePhotos[r.id]?.square ?? r.image;
-                      return source ? <Plate key={r.id} source={source} size={44} style={{ position: 'absolute', left: n * 22, top: n === 1 ? 4 : 18 }} /> : null;
+                      return source ? <Plate key={r.id} source={source} size={34} style={{ position: 'absolute', left: n * 20, top: n === 1 ? 0 : 4 }} /> : null;
                     })}
                   </View>
                 </Pressable>
@@ -233,7 +235,7 @@ const styles = StyleSheet.create({
   shelves: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
   shelf: { height: 106, borderRadius: 22, paddingTop: 12, paddingHorizontal: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
   shelfOn: { borderColor: color.ink },
-  fan: { position: 'absolute', right: -14, bottom: -16, width: 88, height: 62 },
+  fan: { position: 'absolute', right: 8, bottom: 8, width: 74, height: 38 },
   chipScroll: { flexGrow: 0, marginTop: 16, marginBottom: 16 },
   chips: { gap: 8, paddingHorizontal: 16 },
   none: { color: color.ink2 },

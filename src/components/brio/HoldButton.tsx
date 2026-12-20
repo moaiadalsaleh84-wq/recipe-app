@@ -1,20 +1,23 @@
 /**
  * Hold for a second and the stamp lands; letting go early empties the ring. With VoiceOver a double-tap is enough.
- * No haptic of its own: the stamp's thump is the only one.
+ * While held it buzzes with rapid Heavy pulses that come faster the longer you hold (`progress`, 0 to 1, is shared so the
+ * screen can shake with it). The stamp's slam on landing is played by the stamp itself.
  */
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { haptics } from '../../lib/haptics';
 import { color } from '../../theme/brio';
 
 const HOLD = 1000;
 const RING = 2 * Math.PI * 52;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-export function HoldButton({ onDone, label, done: said, testID }: { onDone: () => void; label: string; /** Read out when it lands. */ done: string; testID?: string }) {
-  const fill = useSharedValue(0);
+export function HoldButton({ onDone, label, done: said, progress, testID }: { onDone: () => void; label: string; /** Read out when it lands. */ done: string; /** How full the ring is, for the screen to shake with. */ progress?: SharedValue<number>; testID?: string }) {
+  const own = useSharedValue(0);
+  const fill = progress ?? own;
   const done = useRef(false);
   const [reader, setReader] = useState(false);
   useEffect(() => {
@@ -24,13 +27,33 @@ export function HoldButton({ onDone, label, done: said, testID }: { onDone: () =
     const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setReader);
     return () => sub.remove();
   }, []);
+  const buzz = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopBuzz = () => {
+    if (buzz.current) clearTimeout(buzz.current);
+    buzz.current = null;
+  };
+  useEffect(() => stopBuzz, []);
   const sign = () => {
     if (done.current) return;
     done.current = true;
+    stopBuzz();
     AccessibilityInfo.announceForAccessibility(said);
+    // The shake stops the moment it lands.
+    fill.set(0);
     onDone();
   };
+  const startBuzz = () => {
+    stopBuzz();
+    // Every pulse comes sooner than the last: 150 ms apart at first, 40 ms by the end.
+    const next = () => {
+      haptics.build();
+      const p = Math.min(1, Math.max(0, fill.get()));
+      buzz.current = setTimeout(next, 150 - 110 * p);
+    };
+    next();
+  };
   const press = () => {
+    if (!done.current) startBuzz();
     fill.set(
       withTiming(1, { duration: HOLD * (1 - fill.get()), easing: Easing.linear }, (finished) => {
         if (finished) scheduleOnRN(sign);
@@ -38,6 +61,7 @@ export function HoldButton({ onDone, label, done: said, testID }: { onDone: () =
     );
   };
   const release = () => {
+    stopBuzz();
     if (!done.current) fill.set(withTiming(0, { duration: 350, easing: Easing.out(Easing.cubic) }));
   };
   // The round cap would show as a dot on an empty ring.
