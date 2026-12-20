@@ -152,6 +152,18 @@ export function RecipePhoto({
   // No photo (or it wouldn't load): a butter card with the dish's name and where it came from. Thumbnails: its first letter.
   const title = recipe.title?.trim() ?? '';
   const logo = recipe.source === 'tiktok' || recipe.source === 'instagram' || recipe.source === 'youtube' ? recipe.source : null;
+  // The recipe page's header without a photo: a low butter band with where it came from, small, above the sheet's edge.
+  if (hero) {
+    const from = recipe.source === 'tiktok' ? 'TikTok' : recipe.source === 'instagram' ? 'Instagram' : recipe.source === 'youtube' ? 'YouTube' : recipe.source === 'web' ? 'The web' : 'Your recipe';
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.noPhoto, styles.heroBand, { ...round }]} testID="photo-placeholder">
+        <View style={styles.fromRow}>
+          {logo ? <FontAwesome6 name={logo} brand size={22} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={22} color={color.ink} /> : <Icon name="bookClosed" size={22} color={color.ink} />}
+          <Text style={[brio.s, styles.name]} maxFontSizeMultiplier={1.1} numberOfLines={1}>{from}</Text>
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={[StyleSheet.absoluteFill, styles.noPhoto, { ...round }]} testID="photo-placeholder">
       {square ? (
@@ -160,13 +172,10 @@ export function RecipePhoto({
         </Text>
       ) : (
         <>
-          {logo ? <FontAwesome6 name={logo} brand size={hero ? 40 : 20} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={hero ? 40 : 20} color={color.ink} /> : null}
-          {/* On the recipe page the name is the big heading right below: once is enough. */}
-          {!hero && (
-            <Text style={[brio.s, styles.name, styles.cardName]} numberOfLines={3} maxFontSizeMultiplier={1.1}>
-              {title}
-            </Text>
-          )}
+          {logo ? <FontAwesome6 name={logo} brand size={20} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={20} color={color.ink} /> : null}
+          <Text style={[brio.s, styles.name, styles.cardName]} numberOfLines={3} maxFontSizeMultiplier={1.1}>
+            {title}
+          </Text>
         </>
       )}
     </View>
@@ -234,6 +243,8 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
 const styles = StyleSheet.create({
   noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, backgroundColor: color.butter },
   name: { textAlign: 'center' },
+  heroBand: { justifyContent: 'flex-end', paddingBottom: 32 + 14 },
+  fromRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   // Stays clear of the time chip in a tile's corner.
   cardName: { fontSize: 16, lineHeight: 19, marginBottom: 20 },
   // No outline; a soft surface behind the photo while it loads.

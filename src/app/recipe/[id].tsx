@@ -83,6 +83,7 @@ function RecipeScreen() {
   const [servings, setServings] = useState(profile.household ?? recipe?.servings ?? 2);
   const [tab, setTab] = useState<Tab>('ingredients');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [titleSmall, setTitleSmall] = useState(false);
 
   const [estOpen, setEstOpen] = useState(false);
   const scrollY = useSharedValue(0);
@@ -90,7 +91,8 @@ function RecipeScreen() {
     scrollY.set(e.contentOffset.y);
   });
   // The photo runs edge to edge, up under the clock.
-  const heroHeight = Math.round(Math.min(384, height * 0.45));
+  // Without a photo the header is a low butter band (about half as tall), not a big empty block.
+  const heroHeight = recipe?.image ? Math.round(Math.min(384, height * 0.45)) : insets.top + 8 + 44 + 8 + 92;
   // Pulled down: the photo stretches to fill the gap. Scrolled up: it moves at half the speed of the page.
   const heroStyle = useAnimatedStyle(() => {
     const y = scrollY.get();
@@ -283,7 +285,8 @@ function RecipeScreen() {
             </>
           )}
           {!imported && !!recipe.sourceUrl && <SourceLink url={recipe.sourceUrl} onOpen={() => openLink(recipe.sourceUrl)} />}
-          <Text style={[type.xl, styles.title]} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
+          {/* The whole title, however long: it wraps, and a title of more than 3 lines is set a size smaller (and stays so). */}
+          <Text style={[titleSmall || recipe.title.length > Math.floor(width / 22) * 3 ? type.l : type.xl, styles.title]} onTextLayout={(e) => e.nativeEvent.lines.length > 3 && setTitleSmall(true)} accessibilityRole="header">
             {recipe.title}
           </Text>
 
