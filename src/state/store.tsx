@@ -52,7 +52,7 @@ type Saved = {
   pro: Entitlement | null;
   /** Fun stuff: counters behind XP, levels and badges. */
   /** bonusXp and stickers are newer, optional fields (older saves don't have them). */
-  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** Weekly recaps already shown (week keys). */ recapsSeen?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** The fox explained XP once (first Finished). */ seenXpHint?: boolean; /** The fox offered the dinner reminder (after your first dinner). */ askedReminder?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[] };
+  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** Weekly recaps already shown (week keys). */ recapsSeen?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** The fox explained XP once (first Finished). */ seenXpHint?: boolean; /** The fox offered the dinner reminder (after your first dinner). */ askedReminder?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[]; /** The day each unfinished fix was last tried. */ upkeepTried?: Record<string, string> };
   /** Successful imports so far (the free version includes FREE_LIMITS.imports). */
   importsUsed: number;
   /** Ingredients the user has at home, as typed. */
@@ -111,6 +111,7 @@ type Store = Saved & {
   markImportHintSeen: () => void;
   /** Remembers that a one-time fix for saved imports has run. */
   markUpkeepDone: (job: string) => void;
+  markUpkeepTried: (job: string, day: string) => void;
   isPro: boolean;
 
   // Import
@@ -400,6 +401,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (job: string) => update((s) => (s.fun.upkeep?.includes(job) ? {} : { fun: { ...s.fun, upkeep: [...(s.fun.upkeep ?? []), job] } })),
     [update],
   );
+  const markUpkeepTried = useCallback((job: string, day: string) => update((s) => ({ fun: { ...s.fun, upkeepTried: { ...s.fun.upkeepTried, [job]: day } } })), [update]);
   const logCooked = useCallback(
     (recipeId: string, servings: number, dish?: { title: string; image?: string }) => {
       const date = new Date().toISOString();
@@ -556,6 +558,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPro,
       markImportHintSeen,
       markUpkeepDone,
+      markUpkeepTried,
       isPro: entitlementActive(saved.pro),
       countImport,
       draft,
@@ -604,7 +607,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearCompleted,
     }),
     [
-      saved, customRecipes, hydrated, setProfile, completeOnboarding, restartOnboarding, setPro, markImportHintSeen, markUpkeepDone, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
+      saved, customRecipes, hydrated, setProfile, completeOnboarding, restartOnboarding, setPro, markImportHintSeen, markUpkeepDone, markUpkeepTried, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted,

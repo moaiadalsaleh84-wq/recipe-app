@@ -60,6 +60,7 @@ const STATUS: Record<ImportFailure['code'], number> = {
   no_text: 422,
   not_a_recipe: 422,
   ai_unavailable: 503,
+  setup: 503,
   server_error: 500,
 };
 
@@ -193,24 +194,33 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   let usedAi = false;
 
   const partial: ImportFailure['partial'] = { title: material.title ?? undefined, sourceUrl: material.url ?? undefined, text: material.text.slice(0, 4000), imageUrl: material.imageUrl ?? undefined, credit: material.credit ?? undefined };
-  const fallbackOrFail = (reason: string): ImportedRecipe | ImportFailure => {
+  const fallbackOrFail = (reason: string, setup = false): ImportedRecipe | ImportFailure => {
     if (structuredComplete) {
       warnings.push(`${reason} The recipe was read from the page’s structured data instead, and nutrition may be missing.`);
       return fromStructured(s!, material);
     }
-    return { ok: false, code: 'ai_unavailable', message: `${reason} Try again later, or type the recipe yourself.`, partial };
+    return setup
+      ? { ok: false, code: 'setup', message: 'Importing isn’t working right now, and it’s on our side. You can type this one.', partial }
+      : { ok: false, code: 'ai_unavailable', message: `${reason} Try again, or type the recipe yourself.`, partial };
   };
 
   if (!deps.ai) {
-    const r = fallbackOrFail('AI reading isn’t set up on the server yet.');
+    const r = fallbackOrFail('AI reading isn’t set up on the server yet.', true);
     if ('ok' in r) return fail(r);
     recipe = r;
   } else {
-    const cap = await deps.limiter.hit('global-ai-day', 86400, deps.dailyAiCap ?? LIMITS.globalAiPerDay).catch(() => ({ allowed: false, count: 0, resetIn: 3600 }));
+    let cap: Awaited<ReturnType<Limiter['hit']>>;
+    try {
+      cap = await deps.limiter.hit('global-ai-day', 86400, deps.dailyAiCap ?? LIMITS.globalAiPerDay);
+    } catch (e) {
+      // A broken counter is not a full day: say what it is. No AI call without it.
+      log({ event: 'limiter_error', error: String(e) });
+      return fail({ ok: false, code: 'server_error', message: 'Import is temporarily unavailable. Try again soon.' });
+    }
     if (!cap.allowed) {
       log({ event: 'daily_cap' });
       // Never a rough recipe here: the link is read properly once the limit resets.
-      return fail({ ok: false, code: 'daily_cap', retryAfter: cap.resetIn, message: 'Lots of cooking today! Try again in a few hours.', partial });
+      return fail({ ok: false, code: 'daily_cap', retryAfter: cap.resetIn, message: 'Brio has used all its imports for today.', partial });
     } else {
       try {
         const ai = await deps.ai(material);
@@ -231,7 +241,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         }
       } catch (e) {
         log({ event: 'ai_error', reason: e instanceof AiError ? e.reason : 'unknown' });
-        const r = fallbackOrFail(e instanceof AiError ? e.message : 'The AI couldn’t read this recipe.');
+        const r = fallbackOrFail(e instanceof AiError ? e.message : 'The AI couldn’t read this recipe.', e instanceof AiError && e.reason === 'setup');
         if ('ok' in r) return fail(r);
         recipe = r;
       }
@@ -253,8 +263,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
 /**
  * POST { nutrition: { title, servings, ingredients: string[], steps: string[], source? } }
- * → { ok: true, nutrition }. Cheap (no recipe to write), limited per device, and counted in the
- * daily AI cap like an import.
+ * → { ok: true, nutrition }. Cheap (no recipe to write), limited per device and for the whole app, apart
+ * from imports.
  */
 async function nutritionOnly(raw: Record<string, unknown>, installId: string, deps: Deps): Promise<Response> {
   const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -267,12 +277,12 @@ async function nutritionOnly(raw: Record<string, unknown>, installId: string, de
     source: typeof raw.source === 'string' ? raw.source.slice(0, 300) : '',
   };
   if (!input.ingredients.length) return fail({ ok: false, code: 'invalid_input', message: 'No ingredients to count.' });
-  if (!deps.nutritionAi) return fail({ ok: false, code: 'ai_unavailable', message: 'AI reading isn’t set up on the server yet.' });
+  if (!deps.nutritionAi) return fail({ ok: false, code: 'setup', message: 'AI reading isn’t set up on the server yet.' });
   try {
     const device = await sha256(`${deps.salt}|device|${installId}`);
     const hit = await deps.limiter.hit(`nutday:${device}`, 86400, LIMITS.nutritionPerDay);
     if (!hit.allowed) return fail({ ok: false, code: 'rate_limited', retryAfter: hit.resetIn, message: 'Try again tomorrow.' });
-    const cap = await deps.limiter.hit('global-ai-day', 86400, deps.dailyAiCap ?? LIMITS.globalAiPerDay);
+    const cap = await deps.limiter.hit('global-nutrition-day', 86400, LIMITS.globalNutritionPerDay);
     if (!cap.allowed) return fail({ ok: false, code: 'daily_cap', retryAfter: cap.resetIn, message: 'Try again tomorrow.' });
   } catch {
     return fail({ ok: false, code: 'server_error', message: 'Try again soon.' });

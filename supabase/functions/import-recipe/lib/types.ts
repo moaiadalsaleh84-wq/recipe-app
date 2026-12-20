@@ -111,7 +111,8 @@ export type ImportErrorCode =
   | 'blocked' // the site refused automated access (common for Instagram)
   | 'no_text' // e.g. a video whose caption has no recipe in it
   | 'not_a_recipe'
-  | 'ai_unavailable' // no API key configured, or the AI call failed
+  | 'ai_unavailable' // the AI call failed, for now
+  | 'setup' // broken on our side (no key, bad key, no credit): waiting won't help
   | 'server_error';
 
 export type ImportFailure = {

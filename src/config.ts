@@ -7,7 +7,11 @@
  * The recipe import backend (the Supabase Edge Function in supabase/functions/import-recipe).
  * Empty = import isn't set up in this build, and the app says so.
  */
-export const IMPORT_URL = process.env.EXPO_PUBLIC_IMPORT_URL ?? '';
+const SERVER = process.env.EXPO_PUBLIC_IMPORT_URL ?? '';
+/** A test or screenshot run: a browser driven by a script, Node's test runner, or EXPO_PUBLIC_TEST_MODE=1. */
+const TESTING = process.env.EXPO_PUBLIC_TEST_MODE === '1' || !!process.env.NODE_TEST_CONTEXT || (typeof navigator !== 'undefined' && !!(navigator as { webdriver?: boolean }).webdriver);
+/** Tests never reach the real server (it counts every call): they get an address that doesn't exist, to fake. A server on this computer is fine. */
+export const IMPORT_URL = SERVER && TESTING && !/\/\/(localhost|127\.0\.0\.1)[:/]/.test(SERVER) ? 'https://test.invalid/import-recipe' : SERVER;
 
 /**
  * Imported covers are looked at once (Gemini, on the server) so captions can be cropped out.

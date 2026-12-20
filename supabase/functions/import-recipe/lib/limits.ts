@@ -27,6 +27,8 @@ export const LIMITS = {
   previewsPer10Min: 40,
   /** Nutrition counted again for saved imports (once after an update, or by hand). Very cheap. */
   nutritionPerDay: 60,
+  /** Nutrition recounts for the whole app, apart from imports: they can never use up the import limit. */
+  globalNutritionPerDay: 300,
   ipPerDay: 60,
   /** Cover pictures looked at (one per import). */
   coversPerDay: 30,

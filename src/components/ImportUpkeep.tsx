@@ -6,7 +6,9 @@
  *   (frying oil only what's absorbed, dips counted and listed, what one serving is).
  */
 import { useEffect, useRef } from 'react';
+import { dayKey } from '../lib/firstWeek';
 import { recountNutrition } from '../lib/importApi';
+import { upkeepDue } from '../lib/upkeep';
 import { needsPhotoRetry, retryImportDetails } from '../lib/importRetry';
 import type { Recipe } from '../data/mock';
 import { useStore } from '../state/store';
@@ -24,16 +26,19 @@ const JOBS: { id: string; wants: (r: Recipe) => boolean; run: (r: Recipe) => Pro
 ];
 
 export function ImportUpkeep() {
-  const { hydrated, customRecipes, fun, updateRecipe, markUpkeepDone } = useStore();
+  const { hydrated, customRecipes, fun, updateRecipe, markUpkeepDone, markUpkeepTried } = useStore();
   const started = useRef(false);
   useEffect(() => {
     if (!hydrated || started.current) return;
-    const jobs = JOBS.filter((j) => !fun.upkeep?.includes(j.id));
+    const today = dayKey(new Date());
+    const jobs = JOBS.filter((j) => !fun.upkeep?.includes(j.id) && upkeepDue(fun.upkeepTried, j.id, today));
     if (!jobs.length) return;
     started.current = true;
     void (async () => {
       for (const job of jobs) {
         let missed = 0;
+        // Written down before asking, so closing the app halfway doesn't ask again today.
+        if (job.untilDone && customRecipes.some(job.wants)) markUpkeepTried(job.id, today);
         for (const r of customRecipes.filter(job.wants)) {
           const patch = await job.run(r).catch(() => null);
           if (patch) updateRecipe(r.id, patch);
@@ -42,6 +47,6 @@ export function ImportUpkeep() {
         if (!job.untilDone || missed === 0) markUpkeepDone(job.id);
       }
     })();
-  }, [hydrated, customRecipes, fun.upkeep, updateRecipe, markUpkeepDone]);
+  }, [hydrated, customRecipes, fun.upkeep, fun.upkeepTried, updateRecipe, markUpkeepDone, markUpkeepTried]);
   return null;
 }

@@ -285,7 +285,7 @@ export default function ImportScreen() {
     } else if (background.current) {
       setBackgroundImport(false);
       haptics.warning();
-      toast({ message: res.code === 'daily_cap' ? `${DAILY_CAP_TITLE} ${dailyCapMessage(res.retryAfter)}` : res.code === 'incomplete' ? 'Couldn’t get the full recipe' : 'Import didn’t work. Try again.', tone: 'warning' });
+      toast({ message: res.code === 'daily_cap' ? `${DAILY_CAP_TITLE} Imports are back later.` : res.code === 'setup' || res.code === 'not_configured' ? 'Importing isn’t working right now.' : res.code === 'incomplete' ? 'Couldn’t get the full recipe' : 'Import didn’t work. Try again.', tone: 'warning' });
     } else {
       if (__DEV__) console.warn(`[import] failed: ${res.code}: ${res.message}`);
       haptics.warning();
@@ -317,6 +317,8 @@ export default function ImportScreen() {
 
   const failure = phase.name === 'failed' ? phase.failure : null;
   const network = !!failure && ['offline', 'timeout', 'server_error', 'fetch_failed', 'ai_unavailable'].includes(failure.code);
+  // Nothing they paste can get past these two.
+  const stuck = !!failure && ['rate_limited', 'daily_cap', 'setup', 'not_configured'].includes(failure.code);
   // Where it's coming from: the preview knows best, the link otherwise.
   const kind = preview?.kind ?? sourceKindOf(input);
   const fromLabel = kind === 'tiktok' ? 'TikTok' : kind === 'youtube' ? 'YouTube' : kind === 'instagram' ? 'Instagram' : 'the web';
@@ -529,7 +531,7 @@ export default function ImportScreen() {
             <View style={{ gap: 12, marginTop: 24 }}>
               {network && <Button label="Try again" onPress={() => run()} testID="import-retry" />}
               <Button kind={network ? 'outline' : 'black'} label="Type it yourself" onPress={() => openForm(draftFromFailure(failure, input))} testID="import-type-it" />
-              {!network && failure.code !== 'rate_limited' && failure.code !== 'daily_cap' && (
+              {!network && !stuck && (
                 <Button
                   kind="outline"
                   label="Paste recipe text"
@@ -625,6 +627,9 @@ function failureTitle(f: ImportFailure) {
     case 'server_error':
     case 'ai_unavailable':
       return 'That didn’t go through.';
+    case 'setup':
+    case 'not_configured':
+      return 'Importing isn’t working right now.';
     case 'rate_limited':
       return 'That’s the limit for now.';
     case 'daily_cap':
@@ -658,8 +663,10 @@ function failureMessage(f: ImportFailure, kind: string) {
     case 'timeout':
     case 'server_error':
     case 'ai_unavailable':
+      return 'We couldn’t read that recipe just now. Try again.';
+    case 'setup':
     case 'not_configured':
-      return 'We couldn’t read that recipe just now. Try again in a minute, or paste the recipe text.';
+      return 'It’s on our side, not your link. You can type this one.';
     case 'no_text':
       return `This ${thing} doesn’t list its ingredients. You can type it, or paste the recipe text.`;
     case 'not_a_recipe':

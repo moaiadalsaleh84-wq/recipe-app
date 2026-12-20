@@ -411,8 +411,11 @@ Where things live:
   sometimes overloaded, and allows about 15 requests a minute on the owner's key.
 - **Roll the import back to version 16:** `~/pantry-pop-rollback-v16/rollback.sh` on the owner's Mac (tested). That also
   undoes the cleaner photos and the rough-copy fix below.
-- **Daily import limit:** the `IMPORT_DAILY_CAP` secret is low (about 20 a day for the whole app, resets at 00:00 UTC). Test
-  imports count too. At the limit the app says "Lots of cooking today!" and when to come back; never a rough recipe.
+- **Daily import limit:** `IMPORT_DAILY_CAP` is 200 (since 20 Dec 2026; resets at 00:00 UTC = 01:00 Dutch time). At the limit the
+  app says "That’s all for today." and the real time it lifts; never a rough recipe. Nutrition recounts have their own limit
+  (300 a day) and run at most once a day per phone. A broken key or no AI credit is code `setup` ("on our side"), not a limit.
+  **Tests never reach the real server** (`src/config.ts` swaps in a dead address in test mode). Roll back to the version before
+  this: `~/brio-rollback-v19/rollback.sh`.
 - **Rough copies** (AI failed, recipe copied straight from the page): only for that user, marked `rough`, never in
   shared_recipes or the 7-day cache. Importing the link again reads it with the AI and replaces it (`src/lib/roughImport.ts`).
 - **Development build (Round 5, part 4):** on hold until the owner has an Apple developer account. Prepared, and linked to

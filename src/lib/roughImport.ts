@@ -28,10 +28,13 @@ export function replaceRough(old: Recipe, fresh: Fresh): Partial<Fresh> {
   };
 }
 
-export const DAILY_CAP_TITLE = 'Lots of cooking today!';
+export const DAILY_CAP_TITLE = 'That’s all for today.';
 
-/** When to come back after the app's daily limit (it resets at midnight UTC), from the seconds left. */
-export function dailyCapMessage(retryAfter?: number) {
-  const hours = (retryAfter ?? 4 * 3600) / 3600;
-  return hours <= 1 ? 'Try again in about an hour.' : hours <= 8 ? 'Try again in a few hours.' : 'Try again tomorrow.';
+/** The daily limit, with the real time it lifts (on this phone's clock), from the seconds left. */
+export function dailyCapMessage(retryAfter?: number, now = new Date()) {
+  const at = retryAfter ? new Date(now.getTime() + retryAfter * 1000) : null;
+  // To the nearest minute: the seconds are counted down on the server.
+  if (at) at.setTime(Math.round(at.getTime() / 60_000) * 60_000);
+  const back = at ? `at ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` : 'tomorrow';
+  return `Brio has used all its imports for today. They’re back ${back}. You can type this one now.`;
 }

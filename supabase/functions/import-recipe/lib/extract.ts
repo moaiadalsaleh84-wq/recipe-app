@@ -152,11 +152,20 @@ export type AiNutrition = {
 };
 
 export class AiError extends Error {
-  readonly reason: 'no_key' | 'refusal' | 'truncated' | 'bad_output' | 'api';
+  /** 'setup': broken on our side until the owner fixes it (key, credit, model). 'api': passing trouble. */
+  readonly reason: 'no_key' | 'setup' | 'refusal' | 'truncated' | 'bad_output' | 'api';
   constructor(message: string, reason: AiError['reason']) {
     super(message);
     this.reason = reason;
   }
+}
+
+/** A failed Claude call, told apart: waiting helps ('api') or it doesn't ('setup'). */
+export function aiError(e: unknown): AiError {
+  const { status, message } = (e ?? {}) as { status?: number; message?: string };
+  if (status === 401 || status === 402 || status === 403 || status === 404 || /credit balance|billing/i.test(message ?? '')) return new AiError('Importing isn’t working right now, and it’s on our side.', 'setup');
+  if (status === 429) return new AiError('The AI service is busy. Try again in a minute.', 'api');
+  return new AiError(status ? `The AI service returned an error (${status}).` : 'Couldn’t reach the AI service.', 'api');
 }
 
 export type AiCaller = (material: SourceMaterial) => Promise<AiRecipe>;
@@ -177,10 +186,7 @@ export function claudeCaller(apiKey: string, model = DEFAULT_MODEL): AiCaller {
         messages: [{ role: 'user', content: `${header}\n\n<source>\n${material.text}\n</source>` }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new AiError('The AI key on the server is invalid.', 'api');
-      if (e instanceof Anthropic.RateLimitError) throw new AiError('The AI service is busy. Try again in a minute.', 'api');
-      if (e instanceof Anthropic.APIError) throw new AiError(`The AI service returned an error (${e.status ?? 'network'}).`, 'api');
-      throw new AiError('Couldn’t reach the AI service.', 'api');
+      throw aiError(e);
     }
     if (response.stop_reason === 'refusal') throw new AiError('The AI declined to read this text.', 'refusal');
     if (response.stop_reason === 'max_tokens') throw new AiError('The recipe was too long to read in one go.', 'truncated');
@@ -234,8 +240,8 @@ export function claudeNutritionCaller(apiKey: string, model = DEFAULT_MODEL): Nu
         output_config: { effort: 'low', format: { type: 'json_schema', schema: NUTRITION_SCHEMA as unknown as Record<string, unknown> } },
         messages: [{ role: 'user', content: `<recipe>\n${nutritionText(input)}\n</recipe>` }],
       });
-    } catch {
-      throw new AiError('Couldn’t reach the AI service.', 'api');
+    } catch (e) {
+      throw aiError(e);
     }
     if (response.stop_reason === 'refusal') throw new AiError('The AI declined.', 'refusal');
     const textBlock = response.content.find((b) => b.type === 'text');

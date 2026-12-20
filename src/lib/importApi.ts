@@ -65,7 +65,7 @@ export type ImportSuccess = {
 };
 export type ImportFailure = {
   ok: false;
-  code: 'invalid_input' | 'rate_limited' | 'daily_cap' | 'fetch_failed' | 'blocked' | 'no_text' | 'not_a_recipe' | 'ai_unavailable' | 'server_error' | 'offline' | 'timeout' | 'not_configured' | 'cancelled' | 'incomplete';
+  code: 'invalid_input' | 'rate_limited' | 'daily_cap' | 'fetch_failed' | 'blocked' | 'no_text' | 'not_a_recipe' | 'ai_unavailable' | 'setup' | 'server_error' | 'offline' | 'timeout' | 'not_configured' | 'cancelled' | 'incomplete';
   message: string;
   retryAfter?: number;
   partial?: { title?: string; sourceUrl?: string; text?: string; imageUrl?: string; credit?: SourceCredit };

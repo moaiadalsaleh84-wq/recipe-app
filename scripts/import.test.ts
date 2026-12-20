@@ -1,3 +1,4 @@
+import { aiError } from '../supabase/functions/import-recipe/lib/extract.ts';
 /**
  * Offline tests for the import backend: parsing, grounding, limits and the request handler.
  * Run: node --test scripts/import.test.ts
@@ -227,7 +228,23 @@ test('no API key and no JSON-LD: honest failure with what we found', async () =>
   const d = deps({ fetchImpl: fakeFetch({ 'https://nojsonld.example.com/': { body: NO_JSONLD } }) });
   const { status, json } = await post(d, { url: 'https://nojsonld.example.com/' });
   assert.equal(status, 503);
-  assert.ok(!json.ok && json.code === 'ai_unavailable' && json.partial?.title === "Grandma's Pancakes");
+  assert.ok(!json.ok && json.code === 'setup' && json.partial?.title === "Grandma's Pancakes");
+});
+
+test('a bad key or no credit is our setup, not "try again later"; a busy AI is', () => {
+  for (const e of [{ status: 401 }, { status: 400, message: 'Your credit balance is too low' }, { status: 404 }]) assert.equal(aiError(e).reason, 'setup');
+  for (const e of [{ status: 429 }, { status: 529 }, new Error('network')]) assert.equal(aiError(e).reason, 'api');
+});
+
+test('nutrition recounts have their own limit: they never use up imports, and a broken counter is not "all used"', async () => {
+  const limiter = new MemoryLimiter();
+  const keys: string[] = [];
+  const spy = { hit: (k: string, w: number, m: number) => (keys.push(k), limiter.hit(k, w, m)) };
+  await post(deps({ limiter: spy, nutritionAi: async () => ({ available: false }) as never }), { nutrition: { title: 'Soup', ingredients: ['1 onion'], steps: [] } });
+  assert.ok(keys.includes('global-nutrition-day') && !keys.includes('global-ai-day'));
+  const broken = { hit: (k: string, w: number, m: number) => (k === 'global-ai-day' ? Promise.reject(new Error('down')) : limiter.hit(k, w, m)) };
+  const { json } = await post(deps({ limiter: broken, ai: fakeAi(), fetchImpl: fakeFetch({ 'https://blog.example.com/pasta': { body: WPRM } }) }), { url: 'https://blog.example.com/pasta' });
+  assert.ok(!json.ok && json.code === 'server_error');
 });
 
 test('YouTube with a recipe in the description goes to the AI; without one says so', async () => {
@@ -674,6 +691,6 @@ test('at the daily limit: a friendly message, never a rough recipe, even when th
   await limiter.hit('global-ai-day', 86400, 1);
   const { status, json } = await post(deps({ shared, limiter, dailyAiCap: 1, ai: fakeAi(), fetchImpl: fakeFetch({ 'https://blog.example.com/pasta': { body: WPRM } }) }), { url: 'https://blog.example.com/pasta' });
   assert.equal(status, 503);
-  assert.ok(!json.ok && json.code === 'daily_cap' && /Lots of cooking today/.test(json.message) && json.retryAfter);
+  assert.ok(!json.ok && json.code === 'daily_cap' && /used all its imports/.test(json.message) && json.retryAfter);
   assert.equal(shared.rows.size, 0);
 });

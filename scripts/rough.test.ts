@@ -23,8 +23,7 @@ test('read again: same recipe and photo, new content, no longer rough', () => {
 });
 
 test('the daily limit says when to come back', () => {
-  assert.match(dailyCapMessage(600), /about an hour/);
-  assert.match(dailyCapMessage(5 * 3600), /a few hours/);
-  assert.match(dailyCapMessage(20 * 3600), /tomorrow/);
-  assert.match(dailyCapMessage(), /a few hours/);
+  const now = new Date(2026, 11, 20, 20, 45, 10);
+  assert.match(dailyCapMessage(3 * 3600 + 14 * 60 + 50, now), /back at 00:00\. You can type this one now\./);
+  assert.match(dailyCapMessage(undefined, now), /back tomorrow/);
 });
