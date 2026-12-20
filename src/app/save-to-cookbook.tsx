@@ -4,6 +4,7 @@ import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
 import { FitSheet } from '../components/FitSheet';
 import { PageHeader } from '../components/PageHeader';
+import { type as brioType } from '../theme/brio';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Section, Separator } from '../components/ui';
 import { FAVORITES_ID } from '../data/mock';
@@ -35,7 +36,7 @@ export default function SaveToCookbook() {
         inSheet
         right={
           <PressableScale onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={styles.done} accessibilityLabel="Done">
-            <Text style={[t.type.headline, { color: t.c.ink }]}>Done</Text>
+            <Text style={[brioType.buttonSmall, { color: t.c.ink }]}>Done</Text>
           </PressableScale>
         }
       />

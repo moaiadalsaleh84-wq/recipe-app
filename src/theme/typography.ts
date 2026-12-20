@@ -20,7 +20,7 @@ export const sans = {
   bold: { fontFamily: SF, fontWeight: '700' },
 } as const satisfies Record<string, Face>;
 /** The title font (loaded in the root layout under this name). */
-export const DISPLAY = 'Bricolage-ExtraBold';
+export const DISPLAY = 'BrioDisplay-ExtraBold';
 export const display = { fontFamily: DISPLAY, fontWeight: 'normal' } as const satisfies Face;
 
 const face = (fontSize: number, lineHeight: number, font: Face, extra: TextStyle = {}): TextStyle => ({ fontSize, lineHeight, ...font, ...extra });

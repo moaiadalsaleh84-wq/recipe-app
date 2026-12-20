@@ -49,6 +49,7 @@ import { FREE_LIMITS, useStore } from '../state/store';
 import { radii, roles, typography, useTheme } from '../theme';
 import { TopFade } from '../components/TopFade';
 import { Chip } from '../components/ui/Chip';
+import { type as brioType } from '../theme/brio';
 import { swapSheet } from '../lib/pushOnce';
 
 type Source = PaywallSource;
@@ -195,7 +196,7 @@ function PaywallScreen() {
       >
         <IconButton icon="close" label="Close" hint={source === 'onboarding' ? 'Continue with the free version' : undefined} onPress={close} />
         <PressableScale onPress={onRestore} style={styles.restore} accessibilityLabel={restoreNote ? `Restore purchases. ${restoreNote}` : 'Restore purchases'} accessibilityLiveRegion="polite" disabled={!!busy} testID="restore">
-          <Text style={[t.type.callout, { color: restoreNote ? t.c.ink2 : t.c.ink, ...t.fonts.semibold }]} numberOfLines={1}>{busy === 'restore' ? 'Checking…' : (restoreNote ?? 'Restore')}</Text>
+          <Text style={[brioType.buttonSmall, { color: t.c.ink }]} numberOfLines={1}>{busy === 'restore' ? 'Checking…' : (restoreNote ?? 'Restore')}</Text>
         </PressableScale>
       </View>
       <ScrollView

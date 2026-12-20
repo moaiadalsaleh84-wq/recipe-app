@@ -16,6 +16,7 @@ import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
 import { radii, useTheme } from '../theme';
 import { Button } from '../components/ui/Button';
+import { type as brioType } from '../theme/brio';
 import { shortName } from '../lib/text';
 
 export default function AddItems() {
@@ -43,9 +44,9 @@ export default function AddItems() {
       header={
       <View style={[styles.header, { paddingTop: isIOS ? 14 : insets.top + 8, borderBottomColor: t.c.hairline }]}>
         <PressableScale onPress={close} style={styles.side} accessibilityLabel="Cancel">
-          <Text style={[t.type.body, { color: t.c.ink }]}>Cancel</Text>
+          <Text style={[brioType.buttonSmall, { color: t.c.ink }]}>Cancel</Text>
         </PressableScale>
-        <Text style={[t.type.headline, styles.title, { color: t.c.ink }]} accessibilityRole="header">
+        <Text style={[brioType.m, styles.title, { color: t.c.ink }]} accessibilityRole="header">
           Add to groceries
         </Text>
         <View style={styles.side} />

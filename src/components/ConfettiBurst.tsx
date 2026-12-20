@@ -6,8 +6,8 @@ import { radii, roles } from '../theme';
 
 /** Confetti only: a soft pink next to the brand colors (it never appears anywhere else in the app). */
 const SOFT_PINK = '#FF9EBB';
-/** Bright, happy colors only (never ink or grey, which looked like dirt): orange, amber, green, soft pink. */
-const COLORS = [roles.brand, roles.streak, roles.success, SOFT_PINK];
+/** Bright, happy colors only (never ink or grey, which looked like dirt): butter, amber, green, soft pink. */
+const COLORS = ['#FFD23F', roles.streak, roles.success, SOFT_PINK];
 
 /** Cheap hash-based pseudo-random in [0, 1). */
 function rand(n: number) {

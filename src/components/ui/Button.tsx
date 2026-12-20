@@ -4,13 +4,14 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import { Text } from '../Text';
 import { usePress } from '../../motion';
 import { haptics, type HapticKind } from '../../lib/haptics';
-import { alpha, layout, onButter, radii, roles, typography } from '../../theme';
+import { alpha, layout, onButter, radii, roles } from '../../theme';
+import { radius, type as brioType } from '../../theme/brio';
 import { durations } from '../../theme/motion';
 import { Icon, type IconName } from '../Icon';
 
 /**
  * Chunky (Round 7): every filled button sits on a darker bottom edge and presses down 2 pt onto it.
- * primary   orange, white label: THE main action, never two on one screen
+ * primary   black with a slim lip, white label: THE main action, never two on one screen (Brio: no orange)
  * butter    butter yellow, ink label: a friendly second action on a colour block
  * white     white, ink label: the main action ON a colour block (orange, basil), where orange would vanish
  * dark      ink, white label: another main action
@@ -51,14 +52,14 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
 };
 
 /** The darker strip under the face: the button's thickness, and how far it presses down. */
-const EDGE = 4;
+const EDGE = 2;
 const DROP = 2;
 type Look = { face: string; edge: string; text: string };
 const LOOKS: Record<ButtonKind, Look> = {
-  primary: { face: roles.brand, edge: roles.brandPressed, text: roles.onBrand },
+  primary: { face: roles.ink, edge: '#3A3A3A', text: roles.onBrand },
   butter: { face: roles.butter, edge: roles.butterEdge, text: roles.ink },
   white: { face: roles.surface, edge: alpha(roles.ink, 0.22), text: roles.ink },
-  dark: { face: roles.ink, edge: '#000000', text: roles.onBrand },
+  dark: { face: roles.ink, edge: '#3A3A3A', text: roles.onBrand },
   secondary: { face: roles.surface, edge: alpha(roles.ink, 0.85), text: roles.ink },
   plain: { face: 'transparent', edge: 'transparent', text: roles.ink },
 };
@@ -155,14 +156,14 @@ export function Button({
               <View style={[styles.main, !fit && styles.whole]}>
                 {icon && <Icon name={icon} size={large ? 20 : 18} color={labelColor} weight="semibold" />}
                 {typeof label === 'object' ? label : label ? (
-                  <Text style={[typography.headline, { color: labelColor, textAlign: 'center', flexShrink: fit ? 1 : 0 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
+                  <Text style={[large ? brioType.button : brioType.buttonSmall, { color: labelColor, textAlign: 'center', flexShrink: fit ? 1 : 0 }]} numberOfLines={1} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.75 : undefined}>
                     {label}
                   </Text>
                 ) : null}
                 {iconRight && <Icon name={iconRight} size={large ? 22 : 18} color={labelColor} weight="semibold" />}
               </View>
               {trailing ? (
-                <Text style={[typography.footnote, { fontVariant: ['tabular-nums'], color: labelColor }]} numberOfLines={1}>
+                <Text style={[brioType.footnote, { fontVariant: ['tabular-nums'], color: labelColor }]} numberOfLines={1}>
                   {trailing}
                 </Text>
               ) : null}
@@ -195,8 +196,8 @@ function Dot({ index, color, reduce }: { index: number; color: string; reduce: b
 
 const styles = StyleSheet.create({
   // The edge is the same pill, a little taller, behind the face.
-  edge: { borderRadius: radii.full, borderCurve: 'continuous' },
-  face: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.full, borderCurve: 'continuous' },
+  edge: { borderRadius: radius.button, borderCurve: 'continuous' },
+  face: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.button, borderCurve: 'continuous' },
   onEdge: { marginBottom: EDGE },
   outline: { borderWidth: 2, borderColor: roles.ink },
   hairlineDark: { borderColor: onButter.hairline },

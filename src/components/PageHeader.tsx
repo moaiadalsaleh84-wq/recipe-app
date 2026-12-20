@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
+import { type as brioType } from '../theme/brio';
 import { PressableScale } from './ui/PressableScale';
 
 /**
@@ -41,12 +42,12 @@ export function PageHeader({
           <IconButton plain icon="back" label="Back" onPress={back} color={t.c.ink} iconSize={19} />
         ) : (
           <PressableScale onPress={back} style={styles.textButton} accessibilityLabel={cancelLabel}>
-            <Text style={[t.type.body, { color: t.c.ink, ...t.fonts.semibold }]}>{cancelLabel}</Text>
+            <Text style={[brioType.buttonSmall, { color: t.c.ink }]}>{cancelLabel}</Text>
           </PressableScale>
         )}
       </View>
       <View style={styles.titleWrap} pointerEvents="none">
-        <Text style={[t.type.headline, { color: t.c.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityRole="header">
+        <Text style={[brioType.m, { color: t.c.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
           {title}
         </Text>
         {subtitle && <Text numberOfLines={1} style={[t.type.footnote, { color: t.c.ink2 }]}>{subtitle}</Text>}
