@@ -150,25 +150,35 @@ export function Blockers({ picked, onPick }: { picked: string[]; onPick: (v: str
   );
 }
 
+/** True for everyone: they top the page up to three cards when only one or two reasons were picked. */
+const ALSO = [
+  { id: 'scale', answer: 'Every recipe is scaled to how many you cook for' },
+  { id: 'list', answer: 'Put a recipe’s ingredients on your shopping list' },
+];
+
 /** 07: their own words back, each with what changes and a small picture of it. */
 export function Answer({ picked }: { picked: string[] }) {
   const shown = BLOCKERS.filter((b) => (picked.length ? picked : DEFAULT_ANSWERS).includes(b.id));
+  const also = ALSO.slice(0, Math.max(0, 3 - shown.length));
   const compact = useCompact();
+  const card = (id: string, answer: string, quote?: string) => (
+    <View key={id} style={[styles.card, compact && styles.cardTight]}>
+      {!!quote && <Text style={[type.callout, styles.quote]}>{`“${quote}”`}</Text>}
+      <View style={styles.answerRow}>
+        <Text style={[type.s, styles.answer]}>{answer}</Text>
+        <View style={[styles.visual, compact && styles.visualTight]}>
+          <Proof id={id} />
+        </View>
+      </View>
+    </View>
+  );
   return (
     <>
       <Title>Got it. Here’s what changes.</Title>
       <View style={[styles.rows, compact ? styles.rowsTight : { marginTop: 22 }]}>
-        {shown.map((b) => (
-          <View key={b.id} style={[styles.card, compact && styles.cardTight]}>
-            <Text style={[type.callout, styles.quote]}>{`“${b.title}”`}</Text>
-            <View style={styles.answerRow}>
-              <Text style={[type.s, styles.answer]}>{b.answer}</Text>
-              <View style={[styles.visual, compact && styles.visualTight]}>
-                <Proof id={b.id} />
-              </View>
-            </View>
-          </View>
-        ))}
+        {shown.map((b) => card(b.id, b.answer, b.title))}
+        {also.length > 0 && <Text style={[type.footnote, styles.alsoLabel]}>And also</Text>}
+        {also.map((b) => card(b.id, b.answer))}
       </View>
     </>
   );
@@ -208,6 +218,25 @@ function Proof({ id }: { id: string }) {
         <ClockIcon quarters={2} />
       </View>
     );
+  if (id === 'scale')
+    return (
+      <View style={{ flexDirection: 'row' }}>
+        {[0, 1].map((i) => (
+          <Plate key={i} source={recipePhotos['chicken-fried-rice'].square} size={42} style={i ? { marginLeft: -10 } : undefined} />
+        ))}
+      </View>
+    );
+  if (id === 'list')
+    return (
+      <View style={styles.list}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={styles.listRow}>
+            <View style={[styles.haveDot, i === 2 && styles.listEmpty]}>{i < 2 && <Tick size={11} color="#fff" />}</View>
+            <View style={styles.listLine} />
+          </View>
+        ))}
+      </View>
+    );
   return <Plate source={recipePhotos['garlic-butter-steak-bites'].square} size={58} />;
 }
 
@@ -226,8 +255,13 @@ const styles = StyleSheet.create({
   savedTile: { width: 84, height: 84, borderRadius: 24, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
   sideText: { minHeight: 42 },
   insightNote: { color: '#8F8A80', marginTop: 16 },
-  card: { borderRadius: 24, backgroundColor: color.fill, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 20, gap: 14, minHeight: 128 },
-  cardTight: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 8, minHeight: 0 },
+  card: { borderRadius: 24, backgroundColor: color.fill, paddingHorizontal: 18, paddingVertical: 18, gap: 14, minHeight: 148, justifyContent: 'center' },
+  cardTight: { paddingHorizontal: 14, paddingVertical: 12, gap: 8, minHeight: 112 },
+  alsoLabel: { color: color.ink2, fontWeight: '700' },
+  list: { gap: 6, padding: 10, borderRadius: 14, backgroundColor: color.paper },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  listEmpty: { backgroundColor: 'transparent', borderWidth: 2, borderColor: color.line },
+  listLine: { width: 38, height: 6, borderRadius: 3, backgroundColor: color.line },
   quote: { color: color.ink2, fontStyle: 'italic' },
   answerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   answer: { flex: 1, fontSize: 19, lineHeight: 23 },

@@ -21,6 +21,9 @@ const TABLES = [
   { size: 6, title: 'A crowd', detail: '5 or more', plates: 6 },
 ];
 
+/** One dish per plate. */
+const PHOTOS = ['pepper-feta-penne', 'butter-chicken', 'chicken-fried-rice', 'garlic-butter-steak-bites', 'masala-dosa', 'mushroom-spaghetti'];
+
 /** A choice with a butter face and an ink ring when picked. */
 function Card({ on, onPress, label, style, children }: { on: boolean; onPress: () => void; label: string; style: object; children: React.ReactNode }) {
   return (
@@ -46,11 +49,9 @@ export function Household({ size, onPick }: { size: number; onPick: (n: number) 
       <View style={[styles.grid, compact && { marginTop: 14 }]} accessibilityRole="radiogroup">
         {TABLES.map((t) => (
           <Card key={t.size} on={size === t.size} onPress={() => onPick(t.size)} label={`${t.title}, ${t.detail}`} style={[styles.table, compact && styles.tableTight]}>
-            <View style={[styles.plates, compact && { gap: 5 }]}>
-              {Array.from({ length: t.plates }, (_, i) => (
-                <View key={i} style={[styles.dish, compact && styles.dishTight]}>
-                  <View style={[styles.dishInner, compact && styles.dishInnerTight, size === t.size && { backgroundColor: '#F4C21B' }]} />
-                </View>
+            <View style={[styles.plates, compact && { gap: 8 }]}>
+              {PHOTOS.slice(0, t.plates).map((id) => (
+                <Plate key={id} source={recipePhotos[id].square} size={compact ? 30 : 42} style={size !== t.size && styles.faded} />
               ))}
             </View>
             <Text style={type.s}>{t.title}</Text>
@@ -295,11 +296,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 22 },
   table: { width: '48%', flexGrow: 1, height: 176, borderRadius: 24, padding: 11.5, justifyContent: 'flex-end' },
   tableTight: { height: 144 },
-  plates: { position: 'absolute', top: 13.5, left: 11.5, right: 11.5, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  dish: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 4px 8px -2px rgba(60,30,0,0.28)' },
-  dishTight: { width: 32, height: 32, borderRadius: 16 },
-  dishInner: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.line, boxShadow: 'inset 0px 1.5px 3px rgba(60,30,0,0.16)' },
-  dishInnerTight: { width: 21, height: 21, borderRadius: 11 },
+  plates: { position: 'absolute', top: 13.5, left: 11.5, right: 11.5, flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  faded: { opacity: 0.55 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 22 },
   allergy: { color: color.ink2, marginTop: 18 },
   all: { alignSelf: 'center', marginTop: 18, minHeight: 32, justifyContent: 'center' },
