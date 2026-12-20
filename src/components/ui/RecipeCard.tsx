@@ -13,13 +13,11 @@ import { balanceColumns } from '../../lib/columns';
 import type { Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { duration } from '../../lib/text';
-import { todayIndex } from '../../lib/tonightPick';
 import { useToggleFavorite } from '../../lib/useFavorite';
-import { weekDaysFor } from '../../lib/week';
 import { fadeInReduced, leave, listLayout, PRESS } from '../../motion';
 import { prefetchHero } from '../../lib/prefetch';
 import { pushOnce } from '../../lib/pushOnce';
-import { useStoreGetter, useStoreSelector } from '../../state/store';
+import { useStoreSelector } from '../../state/store';
 import { radii, roles, shade, typography } from '../../theme';
 import { HeartPop } from '../Feel';
 import { Icon, type IconName } from '../Icon';
@@ -27,7 +25,6 @@ import { Menu } from '../Menu';
 import { MonoLabel } from '../night';
 import { PhotoFrame } from '../PhotoFrame';
 import { Text } from '../Text';
-import { useToast } from './Toast';
 import { Skeleton } from './index';
 import { PressableScale } from './PressableScale';
 
@@ -107,27 +104,13 @@ function FavoriteHeart({ recipe }: { recipe: Recipe }) {
   return <HeartButton on={fav} onPress={toggle} label={fav ? `Remove ${recipe.title} from favorites` : `Save ${recipe.title} to favorites`} />;
 }
 
-/** Puts a recipe on the plan: the next free dinner this week (today if there is none). */
-export function useAddToPlan() {
-  const getStore = useStoreGetter();
-  const toast = useToast();
-  return (recipeId: string) => {
-    const { plan, setMeal } = getStore();
-    const today = todayIndex();
-    const day = [0, 1, 2, 3, 4, 5, 6].find((d) => d >= today && !plan[d]?.Dinner) ?? today;
-    setMeal(day, 'Dinner', recipeId);
-    toast({ message: `Added to ${day === today ? 'tonight' : weekDaysFor()[day].long}`, icon: 'calendar' });
-  };
-}
-
 /**
- * The card's press-and-hold menu: cook it, put it on the plan (the next free dinner), favorite it. It's the app's
+ * The card's press-and-hold menu: cook it, put it on a day of the plan, favorite it. It's the app's
  * own menu, next to the card: the phone's one lifted a copy of the card over itself, with a ghost of the title.
  */
 export function CardMenu({ recipe, at, onClose }: { recipe: Recipe; at: { x: number; y: number } | null; onClose: () => void }) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const toggleFavorite = useToggleFavorite();
-  const addToPlan = useAddToPlan();
   const pick = (run: () => void) => () => {
     onClose();
     run();
@@ -140,7 +123,7 @@ export function CardMenu({ recipe, at, onClose }: { recipe: Recipe; at: { x: num
       label={recipe.title}
       rows={[
         { label: 'Cook', icon: 'pot', onPress: pick(() => pushOnce({ pathname: '/cook/[id]', params: { id: recipe.id } })) },
-        { label: 'Add to plan', icon: 'calendar', onPress: pick(() => addToPlan(recipe.id)) },
+        { label: 'Add to plan', icon: 'calendar', onPress: pick(() => pushOnce({ pathname: '/plan-picker', params: { recipe: recipe.id } })) },
         { label: fav ? 'Remove from favorites' : 'Favorite', icon: fav ? 'heartFill' : 'heart', onPress: pick(() => toggleFavorite(recipe.id)) },
       ]}
     />

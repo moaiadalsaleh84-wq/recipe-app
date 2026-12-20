@@ -1,4 +1,3 @@
-import { IconButton } from '../../components/ui/IconButton';
 import { useKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
@@ -6,7 +5,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
 import Animated, {
   FadeIn,
@@ -21,7 +20,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBar } from '../../components/BottomBar';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
-import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, reducedFade, springs } from '../../motion';
+import { EASE_CUBIC, EASE_OUT, celebrateIn, duration as motionDuration, springs } from '../../motion';
 import { mainIngredient, rollBonus } from '../../lib/bonus';
 import { Medallion } from '../../components/Medallion';
 import { Icon, type IconName } from '../../components/Icon';
@@ -33,7 +32,6 @@ import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
 import { playSuccess } from '../../lib/sounds';
 import { duration, keepTogether } from '../../lib/text';
-import { highlight } from '../../lib/highlight';
 import { tipsForSteps } from '../../lib/chefTip';
 import { servedTitle } from '../../lib/servedTitle';
 import { ingredientsInStep, warnStepProblems } from '../../lib/steps';
@@ -43,7 +41,7 @@ import { amountFor, ingredientLabel } from '../../lib/scale';
 import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
 import { useTimers } from '../../state/timers';
-import { alpha, layout, onButter, radii, roles, typography, useTheme } from '../../theme';
+import { radii, roles, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { Mascot } from '../../components/mascot/Fox';
 import { FadeUp, FloatHeart } from '../../components/Feel';
@@ -57,6 +55,9 @@ import { prefetchHero } from '../../lib/prefetch';
 import { streakSticker } from '../../data/stickers';
 import { BADGES } from '../../lib/progress';
 import { PressableScale } from '../../components/ui/PressableScale';
+import { Button as BrioButton, Grain, Tick } from '../../components/brio';
+import { useCompact } from '../../components/brio/compact';
+import { color, type } from '../../theme/brio';
 import { Button } from '../../components/ui/Button';
 import { Ring } from '../../components/ui/Ring';
 import { Chip } from '../../components/ui/Chip';
@@ -84,7 +85,6 @@ function CookMode() {
 function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Recipe; servings: number; startStep?: number; /** Back from the camera: open on the last screen, for this dinner. */ finished?: FinishEntry }) {
   // The screen stays on while you cook. Leaving quickly can deactivate before activation finishes; that's harmless.
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
-  const t = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const store = useStore();
@@ -179,6 +179,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   };
 
   const onStep = page >= 1 && page <= steps.length;
+  const compact = useCompact();
+  const stepType = compact ? type.l : type.xl;
   const bar = useBottomBar();
   // Each step's text and its chef's tip: the recipe's own ("Tip: …"), or one general tip on the step
   // it's really about. Never the same one twice. Checked recipe text already gives °C and °F: shown exactly as written.
@@ -210,20 +212,19 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const elsewhere = onStep ? timers.filter((tm) => tm.recipeId === recipe.id && (tm.status === 'running' || tm.status === 'ringing') && !here.includes(tm.id)) : [];
 
   const preheatTimer = preheat ? timers.find((tm) => tm.recipeId === recipe.id && tm.label === PREHEAT_LABEL) : undefined;
-  /** A step's timers: one big ring, or smaller ones side by side. */
+  /** A step's timers: a black card each. */
   const timersOf = (step: number, list: { label: string; seconds: number }[]) => (
-    <View style={ns.rings}>
+    <View style={ns.timers}>
       {list.map(({ label, seconds }, slot) => {
         const tm = timerAt(step, slot, seconds);
         return (
-          <TimerRing
+          <TimerCard
             key={slot}
             label={label}
             seconds={seconds}
             timer={tm}
             now={now}
-            size={list.length > 1 || height < SHORT_PHONE ? RING_SMALL : RING}
-            named={list.length > 1}
+            small={compact || list.length > 1 || height < SHORT_PHONE}
             first={slot === 0 && step === page}
             onStart={() => startTimer(step, label, seconds, String(slot))}
             onPause={() => tm && pause(tm.id)}
@@ -255,12 +256,10 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
             const { name, qty } = partsOf(ing);
             return `${qty} ${name}`.trim();
           }}
-          onButter
-          plain={(words) => highlight(words).map((piece, i) => (piece.on ? <Text key={i} style={{ color: roles.brandPressed }}>{piece.text}</Text> : piece.text))}
-          style={[t.type.step, t.noWidows.style, { color: onButter.ink }]}
+          quiet
+          style={stepType}
           testID={step === page ? 'cook-step' : undefined}
           accessibilityRole="header"
-          {...t.noWidows.props}
         />
 
         {inStep.length > 0 && (
@@ -270,12 +269,11 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               const on = !!used[ing.id];
               return (
                 // Tap one once it's in the pan: it dims (tap again to undo).
-                <PressableScale key={ing.id} onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" hitSlop={4} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={[ns.chip, on && { opacity: 0.4 }]}>
-                  <FoodIcon name={name} aisle={ing.aisle} size={22} />
-                  <Text style={[t.type.callout, { color: onButter.ink, flexShrink: 1 }]} numberOfLines={1}>
+                <PressableScale key={ing.id} onPress={() => setUsed((u) => ({ ...u, [ing.id]: !u[ing.id] }))} haptic="tap" hitSlop={4} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}${on ? ', used' : ''}`} style={[ns.chip, on && { opacity: 0.45 }]}>
+                  {qty ? <Text style={ns.chipQty}>{qty}</Text> : null}
+                  <Text style={ns.chipName} numberOfLines={1}>
                     {name}
                   </Text>
-                  {qty ? <Text style={[t.type.amount, { color: onButter.ink2 }]}>{qty}</Text> : null}
                 </PressableScale>
               );
             })}
@@ -288,8 +286,9 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : roles.butter }}>
-      {/* Cook mode is dark: a light clock. The Finish page sets its own (light over its photo). */}
+    <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : color.butter }}>
+      {page !== last && <Grain />}
+      {/* A dark clock on butter. The Finish page sets its own (light over its photo). */}
       {page !== last && <StatusBar style="dark" animated />}
 
       {page === last ? (
@@ -303,23 +302,28 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
         />
       ) : (
         <>
-          {/* Header: close, the recipe, all ingredients. Both sides are the same width, so the middle is centred. */}
+          {/* Header: close, the recipe and where you are, all ingredients. */}
           <View style={[ns.header, { paddingTop: Math.max(insets.top, 12) + 6 }]}>
-            <View style={ns.headerSide}>
-              <IconButton onDark icon="close" label="Exit cook mode" onPress={close} />
-            </View>
-            <View style={ns.headerCenter} pointerEvents="none">
-              <Text style={[t.type.footnote, { color: onButter.ink2 }]} numberOfLines={1} testID="cook-progress" accessibilityLabel={page ? `${recipe.title}, step ${page} of ${steps.length}` : recipe.title}>
+            <Pressable onPress={close} style={ns.round} accessibilityRole="button" accessibilityLabel="Exit cook mode">
+              <Icon name="close" size={16} color={color.ink} weight="bold" />
+            </Pressable>
+            <View style={ns.headerCenter}>
+              <Text style={ns.headerTitle} numberOfLines={1} maxFontSizeMultiplier={1.2} testID="cook-progress" accessibilityLabel={page ? `${recipe.title}, step ${page} of ${steps.length}` : recipe.title}>
                 {recipe.title}
               </Text>
-            </View>
-            <View style={[ns.headerSide, { alignItems: 'flex-end' }]}>
-              {page > 0 ? (
-                <IconButton onDark icon="list" label="Show all ingredients" onPress={() => router.push({ pathname: '/cook-ingredients', params: { id: recipe.id, servings: String(servings) } })} />
-              ) : (
-                <Button kind="plain" onDark size="small" label="Skip" fit={false} accessibilityLabel="Skip to the first step" onPress={() => go(1)} haptic={null} testID="gather-skip" />
+              {onStep && (
+                <Text style={type.s} numberOfLines={1} maxFontSizeMultiplier={1.2} testID="step-number">{`Step ${page} of ${steps.length}`}</Text>
               )}
             </View>
+            {page > 0 ? (
+              <Pressable onPress={() => router.push({ pathname: '/cook-ingredients', params: { id: recipe.id, servings: String(servings) } })} style={ns.headerPill} accessibilityRole="button" accessibilityLabel="Show all ingredients">
+                <Text style={ns.headerPillText} maxFontSizeMultiplier={1.2}>Ingredients</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => go(1)} style={ns.headerPill} accessibilityRole="button" accessibilityLabel="Skip to the first step" testID="gather-skip">
+                <Text style={ns.headerPillText} maxFontSizeMultiplier={1.2}>Skip</Text>
+              </Pressable>
+            )}
           </View>
 
           {/* One segment per step, filled up to here; tap one to jump there. */}
@@ -331,10 +335,9 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
             ))}
           </View>
 
+          {/* Timers going in other steps. The row is always there, so the step never moves when one starts or ends. */}
           {onStep && (
             <View style={ns.where}>
-              <Text style={[t.type.caption, { color: onButter.ink2 }]} testID="step-number">{`Step ${page} of ${steps.length}`}</Text>
-              {/* Timers going in other steps sit beside it, so the step under them never moves when one starts or ends. */}
               {elsewhere.length > 0 && (
                 <Animated.View entering={FadeIn.duration(motionDuration.base)} exiting={FadeOut.duration(120)} style={ns.timerPills} testID="timer-pills">
                   <ScrollView horizontal bounces={false} showsHorizontalScrollIndicator={false} contentContainerStyle={ns.timerPillsRow}>
@@ -353,7 +356,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                           style={[ns.pill, ringingHere && ns.pillRinging]}
                           testID="timer-pill"
                         >
-                          <Text style={[t.type.amount, { color: ringingHere ? roles.ink : onButter.ink }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
+                          <Text style={[ns.pillText, ringingHere && { color: color.paper }]} numberOfLines={1}>{`${where} · ${time}`}</Text>
                         </PressableScale>
                       );
                     })}
@@ -368,15 +371,15 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               <StepPager page={page - 1} count={steps.length} onSwipe={(i) => go(i + 1)} renderPage={(i) => stepPage(i + 1)} />
             ) : (
               <StepPage bottom={bar.height} active>
-                <Text style={[t.type.display, { color: onButter.ink, marginTop: 8 }]} accessibilityRole="header">
+                <Text style={[type.xl, { marginTop: 16 }]} accessibilityRole="header">
                   Gather
                 </Text>
-                <Text style={[t.type.callout, { color: onButter.ink2, marginTop: 8 }]}>Tap each one as you put it on the counter.</Text>
+                <Text style={[type.callout, ns.butterInk, { marginTop: 4 }]}>Tap each one as you put it on the counter.</Text>
                 {preheat && (
                   <View style={ns.preheat}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[t.type.headline, { color: onButter.ink }]}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
-                      <Text style={[t.type.footnote, { color: onButter.ink2 }]}>{`Takes about ${Math.round(preheat.seconds / 60)} min`}</Text>
+                      <Text style={type.bodyBold}>{`Preheat oven to\u00A0${preheat.temp}`}</Text>
+                      <Text style={[type.footnote, ns.butterInk]}>{`Takes about ${Math.round(preheat.seconds / 60)} min`}</Text>
                     </View>
                     <PressableScale
                       onPress={() =>
@@ -389,17 +392,17 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                       hitSlop={4}
                       accessibilityRole="button"
                       accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
-                      style={ns.pill}
+                      style={ns.preheatButton}
                       testID="preheat-start"
                     >
-                      <Text style={[t.type.amount, { color: onButter.ink }]}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
+                      <Text style={ns.preheatText}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
                     </PressableScale>
                   </View>
                 )}
                 {gatherParts.map((part) => (
                   <View key={part.title ?? ''}>
                     {part.title && (
-                      <Text style={[t.type.headline, { color: onButter.ink, marginTop: 24 }]} accessibilityRole="header">
+                      <Text style={[type.s, { marginTop: 20 }]} accessibilityRole="header">
                         {part.title}
                       </Text>
                     )}
@@ -414,17 +417,17 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               </StepPage>
             )}
             {/* Content scrolling up fades out under the step line instead of being cut off. */}
-            <LinearGradient pointerEvents="none" colors={[roles.butter, alpha(roles.butter, 0)]} style={styles.fadeTop} />
+            <LinearGradient pointerEvents="none" colors={[color.butter, BUTTER_CLEAR]} style={styles.fadeTop} />
           </View>
 
           {/* Footer: back and the one big button. */}
           <BottomBar bar={bar} dark>
             {page === 0 ? (
-              <Button label="I’ve got everything" onPress={gotEverything} haptic={null} accessibilityLabel="I’ve got everything. Go to the first step" style={{ flex: 1 }} testID="start-step-1" />
+              <BrioButton label="I’ve got everything" onPress={gotEverything} silent style={{ flex: 1 }} testID="start-step-1" />
             ) : (
               <>
-                <Button kind="secondary" onDark label="Back" fit={false} accessibilityLabel="Previous step" onPress={() => go(page - 1)} haptic={null} testID="prev-step" />
-                <Button label={page === steps.length ? 'Finish' : 'Next'} onPress={() => go(page + 1)} accessibilityLabel={page === steps.length ? 'Finish cooking' : 'Next step'} haptic={null} style={{ flex: 1 }} testID="next-step" />
+                <BrioButton kind="onButter" label="Back" silent onPress={() => go(page - 1)} style={{ flex: 0.6 }} testID="prev-step" />
+                <BrioButton label={page === steps.length ? 'Finish' : 'Next step'} silent onPress={() => go(page + 1)} style={{ flex: 1 }} testID="next-step" />
               </>
             )}
           </BottomBar>
@@ -486,12 +489,12 @@ function StepPage({ active, timer, bottom, children }: { active: boolean; /** Th
   // last line scroll clear of the fade).
   const scrolls = room > 0 && tall > room + 1;
   return (
-    <View style={{ flex: 1, backgroundColor: roles.butter }}>
+    <View style={{ flex: 1 }}>
       <View style={{ flex: 1, minHeight: 0 }}>
-        <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={scrolls} bounces={false} alwaysBounceVertical={false} overScrollMode="never" indicatorStyle="white" showsVerticalScrollIndicator={scrolls} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, !timer && { paddingBottom: FADE + 16 + bottom }]}>
+        <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={scrolls} bounces={false} alwaysBounceVertical={false} overScrollMode="never" showsVerticalScrollIndicator={scrolls} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} onContentSizeChange={(_, h) => setTall(h)} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={[ns.content, !timer && { paddingBottom: FADE + 16 + bottom }]}>
           {children}
         </ScrollView>
-        {timer ? <LinearGradient pointerEvents="none" colors={[alpha(roles.butter, 0), roles.butter]} style={styles.fadeBottom} /> : null}
+        {timer ? <LinearGradient pointerEvents="none" colors={[BUTTER_CLEAR, color.butter]} style={styles.fadeBottom} /> : null}
       </View>
       {timer ? <View style={[ns.pinnedTimer, { paddingBottom: bottom + 12, flexShrink: 0 }]}>{timer}</View> : null}
     </View>
@@ -507,63 +510,49 @@ function StepSegment({ on }: { on: boolean }) {
   const fill = useAnimatedStyle(() => (reduceMotion ? { opacity: v.get() } : { opacity: v.get() > 0.01 ? 1 : 0, transform: [{ scaleX: Math.max(0, v.get()) }] }));
   return (
     <View style={ns.segment}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: roles.onBrand, borderRadius: radii.full, transformOrigin: 'left' }, fill]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color.ink, borderRadius: radii.full, transformOrigin: 'left' }, fill]} />
     </View>
   );
 }
 
 /** The chef's tip: a light bulb, "Chef's tip" and the tip. */
 function ChefTip({ tip }: { tip: string }) {
-  const t = useTheme();
   return (
     <View style={ns.tip} testID="chef-tip">
-      <Icon name="bulb" size={16} color={roles.streak} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={[t.type.footnote, t.fonts.semibold, { color: onButter.ink }]}>Chef’s tip</Text>
-        <Text style={[t.type.callout, { color: onButter.ink2 }]}>{tip}</Text>
+      <Icon name="bulb" size={16} color={color.butterInk} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[type.footnote, { fontWeight: '700', color: color.butterInk }]}>Chef’s tip</Text>
+        <Text style={type.callout}>{tip}</Text>
       </View>
     </View>
   );
 }
 
-/** One thing to get out: its name and amount. Tapped, it turns green with a check. */
+/** One thing to get out: its name and amount. Tapped, it gets a green tick. */
 function GatherChip({ name, aisle, qty, on, onPress }: { name: string; aisle?: string; qty: string; on: boolean; onPress: () => void }) {
-  const t = useTheme();
-  const reduce = useReducedMotion();
-  const p = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    p.set(reduce ? withTiming(on ? 1 : 0, reducedFade) : on ? withSpring(1, { duration: 220, dampingRatio: 0.7 }) : withTiming(0, { duration: 120 }));
-  }, [on, reduce, p]);
-  const fill = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, p.get())) }));
-  const check = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, p.get())), transform: [{ scale: reduce ? 1 : 0.4 + 0.6 * p.get() }] }));
   return (
-    <PressableScale onPress={onPress} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={ns.gather} testID="gather-chip">
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, ns.gatherOn, fill]} />
-      <FoodIcon name={name} aisle={aisle} size={30} />
+    <PressableScale onPress={onPress} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={[ns.gather, on && ns.gatherOn]} testID="gather-chip">
+      <FoodIcon name={name} aisle={aisle} size={28} />
       <View style={{ flexShrink: 1, flexGrow: 1 }}>
-        <Text style={[t.type.callout, t.fonts.semibold, { color: onButter.ink }]} numberOfLines={3}>
+        <Text style={[type.callout, { fontWeight: '600' }]} numberOfLines={3}>
           {name}
         </Text>
-        {qty ? <Text style={[t.type.footnote, { color: on ? onButter.ink : onButter.ink2 }]} numberOfLines={1}>{qty}</Text> : null}
+        {qty ? <Text style={[type.footnote, ns.butterInk]} numberOfLines={1}>{qty}</Text> : null}
       </View>
-      <Animated.View style={check}>
-        <Icon name="check" size={16} color={roles.onBrand} weight="bold" />
-      </Animated.View>
+      <View style={[ns.check, on && ns.checkOn]}>{on && <Tick size={12} color={color.paper} />}</View>
     </PressableScale>
   );
 }
 
-const RING = 180;
-/** On a short phone, or when a step has more than one timer. */
-const RING_SMALL = 132;
+/** On a short phone the timer card is smaller. */
 const SHORT_PHONE = 720;
 
 /**
- * A timer: a ring that empties with the time left in the middle. Tap it to start, pause or go on (and to stop it when
- * it rings); "+1 min" and "Reset" are under it. It never starts on its own.
+ * A timer: a black card with the time left and a round button inside a ring that empties. Tap the button (or the
+ * time) to start, pause or go on (and to stop it when it rings); "+1 min" and "Reset" once it has started. It
+ * never starts on its own.
  */
-function TimerRing({ label, seconds, timer: tm, now, size, named, first, onStart, onPause, onResume, onReset, onStop, onAddMinute }: { label: string; seconds: number; timer?: CookTimer; now: number; size: number; /** More than one here: say which. */ named: boolean; first: boolean; onStart: () => void; onPause: () => void; onResume: () => void; onReset: () => void; onStop: () => void; onAddMinute: () => void }) {
-  const t = useTheme();
+function TimerCard({ label, seconds, timer: tm, now, small, first, onStart, onPause, onResume, onReset, onStop, onAddMinute }: { label: string; seconds: number; timer?: CookTimer; now: number; small: boolean; first: boolean; onStart: () => void; onPause: () => void; onResume: () => void; onReset: () => void; onStop: () => void; onAddMinute: () => void }) {
   const ringing = tm?.status === 'ringing';
   const done = ringing || tm?.status === 'done';
   const ready = !tm || isReady(tm);
@@ -572,10 +561,28 @@ function TimerRing({ label, seconds, timer: tm, now, size, named, first, onStart
   const left = tm ? secondsLeft(tm, now) : seconds;
   const full = tm?.total ?? seconds;
   const main = !tm ? onStart : done ? onStop : running ? onPause : onResume;
-  const says = ringing ? 'Time’s up' : done ? 'Done' : running ? 'Pause' : ready ? 'Start' : 'Resume';
-  const small = size < RING;
+  const says = ringing ? 'Time’s up' : done ? 'Done' : running ? 'Running' : ready ? durationLabel(seconds) : 'Paused';
+  const size = small ? 68 : 92;
   return (
-    <View style={ns.ringBlock} testID={first ? 'timer-card' : undefined}>
+    <View style={[ns.card, small && ns.cardSmall]} testID={first ? 'timer-card' : undefined}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={ns.cardLabel} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+          {says}
+        </Text>
+        <Text style={[ns.time, small && ns.timeSmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.1} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
+          {clock(done ? 0 : left)}
+        </Text>
+        {started && (
+          <View style={ns.extras}>
+            <Pressable onPress={onAddMinute} hitSlop={10} accessibilityRole="button" accessibilityLabel="Add 1 minute" testID={first ? 'timer-add' : undefined}>
+              <Text style={ns.extra}>+1 min</Text>
+            </Pressable>
+            <Pressable onPress={onReset} hitSlop={10} accessibilityRole="button" accessibilityLabel="Reset" testID={first ? 'timer-reset' : undefined}>
+              <Text style={ns.extra}>Reset</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
       <PressableScale
         onPress={main}
         haptic="tap"
@@ -583,38 +590,12 @@ function TimerRing({ label, seconds, timer: tm, now, size, named, first, onStart
         accessibilityLabel={done ? `${label} timer. Time’s up. Stop` : running ? `${label} timer, ${clock(left)} left. Pause` : ready ? `Start a ${durationLabel(seconds)} timer` : `${label} timer, ${clock(left)} left. Resume`}
         testID={first ? 'timer-main' : undefined}
       >
-        <Ring size={size} stroke={small ? 6 : 8} value={done ? 1 : left / full} ticking={running} color={ringing ? roles.onBrand : roles.brand} track={onButter.empty}>
-          {/* Plain text, always: a timer never rolls or fades (equally wide digits, so nothing shifts). */}
-          <Text style={[t.type.timer, { color: onButter.ink, maxWidth: size - 32 }, small && ns.timeSmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.1} testID={first ? (done ? 'timer-done' : 'timer-display') : undefined}>
-            {clock(done ? 0 : left)}
-          </Text>
-          <View style={ns.says}>
-            {done ? null : <Icon name={running ? 'pause' : 'play'} size={11} color={onButter.ink2} />}
-            <Text style={[t.type.footnote, { color: ringing ? onButter.ink : onButter.ink2 }]} maxFontSizeMultiplier={1.1}>
-              {says}
-            </Text>
+        <Ring size={size} stroke={5} value={done ? 1 : left / full} ticking={running} color={ringing ? color.tomato : color.butter} track="rgba(255,255,255,0.18)">
+          <View style={[ns.play, { width: size - 18, height: size - 18, borderRadius: size }]}>
+            {done ? <Tick size={small ? 18 : 24} color={color.ink} /> : <Icon name={running ? 'pause' : 'play'} size={small ? 18 : 24} color={color.ink} />}
           </View>
         </Ring>
       </PressableScale>
-      {named ? <Text style={[t.type.footnote, { color: onButter.ink2 }]}>{durationLabel(seconds)}</Text> : null}
-      {/* Always there, so nothing moves: faded and off until the timer has started. */}
-      <View style={ns.timerExtras}>
-        <TimerExtra on={started}>
-          <Button kind="plain" onDark size="small" label="+1 min" fit={false} accessibilityLabel="Add 1 minute" onPress={onAddMinute} testID={first ? 'timer-add' : undefined} />
-        </TimerExtra>
-        <TimerExtra on={started}>
-          <Button kind="plain" onDark size="small" label="Reset" fit={false} onPress={onReset} testID={first ? 'timer-reset' : undefined} />
-        </TimerExtra>
-      </View>
-    </View>
-  );
-}
-
-/** Reset or +1 min: faded and not tappable until it can do something (it keeps its place either way). */
-function TimerExtra({ on, children }: { on: boolean; children: ReactNode }) {
-  return (
-    <View style={{ opacity: on ? 1 : 0.4 }} pointerEvents={on ? 'auto' : 'none'} accessibilityElementsHidden={!on} importantForAccessibility={on ? 'auto' : 'no-hide-descendants'}>
-      {children}
     </View>
   );
 }
@@ -922,6 +903,9 @@ const shortStep = (step: string) => {
 };
 
 
+/** The butter of the page, see-through (for the fades). */
+const BUTTER_CLEAR = 'rgba(255,210,63,0)';
+
 /** The soft fade where the step meets the timer and the buttons. */
 const FADE = 28;
 
@@ -933,31 +917,46 @@ const styles = StyleSheet.create({
 export default withProfiler('Cook', CookMode);
 
 /* Styles for Gather and the steps. */
+const WHITE_CARD = { backgroundColor: color.paper, boxShadow: '0px 3px 0px rgba(92,71,0,0.18)' } as const;
 const ns = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: layout.screen, paddingBottom: 12 },
-  headerSide: { width: 56 },
-  headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
-  segments: { flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingVertical: 4 },
-  segment: { height: 3, borderRadius: radii.full, backgroundColor: onButter.empty, overflow: 'hidden' },
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: FADE + 16 },
-  pinnedTimer: { paddingHorizontal: 20, paddingTop: 4 },
-  where: { height: 52, paddingLeft: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  timerPills: { flex: 1, minWidth: 0 },
-  timerPillsRow: { gap: 8, paddingRight: 20, flexGrow: 1, justifyContent: 'flex-end' },
-  pill: { height: 36, paddingHorizontal: 16, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 1, borderColor: onButter.hairline },
-  pillRinging: { backgroundColor: roles.onBrand },
-  preheat: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginTop: 24 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
+  butterInk: { color: color.butterInk },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+  headerCenter: { flex: 1, minWidth: 0, alignItems: 'center' },
+  headerTitle: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: color.butterInk },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' },
+  headerPill: { height: 44, minWidth: 56, borderRadius: 22, paddingHorizontal: 14, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' },
+  headerPillText: { fontSize: 14, fontWeight: '700', color: color.ink },
+  segments: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingVertical: 4 },
+  segment: { height: 5, borderRadius: radii.full, backgroundColor: 'rgba(92,71,0,0.18)', overflow: 'hidden' },
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: FADE + 16 },
+  pinnedTimer: { paddingHorizontal: 16, paddingTop: 4 },
+  where: { height: 40, paddingLeft: 16, justifyContent: 'center' },
+  timerPills: { minWidth: 0 },
+  timerPillsRow: { gap: 8, paddingRight: 16, flexGrow: 1, justifyContent: 'flex-end' },
+  pill: { height: 32, paddingHorizontal: 14, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: color.paper },
+  pillRinging: { backgroundColor: color.ink },
+  pillText: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'], color: color.ink },
+  preheat: { ...WHITE_CARD, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 14, borderRadius: 20 },
+  preheatButton: { height: 40, paddingHorizontal: 16, borderRadius: 14, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  preheatText: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'], color: color.paper },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 },
   // Two in a row; a tile whose name has a long word grows wider (up to the whole row) so no word ever breaks in two.
-  // Outlined, never a filled grey box.
-  gather: { minWidth: '47%', flexGrow: 1, maxWidth: '100%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderRadius: radii.input, borderCurve: 'continuous', borderWidth: 1, borderColor: onButter.hairline, backgroundColor: 'transparent', overflow: 'hidden' },
-  gatherOn: { margin: -1, backgroundColor: roles.success },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, maxWidth: '100%', paddingHorizontal: 12, borderRadius: radii.full, borderWidth: 1, borderColor: onButter.hairline, backgroundColor: 'transparent' },
-  tip: { flexDirection: 'row', gap: 12, marginTop: 24 },
-  rings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
-  ringBlock: { alignItems: 'center', gap: 4 },
-  timeSmall: { fontSize: typography.title1.fontSize, lineHeight: 36 },
-  says: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  timerExtras: { flexDirection: 'row', gap: 16 },
+  gather: { ...WHITE_CARD, minWidth: '47%', flexGrow: 1, maxWidth: '100%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderCurve: 'continuous' },
+  gatherOn: { backgroundColor: color.basilSoft },
+  check: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#CFCBC2', alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: color.basil, borderColor: color.basil },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  chip: { ...WHITE_CARD, flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 16 },
+  chipQty: { fontSize: 15, fontWeight: '700', color: color.ink },
+  chipName: { flexShrink: 1, fontSize: 15, color: color.ink },
+  tip: { flexDirection: 'row', gap: 10, marginTop: 16, padding: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.55)' },
+  timers: { gap: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 16, borderRadius: 28, borderCurve: 'continuous', backgroundColor: color.ink },
+  cardSmall: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22 },
+  cardLabel: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.65)' },
+  time: { ...type.xxl, color: color.paper, fontVariant: ['tabular-nums'] },
+  timeSmall: { fontSize: 34, lineHeight: 38 },
+  extras: { flexDirection: 'row', gap: 18, marginTop: 2 },
+  extra: { fontSize: 14, fontWeight: '700', color: color.butter },
+  play: { backgroundColor: color.butter, alignItems: 'center', justifyContent: 'center' },
 });

@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { answersOf } from '../lib/answers';
 import { clock, ideaTime, minutesOf } from '../lib/dinnerTime';
 import { DAY_NAMES, replan } from '../lib/firstWeek';
-import { useWeek } from '../lib/tonightPick';
+import { useComingDays } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
@@ -16,7 +16,7 @@ const NIGHTS = [2, 3, 4, 5, 6, 7];
 
 export default function YourWeek() {
   const { profile, setProfile, getRecipe, allRecipes, pantry } = useStore();
-  const { days } = useWeek();
+  const days = useComingDays();
   const { household, nightsPerWeek: nights, dinnerTime, maxMinutes, weekendsLonger } = answersOf(profile);
   // An answer that decides what's for dinner also picks your accepted week again.
   const answer = (patch: Partial<typeof profile>) => {

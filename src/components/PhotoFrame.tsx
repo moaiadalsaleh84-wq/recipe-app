@@ -21,7 +21,10 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Recipe, RecipeImage } from '../data/mock';
 import { recipePhotos } from '../data/recipePhotos';
 import { photoUri } from '../lib/photos';
-import { alpha, display, roles } from '../theme';
+import { roles } from '../theme';
+import { color, type as brio } from '../theme/brio';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { Icon } from './Icon';
 import { isLowResolution } from '../lib/crop';
 import { SwapPhoto } from './SwapPhoto';
 import { Text } from './Text';
@@ -44,14 +47,12 @@ export function cornerRadii(r: number, corners: PhotoCorners): Radii {
 /** The recipe's photo, or a cozy placeholder for recipes added without one. */
 export function RecipePhoto({
   recipe,
-  iconSize = 36,
   radius = 0,
   square = false,
   hero = false,
   corners = 'all',
 }: {
   recipe: Recipe;
-  iconSize?: number;
   /** Corner radius of the photo itself: the frame's radius minus its border (2.5). */
   radius?: number;
   /** A square spot (thumbnails, circles): uses the 1:1 crop when the recipe has one. */
@@ -148,16 +149,23 @@ export function RecipePhoto({
       </>
     );
   }
-  // No photo (or it wouldn't load): the dish's first letter on surface with a hairline (Round 6: never a grey
-  // filled box).
-  const letter = recipe.title?.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase() ?? '';
+  // No photo (or it wouldn't load): a butter card with the dish's name and where it came from. Thumbnails: its first letter.
+  const title = recipe.title?.trim() ?? '';
+  const logo = recipe.source === 'tiktok' || recipe.source === 'instagram' || recipe.source === 'youtube' ? recipe.source : null;
   return (
     <View style={[StyleSheet.absoluteFill, styles.noPhoto, { ...round }]} testID="photo-placeholder">
-      {letter ? (
-        <Text style={[styles.letter, { fontSize: Math.round(iconSize * 1.5), lineHeight: Math.round(iconSize * 1.8) }]} accessible={false} maxFontSizeMultiplier={1}>
-          {letter}
+      {square ? (
+        <Text style={[brio.m, styles.name]} accessible={false} maxFontSizeMultiplier={1}>
+          {title.match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase() ?? ''}
         </Text>
-      ) : null}
+      ) : (
+        <>
+          {logo ? <FontAwesome6 name={logo} brand size={20} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={20} color={color.ink} /> : null}
+          <Text style={[hero ? brio.l : brio.s, styles.name, !hero && styles.cardName]} numberOfLines={3} maxFontSizeMultiplier={1.1}>
+            {title}
+          </Text>
+        </>
+      )}
     </View>
   );
 }
@@ -197,7 +205,7 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
   return (
     <View style={[styles.frame, cornerRadii(radius, corners), border, style]} testID={testID}>
       {recipe ? (
-        <RecipePhoto recipe={recipe} square={square} hero={hero} iconSize={iconSize} radius={inner} corners={corners} />
+        <RecipePhoto recipe={recipe} square={square} hero={hero} radius={inner} corners={corners} />
       ) : (
         <View style={[StyleSheet.absoluteFill, cornerRadii(inner, corners), placeholderColor ? { backgroundColor: placeholderColor } : null]}>
           {uri ? (
@@ -221,8 +229,10 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
 }
 
 const styles = StyleSheet.create({
-  noPhoto: { alignItems: 'center', justifyContent: 'center', backgroundColor: roles.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: roles.hairline },
-  letter: { ...display, color: alpha(roles.ink, 0.28) },
+  noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, backgroundColor: color.butter },
+  name: { textAlign: 'center' },
+  // Stays clear of the time chip in a tile's corner.
+  cardName: { fontSize: 16, lineHeight: 19, marginBottom: 20 },
   // No outline; a soft surface behind the photo while it loads.
   frame: { overflow: 'hidden', borderColor: 'transparent', backgroundColor: roles.surface, borderCurve: 'continuous' },
 });

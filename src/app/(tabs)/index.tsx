@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Grain, Plate, Stamp, Tick } from '../../components/brio';
 import { useCompact } from '../../components/brio/compact';
 import { Icon } from '../../components/Icon';
+import { PhotoFrame } from '../../components/PhotoFrame';
 import { Text } from '../../components/Text';
 import type { Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
@@ -103,7 +104,7 @@ export default function Today() {
                   <View key={key} style={[styles.day, { width: day }]} accessible accessibilityLabel={`${DAY_LONG[d.date.getDay()]} ${d.date.getDate()}${dish ? `, cooked ${dish.title}` : d.cooking ? ', a cooking night' : ', night off'}`}>
                     {dish ? (
                       <View>
-                        <Plate source={photoOf(dish, 'square')} size={day} />
+                        <Plate source={photoOf(dish, 'square')} size={day} name={dish.title} />
                         <View style={styles.tick}>
                           <Tick size={12} color="#fff" />
                         </View>
@@ -144,7 +145,7 @@ export default function Today() {
             ) : (
               <>
                 <Pressable onPress={() => open(shown)} accessibilityRole="button" accessibilityLabel={`Open ${shown.title}`} style={[styles.pic, { height: picHeight }]} testID="today-photo">
-                  <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} />
+                  {photoOf(shown, 'card') ? <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} /> : <PhotoFrame recipe={shown} radius={28} style={styles.picImage} />}
                   <View style={[styles.glass, { left: 12 }]}>
                     <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{doneToday ? 'Cooked today' : nextDay ? `Planned for ${nextDay}` : tonight?.fromPlan ? 'Planned for tonight' : 'From your saves'}</Text>
                   </View>
@@ -202,7 +203,7 @@ export default function Today() {
                     <Pressable key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={[styles.aheadDay, { width: day }]} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
                       {dish ? (
                         <View>
-                          <Plate source={photoOf(dish, 'square')} size={plate} />
+                          <Plate source={photoOf(dish, 'square')} size={plate} name={dish.title} />
                           {!!eaten && (
                             <View style={styles.tick}>
                               <Tick size={12} color="#fff" />
@@ -236,7 +237,7 @@ export default function Today() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {waiting.map((r) => (
                 <Pressable key={r.id} onPress={() => open(r)} accessibilityRole="button" accessibilityLabel={r.title}>
-                  <Plate source={photoOf(r, 'square')} size={66} />
+                  <Plate source={photoOf(r, 'square')} size={66} name={r.title} />
                 </Pressable>
               ))}
             </ScrollView>

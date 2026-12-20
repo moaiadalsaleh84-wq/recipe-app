@@ -5,13 +5,14 @@ import { usePress } from '../../motion';
 import { color, radius, type } from '../../theme/brio';
 import { Text } from '../Text';
 
-/** black: the main action. outline: the second one. butter: the main action on a black screen. */
-export type ButtonKind = 'black' | 'outline' | 'butter';
+/** black: the main action. outline: the second one. butter: the main action on a black screen. onButter: the second one on a butter page. */
+export type ButtonKind = 'black' | 'outline' | 'butter' | 'onButter';
 
 const KINDS = {
   black: { face: color.ink, lip: '#3A3A3A', text: color.paper, border: undefined },
   outline: { face: color.paper, lip: color.ink, text: color.ink, border: color.ink },
   butter: { face: color.butter, lip: '#B98F00', text: color.ink, border: undefined },
+  onButter: { face: color.butter, lip: color.ink, text: color.ink, border: color.ink },
 } as const;
 const OFF = '#D9D6CF';
 /** How far the face drops onto its lip when pressed. */
@@ -49,7 +50,7 @@ export function Button({ label, onPress, kind = 'black', small, tight, disabled,
       onPressOut={press.onPressOut}
       style={style}>
       <Animated.View style={press.style}>
-        {!disabled && <View style={[styles.lip, shape, { backgroundColor: k.lip }, kind !== 'outline' && styles.shadow]} />}
+        {!disabled && <View style={[styles.lip, shape, { backgroundColor: k.lip }, !k.border && styles.shadow]} />}
         <Animated.View
           style={[
             styles.face,

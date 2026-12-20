@@ -13,7 +13,7 @@ import { Text } from './Text';
  *
  * `plain` renders the other words yourself (Cook mode colours the amounts and times in them).
  */
-export function StepText({ text, ingredients, amountOf, style, onButter = false, plain, ...rest }: {
+export function StepText({ text, ingredients, amountOf, style, onButter = false, quiet = false, plain, ...rest }: {
   text: string;
   ingredients: Ingredient[];
   /** "700 g chicken thighs", for the bubble. */
@@ -22,6 +22,8 @@ export function StepText({ text, ingredients, amountOf, style, onButter = false,
   /** On Cook mode's butter background: the highlight is white. */
   onButter?: boolean;
   plain?: (words: string) => ReactNode;
+  /** Big step text: an ingredient is just underlined (still tap for how much), so the lines stay even. */
+  quiet?: boolean;
 } & Omit<TextProps, 'style' | 'children'>) {
   const [open, setOpen] = useState<string | null>(null);
   // A comma or full stop right after a marked word goes with it, so a line never breaks between them.
@@ -49,7 +51,22 @@ export function StepText({ text, ingredients, amountOf, style, onButter = false,
     <View>
       <Text style={style} {...rest}>
         {pieces.map((p, i) =>
-          p.ingredient ? (
+          p.ingredient && quiet ? (
+            <Text key={i}>
+              <Text
+                accessibilityRole="button"
+                accessibilityLabel={`${p.text}. Shows how much`}
+                onPress={() => {
+                  haptics.select();
+                  setOpen((o) => (o === p.ingredient!.id ? null : p.ingredient!.id));
+                }}
+                style={styles.underline}
+                testID="step-ingredient">
+                {p.text}
+              </Text>
+              {p.after}
+            </Text>
+          ) : p.ingredient ? (
             <Pressable
               key={i}
               accessibilityRole="button"
@@ -88,5 +105,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, borderRadius: radii.small },
   word: { includeFontPadding: false },
+  underline: { textDecorationLine: 'underline', textDecorationColor: 'rgba(92,71,0,0.35)' },
   bubble: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.full },
 });

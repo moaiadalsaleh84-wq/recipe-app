@@ -58,11 +58,18 @@ export function usePlannedDinners() {
 
 /** Everything the plan (lib/dinnerPlan) needs. Every screen that names a dinner for a day goes through here. */
 function usePlanInput() {
-  const { plan, getRecipe, cooked, profile, allRecipes } = useStore();
+  const { getRecipe, cooked, profile, allRecipes } = useStore();
   const { maxMinutes, weekendsLonger, nightsPerWeek } = answersOf(profile);
   const { saves, dinners } = useSavedDinners();
   const planned = usePlannedDinners();
-  const picked = getRecipe(plan[todayIndex()]?.Dinner);
+  const picks = useMemo(() => {
+    const out: Record<string, Recipe> = {};
+    for (const [date, id] of Object.entries(profile.picks ?? {})) {
+      const r = getRecipe(id);
+      if (r) out[date] = r;
+    }
+    return out;
+  }, [profile.picks, getRecipe]);
   // Our dinners fill a plan you have; with no week and nothing saved, nothing is put in for you.
   const started = !!profile.firstWeek || saves.length > 0;
   const ours = useMemo(() => {
@@ -72,10 +79,10 @@ function usePlanInput() {
   }, [started, allRecipes, profile.diets]);
   const today = dayKey(new Date());
   return useMemo(
-    () => ({ now: new Date(), nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned, ours, picked }),
+    () => ({ now: new Date(), nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned, ours, picks }),
     // `today`: the plan moves on when the date does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [today, nightsPerWeek, maxMinutes, weekendsLonger, dinners, cooked, planned, ours, picked],
+    [today, nightsPerWeek, maxMinutes, weekendsLonger, dinners, cooked, planned, ours, picks],
   );
 }
 
@@ -85,15 +92,21 @@ export function useWeek() {
   return useMemo(() => ({ ...shownWeek(input), thisWeek: weekPlan(input) }), [input]);
 }
 
-/** The dinners of the next seven days, for the reminders. */
-export function useComingDinners() {
+/** Today and the six days after it, from the same plan. */
+export function useComingDays() {
   const input = usePlanInput();
   return useMemo(() => {
     const from = dayKey(input.now);
     const to = dayKey(addDays(input.now, 6));
-    const next = weekPlan({ ...input, now: addDays(mondayOf(input.now), 7), picked: undefined });
-    return [...weekPlan(input), ...next].filter((d) => d.recipe && dayKey(d.date) >= from && dayKey(d.date) <= to);
+    const next = weekPlan({ ...input, now: addDays(mondayOf(input.now), 7) });
+    return [...weekPlan(input), ...next].filter((d) => dayKey(d.date) >= from && dayKey(d.date) <= to);
   }, [input]);
+}
+
+/** The dinners of the next seven days, for the reminders. */
+export function useComingDinners() {
+  const days = useComingDays();
+  return useMemo(() => days.filter((d) => d.recipe), [days]);
 }
 
 /** `shift`: "another idea" moves to the next one. */
@@ -122,9 +135,9 @@ function withMatch(recipe: Recipe, pantry: string[]): Pick {
 
 /** Tomorrow's dinner (the Streak screen): planned, else another of your saves. */
 export function useTomorrowDinner(): (Pick & { fromPlan: boolean }) | undefined {
-  const { plan, getRecipe, pantry } = useStore();
+  const { pantry } = useStore();
   const { ideas } = useTonightPick();
-  const planned = getRecipe(plan[(todayIndex() + 1) % 7]?.Dinner);
+  const planned = useComingDays()[1]?.recipe;
   if (planned) return { ...withMatch(planned, pantry), fromPlan: true };
   return ideas[1] ? { ...ideas[1], fromPlan: false } : undefined;
 }

@@ -29,8 +29,8 @@ type Input = {
   planned?: Record<string, Recipe>;
   /** Our own dinners that fit your diet, best first: they fill what's left. Empty until you have a week or a save. */
   ours?: Recipe[];
-  /** A dinner you put on today yourself. */
-  picked?: Recipe;
+  /** Date → a dinner you put there yourself ("Add to plan"). It wins, also on a night off. */
+  picks?: Record<string, Recipe>;
 };
 
 const maxFor = (date: Date, maxMinutes: number, weekendsLonger: boolean) => (maxMinutes >= 60 || ((date.getDay() === 0 || date.getDay() === 6) && weekendsLonger) ? Infinity : maxMinutes);
@@ -43,21 +43,25 @@ export function fitting({ date, maxMinutes, weekendsLonger, saved, cooked }: Pic
 
 /** Monday to Sunday of the week `now` is in. */
 export function weekPlan(input: Input): PlanDay[] {
-  const { now, nights, maxMinutes, weekendsLonger, saved, cooked, ours = [], picked } = input;
+  const { now, nights, maxMinutes, weekendsLonger, saved, cooked, ours = [], picks = {} } = input;
   const cooking = NIGHTS[Math.min(7, Math.max(1, Math.round(nights)))];
   const monday = mondayOf(now);
-  const today = dayKey(now);
   const dates = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const planned = picked ? { ...input.planned, [today]: picked } : (input.planned ?? {});
-  // What's already taken this week: cooked, or accepted for one of its nights.
+  const planned = input.planned ?? {};
+  // What's already taken this week: cooked, put there by you, or accepted for one of its nights.
   const eaten = dates.map((date) => cooked.find((c) => dayKey(new Date(c.date)) === dayKey(date))?.recipeId);
   const used = new Set<string>(eaten.filter((id) => id !== undefined));
+  dates.forEach((date, i) => {
+    const mine = picks[dayKey(date)];
+    if (mine && !eaten[i]) used.add(mine.id);
+  });
   const days: PlanDay[] = dates.map((date, i) => {
     const key = dayKey(date);
     const done = eaten[i];
-    const night = cooking.includes(i) || (!!picked && key === today);
-    // Planned for this night but cooked on another: something else takes its place (yours for today always stays).
-    const recipe = night && !done && planned[key] && (!used.has(planned[key].id) || planned[key] === picked) ? planned[key] : undefined;
+    const night = cooking.includes(i) || !!picks[key];
+    // Accepted for this night but cooked or picked for another: something else takes its place.
+    const accepted = planned[key] && !used.has(planned[key].id) ? planned[key] : undefined;
+    const recipe = night && !done ? (picks[key] ?? accepted) : undefined;
     if (recipe) used.add(recipe.id);
     return { date, cooking: night, cooked: done, recipe };
   });
@@ -83,7 +87,7 @@ export function shownWeek(input: Input) {
   const today = dayKey(input.now);
   const days = weekPlan(input);
   if (days.some((d) => dayKey(d.date) >= today && (d.cooking || d.cooked))) return { days, next: false };
-  return { days: weekPlan({ ...input, now: addDays(mondayOf(input.now), 7), picked: undefined }), next: true };
+  return { days: weekPlan({ ...input, now: addDays(mondayOf(input.now), 7) }), next: true };
 }
 
 /** Weeks (Monday to Sunday) with at least one dinner cooked, without a gap, up to this week or the last one. */

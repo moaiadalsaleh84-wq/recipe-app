@@ -65,6 +65,7 @@ export default function YourRecipesScreen() {
   const importing = useBackgroundImport();
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
+  const [typing, setTyping] = useState(false);
   const everything = useMemo(() => [...new Map([...mine, ...allRecipes].map((r) => [r.id, r])).values()], [mine, allRecipes]);
   usePrefetchPhotos(everything);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -127,10 +128,12 @@ export default function YourRecipesScreen() {
               <Icon name="edit" size={16} color={color.ink} />
             </Pressable>
           </View>
-          <View style={styles.search}>
+          <View style={[styles.search, typing && styles.searchOn]}>
             <Icon name="search" size={17} color={color.ink2} />
             <TextInput
               value={q}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
               onChangeText={setQ}
               placeholder={width < 375 ? 'Try “chicken, 20 min”' : 'Search, or try “chicken, 20 min”'}
               placeholderTextColor={color.ink3}
@@ -224,8 +227,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   count: { color: color.ink3 },
   write: { alignSelf: 'center', width: 34, height: 34, borderRadius: 17, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 22, backgroundColor: color.fill, paddingHorizontal: 14, marginTop: 12 },
-  input: { flex: 1, minWidth: 0, height: 44, fontSize: 16, color: color.ink, padding: 0 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 22, backgroundColor: color.fill, paddingHorizontal: 12, marginTop: 12, borderWidth: 2, borderColor: 'transparent' },
+  searchOn: { borderColor: color.ink },
+  input: { flex: 1, minWidth: 0, height: 40, fontSize: 16, color: color.ink, padding: 0, outlineStyle: 'none' } as never,
   shelves: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
   shelf: { height: 106, borderRadius: 22, paddingTop: 12, paddingHorizontal: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
   shelfOn: { borderColor: color.ink },

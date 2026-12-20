@@ -1,135 +1,73 @@
+/** "Add to plan": choose the day. It goes into the one plan that Today, Your week and the reminders read. */
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { PixelRatio, StyleSheet, View } from 'react-native';
-import { Text } from '../components/Text';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PressableScale } from '../components/ui/PressableScale';
-import { RecipeRow } from '../components/RecipeRow';
+import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
-import { EmptyState, SearchField } from '../components/ui';
-import { meals, type Meal, type Recipe } from '../data/mock';
 import { isIOS } from '../navigation/screenOptions';
+import { addDays, dayKey } from '../lib/firstWeek';
+import { haptics } from '../lib/haptics';
+import { useComingDays } from '../lib/tonightPick';
 import { useStore } from '../state/store';
-import { layout, useTheme } from '../theme';
-import { TextButton } from '../components/night';
-import { weekDaysFor } from '../lib/week';
-import { Button } from '../components/ui/Button';
+import { color, type } from '../theme/brio';
 
-/** Sheet for choosing a recipe for one meal slot. */
+const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
 export default function PlanPicker() {
-  const t = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { setMeal, allRecipes } = useStore();
-  const params = useLocalSearchParams<{ day: string; meal: string }>();
-  const day = Math.min(6, Math.max(0, Number(params.day) || 0));
-  const meal: Meal = meals.includes(params.meal as Meal) ? (params.meal as Meal) : 'Dinner';
-  const [query, setQuery] = useState('');
-  const [otherOpen, setOtherOpen] = useState(false);
-
-  const q = query.trim().toLowerCase();
-  const matches = allRecipes.filter((r) => !q || r.title.toLowerCase().includes(q));
-  const suggested = matches.filter((r) => r.category === meal);
-  const others = matches.filter((r) => r.category !== meal);
-
+  const { getRecipe, profile, setProfile } = useStore();
+  const recipe = getRecipe(useLocalSearchParams<{ recipe: string }>().recipe);
+  const days = useComingDays();
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  const choose = (r: Recipe) => {
-    setMeal(day, meal, r.id);
+  const choose = (date: Date, name: string) => {
+    if (!recipe) return;
+    // Days long gone are dropped.
+    const since = dayKey(addDays(new Date(), -14));
+    const kept = Object.entries(profile.picks ?? {}).filter(([day]) => day >= since);
+    setProfile({ picks: { ...Object.fromEntries(kept), [dayKey(date)]: recipe.id } });
+    haptics.success();
     close();
-    toast({ message: `Added to ${weekDaysFor()[day].long}`, icon: 'calendar' });
+    toast({ message: `Added to ${name}`, icon: 'calendar' });
   };
 
-  // One recycled list (FlashList): a title row, then that group's recipes.
-  const items = useMemo<Item[]>(() => {
-    const group = (title: string, list: Recipe[]): Item[] => (list.length ? [{ kind: 'title', key: `t-${title}`, title }, ...list.map((r) => ({ kind: 'row' as const, key: r.id, recipe: r }))] : []);
-    return [...group(`Good for ${meal.toLowerCase()}`, suggested), ...group(suggested.length ? 'Other recipes' : 'All recipes', others)];
-  }, [meal, suggested, others]);
-  // Exact at the default text size; with larger text, rows grow and the list measures them itself.
-  const fixedSizes = PixelRatio.getFontScale() <= 1;
-  const renderItem: ListRenderItem<Item> = ({ item }) =>
-    item.kind === 'title' ? (
-      <View style={[styles.title, fixedSizes && { height: TITLE_H }]}>
-        <Text style={[t.type.title2, { color: t.c.ink }]} numberOfLines={1}>
-          {item.title}
-        </Text>
-      </View>
-    ) : (
-      <View style={[styles.cell, fixedSizes && { height: ROW_H }]}>
-        <RecipeRow recipe={item.recipe} onPress={() => choose(item.recipe)} accessibilityHint={`Adds it to ${meal.toLowerCase()} on ${weekDaysFor()[day].long}`} />
-      </View>
-    );
-
   return (
-    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
-      {/* Opaque and above the list, so a title row can never slide under Cancel or the heading. */}
-      <View style={[styles.header, { paddingTop: isIOS ? 18 : insets.top + 8, borderBottomColor: t.c.hairline, backgroundColor: t.c.bg }]}>
-        <PressableScale onPress={close} style={styles.cancel} accessibilityLabel="Cancel">
-          <Text style={[t.type.body, { color: t.c.ink }]}>Cancel</Text>
-        </PressableScale>
-        <View style={styles.titleWrap} pointerEvents="none">
-          <Text style={[t.type.headline, { color: t.c.ink }]} accessibilityRole="header">
-            Add {meal}
-          </Text>
-          <Text style={[t.type.footnote, { color: t.c.ink2 }]}>{weekDaysFor()[day].full}</Text>
-        </View>
-        <View style={styles.cancel} />
+    <ScrollView style={styles.page} contentContainerStyle={{ padding: 16, paddingTop: isIOS ? 18 : insets.top + 12, paddingBottom: insets.bottom + 24 }}>
+      <View style={styles.head}>
+        <Text style={[type.m, { flex: 1 }]} accessibilityRole="header">
+          Which day?
+        </Text>
+        <Pressable onPress={close} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cancel">
+          <Text style={[type.callout, styles.bold]}>Cancel</Text>
+        </Pressable>
       </View>
-
-      <View style={styles.search}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search recipes" />
+      {!!recipe && <Text style={[type.callout, styles.mute]} numberOfLines={2}>{recipe.title}</Text>}
+      <View style={styles.list}>
+        {days.map((d, i) => {
+          const name = i === 0 ? 'tonight' : i === 1 ? 'tomorrow' : DAY_LONG[d.date.getDay()];
+          const has = getRecipe(d.cooked)?.title ?? d.recipe?.title;
+          const now = d.cooked ? `Cooked: ${has}` : (has ?? (d.cooking ? 'Nothing planned' : 'Night off'));
+          return (
+            <Pressable key={dayKey(d.date)} disabled={!!d.cooked} onPress={() => choose(d.date, name)} style={[styles.row, !!d.cooked && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel={`${name}, ${now}`} testID="plan-day">
+              <Text style={[type.body, styles.day]}>{`${DAY_LONG[d.date.getDay()].slice(0, 3)} ${d.date.getDate()}`}</Text>
+              <Text style={[type.callout, styles.mute, { flex: 1 }]} numberOfLines={1}>
+                {now}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
-      {/* FlashList: recycles rows, so even a long list scrolls at full frame rate. */}
-      <View style={{ flex: 1, overflow: 'hidden' }}>
-      <FlashList
-        data={items}
-        contentInsetAdjustmentBehavior="never"
-        automaticallyAdjustContentInsets={false}
-        renderItem={renderItem}
-        keyExtractor={(it) => it.key}
-        getItemType={(it) => it.kind}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingHorizontal: layout.screen, paddingBottom: insets.bottom + 24 }}
-        // Plan is about dinners; breakfast or lunch is one small step away, at the very bottom.
-        ListFooterComponent={
-          meal === 'Dinner' && !q ? (
-            <View style={styles.other}>
-              {otherOpen ? (
-                <View style={styles.otherRow}>
-                  {(['Breakfast', 'Lunch'] as const).map((m) => (
-                    <Button key={m} kind="secondary" size="small" label={m} onPress={() => router.setParams({ meal: m })} style={{ flex: 1 }} testID={`picker-${m.toLowerCase()}`} />
-                  ))}
-                </View>
-              ) : (
-                <TextButton label="Other meal (breakfast / lunch)" onPress={() => setOtherOpen(true)} testID="picker-other-meal" />
-              )}
-            </View>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          // Never a dead end: one tap back to every recipe.
-          <EmptyState fox title="No recipes found" message={`Nothing matches “${query.trim()}”.`} action={{ label: 'Clear search', onPress: () => setQuery(''), testID: 'picker-clear' }} />
-        }
-      />
-      </View>
-    </View>
+    </ScrollView>
   );
 }
 
-type Item = { kind: 'title'; key: string; title: string } | { kind: 'row'; key: string; recipe: Recipe };
-/** Fixed heights: a group title (with the space above it) and a recipe row . */
-const TITLE_H = 56;
-const ROW_H = 86;
-
 const styles = StyleSheet.create({
-  search: { paddingHorizontal: layout.screen, paddingTop: 16, paddingBottom: 4 },
-  title: { justifyContent: 'flex-end', paddingBottom: 12, minHeight: TITLE_H },
-  cell: { marginHorizontal: -12, overflow: 'hidden', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
-  cancel: { minWidth: 72, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  titleWrap: { flex: 1, alignItems: 'center' },
-  other: { marginTop: 20, alignItems: 'stretch' },
-  otherRow: { flexDirection: 'row', gap: 12 },
+  page: { flex: 1, backgroundColor: color.paper },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bold: { fontWeight: '600' },
+  mute: { color: color.ink2 },
+  list: { marginTop: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: color.line },
+  day: { width: 68, fontWeight: '600' },
 });

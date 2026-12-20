@@ -85,7 +85,7 @@ test('Today shows the same week Your week lists', () => {
 
 test('both screens read the one plan', () => {
   for (const file of ['app/(tabs)/index.tsx', 'app/your-week.tsx'])
-    assert.match(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /useWeek\(\)/, file);
+    assert.match(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /use(Week|ComingDays)\(\)/, file);
   assert.match(readFileSync(new URL('../src/components/ReminderSync.tsx', import.meta.url), 'utf8'), /useComingDinners\(\)/);
 });
 
@@ -101,4 +101,21 @@ test('search understands "chicken, 20 min"', async () => {
   const r = { ...recipe('Chicken bowl', 20), category: 'Dinner' } as Recipe;
   assert.ok(recipeMatches(r, searchWords('chicken, 20 min')));
   assert.ok(!recipeMatches(r, searchWords('chicken 15 minutes')));
+});
+
+test('"Add to plan" puts the recipe on that day, also a night off, and nowhere else that week', () => {
+  const ours = ['x', 'y', 'z', 'w', 'v'].map((id) => recipe(id, 20));
+  const planned = { '2026-12-14': ours[0] };
+  // Tuesday is a night off with four nights.
+  const week = weekPlan({ ...base, saved: [], ours, planned, picks: { '2026-12-15': ours[0] } });
+  assert.equal(week[1].recipe?.id, 'x');
+  assert.ok(week[1].cooking);
+  assert.equal(week.filter((d) => d.recipe?.id === 'x').length, 1);
+  assert.ok(week[0].recipe, 'Monday gets another dinner');
+});
+
+test('a new user starts with no history, notes or saves', () => {
+  const store = readFileSync('src/state/store.tsx', 'utf8');
+  const start = store.slice(store.indexOf('const initialSaved'), store.indexOf('const initialSaved') + 700);
+  for (const empty of ['cooked: []', 'notes: {}', 'favorites: []', 'customRecipes: []', 'cookbooks: []', 'pantry: []']) assert.ok(start.includes(empty), empty);
 });

@@ -36,6 +36,8 @@ export type Profile = {
   dealSignedAt?: string;
   /** The dinners of the first week they were shown; the daily idea on those dates names the same one. */
   firstWeek?: { date: string; recipeId: string }[];
+  /** Date (YYYY-MM-DD) → a recipe you put on that day yourself ("Add to plan"). */
+  picks?: Record<string, string>;
   /** How Discover looks: the full-screen feed (the default) or the older grid of cards. */
   discover?: 'feed' | 'grid';
 };
