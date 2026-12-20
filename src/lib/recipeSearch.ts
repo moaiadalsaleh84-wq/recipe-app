@@ -14,5 +14,11 @@ export function recipeMatches(r: Recipe, words: string[]) {
   return words.every((w) => (w.startsWith('<=') ? r.minutes <= Number(w.slice(2)) : hay.includes(w)));
 }
 
+/** What a search finds: looked for among all the recipes, never only in the chip or cookbook that happened to be open. */
+export const searchRecipes = (all: Recipe[], text: string) => {
+  const words = searchWords(text);
+  return words.length ? all.filter((r) => recipeMatches(r, words)) : all;
+};
+
 /** To start from on the search page. Picked by hand (nobody's searches are counted); each one finds recipes. */
 export const POPULAR_SEARCHES = ['Chicken', 'Pasta', 'Tacos', 'Salmon', 'Burger', 'Noodles', 'Rice', 'Potatoes', 'Feta'];

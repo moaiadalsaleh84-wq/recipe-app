@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   pill: { flex: 1, height: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderRadius: 32, boxShadow: '0px 0px 0px 0.5px rgba(0,0,0,0.10), 0px 10px 30px rgba(0,0,0,0.12)' },
   // The blur is clipped to the pill on its own, so the pill's shadow isn't.
   glass: { ...StyleSheet.absoluteFill, borderRadius: 32, overflow: 'hidden', pointerEvents: 'none' },
-  milk: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.3)', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.9)' },
+  milk: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.9)', boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.9)' },
   tab: { flex: 1, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', gap: 1 },
   on: { backgroundColor: 'rgba(255,210,63,0.9)' },
   label: { ...sans.semibold, fontSize: 10.5, lineHeight: 13 },

@@ -29,19 +29,25 @@ function phrases(ing: Ingredient): RegExp[] {
  * named; two never overlap. An ingredient the step uses but never names (it says "the sauce") isn't marked.
  */
 export function stepMentions(text: string, ingredients: Ingredient[]): Mention[] {
-  const taken: [number, number, Ingredient][] = [];
+  const taken: [number, number, Ingredient, boolean][] = [];
   const free = (a: number, b: number) => taken.every(([s, e]) => b <= s || a >= e);
   for (const ing of ingredientsInStep(text, ingredients)) {
-    for (const re of phrases(ing)) {
+    for (const [k, re] of phrases(ing).entries()) {
       const m = [...text.matchAll(new RegExp(re.source, 'gi'))].find((x) => free(x.index ?? 0, (x.index ?? 0) + x[0].length));
       if (m) {
         const at = m.index ?? 0;
-        taken.push([at, at + m[0].length, ing]);
+        // k > 0: only a word of the name ("cheese" of "parmesan cheese"), not the whole name.
+        taken.push([at, at + m[0].length, ing, k > 0]);
         break;
       }
     }
   }
   taken.sort((a, b) => a[0] - b[0]);
+  // Two words side by side, each only a piece of some name ("cheese cream sauce"), are one thing that is no ingredient: not marked.
+  const joined = (a: (typeof taken)[number], b: (typeof taken)[number]) => /^[ \t]*$/.test(text.slice(a[1], b[0]));
+  const drop = new Set<(typeof taken)[number]>();
+  for (let i = 0; i + 1 < taken.length; i++) if (joined(taken[i], taken[i + 1]) && (taken[i][3] || taken[i + 1][3])) [taken[i], taken[i + 1]].forEach((t) => t[3] && drop.add(t));
+  for (let i = taken.length - 1; i >= 0; i--) if (drop.has(taken[i])) taken.splice(i, 1);
   const out: Mention[] = [];
   let at = 0;
   for (const [s, e, ing] of taken) {

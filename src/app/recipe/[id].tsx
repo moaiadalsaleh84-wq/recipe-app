@@ -249,7 +249,7 @@ function RecipeScreen() {
         <Round icon="back" label="Back" onPress={goBack} />
         <View style={styles.controlsRight}>
           <HeartPop on={fav} reach={30}>
-            <Round icon={fav ? 'heartFill' : 'heart'} label={fav ? 'Remove from your recipes' : 'Save to your recipes'} onPress={onFavorite} />
+            <Round icon={fav ? 'heartFill' : 'heart'} label={fav ? 'Remove from favorites' : 'Add to favorites'} onPress={onFavorite} />
           </HeartPop>
           <Round icon="share" label="Share recipe" onPress={() => void onShare()} />
           <Round icon="more" label="More" onPress={() => setMenuOpen(true)} />
@@ -423,7 +423,6 @@ function RecipeScreen() {
                   <Text style={[type.m, styles.stepNumber]}>{i + 1}</Text>
                   <View style={{ flex: 1, gap: 4 }}>
                     <StepText text={keepTogether(stepFor(step))} ingredients={recipe.ingredients} amountOf={(ing) => `${amountFor(ing, servings, recipe.servings, units).text} ${ing.name}`.trim()} style={type.body} />
-                    {recipe.stepMeta?.[i]?.estimated && <Text style={[type.caption, styles.mute]}>Estimated</Text>}
                   </View>
                 </View>
               ))}

@@ -31,7 +31,14 @@ type Input = {
   ours?: Recipe[];
   /** Date → a dinner you put there yourself ("Add to plan"). It wins, also on a night off. */
   picks?: Record<string, Recipe>;
+  /** The dinners of the days just before this week (the last week's plan), so a dish isn't repeated across the Sunday–Monday line. */
+  before?: { date: Date; recipeId: string }[];
 };
+
+/** Which dish is on which day, in a plan (what was cooked, or what is planned). */
+export const datedOf = (days: PlanDay[]) => days.flatMap((d) => (d.recipe?.id ?? d.cooked ? [{ date: d.date, recipeId: (d.recipe?.id ?? d.cooked)! }] : []));
+
+const dayNumber = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86_400_000);
 
 const maxFor = (date: Date, maxMinutes: number, weekendsLonger: boolean) => (maxMinutes >= 60 || ((date.getDay() === 0 || date.getDay() === 6) && weekendsLonger) ? Infinity : maxMinutes);
 
@@ -68,17 +75,33 @@ export function weekPlan(input: Input): PlanDay[] {
   const firstWeek = Object.values(input.planned ?? {});
   const open = days.filter((d) => d.cooking && !d.cooked && !d.recipe);
   const free = (r: Recipe) => !used.has(r.id);
+  // Every dish with its day, as far as it is known: cooked ever, the days before this week, and this week as it fills.
+  const dated = [...cooked.map((c) => ({ date: new Date(c.date), recipeId: c.recipeId })), ...(input.before ?? []), ...datedOf(days)];
+  /** Not within `gap` days of the same dish (before or after). */
+  const apart = (day: PlanDay, gap: number) => (r: Recipe) => dated.every((x) => x.recipeId !== r.id || Math.abs(dayNumber(x.date) - dayNumber(day.date)) > gap);
   const take = (day: PlanDay, r: Recipe | undefined) => {
-    if (r) used.add(r.id);
+    if (r) {
+      used.add(r.id);
+      dated.push({ date: day.date, recipeId: r.id });
+    }
     day.recipe = r;
   };
-  // Every night that something fits first, so a long dish still waits for the weekend.
+  // Every night that something fits first, so a long dish still waits for the weekend. A dish is never repeated within
+  // 3 days; if that leaves nothing, at least never on the next day.
   for (const day of open) {
-    const fits = (r: Recipe) => free(r) && r.minutes <= maxFor(day.date, maxMinutes, weekendsLonger);
-    take(day, fitting({ date: day.date, maxMinutes, weekendsLonger, saved, cooked }).find(free) ?? firstWeek.find(fits) ?? ours.find(fits));
+    const pick = (gap: number) => {
+      const ok = apart(day, gap);
+      const fits = (r: Recipe) => free(r) && ok(r) && r.minutes <= maxFor(day.date, maxMinutes, weekendsLonger);
+      return fitting({ date: day.date, maxMinutes, weekendsLonger, saved, cooked }).find((r) => free(r) && ok(r)) ?? firstWeek.find(fits) ?? ours.find(fits);
+    };
+    take(day, pick(3) ?? pick(1));
   }
   // Nothing left that is quick enough: the quickest of the rest, rather than an empty night.
-  for (const day of open) if (!day.recipe) take(day, [...saved, ...ours].filter(free).sort((a, b) => a.minutes - b.minutes)[0]);
+  for (const day of open) {
+    if (day.recipe) continue;
+    const rest = [...saved, ...ours].filter(free).sort((a, b) => a.minutes - b.minutes);
+    take(day, rest.find(apart(day, 3)) ?? rest.find(apart(day, 1)));
+  }
   return days;
 }
 
@@ -87,7 +110,7 @@ export function shownWeek(input: Input) {
   const today = dayKey(input.now);
   const days = weekPlan(input);
   if (days.some((d) => dayKey(d.date) >= today && (d.cooking || d.cooked))) return { days, next: false };
-  return { days: weekPlan({ ...input, now: addDays(mondayOf(input.now), 7) }), next: true };
+  return { days: weekPlan({ ...input, now: addDays(mondayOf(input.now), 7), before: datedOf(days) }), next: true };
 }
 
 /** Weeks (Monday to Sunday) with at least one dinner cooked, without a gap, up to this week or the last one. */

@@ -44,3 +44,10 @@ test('a letter-for-letter match only: "butter" is not found inside "butterfly"',
 test('a word that ends in y is found in the plural too', () => {
   assert.deepEqual(marked('Fold in the cherries.', [ing('cherry', 'Cherry')]), ['cherries=cherry']);
 });
+
+test('two pieces of names side by side ("cheese cream sauce") are not marked as two ingredients', () => {
+  const list = [ing('cheese', 'Cheddar cheese'), ing('cream', 'Double cream'), ing('pasta', 'Penne')];
+  assert.deepEqual(marked('Stir the cheese cream sauce into the penne.', list), ['penne=pasta']);
+  // Real names still are: the whole name, or a single word on its own.
+  assert.deepEqual(marked('Stir in the cheddar cheese, then the cream.', list), ['cheddar cheese=cheese', 'cream=cream']);
+});

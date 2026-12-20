@@ -6,13 +6,14 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
-import { LayoutAnimationConfig } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { fadeInReduced } from '../../motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, Plate } from '../../components/brio';
 import { RecipeTile } from '../../components/brio/RecipeTile';
 import { Icon, type IconName } from '../../components/Icon';
 import { Text } from '../../components/Text';
-import { GRID_ASPECT, GridItem, RecipeCardSkeleton } from '../../components/ui/RecipeCard';
+import { GRID_ASPECT, RecipeCardSkeleton } from '../../components/ui/RecipeCard';
 import type { Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { onTabReselect, useTabBarSpace } from '../../navigation/tabs';
@@ -21,24 +22,21 @@ import { useMyRecipes } from '../../lib/myRecipes';
 import { isStaple, pantryHas } from '../../lib/pantry';
 import { usePrefetchPhotos } from '../../lib/prefetch';
 import { showPaywall, useProGate } from '../../lib/pro';
-import { recipeMatches, searchWords } from '../../lib/recipeSearch';
+import { searchRecipes, searchWords } from '../../lib/recipeSearch';
 import { StagedList } from '../../lib/useRenderInStages';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 import { PressableScale } from '../../components/ui/PressableScale';
 
-type Filter = 'all' | 'saves' | 'most' | 'quick' | 'new' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
+type Filter = 'all' | 'saves' | 'favorites' | 'quick' | 'most' | 'new' | `book:${string}`;
 
 const CHIPS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'saves', label: 'Your saves' },
-  { id: 'most', label: 'I have most of it' },
-  { id: 'quick', label: 'Under 30 min' },
-  { id: 'new', label: 'Never cooked' },
-  { id: 'tiktok', label: 'TikTok' },
-  { id: 'instagram', label: 'Instagram' },
   { id: 'favorites', label: 'Favorites' },
-  { id: 'cooked', label: 'Cooked' },
+  { id: 'quick', label: 'Under 30 min' },
+  { id: 'most', label: 'I have most of it' },
+  { id: 'new', label: 'Never cooked' },
 ];
 const EMPTY: Record<string, string> = {
   all: 'Nothing here yet. Your imported, saved and cooked recipes land here.',
@@ -46,10 +44,7 @@ const EMPTY: Record<string, string> = {
   most: 'Tick what you have at home on a recipe, and the ones you can nearly make show up here.',
   quick: 'No recipe of 30 minutes or less yet.',
   new: 'You’ve cooked every one of these.',
-  tiktok: 'Recipes you import from TikTok show up here.',
-  instagram: 'Recipes you import from Instagram show up here.',
   favorites: 'Tap the heart on a recipe to keep it here.',
-  cooked: 'Recipes you cook show up here.',
 };
 const SHELVES = [
   { bg: color.butter, ink: color.butterInk },
@@ -60,6 +55,7 @@ const FROM: Partial<Record<string, string>> = { tiktok: 'From TikTok', instagram
 
 export default function YourRecipesScreen() {
   const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
   const tabSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
   const { favorites, cookbooks, getRecipe, allRecipes, pantry } = useStore();
@@ -82,6 +78,8 @@ export default function YourRecipesScreen() {
     return need.length > 0 && need.filter((i) => pantryHas(pantry, i.name)).length * 2 > need.length;
   };
   const keep: Partial<Record<Filter, (r: Recipe) => boolean>> = {
+    saves: (r) => !!r.custom,
+    favorites: (r) => favorites.includes(r.id),
     most: haveMost,
     quick: (r) => r.minutes <= 30,
     new: (r) => !times.has(r.id),
@@ -90,11 +88,9 @@ export default function YourRecipesScreen() {
     ? book.recipeIds.map((id) => getRecipe(id)).filter((r): r is Recipe => !!r)
     : active === 'all'
       ? everything
-      : keep[active]
-        ? everything.filter(keep[active])
-        : mine.filter((r) => (active === 'saves' ? !!r.custom : active === 'favorites' ? favorites.includes(r.id) : active === 'cooked' ? times.has(r.id) : r.source === active));
+      : everything.filter(keep[active] ?? (() => true));
   const words = searchWords(q);
-  const shown = words.length ? listed.filter((r) => recipeMatches(r, words)) : listed;
+  const shown = words.length ? searchRecipes(everything, q) : listed;
 
   const inner = Math.min(width, 700) - 32;
   const col = Math.floor((inner - 12) / 2);
@@ -137,7 +133,11 @@ export default function YourRecipesScreen() {
               value={q}
               onFocus={() => setTyping(true)}
               onBlur={() => setTyping(false)}
-              onChangeText={setQ}
+              onChangeText={(t) => {
+                setQ(t);
+                // A search looks through everything, so a chip or cookbook picked before doesn't hide the answer.
+                if (t.trim() && filter !== 'all') setFilter('all');
+              }}
               placeholder={width < 375 ? 'Try “chicken, 20 min”' : 'Search, or try “chicken, 20 min”'}
               placeholderTextColor={color.ink3}
               returnKeyType="search"
@@ -195,7 +195,8 @@ export default function YourRecipesScreen() {
               {words.length ? `No recipe matches “${q.trim()}”.` : book ? 'Nothing in this cookbook yet.' : EMPTY[active]}
             </Text>
           ) : (
-            <LayoutAnimationConfig skipEntering skipExiting>
+            // One clean fade whenever the list is a different one: the old one is simply gone, never underneath.
+            <Animated.View key={active} entering={reduce ? fadeInReduced() : FadeIn.duration(180)}>
               <View style={styles.grid} testID="home-grid">
                 {columns.map((list, c) => (
                   <View key={c} style={{ width: col, gap: 16 }}>
@@ -205,15 +206,15 @@ export default function YourRecipesScreen() {
                       first={3}
                       placeholder={(i) => <RecipeCardSkeleton key={`s${i}`} width={col} aspect={GRID_ASPECT} />}
                       render={({ recipe, tall }) => (
-                        <GridItem key={recipe.id}>
+                        <View key={recipe.id}>
                           <RecipeTile recipe={recipe} width={col} tall={tall} times={times.get(recipe.id) ?? 0} {...line(recipe)} />
-                        </GridItem>
+                        </View>
                       )}
                     />
                   </View>
                 ))}
               </View>
-            </LayoutAnimationConfig>
+            </Animated.View>
           )}
         </View>
       </ScrollView>

@@ -160,10 +160,13 @@ export function RecipePhoto({
         </Text>
       ) : (
         <>
-          {logo ? <FontAwesome6 name={logo} brand size={20} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={20} color={color.ink} /> : null}
-          <Text style={[hero ? brio.l : brio.s, styles.name, !hero && styles.cardName]} numberOfLines={3} maxFontSizeMultiplier={1.1}>
-            {title}
-          </Text>
+          {logo ? <FontAwesome6 name={logo} brand size={hero ? 40 : 20} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={hero ? 40 : 20} color={color.ink} /> : null}
+          {/* On the recipe page the name is the big heading right below: once is enough. */}
+          {!hero && (
+            <Text style={[brio.s, styles.name, styles.cardName]} numberOfLines={3} maxFontSizeMultiplier={1.1}>
+              {title}
+            </Text>
+          )}
         </>
       )}
     </View>

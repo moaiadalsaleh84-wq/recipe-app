@@ -57,7 +57,8 @@ export default function Today() {
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
   const name = profile.name.trim().split(/\s+/)[0];
   const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 2);
-  const picHeight = compact ? 108 : 214;
+  // A proper photo on every phone (it was a thin strip on a small one): wide as the page allows, never more than 214.
+  const picHeight = Math.round(Math.min(214, (Math.min(width, 500) - 32) * 0.62));
   // All seven days must fit side by side, also on a small phone.
   const plate = Math.min(40, day - 3);
   const round = { width: plate, height: plate, borderRadius: plate / 2 };
@@ -146,7 +147,7 @@ export default function Today() {
             ) : (
               <>
                 <PressableScale haptic="tap" onPress={() => open(shown)} accessibilityRole="button" accessibilityLabel={`Open ${shown.title}`} style={[styles.pic, { height: picHeight }]} testID="today-photo">
-                  {photoOf(shown, 'card') ? <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} /> : <PhotoFrame recipe={shown} radius={28} style={styles.picImage} />}
+                  {photoOf(shown, 'card') ? <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} /> : <PhotoFrame recipe={shown} hero radius={28} style={styles.picImage} />}
                   <View style={[styles.glass, { left: 12 }]}>
                     <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{doneToday ? 'Cooked today' : nextDay ? `Planned for ${nextDay}` : tonight?.fromPlan ? 'Planned for tonight' : 'From your saves'}</Text>
                   </View>

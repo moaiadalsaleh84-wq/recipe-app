@@ -355,7 +355,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         for (const [day, p] of Object.entries(s.plan)) {
           plan[Number(day)] = Object.fromEntries(Object.entries(p).filter(([, rid]) => rid !== id));
         }
+        const gone = s.customRecipes.filter((r) => r.id === id);
         return {
+          // Its dinners on the Wall keep its name and picture.
+          cooked: gone.length ? withDishes(s.cooked, gone) : s.cooked,
           customRecipes: s.customRecipes.filter((r) => r.id !== id),
           covers: without(s.covers, id),
           favorites: s.favorites.filter((x) => x !== id),

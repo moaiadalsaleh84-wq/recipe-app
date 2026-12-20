@@ -119,3 +119,31 @@ test('a new user starts with no history, notes or saves', () => {
   const start = store.slice(store.indexOf('const initialSaved'), store.indexOf('const initialSaved') + 700);
   for (const empty of ['cooked: []', 'notes: {}', 'favorites: []', 'customRecipes: []', 'cookbooks: []', 'pantry: []']) assert.ok(start.includes(empty), empty);
 });
+
+test('a dish is never planned within 3 days of itself, also across Sunday and Monday, and never the day after it was cooked', async () => {
+  const { datedOf } = await import('../src/lib/dinnerPlan.ts');
+  const ours = ['p', 'q', 'r', 'sx', 't', 'u', 'v', 'w', 'x'].map((id) => recipe(id, 30));
+  // Sunday 20 December: 'p' was cooked today.
+  const now = new Date(2026, 11, 20, 9);
+  const cooked = [{ recipeId: 'p', date: new Date(2026, 11, 20, 18).toISOString() }];
+  const input = { ...base, now, nights: 7, saved: [recipe('p', 30), recipe('q', 30)], ours, cooked };
+  const here = weekPlan(input);
+  const next = weekPlan({ ...input, now: new Date(2026, 11, 21, 9), before: datedOf(here) });
+  const all = [...here, ...next].filter((d) => d.recipe || d.cooked).map((d) => ({ at: Math.round(d.date.getTime() / 864e5), id: (d.recipe?.id ?? d.cooked)! }));
+  assert.equal(next.filter((d) => d.cooking).length, 7);
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (all[i].id === all[j].id) assert.ok(all[j].at - all[i].at > 3, `${all[i].id} twice within 3 days`);
+  assert.notEqual(next[0].recipe?.id, 'p');
+});
+
+test('search finds "chicken", "Chicken", "chicken 20 min" and "pasta" among all recipes', async () => {
+  const { searchRecipes } = await import('../src/lib/recipeSearch.ts');
+  const make = (title: string, minutes: number, ingredient: string) => ({ ...recipe(title, minutes), title, ingredients: [{ id: 'i', name: ingredient }] }) as unknown as Recipe;
+  const all = [make('Butter Chicken', 45, 'Chicken thighs'), make('Chicken & Egg Ramen', 20, 'Ramen noodles'), make('Fresh Tomato Basil Pasta', 20, 'Spaghetti'), make('Double Smash Burger', 15, 'Beef mince')];
+  const titles = (q: string) => searchRecipes(all, q).map((r) => r.title);
+  assert.deepEqual(titles('chicken'), ['Butter Chicken', 'Chicken & Egg Ramen']);
+  assert.deepEqual(titles('Chicken'), ['Butter Chicken', 'Chicken & Egg Ramen']);
+  assert.deepEqual(titles('chicken 20 min'), ['Chicken & Egg Ramen']);
+  assert.deepEqual(titles('chicken, 20 min'), ['Chicken & Egg Ramen']);
+  assert.deepEqual(titles('pasta'), ['Fresh Tomato Basil Pasta']);
+  assert.equal(titles('').length, 4);
+});

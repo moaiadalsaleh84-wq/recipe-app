@@ -9,7 +9,7 @@ import type { Goal } from '../data/onboarding';
 import { useStore } from '../state/store';
 import { answersOf } from './answers';
 import { appetite } from '../data/appetite';
-import { fitting, isDinner, mondayOf, shownWeek, weekPlan } from './dinnerPlan';
+import { datedOf, fitting, isDinner, mondayOf, shownWeek, weekPlan } from './dinnerPlan';
 import { addDays, dayKey } from './firstWeek';
 import { pantryMatch } from './moods';
 import { fitsDiet, rankPicks, type Pick, type Ratings } from './onboardingPicks';
@@ -98,8 +98,9 @@ export function useComingDays() {
   return useMemo(() => {
     const from = dayKey(input.now);
     const to = dayKey(addDays(input.now, 6));
-    const next = weekPlan({ ...input, now: addDays(mondayOf(input.now), 7) });
-    return [...weekPlan(input), ...next].filter((d) => dayKey(d.date) >= from && dayKey(d.date) <= to);
+    const here = weekPlan(input);
+    const next = weekPlan({ ...input, now: addDays(mondayOf(input.now), 7), before: datedOf(here) });
+    return [...here, ...next].filter((d) => dayKey(d.date) >= from && dayKey(d.date) <= to);
   }, [input]);
 }
 

@@ -168,7 +168,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
         <Text style={[compact ? type.l : type.xl, styles.title]} accessibilityRole="header" testID="finish-title">
           {entry ? `That’s ${count} this week.` : 'Dinner’s served.'}
         </Text>
-        <Text style={[type.callout, styles.sub]}>{entry ? (run > 1 ? `${run} weeks in a row.` : 'Your run has started.') : `${recipe.title}. Stamp it to keep it on your Wall.`}</Text>
+        <Text style={[type.callout, styles.sub]}>{entry ? (run > 1 ? `${run} weeks in a row.` : count === 1 ? 'Your run has started.' : 'Week 1 of your run.') : `${recipe.title}. Stamp it to keep it on your Wall.`}</Text>
 
         {!!entry && (
           <View style={styles.rate}>
