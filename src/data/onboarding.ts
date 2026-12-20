@@ -35,6 +35,10 @@ export type Profile = {
   weekendsLonger?: boolean;
   /** How many nights a week they want to cook. */
   nightsPerWeek?: number;
+  /** When they stamped their kitchen deal (ISO). */
+  dealSignedAt?: string;
+  /** The dinners of the first week they were shown; the daily idea on those dates names the same one. */
+  firstWeek?: { date: string; recipeId: string }[];
   /** How Discover looks: the full-screen feed (the default) or the older grid of cards. */
   discover?: 'feed' | 'grid';
   /** What you named the fox (onboarding, or Settings). Empty = the suggested name. */
@@ -88,7 +92,7 @@ export type Benefit = { icon: IconName; title: string; detail: string; for: Goal
 
 /** What Pro adds. Listed in the order that matters most to this person. Limits match FREE_LIMITS in store.tsx. */
 export const proBenefits: Benefit[] = [
-  { icon: 'link', title: 'Unlimited imports', detail: 'Save recipes from TikTok, YouTube, Instagram and any website (free: 3)', for: ['home', 'learn', 'save'] },
+  { icon: 'link', title: 'Unlimited imports', detail: 'Save recipes from TikTok, YouTube, Instagram and any website (free: 10)', for: ['home', 'learn', 'save'] },
   { icon: 'target', title: 'Nutrition goals', detail: 'Daily protein and calorie targets, tracked from the meals you cook', for: ['muscle', 'healthier'] },
   { icon: 'bookmark', title: 'Unlimited cookbooks and recipes', detail: 'Organize everything you love (free: 3 cookbooks, 5 handwritten recipes)', for: ['learn', 'home'] },
 ];

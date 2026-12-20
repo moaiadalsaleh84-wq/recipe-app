@@ -97,6 +97,10 @@ export type ReminderInput = {
   tone?: ReminderTone;
   /** The fox's name: the notification's title. */
   fox?: string;
+  /** Date (YYYY-MM-DD) → the recipe planned for it (the first week). */
+  planned?: Record<string, string>;
+  /** Dates that already have a notification (the trial reminder): never two in a day. */
+  quietDays?: string[];
 };
 
 /** Cancels the scheduled dinner ideas and, if on, schedules the next 7 days afresh. */
@@ -131,7 +135,9 @@ export async function syncDinnerReminders(input: ReminderInput) {
       const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, m, 0, 0);
       if (at.getTime() <= now.getTime()) continue; // today's time has passed
       if (cookedDays.has(dayKey(at))) continue; // already cooked that day: stay quiet
-      const pick = pickForDay(picks, dayNumberOf(at));
+      if (input.quietDays?.includes(dayKey(at))) continue;
+      const planned = input.recipes.find((r) => r.id === input.planned?.[dayKey(at)]);
+      const pick = planned ? (picks.find((p) => p.recipe.id === planned.id) ?? { recipe: planned, have: 0, needed: 0 }) : pickForDay(picks, dayNumberOf(at));
       if (!pick) continue;
       await N.scheduleNotificationAsync({
         identifier: `${PREFIX}${dayKey(at)}`,

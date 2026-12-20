@@ -3,9 +3,9 @@
  * Needs a development or App Store build: Expo Go can't make real purchases.
  * Setup steps: SETUP.md.
  */
-import Purchases, { PACKAGE_TYPE, type CustomerInfo } from 'react-native-purchases';
+import Purchases, { INTRO_ELIGIBILITY_STATUS, PACKAGE_TYPE, type CustomerInfo } from 'react-native-purchases';
 import { PRO_ENTITLEMENT, REVENUECAT_IOS_KEY } from '../config';
-import { PurchaseCancelled, type Entitlement, type PlanId } from './purchases';
+import { PurchaseCancelled, type Entitlement, type Offer, type PlanId } from './purchases';
 
 let configured = false;
 
@@ -53,6 +53,27 @@ export async function rcRestore(): Promise<Entitlement | null> {
 export async function rcCurrent(): Promise<Entitlement | null> {
   ensureConfigured();
   return entitlementFrom(await Purchases.getCustomerInfo());
+}
+
+/**
+ * The plans as the onboarding paywall shows them: the store's own price strings, and a free trial only
+ * when the store says this person can still have it (unknown counts as no).
+ */
+export async function rcOffer(): Promise<Offer> {
+  ensureConfigured();
+  const plans = await rcPlans();
+  const offerings = await Purchases.getOfferings();
+  const products = (offerings.current?.availablePackages ?? []).map((p) => p.product);
+  const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility(products.map((p) => p.identifier));
+  const out: Offer = {};
+  for (const pkg of offerings.current?.availablePackages ?? []) {
+    const id: PlanId | null = pkg.packageType === PACKAGE_TYPE.ANNUAL ? 'yearly' : pkg.packageType === PACKAGE_TYPE.MONTHLY ? 'monthly' : null;
+    const plan = id && plans[id];
+    if (!id || !plan) continue;
+    const eligible = eligibility[pkg.product.identifier]?.status === INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE;
+    out[id] = { price: plan.priceString, perWeek: id === 'yearly' ? (pkg.product.pricePerWeekString ?? null) : null, trialDays: eligible ? plan.trialDays : 0 };
+  }
+  return out;
 }
 
 /**

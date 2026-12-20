@@ -96,7 +96,7 @@ const initialSaved: Saved = {
 };
 
 /** What the free version includes. `customRecipes` counts recipes written by hand, not imports. */
-export const FREE_LIMITS = { customRecipes: 5, cookbooks: 3, imports: 3, pantry: 10 };
+export const FREE_LIMITS = { customRecipes: 5, cookbooks: 3, imports: 10, pantry: 10 };
 
 /**
  * App state, saved on the device. Screens only use the functions exposed here,
@@ -413,7 +413,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setProfile = useCallback((p: Partial<Profile>) => update((s) => ({ profile: { ...s.profile, ...p } })), [update]);
   const completeOnboarding = useCallback(() => update(() => ({ onboarded: true })), [update]);
   const restartOnboarding = useCallback(
-    () => update((s) => ({ onboarded: false, profile: { ...s.profile, ...emptyProfile, sources: undefined, savedCount: undefined, cookedShare: undefined, blockers: undefined, maxMinutes: undefined, weekendsLonger: undefined, nightsPerWeek: undefined } })),
+    () => update((s) => ({ onboarded: false, profile: { ...s.profile, ...emptyProfile, sources: undefined, savedCount: undefined, cookedShare: undefined, blockers: undefined, maxMinutes: undefined, weekendsLonger: undefined, nightsPerWeek: undefined, dealSignedAt: undefined, firstWeek: undefined } })),
     [update],
   );
   const setPro = useCallback((pro: Entitlement | null) => update(() => ({ pro })), [update]);

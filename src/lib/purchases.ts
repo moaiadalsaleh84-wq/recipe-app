@@ -58,6 +58,26 @@ export async function loadPlans(): Promise<Record<PlanId, Plan>> {
   }
 }
 
+export type Offer = Partial<Record<PlanId, { price: string; /** Yearly only. */ perWeek: string | null; trialDays: number }>>;
+
+/**
+ * For the onboarding paywall. With real purchases on, only what the store says: null when it can't be
+ * reached, never a price of our own.
+ */
+export async function loadOffer(): Promise<Offer | null> {
+  if (PURCHASES_ARE_MOCK)
+    return {
+      yearly: { price: money(PLANS.yearly.price), perWeek: money(perWeek('yearly')), trialDays: PLANS.yearly.trialDays },
+      monthly: { price: money(PLANS.monthly.price), perWeek: null, trialDays: PLANS.monthly.trialDays },
+    };
+  try {
+    const offer = await (await import('./revenuecat')).rcOffer();
+    return offer.yearly || offer.monthly ? offer : null;
+  } catch {
+    return null;
+  }
+}
+
 export type Entitlement = { plan: PlanId; since: string; trialEndsAt: string | null };
 
 /** Thrown when the person closes Apple's purchase sheet. Not an error to show. */

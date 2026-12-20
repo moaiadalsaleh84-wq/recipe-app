@@ -1,6 +1,6 @@
 /**
- * First launch, screens 01–12 of design-handoff/screens/onboarding. 13–20 (the share practice) follow only when
- * SHARE_PRACTICE is on; 21–24 come in step 6. Every answer is saved as it's given, so Back shows it again, and the current step is saved too,
+ * First launch, screens 01–24 of design-handoff/screens/onboarding. 13–20 (the share practice) show only when
+ * SHARE_PRACTICE is on. Every answer is saved as it's given, so Back shows it again, and the current step is saved too,
  * so closing the app mid-way resumes there. Once finished it never shows again.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -14,6 +14,9 @@ import { Fit } from '../components/onboarding/Fit';
 import { Hello } from '../components/onboarding/Hello';
 import { Diet, Household, Name, Weeknight, When } from '../components/onboarding/Kitchen';
 import { TopBar } from '../components/onboarding/kit';
+import { Deal } from '../components/onboarding/plan/Deal';
+import { Paywall } from '../components/onboarding/plan/Paywall';
+import { Week } from '../components/onboarding/plan/Week';
 import { SharePractice } from '../components/onboarding/share/SharePractice';
 import { STEP_KEY } from '../components/onboarding/stepKey';
 import { Text, TextCap } from '../components/Text';
@@ -21,16 +24,17 @@ import { track } from '../lib/analytics';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { ideaTime } from '../lib/dinnerTime';
 import { SHARE_PRACTICE } from '../lib/features';
+import { dayKey, firstWeek } from '../lib/firstWeek';
 import { haptics } from '../lib/haptics';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
-const STEPS = ['hello', 'where', 'count', 'cooked', 'insight', 'blockers', 'answer', 'household', 'diet', 'weeknight', 'when', 'name', 'share'] as const;
+const STEPS = ['hello', 'where', 'count', 'cooked', 'insight', 'blockers', 'answer', 'household', 'diet', 'weeknight', 'when', 'name', 'share', 'deal', 'week', 'paywall'] as const;
 type Step = (typeof STEPS)[number];
-/** The last step that is switched on. */
-const LAST = STEPS.indexOf(SHARE_PRACTICE ? 'share' : 'name');
+/** The steps that are switched on. */
+const ON: readonly Step[] = STEPS.filter((s) => s !== 'share' || SHARE_PRACTICE);
 /** Chapter (0 = About you, 1 = Your kitchen) and how full its bar is. */
-const PROGRESS: Record<Exclude<Step, 'hello' | 'share'>, [number, number]> = {
+const PROGRESS: Record<Exclude<Step, 'hello' | 'share' | 'deal' | 'week' | 'paywall'>, [number, number]> = {
   where: [0, 0.25],
   count: [0, 0.45],
   cooked: [0, 0.6],
@@ -60,13 +64,13 @@ export default function Onboarding() {
 function Steps() {
   // The dev page's restart sends a new value, so this starts over even if it was already open.
   const { restart } = useLocalSearchParams<{ restart?: string }>();
-  const { profile, setProfile, completeOnboarding, allRecipes } = useStore();
+  const { profile, setProfile, completeOnboarding, allRecipes, pantry, isPro } = useStore();
   const [step, setStep] = useState<Step | null>(null);
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STEP_KEY)
-      .then((v) => setStep(STEPS.includes(v as Step) ? STEPS[Math.min(STEPS.indexOf(v as Step), LAST)] : 'hello'))
+      .then((v) => setStep(ON.includes(v as Step) ? (v as Step) : v === 'share' ? 'deal' : 'hello'))
       .catch(() => setStep('hello'));
   }, [restart]);
   useEffect(() => {
@@ -75,10 +79,10 @@ function Steps() {
     track('onboarding_step_viewed', { step });
   }, [step]);
 
-  const index = step ? STEPS.indexOf(step) : 0;
+  const index = step ? ON.indexOf(step) : 0;
   const go = (by: 1 | -1) => {
     Keyboard.dismiss();
-    setStep(STEPS[Math.max(0, Math.min(LAST, index + by))]);
+    setStep(ON[Math.max(0, Math.min(ON.length - 1, index + by))]);
   };
   const next = () => {
     if (step) track('onboarding_step_completed', { step });
@@ -118,16 +122,29 @@ function Steps() {
     next();
   };
   const finish = () => {
-    track('onboarding_step_completed', { step: step ?? 'name' });
+    track('onboarding_step_completed', { step: step ?? 'paywall' });
     Keyboard.dismiss();
     setProfile({ name: profile.name.trim() });
     completeOnboarding();
     void AsyncStorage.removeItem(STEP_KEY).catch(() => {});
-    haptics.success();
     router.replace('/');
   };
-  if (step === 'share') return <SharePractice onBack={back} onDone={finish} />;
-  const afterName = SHARE_PRACTICE ? next : finish;
+  if (step === 'share') return <SharePractice onBack={back} onDone={next} />;
+  const first = profile.name.trim().split(/\s+/)[0] ?? '';
+  const theWeek = () => firstWeek({ now: new Date(), nights, maxMinutes, weekendsLonger: weekends, recipes: allRecipes, pantry, diets: profile.diets, goal: profile.goals });
+  if (step === 'deal')
+    return <Deal name={first} nights={nights} dinner={dinner} people={household} signedAt={profile.dealSignedAt} onSign={() => setProfile({ dealSignedAt: new Date().toISOString() })} onBack={back} onContinue={next} />;
+  if (step === 'week') {
+    const week = theWeek();
+    const keep = () => {
+      setProfile({ firstWeek: week.flatMap((d) => (d.recipe ? [{ date: dayKey(d.date), recipeId: d.recipe.id }] : [])) });
+      // Someone who already has Pro isn't asked to buy it.
+      if (isPro) finish();
+      else next();
+    };
+    return <Week name={first} people={household} maxMinutes={maxMinutes} diets={profile.diets} dinner={dinner} week={week} onBack={back} onContinue={keep} />;
+  }
+  if (step === 'paywall') return <Paywall name={first} onDone={finish} />;
 
   let body: ReactNode;
   let button = 'Continue';
@@ -195,9 +212,12 @@ function Steps() {
       press = () => void askForIdeas();
       break;
     case 'name':
-      body = <Name value={profile.name} onChange={(v) => setProfile({ name: v })} onDone={afterName} />;
-      press = afterName;
-      skip = afterName;
+      body = <Name value={profile.name} onChange={(v) => setProfile({ name: v })} onDone={next} />;
+      press = () => {
+        setProfile({ name: profile.name.trim() });
+        next();
+      };
+      skip = next;
       break;
   }
 
