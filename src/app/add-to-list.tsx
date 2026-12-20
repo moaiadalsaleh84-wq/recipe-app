@@ -10,10 +10,13 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FitSheet, useTooTall } from '../components/FitSheet';
 import { PhotoFrame } from '../components/PhotoFrame';
+import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
-import { EmptyState, Section, Separator } from '../components/ui';
+import { EmptyState } from '../components/ui';
+import { Button, Tick } from '../components/brio';
+import { color, type } from '../theme/brio';
 import { meals } from '../data/mock';
 import { rowsFor, weekId } from '../lib/groceries';
 import { chosenFor, recipeGroups, startTicked, weekGroups, type AddGroup, type AddRow } from '../lib/addToList';
@@ -21,13 +24,10 @@ import { haptics } from '../lib/haptics';
 import { amountFor } from '../lib/scale';
 import { isIOS } from '../navigation/screenOptions';
 import { useStore } from '../state/store';
-import { layout, radii, useTheme } from '../theme';
-import { Button } from '../components/ui/Button';
-import { Checkbox } from '../components/ui/Checkbox';
+import { radii } from '../theme';
 
 
 export default function AddToList() {
-  const t = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { getRecipe, plan, planAdded, pantry, units, addIngredients, addWeekToGroceries } = useStore();
@@ -92,7 +92,6 @@ export default function AddToList() {
     const shown = amountFor(i, g.servings, g.recipe.servings, units);
     return (
       <View key={k}>
-        {index > 0 && <Separator inset={56} />}
         <PressableScale
           onPress={() => toggle(k)}
           haptic="tap"
@@ -101,11 +100,11 @@ export default function AddToList() {
           accessibilityLabel={`${i.name}${shown.text ? `, ${shown.text}` : ''}`}
           style={styles.row}
         >
-          <Checkbox checked={on} color={t.c.success} />
+          <View style={[styles.circle, on && styles.circleOn]}>{on && <Tick size={16} color={color.paper} />}</View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[t.type.body, { color: on ? t.c.ink : t.c.ink2 }]}>{i.name}</Text>
+            <Text style={[type.body, !on && styles.mute]}>{i.name}</Text>
           </View>
-          {!!shown.text && <Text style={[t.type.callout, { color: t.c.ink2, fontVariant: ['tabular-nums'] }]}>{shown.text}</Text>}
+          {!!shown.text && <Text style={[type.bodyBold, !on && styles.mute]}>{shown.text}</Text>}
         </PressableScale>
       </View>
     );
@@ -119,45 +118,32 @@ export default function AddToList() {
       header={
       // Our own grab handle (the system one floated over the header), then one 44pt row: Cancel,
       // the title, All/None. The recipe name sits on its own muted line under it.
-      <View style={[styles.top, { paddingTop: isIOS ? 8 : insets.top + 8, borderBottomColor: t.c.hairline, backgroundColor: t.c.bg }]}>
-        <View style={[styles.handle, { backgroundColor: t.c.hairline }]} />
+      <View style={[styles.top, { paddingTop: isIOS ? 8 : insets.top + 8 }]}>
+        <View style={styles.handle} />
         <View style={styles.header}>
-          <PressableScale onPress={close} style={styles.side} accessibilityLabel="Cancel">
-            <Text style={[t.type.body, { color: t.c.ink }]} numberOfLines={1}>
-              Cancel
-            </Text>
-          </PressableScale>
-          <Text style={[t.type.headline, styles.title, { color: t.c.ink }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          <Text style={[type.m, styles.title]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             Add to your list
           </Text>
-          <View style={[styles.side, { alignItems: 'flex-end' }]}>
-            {/* The same look as Cancel (it's a button, never grey like it's switched off). */}
-            {total > 0 && (
-              <PressableScale onPress={() => setAll(!allOn)} accessibilityLabel={allOn ? 'Untick everything' : 'Tick everything'} style={styles.sideBtn}>
-                <Text style={[t.type.body, { color: t.c.ink }]} numberOfLines={1}>
-                  {allOn ? 'None' : 'All'}
-                </Text>
-              </PressableScale>
-            )}
-          </View>
+          <PressableScale onPress={close} style={styles.side} accessibilityRole="button" accessibilityLabel="Cancel">
+            <Icon name="close" size={16} color={color.ink} weight="bold" />
+          </PressableScale>
         </View>
         {!!subtitle && (
           <View style={styles.subtitleRow}>
             {/* One recipe: a small photo of it next to its name. */}
             {!week && groups[0] && <PhotoFrame recipe={groups[0].recipe} radius={radii.small} iconSize={12} square style={styles.thumb} testID="add-to-list-thumb" />}
-            <Text style={[t.type.footnote, styles.subtitle, { color: t.c.ink2 }]} numberOfLines={1} testID="add-to-list-subtitle">
+            <Text style={[type.footnote, styles.subtitle]} numberOfLines={1} testID="add-to-list-subtitle">
               {subtitle}
             </Text>
           </View>
         )}
       </View>
       }
-      footerStyle={[styles.footer, { borderTopColor: t.c.hairline }]}
+      footerStyle={styles.footer}
       footer={
         groups.length > 0 ? (
           <Button
             label={rows ? `Add ${rows} ${rows === 1 ? 'item' : 'items'}` : 'Pick what you need'}
-            icon="cartAdd"
             onPress={add}
             disabled={!count}
             testID="add-to-list-confirm"
@@ -169,14 +155,23 @@ export default function AddToList() {
         <EmptyState icon="cart" title="Nothing new to add" message={week ? 'This week’s meals are already on your list.' : 'This recipe has no ingredients yet.'} action={{ label: 'Close', onPress: close }} />
       ) : (
         <View style={{ gap: 8 }} testID="add-to-list-rows">
-          {/* The hint, above the list. */}
-          <Text style={[t.type.callout, styles.hint, { color: t.c.ink2 }]} testID="add-to-list-hint">
-            Things you have at home are unticked.
-          </Text>
+          <View style={styles.hintRow}>
+            <Text style={[type.footnote, styles.mute, { flex: 1 }]} testID="add-to-list-hint">
+              Things you have at home are unticked.
+            </Text>
+            <PressableScale onPress={() => setAll(!allOn)} hitSlop={10} accessibilityRole="button" accessibilityLabel={allOn ? 'Untick everything' : 'Tick everything'}>
+              <Text style={styles.all}>{allOn ? 'Untick all' : 'Tick all'}</Text>
+            </PressableScale>
+          </View>
           {groups.map((g) => (
-            <Section key={g.recipe.id} title={week ? g.recipe.title : undefined}>
+            <View key={g.recipe.id}>
+              {week && (
+                <Text style={[type.s, { marginTop: 8 }]} accessibilityRole="header">
+                  {g.recipe.title}
+                </Text>
+              )}
               {g.rows.map((r, index) => row(g, r, index))}
-            </Section>
+            </View>
           ))}
         </View>
       )}
@@ -185,18 +180,20 @@ export default function AddToList() {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 1 },
-  handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: radii.full, marginBottom: 8 },
-  // Cancel and All/None get equal widths, so the title is truly centred and never runs into them.
-  header: { flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 8 },
-  side: { width: 84, height: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  sideBtn: { height: 44, justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center' },
-  subtitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24 },
+  top: { paddingBottom: 8, paddingHorizontal: 16, backgroundColor: color.paper },
+  handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, marginBottom: 8, backgroundColor: color.line },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { flex: 1 },
+  side: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
+  subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   thumb: { width: 22, height: 22 },
-  subtitle: { textAlign: 'center', flexShrink: 1 },
-  content: { paddingHorizontal: layout.screen, paddingTop: 16 },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth },
-  hint: { marginBottom: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8 },
+  subtitle: { color: color.ink2, flexShrink: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 4 },
+  footer: { paddingHorizontal: 16 },
+  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 },
+  all: { fontSize: 15, fontWeight: '600', color: color.ink, textDecorationLine: 'underline' },
+  mute: { color: color.ink2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: color.line },
+  circle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: '#CFCBC2', alignItems: 'center', justifyContent: 'center' },
+  circleOn: { backgroundColor: color.basil, borderColor: color.basil },
 });

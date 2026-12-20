@@ -2,11 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { FitSheet } from '../components/FitSheet';
-import { TextButton } from '../components/night';
+import { Button } from '../components/brio';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { useStore } from '../state/store';
-import { radii, useTheme } from '../theme';
+import { color, type } from '../theme/brio';
 
 /**
  * "My notes" for a recipe: a small native sheet from the recipe page's notes row (the field used to
@@ -14,7 +14,7 @@ import { radii, useTheme } from '../theme';
  * both keep what you wrote.
  */
 export default function RecipeNotes() {
-  const t = useTheme();
+  const [focused, setFocused] = useState(false);
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getRecipe, notes, setNote } = useStore();
@@ -46,18 +46,16 @@ export default function RecipeNotes() {
     <FitSheet
       testID="notes-sheet"
       header={
-      <View style={styles.head}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[t.type.title2, { color: t.c.ink }]} accessibilityRole="header">
+        <View style={styles.head}>
+          <Text style={type.m} accessibilityRole="header">
             My notes
           </Text>
-          <Text style={[t.type.callout, { color: t.c.ink2 }]} numberOfLines={1}>
+          <Text style={[type.callout, styles.mute]} numberOfLines={1}>
             {recipe.title}
           </Text>
         </View>
-        <TextButton label="Done" onPress={close} testID="notes-done" />
-      </View>
       }
+      footer={<Button label="Done" onPress={close} testID="notes-done" />}
     >
       <TextInput
         autoFocus
@@ -65,10 +63,12 @@ export default function RecipeNotes() {
         value={draft}
         onChangeText={setDraft}
         placeholder="Swaps, tweaks, who loved it…"
-        placeholderTextColor={t.c.ink3}
+        placeholderTextColor={color.ink3}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         multiline
         accessibilityLabel={`My notes for ${recipe.title}`}
-        style={[t.type.body, styles.field, { color: t.c.ink, ...t.box }]}
+        style={[styles.field, focused && styles.focused]}
         testID="notes-field"
       />
     </FitSheet>
@@ -76,6 +76,8 @@ export default function RecipeNotes() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16 },
-  field: { minHeight: 140, maxHeight: 220, borderRadius: radii.input, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', outlineStyle: 'none' } as never,
+  head: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16 },
+  mute: { color: color.ink2 },
+  field: { ...type.body, color: color.ink, minHeight: 140, maxHeight: 220, borderRadius: 24, backgroundColor: color.fill, borderWidth: 2, borderColor: color.fill, padding: 16, textAlignVertical: 'top', borderCurve: 'continuous', outlineStyle: 'none' } as never,
+  focused: { borderColor: color.ink },
 });
