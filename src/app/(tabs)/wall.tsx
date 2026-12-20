@@ -1,17 +1,21 @@
 /**
- * The Wall (design 25): every dinner you stamped, newest first, and your weeks in a row. Tapping a stamp opens the
- * recipe on that date. Settings open from your initial, top right.
+ * The Wall (design 25): every dinner you stamped (its photo with the stamp on it), newest first by month, and your
+ * weeks in a row. Tapping one opens the recipe on that date. Settings open from your initial, top right.
  */
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Stamp } from '../../components/brio';
+import { Button, Plate, Stamp } from '../../components/brio';
 import { Icon } from '../../components/Icon';
 import { Text } from '../../components/Text';
 import { onTabReselect, useTabBarSpace } from '../../navigation/tabs';
+import type { CookedEntry } from '../../data/mock';
+import { recipePhotos } from '../../data/recipePhotos';
+import { byMonth } from '../../lib/cookedDish';
 import { weeksInRow } from '../../lib/dinnerPlan';
+import { photoUri } from '../../lib/photos';
 import { dinnerStamp } from '../../lib/stampSeed';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
@@ -26,21 +30,25 @@ export default function Wall() {
 
   const initial = profile.name.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase();
   const name = profile.name.trim().split(/\s+/)[0]?.toLowerCase();
-  const dinners = [...cooked].sort((a, b) => b.date.localeCompare(a.date));
-  const run = weeksInRow(dinners.map((c) => c.date), new Date()).count;
-  const cell = Math.floor((Math.min(width, 700) - 32 - 16) / 3);
+  const run = weeksInRow(cooked.map((c) => c.date), new Date()).count;
+  // Two to a row, a heading before each month.
+  const rows = byMonth(cooked, new Date()).flatMap((m): ReturnType<typeof byMonth> => [
+    { key: m.key, label: m.label, items: [] },
+    ...Array.from({ length: Math.ceil(m.items.length / 2) }, (_, i) => ({ key: m.items[i * 2].date, label: '', items: m.items.slice(i * 2, i * 2 + 2) })),
+  ]);
+  const cell = Math.floor((Math.min(width, 700) - 32 - 16) / 2);
+  const photo = Math.min(cell - 20, 150);
+  const stamp = Math.round(photo * 0.58);
 
   return (
     <View style={styles.page}>
       <StatusBar style="dark" />
       <FlatList
         ref={list}
-        data={dinners}
-        numColumns={3}
-        keyExtractor={(c) => c.date}
-        columnWrapperStyle={styles.row}
+        data={rows}
+        keyExtractor={(r) => r.key}
         contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: tabSpace + 16 }}
-        initialNumToRender={15}
+        initialNumToRender={8}
         windowSize={7}
         ListHeaderComponent={
           <View style={styles.head}>
@@ -54,11 +62,11 @@ export default function Wall() {
                 {initial ? <Text style={type.button}>{initial}</Text> : <Icon name="person" size={18} color={color.ink} />}
               </Pressable>
             </View>
-            {dinners.length > 0 && (
+            {cooked.length > 0 && (
               <View style={styles.stats} testID="wall-stats">
                 <View style={styles.stat}>
-                  <Text style={type.number}>{dinners.length}</Text>
-                  <Text style={[type.footnote, styles.mute]}>{dinners.length === 1 ? 'dinner cooked' : 'dinners cooked'}</Text>
+                  <Text style={type.number}>{cooked.length}</Text>
+                  <Text style={[type.footnote, styles.mute]}>{cooked.length === 1 ? 'dinner cooked' : 'dinners cooked'}</Text>
                 </View>
                 <View style={[styles.stat, styles.line]}>
                   <Text style={type.number}>{run}</Text>
@@ -76,23 +84,45 @@ export default function Wall() {
             <Button label="See tonight’s dinner" onPress={() => router.push('/')} style={{ marginTop: 16, alignSelf: 'stretch' }} />
           </View>
         }
-        renderItem={({ item }) => {
-          const stamp = dinnerStamp(item);
-          const title = getRecipe(item.recipeId)?.title ?? 'Deleted recipe';
-          return (
-            <Pressable
-              onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: item.recipeId, cooked: item.date } })}
-              style={[styles.cell, { width: cell }]}
-              accessibilityRole="button"
-              accessibilityLabel={`${title}, cooked ${stamp.day} ${stamp.month}`}
-              testID="wall-stamp">
-              <Stamp size={Math.min(cell, 108)} seed={stamp.seed} day={stamp.day} month={stamp.month} ring={name ? `cooked by ${name}` : 'cooked'} />
-              <Text style={styles.name} numberOfLines={2}>
-                {title}
-              </Text>
-            </Pressable>
-          );
-        }}
+        renderItem={({ item: row }) =>
+          row.label ? (
+            <Text style={[type.m, styles.month]} accessibilityRole="header" testID="wall-month">
+              {row.label}
+            </Text>
+          ) : (
+            <View style={styles.row}>
+              {row.items.map((item: CookedEntry) => {
+                const mark = dinnerStamp(item);
+                const recipe = getRecipe(item.recipeId);
+                const title = recipe?.title ?? item.title ?? 'A dinner you cooked';
+                // Your photo of that night; else the dish's picture, as it is now or as it was.
+                const uri = item.photo ?? (recipe?.image && typeof recipe.image === 'object' ? recipe.image.uri : item.image);
+                const source = uri ? { uri: photoUri(uri) } : (recipePhotos[item.recipeId]?.square ?? (recipe?.image || undefined));
+                return (
+                  <Pressable
+                    key={item.date}
+                    // A removed recipe has nothing to open.
+                    disabled={!recipe}
+                    onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: item.recipeId, cooked: item.date } })}
+                    style={[styles.cell, { width: cell }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${title}, cooked ${mark.day} ${mark.month}`}
+                    testID="wall-stamp">
+                    <View style={{ width: photo, height: photo }}>
+                      <Plate source={source} name={title} size={photo} />
+                      <View style={styles.mark}>
+                        <Stamp size={stamp} seed={mark.seed} day={mark.day} month={mark.month} ring={name ? `cooked by ${name}` : 'cooked'} backing />
+                      </View>
+                    </View>
+                    <Text style={styles.name} numberOfLines={2}>
+                      {title}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )
+        }
       />
       <View style={[styles.statusBar, { height: insets.top }]} />
     </View>
@@ -110,9 +140,11 @@ const styles = StyleSheet.create({
   stat: { flex: 1 },
   line: { borderLeftWidth: 1, borderLeftColor: color.line, paddingLeft: 12 },
   mute: { color: color.ink2 },
-  row: { gap: 8 },
-  cell: { alignItems: 'center', marginBottom: 16 },
-  name: { marginTop: 4, fontSize: 13, lineHeight: 17, fontWeight: '600', textAlign: 'center', color: color.ink },
+  month: { marginBottom: 12 },
+  row: { flexDirection: 'row', gap: 16 },
+  cell: { alignItems: 'center', marginBottom: 20 },
+  mark: { position: 'absolute', right: -10, bottom: -8 },
+  name: { marginTop: 12, fontSize: 13, lineHeight: 17, fontWeight: '600', textAlign: 'center', color: color.ink },
   empty: { alignItems: 'center', gap: 6, paddingTop: 40 },
   hole: { width: 108, height: 108, borderRadius: 54, borderWidth: 2, borderStyle: 'dashed', borderColor: color.line, marginBottom: 10 },
   center: { textAlign: 'center' },

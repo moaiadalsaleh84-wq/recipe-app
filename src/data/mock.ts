@@ -529,7 +529,7 @@ export const initialCookbooks: Cookbook[] = [
 /** How a cooked meal tasted, picked on the Finish screen. */
 export type Rating = 'meh' | 'yum' | 'amazing';
 /** One cooked meal. `date` (an ISO time) also identifies the entry. Rating and photo are optional. */
-export type CookedEntry = { recipeId: string; date: string; servings: number; rating?: Rating; photo?: string };
+export type CookedEntry = { recipeId: string; date: string; servings: number; rating?: Rating; photo?: string; /** The dish as it was, so the stamp outlives the recipe (lib/cookedDish). */ title?: string; image?: string };
 /** Daily goals. `on`: you chose to track them (older saves: on when you changed them from the defaults). */
 export type Goals = { calories: number; protein: number; on?: boolean };
 /** True when daily goals should show (you turned them on, or changed them before `on` existed). */

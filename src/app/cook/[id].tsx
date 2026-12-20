@@ -11,6 +11,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useShare
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBar } from '../../components/BottomBar';
 import { EASE_CUBIC, duration as motionDuration, springs } from '../../motion';
+import { dishOf } from '../../lib/cookedDish';
 import { mainIngredient } from '../../lib/bonus';
 import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/ui';
@@ -99,7 +100,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   };
   // The stamp records the dinner, once.
   const stampIt = () => {
-    if (!entry) setEntry({ date: logCooked(recipe.id, servings) });
+    if (!entry) setEntry({ date: logCooked(recipe.id, servings, dishOf(recipe)) });
   };
 
   const startTimer = (step: number, label: string, seconds: number, slot: string) => {

@@ -27,6 +27,7 @@ import {
   type WeekPlan,
   type ImportedPicture,
 } from '../data/mock';
+import { withDishes } from '../lib/cookedDish';
 import { swapPicture } from '../lib/coverSwap';
 import { pantryPopRecipes } from '../data/pantryPop';
 import { withoutDuplicates } from '../lib/pantryPopImport';
@@ -151,7 +152,7 @@ type Store = Saved & {
   setUnits: (u: Units) => void;
   setGoals: (g: Goals) => void;
   /** Logs a cooked meal and returns its id (its date), for the rating and photo. */
-  logCooked: (recipeId: string, servings: number) => string;
+  logCooked: (recipeId: string, servings: number, dish?: { title: string; image?: string }) => string;
   /** "How'd it taste?" on the Finish screen. */
   rateCooked: (date: string, rating: Rating) => void;
   /** "Snap your plate": a photo of what you cooked. */
@@ -217,7 +218,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const upkeep = loaded.fun.upkeep ?? [];
           const fresh = upkeep.includes(CLEAN_START) ? loaded : { ...loaded, groceries: [], plan: {}, planAdded: [], fun: { ...loaded.fun, upkeep: [...upkeep, CLEAN_START] } };
           // The same link imported twice (before imports checked for it): keep the newest copy.
-          setSaved(removeDuplicateImports(fresh).saved);
+          const next = removeDuplicateImports(fresh).saved;
+          setSaved({ ...next, cooked: withDishes(next.cooked, [...next.customRecipes, ...builtInRecipes, ...pantryPopRecipes]) });
         }
       })
       .catch(() => {
@@ -399,9 +401,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [update],
   );
   const logCooked = useCallback(
-    (recipeId: string, servings: number) => {
+    (recipeId: string, servings: number, dish?: { title: string; image?: string }) => {
       const date = new Date().toISOString();
-      update((s) => ({ cooked: [{ recipeId, servings, date }, ...s.cooked] }));
+      update((s) => ({ cooked: [{ recipeId, servings, date, ...dish }, ...s.cooked] }));
       return date;
     },
     [update],
