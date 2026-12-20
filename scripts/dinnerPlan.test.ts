@@ -147,3 +147,19 @@ test('search finds "chicken", "Chicken", "chicken 20 min" and "pasta" among all 
   assert.deepEqual(titles('pasta'), ['Fresh Tomato Basil Pasta']);
   assert.equal(titles('').length, 4);
 });
+
+test('search forgives small typos: "Chiken" finds chicken, "Pasat" finds pasta, but short or far-off words do not', async () => {
+  const { searchRecipes, nearWord } = await import('../src/lib/recipeSearch.ts');
+  const make = (title: string, minutes: number, ing: string) => ({ id: title, title, minutes, category: 'Dinner', ingredients: [{ name: ing }] }) as never;
+  const all = [make('Butter Chicken', 45, 'Chicken thighs'), make('Creamy Pasta', 20, 'Penne'), make('Greek Salad', 10, 'Feta'), make('Ramen', 30, 'Noodles')];
+  const ids = (q: string) => searchRecipes(all, q).map((r: { id: string }) => r.id);
+  assert.deepEqual(ids('Chiken'), ['Butter Chicken']);
+  assert.deepEqual(ids('chickn'), ['Butter Chicken']);
+  assert.deepEqual(ids('Pasat'), ['Creamy Pasta']);
+  assert.deepEqual(ids('chiken 20 min'), []);
+  assert.deepEqual(ids('chiken 45 min'), ['Butter Chicken']);
+  assert.deepEqual(ids('Noodels'), ['Ramen']);
+  assert.deepEqual(ids('cat'), []);
+  assert.equal(nearWord('chicken', 'chicken', 1), true);
+  assert.equal(nearWord('salad', 'burger', 1), false);
+});

@@ -46,7 +46,8 @@ export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, on
               <Text style={[type.footnote, styles.off]}>Night off</Text>
             ) : d.recipe ? (
               <>
-                {recipePhotos[d.recipe.id] ? <Plate source={recipePhotos[d.recipe.id].square} size={44} /> : <View style={styles.slot} />}
+                {/* Every dish has its photo, or the butter plate with its first letter: never an empty circle. */}
+                <Plate source={recipePhotos[d.recipe.id]?.square ?? (d.recipe.image || undefined)} name={d.recipe.title} size={44} />
                 <View style={styles.what}>
                   <Text style={[type.callout, styles.bold]} numberOfLines={1}>
                     {d.recipe.title}

@@ -1,8 +1,8 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 /**
- * Soft app sounds: a pop when you check something off, a chime when you finish a recipe, a short
- * arpeggio for celebrations (streak, level up, badge). They follow the phone's silent switch and
+ * Soft app sounds, all made by scripts/make-sounds.py: a wooden tap when you check something off (taking it off is silent),
+ * a muted marimba arpeggio when a list is done, a low thump when a stamp lands. They follow the phone's silent switch and
  * mix with your music (unlike the timer alarm). Settings → Sounds turns them off (on by default).
  * If sound isn't available (e.g. a browser blocking autoplay), nothing happens.
  */
@@ -10,6 +10,7 @@ const FILES = {
   success: require('../../assets/sounds/success.wav'),
   tick: require('../../assets/sounds/tick.wav'),
   celebrate: require('../../assets/sounds/celebrate.wav'),
+  stamp: require('../../assets/sounds/stamp.wav'),
 } as const;
 export type SoundName = keyof typeof FILES;
 

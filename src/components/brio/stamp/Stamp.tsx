@@ -3,6 +3,7 @@ import { Image, PixelRatio, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptics } from '../../../lib/haptics';
+import { playSound } from '../../../lib/sounds';
 import type { StampKind } from '../../../lib/stampSeed';
 import { reducedFade } from '../../../motion';
 import { color as brio } from '../../../theme/brio';
@@ -73,6 +74,7 @@ function Pressed({ ready, size, onImpact, style, a11y, children }: { ready: bool
     if (!ready) return;
     const impact = () => {
       haptics.stamp();
+      playSound('stamp');
       hit.current?.();
     };
     if (reduce) {

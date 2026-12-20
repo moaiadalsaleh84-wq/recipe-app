@@ -4,12 +4,14 @@
  */
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
 import { longDate, nextMonday } from '../../../lib/firstWeek';
 import { color, type } from '../../../theme/brio';
 import { Button, Screen, Stamp } from '../../brio';
 import { useCompact } from '../../brio/compact';
 import { HoldButton } from '../../brio/HoldButton';
+import { useStampFeel } from '../../brio/stamp/useStampFeel';
 import { Text } from '../../Text';
 import { TopBar } from '../kit';
 
@@ -33,12 +35,15 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
   const [today] = useState(() => new Date());
   const on = signedAt ? new Date(signedAt) : today;
   const compact = useCompact();
+  // The same hold, shake, landing and sound as the finish screen: one shared feel.
+  const { hold, shake, jolt, landed } = useStampFeel();
   const rows: [string, string][] = [
     ['Starts', longDate(nextMonday(on))],
     ['Dinner at', dinner],
     ['Cooking for', String(people)],
   ];
   return (
+    <Animated.View style={[{ flex: 1 }, jolt]}>
     <Screen
       tone="butter"
       header={<TopBar chapter={3} fraction={signedAt ? 0.55 : 0.3} butter onBack={onBack} />}
@@ -53,12 +58,12 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
         ) : (
           <View style={styles.center}>
             <Text style={[styles.promise, compact && { marginBottom: 10 }]}>A promise to yourself, not to us. Change it anytime.</Text>
-            <HoldButton onDone={onSign} label="Stamp your deal" done="Deal stamped" testID="deal-hold" />
+            <HoldButton progress={hold} onDone={onSign} label="Stamp your deal" done="Deal stamped" testID="deal-hold" />
             <Text style={styles.holdLabel}>Hold to stamp it</Text>
           </View>
         )
       }>
-      <View style={[styles.ticket, compact && styles.ticketTight]}>
+      <Animated.View style={[styles.ticket, compact && styles.ticketTight, shake]}>
         <Text style={styles.kicker} numberOfLines={1}>
           {name ? `${name}’s kitchen deal` : 'Your kitchen deal'}
         </Text>
@@ -81,7 +86,7 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
         <View style={[styles.spot, compact && styles.spotTight]}>
           {signedAt ? (
             <View style={styles.stamp}>
-              <Stamp press={justNow} size={compact ? 140 : 180} seed={`deal-${name}`} day={String(on.getDate())} month={MONTHS[on.getMonth()]} ring={name ? `deal · ${name.toLowerCase()}` : 'deal'} label="Deal stamped" />
+              <Stamp press={justNow} onImpact={landed} size={compact ? 140 : 180} seed={`deal-${name}`} day={String(on.getDate())} month={MONTHS[on.getMonth()]} ring={name ? `deal · ${name.toLowerCase()}` : 'deal'} label="Deal stamped" />
             </View>
           ) : (
             <View style={styles.empty}>
@@ -89,8 +94,9 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
             </View>
           )}
         </View>
-      </View>
+      </Animated.View>
     </Screen>
+    </Animated.View>
   );
 }
 

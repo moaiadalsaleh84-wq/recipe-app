@@ -56,7 +56,8 @@ export function firstWeek({
   // Monday to Friday, or the whole week when they cook on the weekend.
   return Array.from({ length: cooking.some((n) => n > 4) ? 7 : 5 }, (_, i) => {
     const date = addDays(monday, i);
-    const weekend = i >= 4;
+    // Saturday and Sunday only (Friday is a weeknight: "up to 45 min" means Friday too).
+    const weekend = i >= 5;
     if (!cooking.includes(i)) return { date, cooking: false, weekend };
     const max = weekend && weekendsLonger ? Infinity : limit;
     const fits = (r: Recipe) => !used.has(r.id) && r.minutes <= max;

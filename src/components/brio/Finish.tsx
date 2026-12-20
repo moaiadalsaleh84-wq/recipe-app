@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rating, Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
@@ -29,6 +29,7 @@ import { useCompact } from './compact';
 import { HoldButton } from './HoldButton';
 import { Plate } from './Plate';
 import { Stamp } from './stamp/Stamp';
+import { useStampFeel } from './stamp/useStampFeel';
 
 const RATINGS: { value: Rating; label: string }[] = [
   { value: 'amazing', label: 'Loved it' },
@@ -60,23 +61,8 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   // The dish as it was: your photo becomes the recipe's cover, and shows here over it.
   const [before] = useState(recipe);
   const mine = cooked.find((c) => c.date === entry?.date);
-  // Holding: the plate and stamp shake more the longer you hold. The stamp landing: the whole screen shakes once.
-  const reduce = useReducedMotion();
-  const hold = useSharedValue(0);
-  const clock = useSharedValue(0);
-  const slam = useSharedValue(0);
-  useFrameCallback((f) => {
-    if (hold.get() > 0) clock.set(f.timeSinceFirstFrame);
-  });
-  const shake = useAnimatedStyle(() => {
-    const amp = reduce ? 0 : hold.get() * hold.get() * 4;
-    const t = clock.get();
-    return { transform: [{ translateX: Math.sin(t * 0.09) * amp }, { translateY: Math.cos(t * 0.13) * amp * 0.6 }, { rotate: `${Math.sin(t * 0.07) * amp * 0.35}deg` }] };
-  });
-  const jolt = useAnimatedStyle(() => ({ transform: [{ translateX: slam.get() }] }));
-  const landed = () => {
-    if (!reduce) slam.set(withSequence(withTiming(-7, { duration: 28 }), withTiming(6, { duration: 40 }), withTiming(-3, { duration: 40 }), withTiming(0, { duration: 50 })));
-  };
+  // Holding: the plate and stamp shake more the longer you hold. The stamp landing: the whole screen shakes once. (Shared with the deal.)
+  const { hold, shake, jolt, landed } = useStampFeel();
   const size = Math.round(Math.min(width - 72, height * 0.33, 300));
   const stampSize = Math.round(size * 0.58);
 

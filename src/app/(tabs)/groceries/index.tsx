@@ -6,7 +6,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, TextInput, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useAnimatedReaction, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { ConfettiBurst } from '../../../components/ConfettiBurst';
@@ -31,11 +31,10 @@ import { recipePhotos } from '../../../data/recipePhotos';
 import { onTabReselect, useTabBarSpace } from '../../../navigation/tabs';
 import { color, type } from '../../../theme/brio';
 
-/** "pizza" for a pizza, "curry" for a curry…, else "dinner". */
-function dishWord(title: string | undefined) {
-  if (!title) return 'dinner';
-  const m = title.toLowerCase().match(/pizza|pasta|curry|tacos?|burger|noodles|rice|salad|soup|stew|wraps?|bowls?/);
-  return m ? m[0] : 'dinner';
+/** The button's words: the real dish name when it is short, else "tonight's dinner" (never a guessed word). */
+function startLabel(title: string | undefined) {
+  const t = title?.trim();
+  return t && t.length <= 24 ? `Start ${t}` : 'Start tonight’s dinner';
 }
 
 export default function GroceriesScreen() {
@@ -72,7 +71,7 @@ export default function GroceriesScreen() {
   const groups = useMemo(() => SHOP_AISLES.map((aisle) => ({ aisle, items: groceries.filter((g) => shopAisle(g.name, g.aisle) === aisle) })).filter((g) => g.items.length), [groceries]);
   // The dinners this list covers (each recipe once).
   const dinners = useMemo(() => new Set(groceries.flatMap((g) => g.recipeIds).filter((id) => getRecipe(id))).size, [groceries, getRecipe]);
-  const word = dishWord(tonight?.recipe.title);
+  const startWords = startLabel(tonight?.recipe.title);
 
   const shareList = useCallback(async () => {
     const lines = groups.flatMap(({ aisle, items: all }) => {
@@ -130,7 +129,7 @@ export default function GroceriesScreen() {
   // The rows' actions never change, so a tick redraws its own row and not the whole list.
   const latest = useRef<RowActions>(null);
   useEffect(() => {
-    latest.current = { toggle, swipeTick: (item) => swipedAway(item, () => toggle(item)), remove };
+    latest.current = { toggle, swipeTick: (item) => toggle(item), remove };
   });
   const [act] = useState<RowActions>(() => ({
     toggle: (...a) => latest.current?.toggle(...a),
@@ -194,7 +193,7 @@ export default function GroceriesScreen() {
               <Text style={[type.l, styles.center]}>All done. Time to cook.</Text>
               <Text style={[type.callout, styles.center, styles.mute]}>{`${items(total)}${dinners ? ` · ${covered} covered` : ''}`}</Text>
             </View>
-            {tonight && <Button label={`Start tonight’s ${word}`} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="start-tonight" />}
+            {tonight && <Button label={startWords} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="start-tonight" />}
             <LinkButton label={showBought ? 'Hide bought items' : `Show ${total} bought items`} onPress={() => setShowBought((v) => !v)} />
             {showBought && (
               <Animated.View entering={FadeIn.duration(180)}>
@@ -293,6 +292,9 @@ const GroceryRow = memo(function GroceryRow({ item, act }: { item: GroceryItem; 
   const tickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(tickTimer.current), []);
   const swiping = useRef(false);
+  const swipeable = useRef<SwipeableMethods>(null);
+  const snapTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(snapTimer.current), []);
   const check = useRef<ViewInstance>(null);
   // The check lands: the circle squeezes a little, then springs back (Reduce Motion: nothing moves).
   const reduce = useReducedMotion();
@@ -336,6 +338,7 @@ const GroceryRow = memo(function GroceryRow({ item, act }: { item: GroceryItem; 
   const sub = names.length > 1 ? `${names.length} recipes` : names[0];
   return (
     <ReanimatedSwipeable
+      ref={swipeable}
       friction={1}
       leftThreshold={COMMIT}
       rightThreshold={COMMIT}
@@ -347,6 +350,12 @@ const GroceryRow = memo(function GroceryRow({ item, act }: { item: GroceryItem; 
       onSwipeableCloseStartDrag={() => (swiping.current = true)}
       onSwipeableOpen={(direction) => {
         setTimeout(() => (swiping.current = false), 250);
+        // A row that is still here after its action (a tick keeps the row) always snaps back; a deleted one is gone.
+        if (direction === 'right') swipeable.current?.close();
+        else {
+          clearTimeout(snapTimer.current);
+          snapTimer.current = setTimeout(() => swipeable.current?.close(), 900);
+        }
         if (direction === 'right') {
           clearTimeout(tickTimer.current);
           setTicking(false);

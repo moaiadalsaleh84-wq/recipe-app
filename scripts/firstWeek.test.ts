@@ -25,7 +25,8 @@ test('a night is left open when nothing else fits, and weekends may run long', (
   assert.equal(firstWeek({ ...base, nights: 5 }).filter((d) => d.recipe).length, 3);
   const week = firstWeek({ ...base, nights: 7, weekendsLonger: true });
   assert.equal(week.length, 7);
-  assert.equal(week[4].recipe?.id, 'slow');
+  assert.equal(week[4].recipe, undefined); // Friday is a weeknight
+  assert.equal(week[5].recipe?.id, 'slow'); // Saturday may run long
 });
 
 test('night one is the most appetizing dinner that fits; lunches and snacks are never dinner', () => {
@@ -35,4 +36,14 @@ test('night one is the most appetizing dinner that fits; lunches and snacks are 
   assert.equal(week[0].recipe?.id, 'butter-chicken');
   assert.deepEqual(week.flatMap((d) => d.recipe?.id ?? []).sort(), ['butter-chicken', 'double-smash-burger', 'plain']);
   assert.equal(firstWeek({ ...base, maxMinutes: 30, recipes: [recipe('butter-chicken', 45), recipe('double-smash-burger', 20)] })[0].recipe?.id, 'double-smash-burger');
+});
+
+test('exactly what they picked: nights, time and minutes, on every weeknight (Friday too)', () => {
+  const many = [recipe('a', 20), recipe('b', 30), recipe('c', 40), recipe('d', 25), recipe('e', 35), recipe('biryani', 75), recipe('f', 45)];
+  for (const nights of [2, 3, 4, 5, 6, 7]) {
+    const week = firstWeek({ ...base, nights, maxMinutes: 45, weekendsLonger: true, recipes: many });
+    const cooking = week.filter((d) => d.cooking);
+    assert.equal(cooking.length, nights === 7 ? 7 : Math.min(nights, week.length));
+    for (const d of week) if (d.recipe && d.date.getDay() >= 1 && d.date.getDay() <= 5) assert.ok(d.recipe.minutes <= 45, `${d.recipe.id} on day ${d.date.getDay()}`);
+  }
 });

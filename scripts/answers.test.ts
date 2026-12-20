@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyProfile, type Profile } from '../src/data/onboarding.ts';
+import { firstWeek } from '../src/lib/firstWeek.ts';
 import { answersOf, DEFAULTS, dinnerPatch, restartedProfile } from '../src/lib/answers.ts';
 
 const old: Profile = {
@@ -40,4 +41,17 @@ test('“Not now” still saves the chosen time and nights', () => {
 test('an untouched dinner screen saves what it showed', () => {
   const p = restartedProfile(old);
   assert.deepEqual(dinnerPatch(p, true), { dinnerTime: '18:30', nightsPerWeek: 3, reminder: { enabled: true, time: '17:30' } });
+});
+
+test('the deal, the first week and the reminder all read the one answer they picked', () => {
+  const picked: Profile = { ...emptyProfile, name: 'Sam', household: 2, maxMinutes: 45, dinnerTime: '18:30', nightsPerWeek: 3 };
+  const after = { ...picked, ...dinnerPatch(picked, true) };
+  const seen = answersOf(after);
+  assert.equal(seen.nightsPerWeek, 3);
+  assert.equal(seen.dinnerTime, '18:30');
+  assert.equal(after.reminder?.time, '17:30'); // the idea comes an hour before the dinner they picked
+  const mk = (id: string, minutes: number) => ({ id, title: id, minutes, category: 'Dinner', tags: [], ingredients: [{ name: 'tomato' }], nutrition: { calories: 500, protein: 20, carbs: 30, fat: 10 }, calories: 500, difficulty: 'Easy' }) as never;
+  const week = firstWeek({ now: new Date(2026, 11, 20), nights: seen.nightsPerWeek, maxMinutes: seen.maxMinutes, weekendsLonger: seen.weekendsLonger, recipes: [mk('a', 20), mk('b', 30), mk('c', 40), mk('biryani', 75), mk('d', 25)], diets: [] });
+  assert.equal(week.filter((d) => d.recipe).length, 3);
+  assert.ok(week.every((d) => !d.recipe || d.recipe.minutes <= 45));
 });
