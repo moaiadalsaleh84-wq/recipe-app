@@ -22,6 +22,8 @@ type Props = {
   onPress: () => void;
   kind?: ButtonKind;
   small?: boolean;
+  /** Less space at the sides, for two buttons in a row on a small phone. */
+  tight?: boolean;
   disabled?: boolean;
   /** No tap of its own: for a button that presses a stamp, so the stamp's thump is the only one felt. */
   silent?: boolean;
@@ -29,7 +31,7 @@ type Props = {
   testID?: string;
 };
 
-export function Button({ label, onPress, kind = 'black', small, disabled, silent, style, testID }: Props) {
+export function Button({ label, onPress, kind = 'black', small, tight, disabled, silent, style, testID }: Props) {
   const press = usePress({ scale: 1, drop: LIP });
   const k = KINDS[kind];
   const shape: ViewStyle = { borderRadius: small ? radius.buttonSmall : radius.button, borderCurve: 'continuous' };
@@ -55,6 +57,7 @@ export function Button({ label, onPress, kind = 'black', small, disabled, silent
             { minHeight: small ? 44 : 56, backgroundColor: disabled ? OFF : k.face },
             !disabled && k.border ? { borderWidth: 2, borderColor: k.border } : null,
             !disabled && kind === 'black' && styles.shine,
+            tight && { paddingHorizontal: 10 },
             press.faceStyle,
           ]}>
           <Text numberOfLines={1} style={[small ? type.buttonSmall : type.button, { color: disabled ? color.paper : k.text }]}>

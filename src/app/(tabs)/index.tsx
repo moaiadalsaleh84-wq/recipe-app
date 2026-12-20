@@ -56,11 +56,14 @@ export default function Today() {
   const name = profile.name.trim().split(/\s+/)[0];
   const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 2);
   const picHeight = compact ? 108 : 214;
+  // All seven days must fit side by side, also on a small phone.
+  const plate = Math.min(40, day - 3);
+  const round = { width: plate, height: plate, borderRadius: plate / 2 };
 
   const save = () => (canImport ? router.push('/import') : showPaywall('imports'));
   const open = (r: Recipe) => router.push({ pathname: '/recipe/[id]', params: { id: r.id } });
   // Nothing for tonight: the next planned day takes the top, never "save your first".
-  const { top, rest } = splitWeek(days, now, !!tonight);
+  const { top } = splitWeek(days, now, !!tonight);
   const accepted = !!profile.firstWeek;
   const shown = doneToday ?? tonight?.recipe ?? top?.recipe;
   const nextDay = !doneToday && !tonight && top?.recipe ? DAY_LONG[top.date.getDay()] : '';
@@ -191,15 +194,15 @@ export default function Today() {
                 {next ? 'Next week' : 'This week'}
               </Text>
               <View style={styles.aheadRow}>
-                {rest.map((d) => {
+                {days.map((d) => {
                   const eaten = getRecipe(d.cooked);
                   const dish = eaten ?? d.recipe;
                   const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : d.cooking ? 'nothing fits your diet' : 'night off'}`;
                   return (
-                    <Pressable key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={styles.aheadDay} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
+                    <Pressable key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={[styles.aheadDay, { width: day }]} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
                       {dish ? (
                         <View>
-                          <Plate source={photoOf(dish, 'square')} size={40} />
+                          <Plate source={photoOf(dish, 'square')} size={plate} />
                           {!!eaten && (
                             <View style={styles.tick}>
                               <Tick size={12} color="#fff" />
@@ -207,7 +210,7 @@ export default function Today() {
                           )}
                         </View>
                       ) : (
-                        <View style={styles.off}>
+                        <View style={[styles.off, round]}>
                           <Text maxFontSizeMultiplier={1} style={styles.offText}>{d.cooking ? 'None' : 'Off'}</Text>
                         </View>
                       )}
@@ -323,8 +326,8 @@ const styles = StyleSheet.create({
   hint: { textAlign: 'center', marginTop: 12 },
   ahead: { marginTop: 18 },
   aheadRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  aheadDay: { alignItems: 'center', gap: 6, minWidth: 44 },
-  off: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
+  aheadDay: { alignItems: 'center', gap: 6 },
+  off: { backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   offText: { fontSize: 12, fontWeight: '600', color: color.ink3 },
   aheadName: { fontSize: 12, fontWeight: '600', color: color.ink },
   waiting: { marginTop: 28 },

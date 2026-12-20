@@ -124,7 +124,7 @@ export function useAddToPlan() {
  * The card's press-and-hold menu: cook it, put it on the plan (the next free dinner), favorite it. It's the app's
  * own menu, next to the card: the phone's one lifted a copy of the card over itself, with a ghost of the title.
  */
-function CardMenu({ recipe, at, onClose }: { recipe: Recipe; at: { x: number; y: number } | null; onClose: () => void }) {
+export function CardMenu({ recipe, at, onClose }: { recipe: Recipe; at: { x: number; y: number } | null; onClose: () => void }) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const toggleFavorite = useToggleFavorite();
   const addToPlan = useAddToPlan();

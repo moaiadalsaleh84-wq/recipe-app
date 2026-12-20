@@ -55,6 +55,7 @@ const icons = {
   restart: { ios: 'arrow.counterclockwise', md: 'restart_alt' },
   camera: { ios: 'camera', md: 'photo_camera' },
   link: { ios: 'link', md: 'link' },
+  video: { ios: 'video.fill', md: 'videocam' },
   notes: { ios: 'note.text', md: 'notes' },
   dumbbell: { ios: 'dumbbell', md: 'fitness_center' },
   shuffle: { ios: 'shuffle', md: 'shuffle' },

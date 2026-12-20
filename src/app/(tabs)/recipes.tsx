@@ -1,114 +1,237 @@
 /**
- * Recipes: two columns with a search field and filters (All, TikTok, Instagram, Favorites, Cooked, then your own
- * cookbooks). All lists yours first, then the app's own. ＋ writes a new one. Gets its Brio look in step 8.
+ * Recipes (design 12): search, your cookbooks as shelves, filters, then two columns of photos. All lists yours
+ * first, then the app's own. The small ＋ writes a new one.
  */
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
-import { TabScreen } from '../../components/TabScreen';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Chip, Plate } from '../../components/brio';
+import { RecipeTile } from '../../components/brio/RecipeTile';
+import { Icon, type IconName } from '../../components/Icon';
 import { Text } from '../../components/Text';
-import { SearchField } from '../../components/ui';
-import { Chip } from '../../components/ui/Chip';
-import { IconButton } from '../../components/ui/IconButton';
-import { GRID_ASPECT, GridItem, RecipeCard, RecipeCardSkeleton } from '../../components/ui/RecipeCard';
+import { GRID_ASPECT, GridItem, RecipeCardSkeleton } from '../../components/ui/RecipeCard';
 import type { Recipe } from '../../data/mock';
+import { recipePhotos } from '../../data/recipePhotos';
+import { onTabReselect, useTabBarSpace } from '../../navigation/tabs';
 import { useBackgroundImport } from '../../lib/importStatus';
 import { useMyRecipes } from '../../lib/myRecipes';
+import { isStaple, pantryHas } from '../../lib/pantry';
 import { usePrefetchPhotos } from '../../lib/prefetch';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { recipeMatches, searchWords } from '../../lib/recipeSearch';
 import { StagedList } from '../../lib/useRenderInStages';
 import { useStore } from '../../state/store';
-import { layout, useTheme } from '../../theme';
+import { color, type } from '../../theme/brio';
 
-type Filter = 'all' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
+type Filter = 'all' | 'most' | 'quick' | 'new' | 'tiktok' | 'instagram' | 'favorites' | 'cooked' | `book:${string}`;
 
+const CHIPS: { id: Filter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'most', label: 'I have most of it' },
+  { id: 'quick', label: 'Under 30 min' },
+  { id: 'new', label: 'Never cooked' },
+  { id: 'tiktok', label: 'TikTok' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'favorites', label: 'Favorites' },
+  { id: 'cooked', label: 'Cooked' },
+];
 const EMPTY: Record<string, string> = {
   all: 'Nothing here yet. Your imported, saved and cooked recipes land here.',
+  most: 'Tick what you have at home on a recipe, and the ones you can nearly make show up here.',
+  quick: 'No recipe of 30 minutes or less yet.',
+  new: 'You’ve cooked every one of these.',
   tiktok: 'Recipes you import from TikTok show up here.',
   instagram: 'Recipes you import from Instagram show up here.',
   favorites: 'Tap the heart on a recipe to keep it here.',
   cooked: 'Recipes you cook show up here.',
 };
+const SHELVES = [
+  { bg: color.butter, ink: color.butterInk },
+  { bg: '#FFE3D9', ink: '#8A2A0E' },
+  { bg: color.basilSoft, ink: color.basilText },
+];
+const FROM: Partial<Record<string, string>> = { tiktok: 'From TikTok', instagram: 'From Instagram', youtube: 'From YouTube', web: 'From the web' };
 
 export default function YourRecipesScreen() {
-  const t = useTheme();
-  const { width, height } = useWindowDimensions();
-  const { favorites, cookbooks, getRecipe, allRecipes } = useStore();
+  const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
+  const { width } = useWindowDimensions();
+  const { favorites, cookbooks, getRecipe, allRecipes, pantry } = useStore();
   const { canAddRecipe } = useProGate();
-  const { mine, times, meta } = useMyRecipes();
+  const { mine, times } = useMyRecipes();
   const importing = useBackgroundImport();
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const everything = useMemo(() => [...new Map([...mine, ...allRecipes].map((r) => [r.id, r])).values()], [mine, allRecipes]);
   usePrefetchPhotos(everything);
+  const scroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => onTabReselect((tab) => tab === 'recipes' && scroll.current?.scrollTo({ y: 0, animated: true })), []);
 
   // A cookbook that was just deleted: back to All.
   const book = filter.startsWith('book:') ? cookbooks.find((c) => `book:${c.id}` === filter) : undefined;
   const active: Filter = filter.startsWith('book:') && !book ? 'all' : filter;
+  const haveMost = (r: Recipe) => {
+    const need = r.ingredients.filter((i) => !isStaple(i.name));
+    return need.length > 0 && need.filter((i) => pantryHas(pantry, i.name)).length * 2 > need.length;
+  };
+  const keep: Partial<Record<Filter, (r: Recipe) => boolean>> = {
+    most: haveMost,
+    quick: (r) => r.minutes <= 30,
+    new: (r) => !times.has(r.id),
+  };
   const listed = book
     ? book.recipeIds.map((id) => getRecipe(id)).filter((r): r is Recipe => !!r)
     : active === 'all'
       ? everything
-      : mine.filter((r) => (active === 'favorites' ? favorites.includes(r.id) : active === 'cooked' ? times.has(r.id) : r.source === active));
+      : keep[active]
+        ? everything.filter(keep[active])
+        : mine.filter((r) => (active === 'favorites' ? favorites.includes(r.id) : active === 'cooked' ? times.has(r.id) : r.source === active));
   const words = searchWords(q);
   const shown = words.length ? listed.filter((r) => recipeMatches(r, words)) : listed;
 
-  const chips: { id: Filter; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'tiktok', label: 'TikTok' },
-    { id: 'instagram', label: 'Instagram' },
-    { id: 'favorites', label: 'Favorites' },
-    { id: 'cooked', label: 'Cooked' },
-    ...cookbooks.map((c) => ({ id: `book:${c.id}` as Filter, label: c.name })),
-  ];
-  const col = Math.floor((Math.min(width, 700) - layout.screen * 2 - layout.gap) / 2);
+  const inner = Math.min(width, 700) - 32;
+  const col = Math.floor((inner - 12) / 2);
+  // Never too narrow for a name like “Weeknight”: on a small phone the row scrolls instead.
+  const shelf = Math.max(104, Math.floor((inner - 20) / 3));
+  // Each next one goes in the shorter column; every other pair starts with the tall one.
+  const columns: { recipe: Recipe; tall: boolean }[][] = [[], []];
+  const heights = [0, 0];
+  shown.forEach((recipe, i) => {
+    const tall = i % 4 === 0 || i % 4 === 3;
+    const c = heights[0] <= heights[1] ? 0 : 1;
+    columns[c].push({ recipe, tall });
+    heights[c] += (tall ? col / 0.78 : col) + 60;
+  });
+  const line = (r: Recipe): { meta: string; metaIcon?: IconName } => {
+    const n = times.get(r.id) ?? 0;
+    if (n) return { meta: n === 1 ? 'Cooked once' : `Cooked ${n} times` };
+    const from = FROM[r.source ?? ''];
+    if (from) return { meta: from, metaIcon: r.source === 'web' ? 'link' : 'video' };
+    return { meta: r.difficulty ?? '' };
+  };
+  const write = () => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'));
 
   return (
-    <TabScreen
-      title="Recipes"
-      scrollToTopTab="recipes"
-      right={<IconButton icon="plus" label="Write your own recipe" onPress={() => (canAddRecipe ? router.push('/recipe/new') : showPaywall('recipes'))} testID="home-write" />}
-      keyboardDismissMode="on-drag"
-      keyboardShouldPersistTaps="handled"
-    >
-      <SearchField value={q} onChangeText={setQ} placeholder="Search your recipes" testID="home-search" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipScroll} contentContainerStyle={styles.chips}>
-        {chips.map((c) => (
-          <Chip key={c.id} label={c.label} selected={active === c.id} onPress={() => setFilter(c.id)} testID={`home-chip-${c.id}`} />
-        ))}
-      </ScrollView>
-      {/* While you search the page keeps its height, so the field doesn't jump as results drop out. */}
-      <View style={{ minHeight: height * 0.5 }}>
-        {shown.length === 0 && !importing ? (
-          <Text style={[t.type.body, { color: t.c.ink2 }, t.noWidows.style]} {...t.noWidows.props} testID="home-none">
-            {words.length ? `No recipe of yours matches “${q.trim()}”.` : book ? 'Nothing in this cookbook yet.' : EMPTY[active]}
-          </Text>
-        ) : (
-          <LayoutAnimationConfig skipEntering skipExiting>
-            <View style={styles.grid} testID="home-grid">
-              {importing && active === 'all' && !words.length && <RecipeCardSkeleton width={col} label="Importing…" />}
-              <StagedList
-                items={shown}
-                first={4}
-                placeholder={(i) => <RecipeCardSkeleton key={`s${i}`} width={col} aspect={GRID_ASPECT} />}
-                render={(r) => (
-                  <GridItem key={r.id}>
-                    <RecipeCard recipe={r} width={col} meta={meta(r)} heart={false} />
-                  </GridItem>
-                )}
-              />
-            </View>
-          </LayoutAnimationConfig>
+    <View style={styles.page}>
+      <StatusBar style="dark" />
+      <ScrollView ref={scroll} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabSpace + 16 }}>
+        <View style={styles.side}>
+          <View style={styles.head}>
+            <Text style={type.xl} accessibilityRole="header">Recipes</Text>
+            <Text style={[type.m, styles.count]} testID="home-count">{everything.length}</Text>
+            <View style={{ flex: 1 }} />
+            <Pressable onPress={write} hitSlop={6} style={styles.write} accessibilityRole="button" accessibilityLabel="Write your own recipe" testID="home-write">
+              <Icon name="edit" size={16} color={color.ink} />
+            </Pressable>
+          </View>
+          <View style={styles.search}>
+            <Icon name="search" size={17} color={color.ink2} />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder={width < 375 ? 'Try “chicken, 20 min”' : 'Search, or try “chicken, 20 min”'}
+              placeholderTextColor={color.ink3}
+              returnKeyType="search"
+              autoCorrect={false}
+              accessibilityLabel="Search your recipes"
+              style={styles.input}
+              testID="home-search"
+            />
+            {!!q && (
+              <Pressable onPress={() => setQ('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
+                <Icon name="close" size={14} color={color.ink2} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+        {cookbooks.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.shelves}>
+            {cookbooks.map((c, i) => {
+              const look = SHELVES[i % SHELVES.length];
+              const id: Filter = `book:${c.id}`;
+              const inside = c.recipeIds.map((r) => getRecipe(r)).filter((r): r is Recipe => !!r);
+              const count = `${inside.length} ${inside.length === 1 ? 'recipe' : 'recipes'}`;
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => setFilter(active === id ? 'all' : id)}
+                  style={[styles.shelf, { width: shelf, backgroundColor: look.bg }, active === id && styles.shelfOn]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active === id }}
+                  accessibilityLabel={`${c.name}, ${count}`}
+                  testID={`home-shelf-${c.id}`}>
+                  <Text style={type.s} numberOfLines={1}>{c.name}</Text>
+                  <Text style={[type.footnote, { color: look.ink }]} numberOfLines={1}>{count}</Text>
+                  <View style={styles.fan} pointerEvents="none">
+                    {inside.slice(0, 3).map((r, n) => {
+                      const source = recipePhotos[r.id]?.square ?? r.image;
+                      return source ? <Plate key={r.id} source={source} size={44} style={{ position: 'absolute', left: n * 22, top: n === 1 ? 4 : 18 }} /> : null;
+                    })}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         )}
-      </View>
-    </TabScreen>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipScroll} contentContainerStyle={styles.chips}>
+          {CHIPS.map((c) => (
+            <View key={c.id} testID={`home-chip-${c.id}`}>
+              <Chip label={c.label} selected={active === c.id} onPress={() => setFilter(c.id)} />
+            </View>
+          ))}
+        </ScrollView>
+        <View style={styles.side}>
+          {shown.length === 0 && !importing ? (
+            <Text style={[type.body, styles.none]} testID="home-none">
+              {words.length ? `No recipe matches “${q.trim()}”.` : book ? 'Nothing in this cookbook yet.' : EMPTY[active]}
+            </Text>
+          ) : (
+            <LayoutAnimationConfig skipEntering skipExiting>
+              <View style={styles.grid} testID="home-grid">
+                {columns.map((list, c) => (
+                  <View key={c} style={{ width: col, gap: 16 }}>
+                    {c === 0 && importing && active === 'all' && !words.length && <RecipeCardSkeleton width={col} label="Importing…" />}
+                    <StagedList
+                      items={list}
+                      first={3}
+                      placeholder={(i) => <RecipeCardSkeleton key={`s${i}`} width={col} aspect={GRID_ASPECT} />}
+                      render={({ recipe, tall }) => (
+                        <GridItem key={recipe.id}>
+                          <RecipeTile recipe={recipe} width={col} tall={tall} times={times.get(recipe.id) ?? 0} {...line(recipe)} />
+                        </GridItem>
+                      )}
+                    />
+                  </View>
+                ))}
+              </View>
+            </LayoutAnimationConfig>
+          )}
+        </View>
+      </ScrollView>
+      {/* Nothing runs under the clock. */}
+      <View style={[styles.statusBar, { height: insets.top }]} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  chipScroll: { marginTop: 16, marginBottom: 20, flexGrow: 0, marginHorizontal: -layout.screen },
-  chips: { gap: 8, paddingHorizontal: layout.screen },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: layout.gap, rowGap: 24 },
+  page: { flex: 1, backgroundColor: color.paper },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: color.paper },
+  side: { paddingHorizontal: 16 },
+  head: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  count: { color: color.ink3 },
+  write: { alignSelf: 'center', width: 34, height: 34, borderRadius: 17, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 22, backgroundColor: color.fill, paddingHorizontal: 14, marginTop: 12 },
+  input: { flex: 1, minWidth: 0, height: 44, fontSize: 16, color: color.ink, padding: 0 },
+  shelves: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
+  shelf: { height: 106, borderRadius: 22, paddingTop: 12, paddingHorizontal: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
+  shelfOn: { borderColor: color.ink },
+  fan: { position: 'absolute', right: -14, bottom: -16, width: 88, height: 62 },
+  chipScroll: { flexGrow: 0, marginTop: 16, marginBottom: 16 },
+  chips: { gap: 8, paddingHorizontal: 16 },
+  none: { color: color.ink2 },
+  grid: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingTop: 2 },
 });

@@ -95,3 +95,10 @@ test('a dinner cooked early is not planned again later that week', () => {
   assert.equal(week[0].cooked, 'x');
   assert.ok(week[2].recipe && week[2].recipe.id !== 'x');
 });
+
+test('search understands "chicken, 20 min"', async () => {
+  const { searchWords, recipeMatches } = await import('../src/lib/recipeSearch.ts');
+  const r = { ...recipe('Chicken bowl', 20), category: 'Dinner' } as Recipe;
+  assert.ok(recipeMatches(r, searchWords('chicken, 20 min')));
+  assert.ok(!recipeMatches(r, searchWords('chicken 15 minutes')));
+});

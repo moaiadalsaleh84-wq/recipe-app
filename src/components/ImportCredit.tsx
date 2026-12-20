@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   // Up to the camera button (44 wide + 12 + a 12 gap), so "From @name on TikTok" fits.
   stickerSpot: { position: 'absolute', left: 12, bottom: 12, right: 68, alignItems: 'flex-start' },
   cameraSpot: { position: 'absolute', right: 12, bottom: 12 },
-  byRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, alignSelf: 'flex-start' },
+  byRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, maxWidth: '100%', paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#F2F0EB', alignSelf: 'flex-start' },
   hintWrap: { marginTop: 12, alignSelf: 'flex-start', maxWidth: 300 },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radii.small, paddingLeft: 16, paddingRight: 8, paddingVertical: 8, minHeight: 44 },
   hintClose: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
