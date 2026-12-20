@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { Text } from '../../components/Text';
 import { Icon } from '../../components/Icon';
-import { PageHeader } from '../../components/PageHeader';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { useToast } from '../../components/ui/Toast';
-import { Button, Chip, Stepper } from '../../components/ui';
+import { Stepper } from '../../components/ui';
+import { Button, Chip } from '../../components/brio';
+import { color, type } from '../../theme/brio';
 import { categories, dietTags, type Category, type DietTag } from '../../data/mock';
 import { creditFields, nutritionExtras } from '../../lib/importApi';
 import { haptics } from '../../lib/haptics';
@@ -14,7 +16,7 @@ import { parseIngredient } from '../../lib/parseIngredient';
 import { pickPhoto as pickLibraryPhoto, saveImportedPicture } from '../../lib/photos';
 import { useProGate } from '../../lib/pro';
 import { useStore } from '../../state/store';
-import { layout, radii, typography, useTheme } from '../../theme';
+import { layout, radii, useTheme } from '../../theme';
 import { PhotoFrame } from '../../components/PhotoFrame';
 
 /** One ingredient in the form: amount, unit and name in their own fields. */
@@ -38,6 +40,7 @@ function rowFromLine(line: string): Row | null {
  */
 export default function NewRecipe() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const toast = useToast();
   const { addRecipe, updateRecipe, getRecipe, draft: storedDraft, setDraft, findBySource } = useStore();
   const { canAddRecipe } = useProGate();
@@ -192,19 +195,23 @@ export default function NewRecipe() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.c.bg }}>
       {/* The top bar is solid and sits above the form, so nothing shows through it. */}
-      <View style={[styles.top, { backgroundColor: t.c.bg, borderBottomColor: t.c.hairline }]}>
-        <PageHeader
-          title={editing ? 'Edit recipe' : fromImport ? 'Check recipe' : 'New recipe'}
-          mode="cancel"
-          inSheet={Platform.OS === 'ios'}
-          onBack={params.next === 'onboarding' ? () => router.replace({ pathname: '/paywall', params: { source: 'onboarding' } }) : undefined}
-        />
+      <View style={[styles.top, { paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 8 }]}>
+        <Text style={[type.m, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">
+          {editing ? 'Edit recipe' : fromImport ? 'Check recipe' : 'New recipe'}
+        </Text>
+        <Pressable
+          onPress={params.next === 'onboarding' ? () => router.replace({ pathname: '/paywall', params: { source: 'onboarding' } }) : () => (router.canGoBack() ? router.back() : router.replace('/'))}
+          style={styles.close}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel">
+          <Icon name="close" size={16} color={color.ink} weight="bold" />
+        </Pressable>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         {draft?.notice ? (
-          <View style={[styles.notice, { ...t.box }]} testID="draft-notice" accessibilityRole="alert">
-            <Icon name="info" size={18} color={t.c.streak} />
-            <Text style={[t.type.callout, { color: t.c.ink, flex: 1 }]}>{draft.notice}</Text>
+          <View style={[styles.notice, styles.box]} testID="draft-notice" accessibilityRole="alert">
+            <Icon name="info" size={18} color={color.ink} />
+            <Text style={[type.callout, { color: color.ink, flex: 1 }]}>{draft.notice}</Text>
           </View>
         ) : null}
 
@@ -212,14 +219,14 @@ export default function NewRecipe() {
             onPress={pickPhoto}
             accessibilityLabel={photo ? 'Change photo' : 'Add a photo'}
             // With a photo, the PhotoFrame draws the ink border; the empty box keeps the card look.
-            style={[styles.photo, !photo && t.box]}
+            style={[styles.photo, !photo && styles.box]}
           >
             {photo ? (
               <PhotoFrame uri={photo} radius={radii.card} onError={() => setPhoto(null)} style={StyleSheet.absoluteFill} />
             ) : (
               <>
-                <Icon name="camera" size={28} color={t.c.ink} />
-                <Text style={[t.type.callout, { color: t.c.ink, ...t.fonts.semibold }]}>Add a photo</Text>
+                <Icon name="camera" size={28} color={color.ink} />
+                <Text style={[type.callout, { color: color.ink }]}>Add a photo</Text>
               </>
             )}
           </PressableScale>
@@ -244,11 +251,11 @@ export default function NewRecipe() {
         </View>
 
           <View style={[styles.row, { marginTop: 20 }]}>
-            <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]}>Minutes</Text>
+            <Text style={[type.body, { color: color.ink, flex: 1 }]}>Minutes</Text>
             <Stepper value={minutes} onChange={setMinutes} min={5} max={600} label="minutes" />
           </View>
           <View style={styles.row}>
-            <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]}>Servings</Text>
+            <Text style={[type.body, { color: color.ink, flex: 1 }]}>Servings</Text>
             <Stepper value={servings} onChange={setServings} label="servings" />
           </View>
 
@@ -275,8 +282,8 @@ export default function NewRecipe() {
                 maxLength={8}
                 keyboardType="decimal-pad"
                 accessibilityLabel={`Ingredient ${i + 1} amount`}
-                placeholderTextColor={t.c.ink3}
-                style={[t.type.input, styles.input, styles.amount, { color: t.c.ink, ...t.box }]}
+                placeholderTextColor={color.ink3}
+                style={[styles.input, styles.amount]}
               />
               <TextInput
                 maxFontSizeMultiplier={1.3}
@@ -287,8 +294,8 @@ export default function NewRecipe() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 accessibilityLabel={`Ingredient ${i + 1} unit, like g, cup or tbsp`}
-                placeholderTextColor={t.c.ink3}
-                style={[t.type.input, styles.input, styles.unit, { color: t.c.ink, ...t.box }]}
+                placeholderTextColor={color.ink3}
+                style={[styles.input, styles.unit]}
               />
               <TextInput
                 maxFontSizeMultiplier={1.3}
@@ -297,17 +304,17 @@ export default function NewRecipe() {
                 placeholder={i === 0 ? 'flour' : 'ingredient'}
                 maxLength={80}
                 accessibilityLabel={`Ingredient ${i + 1} name`}
-                placeholderTextColor={t.c.ink3}
-                style={[t.type.input, styles.input, styles.name, { color: t.c.ink, ...t.box }]}
+                placeholderTextColor={color.ink3}
+                style={[styles.input, styles.name]}
               />
               <PressableScale onPress={() => removeRow(r.key)} accessibilityLabel={`Remove ingredient ${i + 1}`} style={styles.remove} hitSlop={6}>
-                <Icon name="close" size={14} color={t.c.ink2} weight="bold" />
+                <Icon name="close" size={14} color={color.ink2} weight="bold" />
               </PressableScale>
             </View>
           ))}
-          <Button label="Add ingredient" icon="plus" kind="secondary" size="small" onPress={addRow} style={{ alignSelf: 'flex-start' }} />
+          <Button label="Add ingredient" kind="outline" small onPress={addRow} style={{ alignSelf: 'flex-start' }} />
         </View>
-        <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 8, marginLeft: 4 }]}>Amounts and units scale with servings and go to your grocery list.</Text>
+        <Text style={[type.footnote, { color: color.ink2, marginTop: 8, marginLeft: 4 }]}>Amounts and units scale with servings and go to your grocery list.</Text>
 
         <Field
           label={`Steps${steps.length ? ` · ${steps.length}` : ''}`}
@@ -327,41 +334,41 @@ export default function NewRecipe() {
 
         {/* One Save. When it can't save yet, the reason sits right above it. */}
         {!valid && (
-          <Text style={[t.type.callout, { color: t.c.ink2, textAlign: 'center', marginTop: 24 }]} testID="save-reason">
+          <Text style={[type.callout, { color: color.ink2, textAlign: 'center', marginTop: 24 }]} testID="save-reason">
             Add {missingText} to save.
           </Text>
         )}
-        <Button label={editing ? 'Save changes' : 'Save recipe'} icon="check" onPress={save} disabled={!valid} style={{ marginTop: valid ? 28 : 10 }} accessibilityLabel={editing ? 'Save changes' : 'Save recipe'} />
+        <Button label={editing ? 'Save changes' : 'Save recipe'} onPress={save} disabled={!valid} style={{ marginTop: valid ? 28 : 10 }} testID="recipe-save" />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 function Label({ text }: { text: string }) {
-  const t = useTheme();
-  return <Text style={[t.type.footnote, { color: t.c.ink2, ...t.fonts.semibold, ...typography.callout, marginTop: 16, marginBottom: 8 }]}>{text}</Text>;
+  return <Text style={[type.bodyBold, { marginTop: 20, marginBottom: 8 }]}>{text}</Text>;
 }
 
 function Field({ label, hint, multiline, ...props }: TextInputProps & { label: string; hint?: string }) {
-  const t = useTheme();
   return (
     <View>
       <Label text={label} />
       <TextInput maxFontSizeMultiplier={1.3}
         {...props}
         multiline={multiline}
-        placeholderTextColor={t.c.ink3}
+        placeholderTextColor={color.ink3}
         accessibilityLabel={label}
-        style={[multiline ? t.type.body : t.type.input, styles.input, multiline && styles.multiline, { color: t.c.ink, ...t.box }]}
+        style={[styles.input, multiline && styles.multiline]}
       />
-      {hint && <Text style={[t.type.footnote, { color: t.c.ink2, marginTop: 8, marginLeft: 4 }]}>{hint}</Text>}
+      {hint && <Text style={[type.footnote, { color: color.ink2, marginTop: 8, marginLeft: 4 }]}>{hint}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: layout.screen, paddingBottom: 56, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  top: { zIndex: 2, borderBottomWidth: StyleSheet.hairlineWidth },
+  top: { zIndex: 2, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: color.paper, borderBottomWidth: 1, borderBottomColor: color.line },
+  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
+  box: { backgroundColor: color.fill },
   scroll: { flex: 1, overflow: 'hidden' },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -370,7 +377,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, minWidth: 0, minHeight: 48 },
   remove: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   photo: { height: 170, borderRadius: radii.card, alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden', borderCurve: 'continuous' },
-  input: { minHeight: 50, borderRadius: radii.input, paddingHorizontal: 16, paddingVertical: 12, borderCurve: 'continuous', outlineStyle: 'none' } as never,
+  input: { ...type.body, lineHeight: undefined, color: color.ink, backgroundColor: color.fill, minHeight: 50, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, borderCurve: 'continuous', outlineStyle: 'none' } as never,
   multiline: { minHeight: 130, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   notice: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16, borderRadius: radii.card, marginBottom: 16 },

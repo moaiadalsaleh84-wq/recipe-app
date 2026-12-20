@@ -57,7 +57,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   );
 }
 
-/** + opens the add-recipe sheet (its new look comes in step 12). */
+/** + opens the "Save a recipe" sheet. */
 function SaveButton() {
   const { canImport } = useProGate();
   const press = usePress({ scale: PRESS.base });
