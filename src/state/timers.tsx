@@ -21,7 +21,7 @@ import { useAlarm } from '../lib/alarm';
 import * as engine from '../lib/cookTimers';
 import { haptics } from '../lib/haptics';
 import { applyAlerts, backgroundSupport, listen, notificationPermission, reconnect, requestNotificationPermission, type TimerControl } from '../lib/timerAlerts';
-import { planAlerts } from '../lib/timerPlan';
+import { endedTimers, planAlerts } from '../lib/timerPlan';
 import { radii, roles, useTheme, scrim } from '../theme';
 import { useStore } from './store';
 
@@ -72,6 +72,7 @@ export function TimersProvider({ children }: { children: ReactNode }) {
         sent.current = restored; // their notifications are already scheduled from last time
         setTimers(restored);
         reconnect(restored);
+        hush(restored);
       })
       .catch(() => {})
       .finally(() => setLoaded(true));
@@ -118,7 +119,9 @@ export function TimersProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (s) => {
       setActive(s === 'active');
       // Back in the app: check right away instead of waiting for the next tick.
-      if (s === 'active') check();
+      if (s !== 'active') return;
+      hush(latest.current);
+      check();
     });
     return () => sub.remove();
   }, [check]);
@@ -245,6 +248,14 @@ export function TimersProvider({ children }: { children: ReactNode }) {
       </RingingSpace>
       <AskNotifications open={askOpen} onAnswer={answerAsk} />
     </TimersContext.Provider>
+  );
+}
+
+/** You're back in the app (or tapped a notification): the series of any timer whose time is up stops at once. */
+function hush(timers: engine.CookTimer[]) {
+  applyAlerts(
+    endedTimers(timers, Date.now()).map((t) => ({ kind: 'cancel' as const, id: t.id })),
+    { buddyName: 'Brio', doneLine: 'Come take a look!' },
   );
 }
 

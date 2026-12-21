@@ -6,7 +6,7 @@ import { findTimers } from '../src/lib/timers.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MAX_TIMERS, addTime, clearIdle, clock, findTimer, isReady, pause, prune, reset, restart, restore, resume, runningElsewhere, secondsLeft, silence, start, stop, tick, type CookTimer, type StartInput } from '../src/lib/cookTimers.ts';
-import { planAlerts } from '../src/lib/timerPlan.ts';
+import { endedTimers, planAlerts, ringIds, ringSeries } from '../src/lib/timerPlan.ts';
 
 const T0 = 1_800_000_000_000;
 const pasta: StartInput = { label: '10 minutes', total: 600, recipeId: 'penne', recipeTitle: 'Penne', step: 2, stepText: 'Boil the pasta' };
@@ -218,6 +218,44 @@ test('the locked-phone notification: scheduled on start, cancelled on Stop, Rese
   assert.ok(cancels(rung, clearIdle(rung, 'penne')));
   // …while one still counting keeps its notification, so the locked phone rings.
   assert.equal(clearIdle(running, 'penne'), running);
+});
+
+test('the ringing series: at the end, then every 5 seconds for a minute, each with its own identifier', () => {
+  const rings = ringSeries('a', T0 + 600_000);
+  assert.equal(rings.length, 12);
+  assert.deepEqual(rings.map((r) => (r.at - (T0 + 600_000)) / 1000), [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+  assert.equal(new Set(rings.map((r) => r.id)).size, 12);
+  assert.ok(4 * rings.length + 8 <= 64, 'four timers and the dinner ideas fit in what iOS keeps pending');
+});
+
+test('every way of ending a timer cancels its whole series', () => {
+  type List = ReturnType<typeof start>;
+  /** What the phone has pending after these changes. */
+  const pendingAfter = (...states: List[]) => {
+    const pending = new Set<string>();
+    let before: List = [];
+    for (const after of states) {
+      for (const op of planAlerts(before, after)) {
+        if (op.kind === 'cancel') ringIds(op.id).forEach((id) => pending.delete(id));
+        if (op.kind === 'schedule') ringSeries(op.timer.id, op.timer.endsAt!).forEach((r) => pending.add(r.id));
+      }
+      before = after;
+    }
+    return pending.size;
+  };
+  const running = start([], pasta, T0, 'a');
+  const rung = tick(running, T0 + 600_000).list;
+  assert.equal(pendingAfter(running), 12);
+  assert.equal(pendingAfter(running, rung), 12); // still ringing on a locked phone
+  assert.equal(pendingAfter(running, stop(running, 'a')), 0); // Stop
+  assert.equal(pendingAfter(running, reset(running, 'a')), 0); // Reset
+  assert.equal(pendingAfter(running, rung, stop(rung, 'a')), 0); // Stop, and Next step
+  assert.equal(pendingAfter(running, rung, reset(rung, 'a')), 0);
+  assert.equal(pendingAfter(running, rung, clearIdle(rung, 'penne')), 0); // leaving Cook mode
+  // Opening the app (or tapping a notification): every timer whose time is up, never one still counting.
+  assert.deepEqual(endedTimers(running, T0 + 1000), []);
+  assert.deepEqual(endedTimers(running, T0 + 601_000).map((t) => t.id), ['a']);
+  assert.deepEqual(endedTimers(rung, T0 + 601_000).map((t) => t.id), ['a']);
 });
 
 test('every time in words gets a timer', () => {

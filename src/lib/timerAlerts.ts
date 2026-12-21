@@ -1,6 +1,6 @@
 /**
  * Carries out the timer alert plan (src/lib/timerPlan.ts) on the phone:
- * - a local notification at the exact end time (rings with the app closed or the phone locked),
+ * - a series of local notifications from the exact end time (rings with the app closed or the phone locked),
  * - a Live Activity on the Lock Screen and in the Dynamic Island.
  *
  * In Expo Go on iPhone the notification works too (with the phone's own sound, since Expo Go doesn't carry
@@ -14,7 +14,7 @@ import { Platform } from 'react-native';
 import { liveActivity as palette } from '../theme';
 import type { CookTimerActivityProps } from '../widgets/CookTimerActivity';
 import { clock, type CookTimer } from './cookTimers';
-import type { AlertOp } from './timerPlan';
+import { ringIds, ringSeries, type AlertOp } from './timerPlan';
 
 type NotificationsModule = typeof import('expo-notifications');
 type WidgetsModule = typeof import('expo-widgets');
@@ -116,7 +116,7 @@ export function listen(handlers: { onOpenRecipe: (recipeId: string) => void; onC
       n.setNotificationHandler({
         handleNotification: async (notification) => {
           const isTimer = notification.request.identifier.startsWith(NOTIF_PREFIX);
-          return { shouldShowBanner: !isTimer, shouldShowList: true, shouldPlaySound: !isTimer, shouldSetBadge: false };
+          return { shouldShowBanner: !isTimer, shouldShowList: !isTimer, shouldPlaySound: !isTimer, shouldSetBadge: false };
         },
       });
       subs.push(
@@ -159,7 +159,12 @@ export function listen(handlers: { onOpenRecipe: (recipeId: string) => void; onC
 
 export type AlertContext = { buddyName: string; doneLine: string };
 
-const notifId = (timerId: string) => `${NOTIF_PREFIX}${timerId}`;
+/** Removes a timer's whole series: what's still to come and what's already in Notification Center. */
+async function cancelRings(n: NotificationsModule, timerId: string) {
+  await Promise.all(
+    ringIds(timerId).flatMap((id) => [n.cancelScheduledNotificationAsync(id).catch(() => {}), n.dismissNotificationAsync(id).catch(() => {})]),
+  );
+}
 
 /** The Live Activity shows no face (no mascot). */
 async function faces(): Promise<CookTimerActivityProps['faces']> {
@@ -239,24 +244,26 @@ async function run(op: AlertOp, ctx: AlertContext) {
       const t = op.timer;
       const endsAt = t.endsAt;
       if (!n || !endsAt) return;
-      await n.cancelScheduledNotificationAsync(notifId(t.id)).catch(() => {});
-      await n.scheduleNotificationAsync({
-        identifier: notifId(t.id),
-        content: {
-          title: `Ding! Time’s up: ${t.label}`,
-          body: `${t.recipeTitle}, step ${t.step}. ${ctx.doneLine}`,
-          sound: isExpoGo ? true : TIMER_NOTIFICATION_SOUND,
-          interruptionLevel: 'timeSensitive', // breaks through Focus when the user allows it
-          data: { timerId: t.id, recipeId: t.recipeId },
-        },
-        trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(endsAt) },
-      });
+      await cancelRings(n, t.id);
+      for (const ring of ringSeries(t.id, endsAt)) {
+        await n.scheduleNotificationAsync({
+          identifier: ring.id,
+          content: {
+            title: t.recipeTitle,
+            body: `Timer’s up · ${t.label}`,
+            // Our alarm sound is only inside a real build; Expo Go has the phone's own.
+            sound: isExpoGo ? 'default' : TIMER_NOTIFICATION_SOUND,
+            interruptionLevel: 'timeSensitive', // breaks through Focus when the user allows it
+            threadIdentifier: `${NOTIF_PREFIX}${t.id}`, // one stack in Notification Center, not twelve entries
+            data: { timerId: t.id, recipeId: t.recipeId },
+          },
+          trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(ring.at) },
+        });
+      }
       return;
     }
     case 'cancel': {
-      if (!n) return;
-      await n.cancelScheduledNotificationAsync(notifId(op.id)).catch(() => {});
-      await n.dismissNotificationAsync(notifId(op.id)).catch(() => {});
+      if (n) await cancelRings(n, op.id);
       return;
     }
     case 'activityStart': {
