@@ -119,7 +119,7 @@ export default function Wall() {
                     accessibilityLabel={`${title}, cooked ${mark.day} ${mark.month}`}
                     testID="wall-stamp">
                     <View style={{ width: photo, height: photo }}>
-                      <Plate source={source} name={title} mark={recipe?.source === 'tiktok' || recipe?.source === 'instagram' || recipe?.source === 'youtube' || recipe?.source === 'web' ? recipe.source : 'own'} size={photo} />
+                      <Plate source={source} name={title} mark={recipe?.source === 'tiktok' || recipe?.source === 'instagram' || recipe?.source === 'youtube' || recipe?.source === 'web' ? recipe.source : 'own'} size={photo} soft={{ blurhash: typeof source === 'number' ? recipePhotos[item.recipeId]?.squareBlurhash : undefined }} />
                       <View style={styles.mark}>
                         <Pop on={fresh === item.date} from={1.5} delay={250}>
                           <Stamp size={stamp} seed={mark.seed} day={mark.day} month={mark.month} ring={name ? `cooked by ${name}` : 'cooked'} backing />
