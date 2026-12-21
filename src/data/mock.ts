@@ -400,13 +400,14 @@ export const recipes: Recipe[] = [
       { id: 'onion', name: 'Onion', quantity: 3, unit: '', aisle: 'Produce' },
       { id: 'biryani-masala', name: 'Biryani masala', quantity: 3, unit: 'tbsp', aisle: 'Pantry' },
       { id: 'saffron', name: 'Saffron', quantity: 1, unit: 'pinch', aisle: 'Pantry' },
+      { id: 'milk', name: 'Milk', quantity: 3, unit: 'tbsp', aisle: 'Dairy & Eggs', note: 'warm, for the saffron' },
       { id: 'vegetable-oil', name: 'Vegetable oil', quantity: 3, unit: 'tbsp', aisle: 'Pantry' },
     ],
     steps: [
-      'Mix the chicken with the yogurt and biryani spices. Leave it for 30 minutes.',
-      'Heat the oil and fry the sliced onions slowly until brown and crispy. Keep half for the top.',
+      'Mix the chicken with the yogurt and biryani masala. Leave it for 30 minutes.',
+      'Heat the oil and fry the sliced onions slowly until brown and crispy, keeping half for the top.',
       'Boil the rice for 5 minutes and drain it. In a heavy pot, add layers of chicken, onions and rice.',
-      'Pour the saffron milk on top. Put the lid on and cook on low heat for 35 minutes.',
+      'Soak the saffron in the warm milk and pour it on top. Put the lid on and cook on low heat for 35 minutes, until the chicken is cooked through.',
     ],
   },
   {
