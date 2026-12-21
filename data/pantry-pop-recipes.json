@@ -1570,8 +1570,8 @@
     },
     {
       "id": "chilli-oil-dumplings",
-      "title": "Chilli Dumplings",
-      "description": "Soft chicken dumplings tossed in chilli oil, soy and vinegar, with greens and crunchy peanuts.",
+      "title": "Chili Dumplings",
+      "description": "Soft chicken dumplings tossed in chili oil, soy and vinegar, with greens and crunchy peanuts.",
       "mealType": "dinner",
       "cuisine": "Chinese",
       "tags": [
@@ -1606,7 +1606,7 @@
         },
         {
           "id": "oil",
-          "name": "Chilli oil",
+          "name": "Chili oil",
           "quantity": 2,
           "unit": "tbsp"
         },
@@ -1657,7 +1657,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Mix the chilli oil, soy sauce, vinegar, sugar and garlic in a large bowl.",
+          "text": "Mix the chili oil, soy sauce, vinegar, sugar and garlic in a large bowl.",
           "ingredientIds": [
             "oil",
             "soy",
@@ -1669,7 +1669,7 @@
         },
         {
           "n": 2,
-          "text": "Boil the dumplings as the packet says, adding the pak choi for the last minute.",
+          "text": "Boil the dumplings as the packet says, adding the pak choi for the last minute, until the dumplings are cooked through.",
           "ingredientIds": [
             "dump",
             "pak"
