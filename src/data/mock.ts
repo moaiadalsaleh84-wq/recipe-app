@@ -427,7 +427,7 @@ export const recipes: Recipe[] = [
       { id: 'butter', name: 'Butter', quantity: 120, unit: 'g', aisle: 'Dairy & Eggs' },
       { id: 'egg', name: 'Eggs', quantity: 3, unit: '', aisle: 'Dairy & Eggs' },
       { id: 'sugar', name: 'Sugar', quantity: 90, unit: 'g', aisle: 'Pantry' },
-      { id: 'flour', name: 'Plain flour', quantity: 40, unit: 'g', aisle: 'Pantry' },
+      { id: 'flour', name: 'All-purpose flour', quantity: 40, unit: 'g', aisle: 'Pantry' },
       { id: 'cocoa', name: 'Cocoa powder', quantity: 1, unit: 'tbsp', aisle: 'Pantry' },
     ],
     steps: [
