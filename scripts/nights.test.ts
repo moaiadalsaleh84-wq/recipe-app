@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Recipe } from '../src/data/mock.ts';
 import { shownWeek, weekPlan } from '../src/lib/dinnerPlan.ts';
 import { dayKey, firstWeek, replan } from '../src/lib/firstWeek.ts';
-import { COOK_NIGHT, misfit, NIGHT_OFF, nextOption, splitPicks, withPick, type Picks } from '../src/lib/nights.ts';
+import { brioPick, byName, COOK_NIGHT, misfit, sheetSections, NIGHT_OFF, nextOption, splitPicks, withPick, type Picks } from '../src/lib/nights.ts';
+
+import { fromPantryPop, type PantryPopFile } from '../src/lib/pantryPopImport.ts';
+
+const brio = fromPantryPop(JSON.parse(readFileSync(new URL('../data/pantry-pop-recipes.json', import.meta.url), 'utf8')) as PantryPopFile, () => 'Other');
 
 const mk = (id: string, minutes = 20, name = 'tomato') => ({ id, title: id, minutes, category: 'Dinner', tags: [], ingredients: [{ name }], nutrition: { calories: 500, protein: 20, carbs: 30, fat: 10 }, calories: 500, difficulty: 'Easy' }) as unknown as Recipe;
 const ours = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => mk(id));
@@ -69,4 +74,31 @@ test('shuffle walks down the list, skipping dishes on other nights, and days lon
   assert.equal(nextOption(ours, 'g', new Set())?.id, 'a');
   assert.equal(nextOption([ours[0]], 'a', new Set()), undefined);
   assert.deepEqual(withPick({ '2026-11-01': 'a', '2026-12-20': 'b' }, '2026-12-22', 'c', now), { '2026-12-20': 'b', '2026-12-22': 'c' });
+});
+
+test('search finds our own recipes by any word of the name, typos too, under their own heading', () => {
+  const saves = brio.filter((r) => r.id === 'shakshuka');
+  const found = sheetSections(saves, brio, 'chicken');
+  assert.deepEqual(found.saves, []);
+  assert.ok(['chicken-birria-tacos', 'korean-fried-chicken', 'creamy-tomato-chicken'].every((id) => found.brio.some((r) => r.id === id)));
+  assert.ok(byName(brio, 'chiken').some((r) => r.id === 'creamy-tomato-chicken'));
+  // By name only, and a save is listed once.
+  assert.ok(!found.brio.some((r) => r.id === 'shakshuka'));
+  assert.ok(!sheetSections(saves, brio, '').brio.some((r) => r.id === 'shakshuka'));
+  assert.equal(sheetSections(saves, brio, '').brio.length, brio.length - 1);
+});
+
+test('picking one of ours works, and "Let Brio pick" turns a night off on', () => {
+  const getBrio = (id: string) => brio.find((r) => r.id === id);
+  const days = (picks: Picks) => {
+    const { dishes, off, on } = splitPicks(picks, getBrio);
+    return weekPlan({ ...base, ours: brio.filter((r) => r.category === 'Dinner'), picks: dishes, off, on });
+  };
+  assert.equal(at(days(withPick({}, '2026-12-22', 'chicken-birria-tacos', now)), 22).recipe?.id, 'chicken-birria-tacos');
+  assert.equal(at(days({}), 22).cooking, false);
+  const picked = brioPick(brio, undefined, new Set([brio[0].id]));
+  assert.equal(picked, brio[1].id);
+  assert.equal(at(days(withPick({ '2026-12-22': NIGHT_OFF }, '2026-12-22', picked, now)), 22).recipe?.id, brio[1].id);
+  // Nothing fits: still a cooking night.
+  assert.equal(brioPick([], undefined, new Set()), COOK_NIGHT);
 });
