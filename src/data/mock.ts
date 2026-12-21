@@ -245,7 +245,7 @@ export const recipes: Recipe[] = [
     image: require('../../assets/recipes/grilled-chicken-skewers.webp'),
     description: 'Charred chicken with peppers and courgette in a lemon and garlic marinade.',
     category: 'Dinner',
-    minutes: 35,
+    minutes: 45,
     servings: 4,
     calories: 340,
     nutrition: { protein: 40, carbs: 10, fat: 15 },
