@@ -2366,7 +2366,7 @@
     {
       "id": "chicken-birria-tacos",
       "title": "Chicken Birria Tacos",
-      "description": "Cheesy, crisp tacos dipped in a deep red chilli broth.",
+      "description": "Cheesy, crisp tacos dipped in a deep red chili broth.",
       "mealType": "dinner",
       "cuisine": "Mexican",
       "tags": [
@@ -2481,7 +2481,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Soften the onion and garlic in the oil, then stir in the chipotle, cumin and oregano.",
+          "text": "Soften the chopped onion and garlic in the oil, then stir in the chipotle, cumin and oregano.",
           "ingredientIds": [
             "oil",
             "onion",
