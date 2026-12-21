@@ -189,8 +189,21 @@ export function TimersProvider({ children }: { children: ReactNode }) {
     },
     [alarm],
   );
-  const stop = useCallback((id: string) => setTimers((l) => engine.stop(l, id)), []);
-  const clearIdle = useCallback((recipeId: string) => setTimers((l) => engine.clearIdle(l, recipeId)), []);
+  const stop = useCallback(
+    (id: string) => {
+      // Silent the moment Stop is tapped, unless another timer is ringing too.
+      if (!latest.current.some((t) => t.id !== id && t.status === 'ringing')) alarm.stop();
+      setTimers((l) => engine.stop(l, id));
+    },
+    [alarm],
+  );
+  const clearIdle = useCallback(
+    (recipeId: string) => {
+      alarm.stop(); // at once: leaving Cook mode is never noisy
+      setTimers((l) => engine.clearIdle(l, recipeId));
+    },
+    [alarm],
+  );
 
   // Notification taps open Cook Mode; Lock Screen buttons pause, resume or stop.
   const path = usePathname();
@@ -231,15 +244,16 @@ export function TimersProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** "Time's up" on any screen except Cook Mode (which shows its own big bar). */
-function RingingBanner({ timers, onStop }: { timers: engine.CookTimer[]; onStop: (id: string) => void }) {
+/** "Time's up" with a Stop button. On any screen except Cook Mode, which has its own cards and shows this only for timers it has no card for. */
+export function RingingBanner({ timers, onStop, inCook = false }: { timers: engine.CookTimer[]; onStop: (id: string) => void; inCook?: boolean }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const first = timers[0];
-  if (!first || path.startsWith('/cook/')) return null;
+  if (!first || (!inCook && path.startsWith('/cook/'))) return null;
   return (
-    <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)} style={[styles.bannerPos, { top: insets.top + 8 }]} accessibilityRole="alert" testID="global-timer-done">
+    // In Cook mode it sits under the header, so the close button stays free.
+    <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)} style={[styles.bannerPos, { top: inCook ? Math.max(insets.top, 12) + 62 : insets.top + 8 }]} accessibilityRole="alert" testID="global-timer-done">
       <View style={[styles.banner, { backgroundColor: t.c.ink }]}>
         <PressableScale onPress={() => router.push({ pathname: '/cook/[id]', params: { id: first.recipeId } })} style={styles.bannerMain} accessibilityLabel={`Time’s up: ${first.label}, ${first.recipeTitle}. Open Cook Mode`}>
           <Icon name="timer" size={20} color={t.c.surface} weight="bold" />

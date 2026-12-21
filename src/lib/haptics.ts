@@ -102,8 +102,8 @@ export const haptics = {
     if (enabled) Haptics.impactAsync(rigid ? Haptics.ImpactFeedbackStyle.Rigid : Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
   },
   /**
-   * A timer ringing: the same stacked Heavy and Rigid hits and Error buzz as the stamp, every time, never held back by the
-   * one-at-a-time rule. The alarm calls it again and again until Stop.
+   * The one strong hit when a timer finishes: the same stacked Heavy and Rigid hits and Error buzz as the stamp. The long
+   * vibration after it is the system's own (lib/alarm.ts).
    */
   alarm: () => {
     if (enabled) slam();

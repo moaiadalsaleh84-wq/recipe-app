@@ -130,11 +130,11 @@ export const addTime = (list: CookTimer[], id: string, seconds: number, now: num
 export const stop = (list: CookTimer[], id: string) => list.filter((t) => t.id !== id);
 
 /**
- * Leaving Cook mode: this recipe's timers that aren't counting (paused, reset, done) are forgotten, so
- * the next cook starts every step at its own time. Running and ringing ones carry on.
+ * Leaving Cook mode: nothing keeps ringing (any recipe's), and this recipe's timers that aren't counting
+ * (paused, reset, done) are forgotten, so the next cook starts every step at its own time. Running ones carry on.
  */
 export const clearIdle = (list: CookTimer[], recipeId: string) => {
-  const next = list.filter((t) => t.recipeId !== recipeId || t.status === 'running' || t.status === 'ringing');
+  const next = list.filter((t) => t.status === 'running' || (t.status !== 'ringing' && t.recipeId !== recipeId));
   return next.length === list.length ? list : next;
 };
 

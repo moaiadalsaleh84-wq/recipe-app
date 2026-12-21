@@ -127,24 +127,48 @@ def bar(freq, tau=0.34, sec=1.0):
     return out
 
 
-# The timer chime: three rising marimba notes, C4 E4 G4 (low-mid), then a short pause. About 1.5 s.
-def chime():
+# A soft bell over the marimba: a sine with an octave and a twelfth, a gentle 18 ms attack and a long, smooth tail.
+def soft_bell(freq, tau=0.6, sec=1.4):
+    n = int(SR * sec)
+    att = int(SR * 0.018)
+    out = []
+    for i in range(n):
+        t = i / SR
+        v = (math.sin(2 * math.pi * freq * t) * math.exp(-t / tau)
+             + 0.30 * math.sin(2 * math.pi * freq * 2.0 * t) * math.exp(-t / (tau * 0.6))
+             + 0.08 * math.sin(2 * math.pi * freq * 3.0 * t) * math.exp(-t / (tau * 0.35)))
+        if i < att:
+            v *= 0.5 - 0.5 * math.cos(math.pi * i / att)
+        out.append(v)
+    return out
+
+
+# The timer alarm phrase, about 2.8 s: marimba climbing G4 C5 E5 G5, then higher and stronger C5 E5 G5 C6, the bell
+# joining on the top notes. Pitched where a phone's small speaker is loud; nothing shrill above the top C.
+ALARM_LOOP = 2.8
+G4, C5, E5, G5, C6 = 392.0, 523.25, 659.25, 783.99, 1046.5
+
+
+def alarm_phrase():
     x = silence(0)
-    for i, f in enumerate([261.63, 329.63, 392.0]):
-        mix(x, bar(f, 0.36 + 0.06 * i, 1.0), 0.24 * i)
-    return lowpass(x, 4200)
+    for start, notes, gain in [(0.0, [G4, C5, E5, G5], 0.8), (1.1, [C5, E5, G5, C6], 1.0)]:
+        for i, f in enumerate(notes):
+            at = start + 0.17 * i
+            last = i == len(notes) - 1
+            mix(x, [v * gain for v in bar(f, 0.42 if last else 0.26, 1.2 if last else 0.7)], at)
+            mix(x, [v * gain * (0.55 if last else 0.22) for v in soft_bell(f, 0.6 if last else 0.3, 1.0 if last else 0.6)], at)
+    x = lowpass(x, 5200)[:int(SR * ALARM_LOOP)]
+    return x + silence(max(0, ALARM_LOOP - len(x) / SR))
 
 
-# timer-chime: played in the app while a timer rings. The chime, then a gap, so it repeats about every 3 s.
-# A little louder than the other sounds (peak 0.72) so it carries over a busy kitchen.
-c = chime()
-c += silence(max(0, 3.0 - len(c) / SR))
-save('timer-chime.wav', finish(c, 0.72, 0.2))
+# Gently rounds the peaks so the whole phrase can play louder without clipping or turning harsh.
+def fuller(x, drive=1.7):
+    m = max(abs(v) for v in x)
+    return [math.tanh(drive * v / m) for v in x]
 
-# timer-alarm: the sound of the timer notification when the app is closed (iOS plays the whole file):
-# the same chime four times, 3 s apart, the last a little softer (about 12 s in all)
-x = silence(0)
-for i, gain in enumerate([1.0, 1.0, 0.9, 0.8]):
-    mix(x, [v * gain for v in chime()], 3.0 * i)
-x += silence(max(0, 12 - len(x) / SR))
-save('timer-alarm.wav', finish(x, 0.72, 0.3))
+
+# timer-chime: looped in the app while a timer rings.
+save('timer-chime.wav', finish(fuller(alarm_phrase()), 0.95, 0.12))
+
+# timer-alarm: the timer notification's sound when the app is closed (iOS plays the whole file): the phrase four times.
+save('timer-alarm.wav', finish(fuller(alarm_phrase() * 4), 0.95, 0.2))

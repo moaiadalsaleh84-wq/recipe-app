@@ -26,7 +26,7 @@ import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
-import { useTimers } from '../../state/timers';
+import { RingingBanner, useTimers } from '../../state/timers';
 import { radii, roles, useTheme } from '../../theme';
 import { FoodIcon } from '../../components/FoodIcon';
 import { StepText } from '../../components/StepText';
@@ -77,7 +77,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const [entry, setEntry] = useState<FinishEntry | null>(finished ?? null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
   const { timers, now, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
-  // Closing Cook mode forgets paused and finished timers, so they never turn up in the next cook.
+  // Closing Cook mode silences a ringing alarm and forgets paused and finished timers.
   useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
 
   // Dinner's served opens with this photo: ready long before.
@@ -358,18 +358,20 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                     <PressableScale
                       onPress={() =>
                         preheatTimer
-                          ? preheatTimer.status === 'running'
+                          ? preheatTimer.status === 'ringing' || preheatTimer.status === 'done'
+                            ? stop(preheatTimer.id)
+                            : preheatTimer.status === 'running'
                             ? pause(preheatTimer.id)
                             : resume(preheatTimer.id)
                           : start({ label: PREHEAT_LABEL, slot: 'oven', total: preheat.seconds, recipeId: recipe.id, recipeTitle: recipe.title, step: preheat.step, stepText: shortStep(steps[preheat.step - 1] ?? '') })
                       }
                       hitSlop={4}
                       accessibilityRole="button"
-                      accessibilityLabel={preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
+                      accessibilityLabel={preheatTimer?.status === 'ringing' ? 'Oven timer, time’s up. Stop' : preheatTimer ? `Oven timer, ${clock(secondsLeft(preheatTimer, now))} left` : `Start a ${Math.round(preheat.seconds / 60)} minute oven timer`}
                       style={ns.preheatButton}
                       testID="preheat-start"
                     >
-                      <Text style={ns.preheatText}>{preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
+                      <Text style={ns.preheatText}>{preheatTimer?.status === 'ringing' || preheatTimer?.status === 'done' ? 'Stop' : preheatTimer ? clock(secondsLeft(preheatTimer, now)) : `Start ${clock(preheat.seconds)}`}</Text>
                     </PressableScale>
                   </View>
                 )}
@@ -408,6 +410,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
         </>
       )}
 
+      {/* Ringing with no card to stop it on this page (another recipe's timer, or on Gather or the finish): a Stop button. */}
+      <RingingBanner inCook timers={timers.filter((tm) => tm.status === 'ringing' && (tm.recipeId !== recipe.id || page === last || (page === 0 && tm.label !== PREHEAT_LABEL)))} onStop={stop} />
     </View>
   );
 }

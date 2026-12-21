@@ -188,6 +188,17 @@ test('leaving Cook mode forgets paused timers of that recipe; running ones carry
   assert.equal(clearIdle(l, 'other'), l);
 });
 
+test('leaving Cook mode never leaves an alarm ringing, not even another recipe’s', () => {
+  const l = tick(start(start([], { ...pasta, slot: '0' }, T0, 'a'), { ...sauce, recipeId: 'soup', slot: '0' }, T0, 'b'), T0 + 301_000).list;
+  assert.equal(l.find((t) => t.id === 'b')!.status, 'ringing');
+  assert.deepEqual(clearIdle(l, 'penne').map((t) => t.id), ['a']);
+});
+
+test('reset ends the ringing', () => {
+  const rung = tick(start([], pasta, T0, 'a'), T0 + 600_000).list;
+  assert.equal(reset(rung, 'a')[0].status, 'paused');
+});
+
 test('every time in words gets a timer', () => {
   const of = (s: string) => findTimers(s).map((t) => t.seconds);
   assert.deepEqual(of('Cook gently for 10 more minutes. Serve with rice.'), [600]);
