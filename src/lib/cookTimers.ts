@@ -138,6 +138,9 @@ export const clearIdle = (list: CookTimer[], recipeId: string) => {
   return next.length === list.length ? list : next;
 };
 
+/** Timers still counting for other dishes: asked about when you start cooking something else. */
+export const runningElsewhere = (list: CookTimer[], recipeId: string) => list.filter((t) => t.status === 'running' && t.recipeId !== recipeId);
+
 /** Silence a ringing timer but keep it listed as done (e.g. the alarm timed out). */
 export const silence = (list: CookTimer[], id: string) => update(list, id, (t) => (t.status === 'ringing' ? { ...t, status: 'done' } : t));
 

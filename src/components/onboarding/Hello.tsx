@@ -1,13 +1,17 @@
 /** 01: the hook. The pile of saved recipes is a picture of the problem, laid out on the 390-wide mockup and scaled. */
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import { springs } from '../../motion';
 import { recipePhotos } from '../../data/recipePhotos';
 import { color, type } from '../../theme/brio';
 import { Button, Plate, Screen, Stamp } from '../brio';
+import { useSplashLeaving } from '../Splash';
 import { Text } from '../Text';
 import { useCompact } from '../brio/compact';
 import { BookmarkIcon } from './icons';
+import { Arrive, RiseText } from './motion';
 
 const PILE: [string, number, number, number][] = [
   ['butter-chicken', 22, 40, -9],
@@ -23,6 +27,32 @@ const PILE: [string, number, number, number][] = [
 ];
 const W = 390;
 const H = 322;
+/** The middle of the pile: each photo flies in from the far side of where it lands. */
+const MID = { x: 120, y: 150 };
+const FLIGHT = 340;
+
+/** A photo floating in from around the screen, then drifting very slowly in its place. */
+function Floating({ i, left, top, play, children }: { i: number; left: number; top: number; play: boolean; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const drift = useSharedValue(0);
+  useEffect(() => {
+    if (!play || reduce) return;
+    drift.set(withDelay(1500, withRepeat(withTiming(1, { duration: 2600 + i * 190, easing: Easing.inOut(Easing.sin) }), -1, true)));
+  }, [play, reduce, i, drift]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: drift.get() * (i % 3 === 0 ? -3 : 3) }, { translateY: drift.get() * (i % 2 ? 5 : -5) }] }));
+  const dx = left - MID.x || 1;
+  const dy = top - MID.y || 1;
+  const far = FLIGHT / Math.hypot(dx, dy);
+  return (
+    <View style={{ position: 'absolute', left, top }}>
+      <Animated.View style={style}>
+        <Arrive play={play} delay={i * 55} x={dx * far} y={dy * far} spring={springs.sheet}>
+          {children}
+        </Arrive>
+      </Animated.View>
+    </View>
+  );
+}
 
 export function Hello({ onStart }: { onStart: () => void }) {
   const { width, height } = useWindowDimensions();
@@ -37,6 +67,9 @@ export function Hello({ onStart }: { onStart: () => void }) {
     const id = setTimeout(() => setReady(true), 2500);
     return () => clearTimeout(id);
   }, []);
+  // Nothing moves while the splash is still over the page.
+  const seen = useSplashLeaving();
+  const play = ready && seen;
   // Smaller on short phones, so the words and the button are never pushed off.
   const k = Math.min(width, 430, Math.max(280, (height - 490) * (W / H))) / W;
   return (
@@ -62,32 +95,38 @@ export function Hello({ onStart }: { onStart: () => void }) {
       </Text>
       <View style={{ height: H * k, alignItems: 'center' }} accessible accessibilityRole="image" accessibilityLabel="A big pile of saved recipes, and only three cooked">
         <View style={{ width: W, height: H, transform: [{ scale: k }], transformOrigin: 'top' }}>
-          {PILE.map(([id, left, top, rot]) => (
-            <View key={id} style={[styles.thumb, { left, top, transform: [{ rotate: `${rot}deg` }] }]}>
-              <Image source={recipePhotos[id].card} contentFit="cover" style={styles.photo} onLoadEnd={loaded} />
-              <View style={styles.mark}>
-                <BookmarkIcon color="#fff" size={12} />
+          {PILE.map(([id, left, top, rot], i) => (
+            <Floating key={id} i={i} left={left} top={top} play={play}>
+              <View style={[styles.thumb, { transform: [{ rotate: `${rot}deg` }] }]}>
+                <Image source={recipePhotos[id].card} contentFit="cover" style={styles.photo} onLoadEnd={loaded} />
+                <View style={styles.mark}>
+                  <BookmarkIcon color="#fff" size={12} />
+                </View>
               </View>
-            </View>
+            </Floating>
           ))}
-          <Plate source={recipePhotos['cheesy-baked-penne'].card} size={124} style={styles.plate} onLoadEnd={loaded} />
-          <Stamp size={64} day="3" ring="cooked" seed="hello-three" backing style={styles.stamp} />
-          <View style={[styles.label, styles.saved]}>
+          <Floating i={PILE.length} left={246} top={150} play={play}>
+            <Plate source={recipePhotos['cheesy-baked-penne'].card} size={124} onLoadEnd={loaded} />
+          </Floating>
+          <Arrive play={play} delay={950} style={styles.stamp}>
+            <Stamp size={64} day="3" ring="cooked" seed="hello-three" backing />
+          </Arrive>
+          <Arrive play={play} delay={700} style={[styles.label, styles.saved]}>
             <BookmarkIcon color={color.butter} size={11} />
             <Text maxFontSizeMultiplier={1} style={[styles.labelText, { color: color.paper }]}>
               Saved: 214
             </Text>
-          </View>
-          <View style={[styles.label, styles.cooked]}>
+          </Arrive>
+          <Arrive play={play} delay={1050} style={[styles.label, styles.cooked]}>
             <Text maxFontSizeMultiplier={1} style={styles.labelText}>
               Cooked: 3
             </Text>
-          </View>
+          </Arrive>
         </View>
       </View>
-      <Text style={[type.xxl, styles.head, { marginTop: compact ? 12 : height >= 800 ? 36 : 16 }, compact && styles.headSmall]}>
+      <RiseText play={play} delay={500} style={[type.xxl, styles.head, { marginTop: compact ? 12 : height >= 800 ? 36 : 16 }, compact && styles.headSmall]}>
         {'Saved 214.\nCooked 3.'}
-      </Text>
+      </RiseText>
       <Text style={[type.body, styles.body]}>Sound familiar? Brio is the recipe app built to get you cooking the things you save.</Text>
     </Screen>
     </View>
@@ -101,10 +140,9 @@ const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   headSmall: { fontSize: 38, lineHeight: 39 },
   brand: { ...type.m, fontSize: 28, lineHeight: 34, letterSpacing: -0.84, textAlign: 'center', marginTop: 4, marginBottom: 6 },
-  thumb: { position: 'absolute', width: 62, height: 78, borderRadius: 12, backgroundColor: color.paper, boxShadow: '0px 0px 0px 3px #fff, 0px 8px 16px -6px rgba(90,60,0,0.45)' },
+  thumb: { width: 62, height: 78, borderRadius: 12, backgroundColor: color.paper, boxShadow: '0px 0px 0px 3px #fff, 0px 8px 16px -6px rgba(90,60,0,0.45)' },
   photo: { width: 62, height: 78, borderRadius: 12 },
   mark: { position: 'absolute', right: 5, top: 5 },
-  plate: { position: 'absolute', left: 246, top: 150 },
   stamp: { position: 'absolute', left: 306, top: 226 },
   label: { position: 'absolute', top: 290, height: 30, paddingHorizontal: 12, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 6 },
   saved: { left: 20, backgroundColor: color.ink },

@@ -7,6 +7,7 @@ import { Grain, OptionRow, Plate, Stamp, Tick } from '../brio';
 import { Text } from '../Text';
 import { smallHead, useCompact } from '../brio/compact';
 import { Title } from './kit';
+import { AFTER_TITLE_MS, Arrive, Card, RiseText } from './motion';
 import { BookIcon, BookmarkIcon, CardIcon, ClockIcon, GlobeIcon, LockIcon, PhoneIcon, StackIcon, VideoIcon } from './icons';
 
 export const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -25,8 +26,10 @@ export function Where({ picked, onPick }: { picked: string[]; onPick: (v: string
     <>
       <Title sub="Pick all that apply. We’ll set Brio up for each one.">Where do your recipes live now?</Title>
       <View style={[styles.rows, compact && styles.rowsTight]}>
-        {SOURCES.map(({ id, title, detail, Icon }) => (
-          <OptionRow key={id} many title={title} detail={detail} icon={(c) => <Icon color={c} />} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
+        {SOURCES.map(({ id, title, detail, Icon }, i) => (
+          <Card key={id} i={i}>
+            <OptionRow many title={title} detail={detail} icon={(c) => <Icon color={c} />} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
+          </Card>
         ))}
       </View>
     </>
@@ -47,8 +50,8 @@ export function Count({ picked, onPick }: { picked?: string; onPick: (v: string)
       <Title sub="Across all of those places.">How many recipes have you saved, roughly?</Title>
       <View style={[styles.rows, compact && styles.rowsTight]}>
         {COUNTS.map((c, i) => (
+          <Card key={c.id} i={i}>
           <OptionRow
-            key={c.id}
             title={c.title}
             detail={c.detail}
             icon={(ink) =>
@@ -61,6 +64,7 @@ export function Count({ picked, onPick }: { picked?: string; onPick: (v: string)
             selected={picked === c.id}
             onPress={() => onPick(c.id)}
           />
+          </Card>
         ))}
       </View>
     </>
@@ -80,8 +84,10 @@ export function Cooked({ picked, onPick }: { picked?: string; onPick: (v: string
     <>
       <Title sub="No judgement. That gap is exactly what Brio is for.">And how many have you actually cooked?</Title>
       <View style={[styles.rows, compact && styles.rowsTight]}>
-        {SHARES.map((s) => (
-          <OptionRow key={s.id} title={s.title} selected={picked === s.id} onPress={() => onPick(s.id)} />
+        {SHARES.map((s, i) => (
+          <Card key={s.id} i={i}>
+            <OptionRow title={s.title} selected={picked === s.id} onPress={() => onPick(s.id)} />
+          </Card>
         ))}
       </View>
       <View style={styles.private}>
@@ -98,11 +104,9 @@ export function Insight({ name }: { name: string }) {
   const compact = useCompact();
   return (
     <>
-      <Text style={[type.xl, styles.insightHead, compact && smallHead]} accessibilityRole="header">
-        It’s not you. Saving just feels like cooking.
-      </Text>
+      <RiseText style={[type.xl, styles.insightHead, compact && smallHead]}>It’s not you. Saving just feels like cooking.</RiseText>
       <Text style={[type.body, styles.insightBody]}>Tapping save gives you a small “done” feeling, so the recipe never gets made. Brio moves that feeling to the end.</Text>
-      <View style={[styles.compare, compact && { marginTop: 16 }]}>
+      <Arrive delay={AFTER_TITLE_MS * 2} y={22} style={[styles.compare, compact && { marginTop: 16 }]}>
         <View style={[styles.side, compact && styles.sideTight, { backgroundColor: '#1C1C1C' }]}>
           <Text style={[type.footnote, styles.bold, { color: '#8F8A80' }]}>Other apps</Text>
           <View style={styles.middle}>
@@ -120,7 +124,7 @@ export function Insight({ name }: { name: string }) {
           </View>
           <Text style={[type.s, styles.sideText]}>{'Reward when\nit’s on the plate'}</Text>
         </View>
-      </View>
+      </Arrive>
       <Text style={[type.callout, styles.insightNote]}>Every dinner you actually cook gets a stamp. Nothing else does.</Text>
     </>
   );
@@ -142,8 +146,10 @@ export function Blockers({ picked, onPick }: { picked: string[]; onPick: (v: str
     <>
       <Title sub="Pick as many as you like.">What usually stops you from cooking them?</Title>
       <View style={[styles.rows, compact && styles.rowsTight]}>
-        {BLOCKERS.map((b) => (
-          <OptionRow key={b.id} many title={b.title} selected={picked.includes(b.id)} onPress={() => onPick(toggle(picked, b.id))} />
+        {BLOCKERS.map((b, i) => (
+          <Card key={b.id} i={i}>
+            <OptionRow many title={b.title} selected={picked.includes(b.id)} onPress={() => onPick(toggle(picked, b.id))} />
+          </Card>
         ))}
       </View>
     </>
@@ -176,9 +182,21 @@ export function Answer({ picked }: { picked: string[] }) {
     <>
       <Title>Got it. Here’s what changes.</Title>
       <View style={[styles.rows, compact ? styles.rowsTight : { marginTop: 22 }]}>
-        {shown.map((b) => card(b.id, b.answer, b.title))}
-        {also.length > 0 && <Text style={[type.footnote, styles.alsoLabel]}>And also</Text>}
-        {also.map((b) => card(b.id, b.answer))}
+        {shown.map((b, i) => (
+          <Card key={b.id} i={i}>
+            {card(b.id, b.answer, b.title)}
+          </Card>
+        ))}
+        {also.length > 0 && (
+          <Card i={shown.length}>
+            <Text style={[type.footnote, styles.alsoLabel]}>And also</Text>
+          </Card>
+        )}
+        {also.map((b, i) => (
+          <Card key={b.id} i={shown.length + i + 1}>
+            {card(b.id, b.answer)}
+          </Card>
+        ))}
       </View>
     </>
   );

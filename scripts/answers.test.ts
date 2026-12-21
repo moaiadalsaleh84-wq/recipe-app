@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyProfile, type Profile } from '../src/data/onboarding.ts';
 import { firstWeek } from '../src/lib/firstWeek.ts';
-import { answersOf, DEFAULTS, dinnerPatch, restartedProfile } from '../src/lib/answers.ts';
+import { answersOf, DEFAULTS, dinnerPatch, ideasPatch, restartedProfile } from '../src/lib/answers.ts';
 
 const old: Profile = {
   ...emptyProfile,
@@ -70,4 +70,12 @@ test('what a question screen shows by default is saved, even if never touched', 
   const again = { ...restartedProfile(old), ...shownDefaults(restartedProfile(old), 'when') };
   assert.equal(again.dinnerTime, '18:30');
   assert.equal(again.nightsPerWeek, 3);
+});
+
+test('the early yes turns the idea on without answering dinner; the dinner picked later moves its time', () => {
+  const early = { ...emptyProfile, ...ideasPatch(emptyProfile, true) };
+  assert.deepEqual(early.reminder, { enabled: true, time: '17:30' });
+  assert.equal(early.dinnerTime, null);
+  const later = dinnerPatch({ ...early, dinnerTime: '20:00' }, early.reminder.enabled);
+  assert.deepEqual(later.reminder, { enabled: true, time: '19:00' });
 });

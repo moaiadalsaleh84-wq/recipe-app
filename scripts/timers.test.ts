@@ -5,7 +5,7 @@ import { findTimers } from '../src/lib/timers.ts';
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_TIMERS, addTime, clearIdle, clock, findTimer, isReady, pause, prune, reset, restart, restore, resume, secondsLeft, silence, start, stop, tick, type CookTimer, type StartInput } from '../src/lib/cookTimers.ts';
+import { MAX_TIMERS, addTime, clearIdle, clock, findTimer, isReady, pause, prune, reset, restart, restore, resume, runningElsewhere, secondsLeft, silence, start, stop, tick, type CookTimer, type StartInput } from '../src/lib/cookTimers.ts';
 import { planAlerts } from '../src/lib/timerPlan.ts';
 
 const T0 = 1_800_000_000_000;
@@ -197,6 +197,13 @@ test('leaving Cook mode never leaves an alarm ringing, not even another recipeâ€
 test('reset ends the ringing', () => {
   const rung = tick(start([], pasta, T0, 'a'), T0 + 600_000).list;
   assert.equal(reset(rung, 'a')[0].status, 'paused');
+});
+
+test('starting another dish asks only about timers still counting for other dishes', () => {
+  let l = start(start([], pasta, T0, 'a'), { ...sauce, recipeId: 'soup' }, T0, 'b');
+  assert.deepEqual(runningElsewhere(l, 'soup').map((t) => t.id), ['a']);
+  l = pause(l, 'a', T0 + 1000);
+  assert.deepEqual(runningElsewhere(l, 'soup'), []);
 });
 
 test('every time in words gets a timer', () => {

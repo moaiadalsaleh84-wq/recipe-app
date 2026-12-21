@@ -6,13 +6,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, Keyboard, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { BackHandler, Keyboard, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Button, Screen, type Tone } from '../components/brio';
 import { Answer, Blockers, Cooked, Count, Insight, Where } from '../components/onboarding/About';
 import { Hello } from '../components/onboarding/Hello';
-import { Diet, Household, Name, Weeknight, When } from '../components/onboarding/Kitchen';
+import { Diet, Household, Ideas, Name, Weeknight, When } from '../components/onboarding/Kitchen';
 import { TopBar } from '../components/onboarding/kit';
+import { Arrive } from '../components/onboarding/motion';
 import { Deal } from '../components/onboarding/plan/Deal';
 import { Paywall } from '../components/onboarding/plan/Paywall';
 import { Week } from '../components/onboarding/plan/Week';
@@ -20,22 +20,25 @@ import { SharePractice } from '../components/onboarding/share/SharePractice';
 import { STEP_KEY } from '../components/onboarding/stepKey';
 import { Text, TextCap } from '../components/Text';
 import { track } from '../lib/analytics';
-import { answersOf, dinnerPatch, shownDefaults } from '../lib/answers';
+import { answersOf, dinnerPatch, ideasPatch, shownDefaults } from '../lib/answers';
+import { ideaTime } from '../lib/dinnerTime';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { SHARE_PRACTICE } from '../lib/features';
 import { dayKey, firstWeek } from '../lib/firstWeek';
 import { haptics } from '../lib/haptics';
+import { springs } from '../motion';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
-const STEPS = ['hello', 'where', 'count', 'cooked', 'insight', 'blockers', 'answer', 'household', 'diet', 'weeknight', 'when', 'name', 'share', 'deal', 'week', 'paywall'] as const;
+const STEPS = ['hello', 'where', 'ideas', 'count', 'cooked', 'insight', 'blockers', 'answer', 'household', 'diet', 'weeknight', 'when', 'name', 'share', 'deal', 'week', 'paywall'] as const;
 type Step = (typeof STEPS)[number];
 /** The steps that are switched on. */
 const ON: readonly Step[] = STEPS.filter((s) => s !== 'share' || SHARE_PRACTICE);
 /** Chapter (0 = About you, 1 = Your kitchen) and how full its bar is. */
 const PROGRESS: Record<Exclude<Step, 'hello' | 'share' | 'deal' | 'week' | 'paywall'>, [number, number]> = {
-  where: [0, 0.25],
-  count: [0, 0.45],
+  where: [0, 0.2],
+  ideas: [0, 0.35],
+  count: [0, 0.48],
   cooked: [0, 0.6],
   insight: [0, 0.75],
   blockers: [0, 0.85],
@@ -61,6 +64,9 @@ function Steps() {
   const { profile, setProfile, completeOnboarding, allRecipes, pantry, isPro } = useStore();
   const [step, setStep] = useState<Step | null>(null);
   const [asking, setAsking] = useState(false);
+  // Which way the next page slides in: from the right going on, from the left going back.
+  const [way, setWay] = useState<1 | -1>(1);
+  const { width } = useWindowDimensions();
 
   useEffect(() => {
     AsyncStorage.getItem(STEP_KEY)
@@ -83,6 +89,7 @@ function Steps() {
   const index = step ? ON.indexOf(step) : 0;
   const go = (by: 1 | -1) => {
     Keyboard.dismiss();
+    setWay(by);
     setStep(ON[Math.max(0, Math.min(ON.length - 1, index + by))]);
   };
   const next = () => {
@@ -109,12 +116,11 @@ function Steps() {
   const blockers = profile.blockers ?? [];
   const { household, maxMinutes, weekendsLonger: weekends, dinnerTime: dinner, nightsPerWeek: nights } = answersOf(profile);
 
-  /** Dinner is saved; the daily idea is on only after a yes here and on the phone's own question. */
-  const saveDinner = (wants: boolean) => setProfile(dinnerPatch(profile, wants));
+  /** The daily idea is on only after a yes here and on the phone's own question. */
   const askForIdeas = async () => {
     if (asking) return;
     setAsking(true);
-    saveDinner(await askReminderPermission());
+    setProfile(ideasPatch(profile, await askReminderPermission()));
     setAsking(false);
     next();
   };
@@ -126,11 +132,19 @@ function Steps() {
     void AsyncStorage.removeItem(STEP_KEY).catch(() => {});
     router.replace('/');
   };
+  /** A whole page sliding in from the side. */
+  const slid = (page: ReactNode, behind: string) => (
+    <View style={[styles.behind, { backgroundColor: behind }]}>
+      <Arrive key={step} x={way * width * 0.6} y={0} spring={springs.settle} style={styles.behind}>
+        {page}
+      </Arrive>
+    </View>
+  );
   if (step === 'share') return <SharePractice onBack={back} onDone={next} />;
   const first = profile.name.trim().split(/\s+/)[0] ?? '';
   const theWeek = () => firstWeek({ now: new Date(), nights, maxMinutes, weekendsLonger: weekends, recipes: allRecipes, pantry, diets: profile.diets, goal: profile.goals });
   if (step === 'deal')
-    return <Deal name={first} nights={nights} dinner={dinner} people={household} signedAt={profile.dealSignedAt} onSign={() => setProfile({ dealSignedAt: new Date().toISOString() })} onBack={back} onContinue={next} />;
+    return slid(<Deal name={first} nights={nights} dinner={dinner} people={household} signedAt={profile.dealSignedAt} onSign={() => setProfile({ dealSignedAt: new Date().toISOString() })} onBack={back} onContinue={next} />, color.butter);
   if (step === 'week') {
     const week = theWeek();
     const keep = () => {
@@ -139,9 +153,9 @@ function Steps() {
       if (isPro) finish();
       else next();
     };
-    return <Week name={first} people={household} maxMinutes={maxMinutes} diets={profile.diets} dinner={dinner} week={week} onBack={back} onContinue={keep} />;
+    return slid(<Week name={first} people={household} maxMinutes={maxMinutes} diets={profile.diets} dinner={dinner} week={week} onBack={back} onContinue={keep} />, color.paper);
   }
-  if (step === 'paywall') return <Paywall name={first} onDone={finish} />;
+  if (step === 'paywall') return slid(<Paywall name={first} onDone={finish} />, color.paper);
 
   let body: ReactNode;
   let button = 'Continue';
@@ -153,6 +167,11 @@ function Steps() {
     case 'where':
       body = <Where picked={sources} onPick={(v) => setProfile({ sources: v })} />;
       ready = sources.length > 0;
+      break;
+    case 'ideas':
+      body = <Ideas time={ideaTime(dinner)} />;
+      button = 'Yes, send me ideas';
+      press = () => void askForIdeas();
       break;
     case 'count':
       body = <Count picked={profile.savedCount} onPick={(v) => setProfile({ savedCount: v })} />;
@@ -208,9 +227,12 @@ function Steps() {
       };
       break;
     case 'when':
-      body = <When dinner={dinner} onDinner={(v) => setProfile({ dinnerTime: v })} nights={nights} onNights={(n) => setProfile({ nightsPerWeek: n })} />;
-      button = 'Send me one idea a day';
-      press = () => void askForIdeas();
+      body = <When dinner={dinner} onDinner={(v) => setProfile({ dinnerTime: v })} nights={nights} onNights={(n) => setProfile({ nightsPerWeek: n })} ideas={profile.reminder.enabled} />;
+      // The idea's time follows the dinner time picked here.
+      press = () => {
+        setProfile(dinnerPatch(profile, profile.reminder.enabled));
+        next();
+      };
       break;
     case 'name':
       body = <Name value={profile.name} onChange={(v) => setProfile({ name: v })} onDone={next} />;
@@ -231,11 +253,12 @@ function Steps() {
       footer={
         <View>
           <Button label={button} kind={tone === 'ink' ? 'butter' : 'black'} disabled={!ready} onPress={press} testID="ob-next" />
-          {step === 'when' && (
+          {step === 'ideas' && (
             <Pressable
               onPress={() => {
+                // No system question, so it can still be asked another time.
                 haptics.select();
-                saveDinner(false);
+                setProfile(ideasPatch(profile, false));
                 next();
               }}
               hitSlop={8}
@@ -247,16 +270,17 @@ function Steps() {
           )}
         </View>
       }>
-      {/* A new key each step: it starts at the top and fades in. */}
-      <Animated.View key={step} entering={FadeIn.duration(180)} style={styles.page}>
+      {/* A new key each step: it starts at the top and slides in. */}
+      <Arrive key={step} x={way * width * 0.6} y={0} spring={springs.settle} style={styles.page}>
         {body}
-      </Animated.View>
+      </Arrive>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   page: { paddingBottom: 8 },
+  behind: { flex: 1 },
   under: { alignSelf: 'center', marginTop: 14 },
   underText: { fontWeight: '600' },
 });

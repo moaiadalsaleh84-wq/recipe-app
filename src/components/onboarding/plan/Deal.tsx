@@ -14,6 +14,7 @@ import { HoldButton } from '../../brio/HoldButton';
 import { useStampFeel } from '../../brio/stamp/useStampFeel';
 import { Text } from '../../Text';
 import { TopBar } from '../kit';
+import { RiseText } from '../motion';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
@@ -67,9 +68,7 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
         <Text style={styles.kicker} numberOfLines={1}>
           {name ? `${name}’s kitchen deal` : 'Your kitchen deal'}
         </Text>
-        <Text style={[type.xl, styles.promiseBig, compact && styles.promiseSmall]} accessibilityRole="header">
-          {`I’ll cook ${nights} of the recipes I save, every week.`}
-        </Text>
+        <RiseText delay={150} style={[type.xl, styles.promiseBig, compact && styles.promiseSmall]}>{`I’ll cook ${nights} of the recipes I save, every week.`}</RiseText>
         <View style={[styles.tear, compact && styles.tearTight]}>
           <Svg width="100%" height={2}>
             <Line x1="0" y1="1" x2="100%" y2="1" stroke="rgba(92,71,0,0.22)" strokeWidth={2} strokeDasharray="6 5" />

@@ -11,8 +11,9 @@ import { router, usePathname } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
-import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Button } from '../components/ui';
@@ -22,6 +23,7 @@ import { haptics } from '../lib/haptics';
 import { applyAlerts, backgroundSupport, listen, notificationPermission, reconnect, requestNotificationPermission, type TimerControl } from '../lib/timerAlerts';
 import { planAlerts } from '../lib/timerPlan';
 import { radii, roles, useTheme, scrim } from '../theme';
+import { useStore } from './store';
 
 const STORAGE_KEY = 'pantry-pop-timers-v1';
 const ASKED_KEY = 'pantry-pop-notifications-asked';
@@ -237,38 +239,78 @@ export function TimersProvider({ children }: { children: ReactNode }) {
 
   return (
     <TimersContext.Provider value={value}>
-      {children}
-      <RingingBanner timers={ringing} onStop={stop} />
+      <RingingSpace timers={ringing} onStop={stop}>
+        {children}
+      </RingingSpace>
       <AskNotifications open={askOpen} onAnswer={answerAsk} />
     </TimersContext.Provider>
   );
 }
 
-/** "Time's up" with a Stop button. On any screen except Cook Mode, which has its own cards and shows this only for timers it has no card for. */
-export function RingingBanner({ timers, onStop, inCook = false }: { timers: engine.CookTimer[]; onStop: (id: string) => void; inCook?: boolean }) {
+/** Full-screen sheets and pages drawn by the phone above everything: the bar doesn't reach into them. */
+const ABOVE = ['/paywall', '/import', '/privacy', '/photo-credits', '/recipe/new', '/onboarding'];
+
+/**
+ * "Time's up" with the dish's name and a Stop button. It takes its own room at the top and pushes the page down, so it
+ * never lies over a title or a field. Cook Mode has its own cards and uses this only for a timer it has no card for.
+ */
+export function RingingSpace({ timers, onStop, inCook = false, children }: { timers: engine.CookTimer[]; onStop: (id: string) => void; inCook?: boolean; children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const path = usePathname();
-  const first = timers[0];
-  if (!first || (!inCook && path.startsWith('/cook/'))) return null;
+  const { getRecipe } = useStore();
+  const first = !inCook && (path.startsWith('/cook/') || ABOVE.includes(path)) ? undefined : timers[0];
+  const name = first ? (getRecipe(first.recipeId)?.title ?? first.recipeTitle) : '';
+  // The page below starts under the bar, so it needs no room for the status bar of its own.
+  const below = useMemo(() => (first ? { ...insets, top: 0 } : insets), [first, insets]);
   return (
-    // In Cook mode it sits under the header, so the close button stays free.
-    <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)} style={[styles.bannerPos, { top: inCook ? Math.max(insets.top, 12) + 62 : insets.top + 8 }]} accessibilityRole="alert" testID="global-timer-done">
-      <View style={[styles.banner, { backgroundColor: t.c.ink }]}>
-        <PressableScale onPress={() => router.push({ pathname: '/cook/[id]', params: { id: first.recipeId } })} style={styles.bannerMain} accessibilityLabel={`Time’s up: ${first.label}, ${first.recipeTitle}. Open Cook Mode`}>
-          <Icon name="timer" size={20} color={t.c.surface} weight="bold" />
-          <View style={{ flex: 1 }}>
-            <Text style={[t.type.headline, { color: t.c.surface }]}>Time’s up: {first.label}</Text>
-            <Text style={[t.type.footnote, { color: t.c.surface }]}>
-              {first.recipeTitle} · Step {first.step}
-            </Text>
+    <View style={styles.fill}>
+      {first && (
+        <Animated.View entering={FadeInUp.duration(220)} style={[styles.bar, { paddingTop: insets.top + 6 }]} accessibilityRole="alert" testID="global-timer-done">
+          <View style={[styles.banner, { backgroundColor: t.c.ink }]}>
+            <PressableScale onPress={() => (inCook ? undefined : router.push({ pathname: '/cook/[id]', params: { id: first.recipeId } }))} style={styles.bannerMain} accessibilityLabel={`Time’s up: ${name}, ${first.label}. Open Cook Mode`}>
+              <Icon name="timer" size={20} color={t.c.surface} weight="bold" />
+              <View style={styles.fill}>
+                <Text style={[t.type.headline, { color: t.c.surface }]} numberOfLines={2}>
+                  {name}
+                </Text>
+                <Text style={[t.type.footnote, { color: t.c.surface }]} numberOfLines={1}>
+                  Time’s up · {first.label}
+                </Text>
+              </View>
+            </PressableScale>
+            <PressableScale onPress={() => onStop(first.id)} accessibilityLabel="Stop alarm" style={styles.stopBtn}>
+              <Text style={[t.type.headline, { color: t.c.ink }]}>Stop</Text>
+            </PressableScale>
           </View>
-        </PressableScale>
-        <PressableScale onPress={() => onStop(first.id)} accessibilityLabel="Stop alarm" style={styles.stopBtn}>
-          <Text style={[t.type.headline, { color: t.c.ink }]}>Stop</Text>
-        </PressableScale>
+        </Animated.View>
+      )}
+      <View style={styles.fill}>
+        <SafeAreaInsetsContext.Provider value={below}>{children}</SafeAreaInsetsContext.Provider>
       </View>
-    </Animated.View>
+      {first && <StatusBar style="dark" />}
+    </View>
+  );
+}
+
+/** Starting a different dish while another one's timer still counts: ask once what to do with it. */
+export function OtherTimers({ timers, onKeep, onStop }: { timers: engine.CookTimer[]; onKeep: () => void; onStop: () => void }) {
+  const t = useTheme();
+  const { getRecipe } = useStore();
+  const names = [...new Set(timers.map((tm) => getRecipe(tm.recipeId)?.title ?? tm.recipeTitle))];
+  const one = timers.length === 1;
+  return (
+    <Modal visible={timers.length > 0} transparent animationType="fade" onRequestClose={onKeep}>
+      <View style={[styles.scrim, { backgroundColor: scrim }]}>
+        <View style={[styles.sheet, t.box]} testID="other-timers">
+          <Text style={[t.type.title2, { color: t.c.ink, textAlign: 'center' }]} accessibilityRole="header">
+            {one ? `You still have a ${names[0]} timer running.` : `You still have timers running: ${names.join(', ')}.`}
+          </Text>
+          <Button label={one ? 'Keep it' : 'Keep them'} onPress={onKeep} style={{ marginTop: 16 }} testID="timers-keep" />
+          <Button label={one ? 'Stop it' : 'Stop them'} kind="plain" onPress={onStop} testID="timers-stop" />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -295,7 +337,8 @@ export function AskNotifications({ open, onAnswer }: { open: boolean; onAnswer: 
 }
 
 const styles = StyleSheet.create({
-  bannerPos: { position: 'absolute', left: 12, right: 12, zIndex: 1000 },
+  fill: { flex: 1 },
+  bar: { paddingHorizontal: 12, paddingBottom: 6, backgroundColor: roles.bg },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radii.card, paddingLeft: 16, paddingRight: 8, minHeight: 60, borderCurve: 'continuous' },
   bannerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   stopBtn: { minHeight: 44, minWidth: 76, paddingHorizontal: 16, borderRadius: radii.full, backgroundColor: roles.surface, alignItems: 'center', justifyContent: 'center' },

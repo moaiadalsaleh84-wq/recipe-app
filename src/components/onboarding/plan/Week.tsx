@@ -9,6 +9,7 @@ import { Button, Plate, Screen } from '../../brio';
 import { smallHead, useCompact } from '../../brio/compact';
 import { Text } from '../../Text';
 import { TopBar } from '../kit';
+import { Card, RiseText } from '../motion';
 
 type Props = { name: string; people: number; maxMinutes: number; diets: readonly string[]; dinner: string; week: WeekDay[]; onBack: () => void; onContinue: () => void };
 
@@ -25,9 +26,7 @@ export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, on
           <Button label="Looks good" onPress={onContinue} testID="week-continue" />
         </View>
       }>
-      <Text style={[type.xl, styles.title, compact && smallHead, compact && { marginTop: 8 }]} accessibilityRole="header">
-        {name ? `Your first week, ${name}.` : 'Your first week.'}
-      </Text>
+      <RiseText style={[type.xl, styles.title, compact && smallHead, compact && { marginTop: 8 }]}>{name ? `Your first week, ${name}.` : 'Your first week.'}</RiseText>
       <View style={styles.chips}>
         {chips.map((c) => (
           <View key={c} style={styles.chip}>
@@ -37,7 +36,8 @@ export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, on
       </View>
       <View style={styles.days}>
         {week.map((d, i) => (
-          <View key={d.date.getDate()} style={[styles.day, tight && styles.tight, i > 0 && styles.line]} accessible>
+          <Card key={d.date.getDate()} i={i}>
+          <View style={[styles.day, tight && styles.tight, i > 0 && styles.line]} accessible>
             <View style={styles.dn}>
               <Text style={[styles.dayName, !d.cooking && styles.off]}>{DAY_NAMES[d.date.getDay()]}</Text>
               <Text style={styles.dayNumber}>{d.date.getDate()}</Text>
@@ -69,6 +69,7 @@ export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, on
               </>
             )}
           </View>
+          </Card>
         ))}
       </View>
     </Screen>

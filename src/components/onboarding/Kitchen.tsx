@@ -13,6 +13,7 @@ import { useCompact } from '../brio/compact';
 import { toggle } from './About';
 import { ClockIcon } from './icons';
 import { Title } from './kit';
+import { AFTER_TITLE_MS, Arrive, Card as Slot } from './motion';
 
 export const TABLES = [
   { size: 1, title: 'Just me', big: '1' },
@@ -44,13 +45,15 @@ export function Household({ size, onPick }: { size: number; onPick: (n: number) 
     <>
       <Title sub="Every recipe gets scaled to this, so you never do the maths.">Who are you cooking for?</Title>
       <View style={[styles.grid, compact && { marginTop: 14 }]} accessibilityRole="radiogroup">
-        {TABLES.map((t) => (
-          <Card key={t.size} on={size === t.size} onPress={() => onPick(t.size)} label={`${t.title}, ${t.big}`} style={[styles.table, compact && styles.tableTight]}>
+        {TABLES.map((t, i) => (
+          <Slot key={t.size} i={i} style={styles.tableSlot}>
+          <Card on={size === t.size} onPress={() => onPick(t.size)} label={`${t.title}, ${t.big}`} style={[styles.table, compact && styles.tableTight]}>
             <Text maxFontSizeMultiplier={1} style={[type.xxl, compact && styles.bigTight]}>
               {t.big}
             </Text>
             <Text style={type.s}>{t.title}</Text>
           </Card>
+          </Slot>
         ))}
       </View>
     </>
@@ -78,8 +81,10 @@ export function Diet({ picked, onPick, onNone }: { picked: string[]; onPick: (v:
     <>
       <Title sub="We’ll leave recipes that don’t fit out of your dinner ideas.">Anything you don’t eat?</Title>
       <View style={[styles.chips, compact && { marginTop: 14 }]}>
-        {DIETS.map(([id, label = id]) => (
-          <Chip key={id} large tick label={label} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
+        {DIETS.map(([id, label = id], i) => (
+          <Slot key={id} i={i}>
+            <Chip large tick label={label} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
+          </Slot>
         ))}
       </View>
       <Text style={[type.footnote, styles.allergy]}>With an allergy, always check the ingredients and labels yourself.</Text>
@@ -114,7 +119,8 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
       <Title>On a weeknight, dinner can take…</Title>
       <View style={[styles.times, compact && { marginTop: 14 }]} accessibilityRole="radiogroup">
         {TIMES.map((t, i) => (
-          <Card key={t.max} on={max === t.max} onPress={() => onPick(t.max)} label={`${t.label} minutes`} style={[styles.time, compact && { height: 96 }]}>
+          <Slot key={t.max} i={i} style={styles.timeSlot}>
+          <Card on={max === t.max} onPress={() => onPick(t.max)} label={`${t.label} minutes`} style={[styles.time, compact && { height: 96 }]}>
             <ClockIcon quarters={(i + 1) as 1 | 2 | 3 | 4} />
             <Text maxFontSizeMultiplier={1.2} style={[type.m, styles.timeNumber]}>
               {t.label}
@@ -123,17 +129,20 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
               min
             </Text>
           </Card>
+          </Slot>
         ))}
       </View>
       <Text style={[type.footnote, styles.bold, styles.fits, compact && { marginTop: 14 }]}>{fit.length ? 'That fits recipes like' : 'Our own recipes all take a bit longer. Yours can be quicker.'}</Text>
       {fit.map((r, i) => (
-        <View key={r.id} style={[styles.example, compact && { height: 48 }, i > 0 && styles.line]}>
+        <Slot key={r.id} i={i + TIMES.length}>
+        <View style={[styles.example, compact && { height: 48 }, i > 0 && styles.line]}>
           <Plate source={recipePhotos[r.id]?.card ?? r.image!} size={40} />
           <Text numberOfLines={1} style={[type.callout, styles.bold, { flex: 1 }]}>
             {r.title}
           </Text>
           <Text style={[type.callout, { color: color.ink2 }]}>{`${r.minutes} min`}</Text>
         </View>
+        </Slot>
       ))}
       <Pressable
         onPress={() => {
@@ -159,7 +168,39 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
 const SLOTS = Array.from({ length: 13 }, (_, i) => clock(16 * 60 + i * 30));
 const NIGHTS = [2, 3, 4, 5, 6, 7];
 
-export function When({ dinner, onDinner, nights, onNights }: { dinner: string; onDinner: (v: string) => void; nights: number; onNights: (n: number) => void }) {
+/** The daily idea as it looks when it arrives. */
+function IdeaPreview({ time, note, style }: { time: string; note: string; style?: object }) {
+  return (
+    <View style={[styles.preview, style]}>
+      <View style={styles.appIcon}>
+        <Text maxFontSizeMultiplier={1} style={styles.appLetter}>
+          b
+        </Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.previewText}>
+          <Text style={styles.previewBold}>Baked penne tonight?</Text> <Text style={{ color: '#A9A49A' }}>{time}</Text>
+        </Text>
+        <Text style={[styles.previewText, { color: '#D7D2C8' }]}>{note}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Right after the first answer: what a daily idea looks like, and whether they want it. */
+export function Ideas({ time }: { time: string }) {
+  const compact = useCompact();
+  return (
+    <>
+      <Arrive delay={AFTER_TITLE_MS} y={-28} style={{ marginTop: compact ? 16 : 40 }}>
+        <IdeaPreview time={time} note="40 min. Picked from your own saves." style={{ marginTop: 0 }} />
+      </Arrive>
+      <Title sub="An hour before dinner. Never more than one a day.">Want one idea like this a day?</Title>
+    </>
+  );
+}
+
+export function When({ dinner, onDinner, nights, onNights, ideas }: { dinner: string; onDinner: (v: string) => void; nights: number; onNights: (n: number) => void; /** They said yes to the daily idea: show when it now arrives. */ ideas: boolean }) {
   const compact = useCompact();
   const ROW = compact ? 46 : 56;
   const list = useRef<ScrollViewInstance>(null);
@@ -226,19 +267,7 @@ export function When({ dinner, onDinner, nights, onNights }: { dinner: string; o
         ))}
       </View>
       <Text style={[type.footnote, { color: color.ink2, marginTop: 8 }]}>Start small. Three is easy to keep, and you can change it anytime.</Text>
-      <View style={[styles.preview, compact && { marginTop: 12 }]}>
-        <View style={styles.appIcon}>
-          <Text maxFontSizeMultiplier={1} style={styles.appLetter}>
-            b
-          </Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.previewText}>
-            <Text style={styles.previewBold}>Baked penne tonight?</Text> <Text style={{ color: '#A9A49A' }}>{ideaTime(clock(minutesOf(dinner)))}</Text>
-          </Text>
-          <Text style={[styles.previewText, { color: '#D7D2C8' }]}>One idea, an hour before dinner. Never more than one a day.</Text>
-        </View>
-      </View>
+      {ideas && <IdeaPreview time={ideaTime(clock(minutesOf(dinner)))} note="Your daily idea, an hour before dinner." style={compact ? { marginTop: 12 } : undefined} />}
     </>
   );
 }
@@ -288,14 +317,16 @@ const styles = StyleSheet.create({
   card: { backgroundColor: color.fill, borderWidth: 2.5, borderColor: 'transparent' },
   cardOn: { backgroundColor: color.butter, borderColor: color.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 22 },
-  table: { width: '48%', flexGrow: 1, height: 152, borderRadius: 24, padding: 11.5, justifyContent: 'center', alignItems: 'center', gap: 4 },
+  tableSlot: { width: '48%', flexGrow: 1 },
+  table: { height: 152, borderRadius: 24, padding: 11.5, justifyContent: 'center', alignItems: 'center', gap: 4 },
   tableTight: { height: 128 },
   bigTight: { fontSize: 40, lineHeight: 42 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 22 },
   allergy: { color: color.ink2, marginTop: 18 },
   all: { alignSelf: 'center', marginTop: 18, minHeight: 32, justifyContent: 'center' },
   times: { flexDirection: 'row', gap: 8, marginTop: 24 },
-  time: { flex: 1, height: 112, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  timeSlot: { flex: 1 },
+  time: { height: 112, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 4 },
   timeNumber: { fontSize: 26, lineHeight: 30 },
   fits: { color: color.ink2, marginTop: 22, marginBottom: 4 },
   example: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 56 },

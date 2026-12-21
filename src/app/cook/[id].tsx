@@ -16,7 +16,7 @@ import { mainIngredient } from '../../lib/bonus';
 import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/ui';
 import type { Ingredient, Recipe } from '../../data/mock';
-import { clock, findTimer, isReady, secondsLeft, type CookTimer } from '../../lib/cookTimers';
+import { clock, findTimer, isReady, runningElsewhere, secondsLeft, type CookTimer } from '../../lib/cookTimers';
 import { haptics } from '../../lib/haptics';
 import { keepTogether } from '../../lib/text';
 import { tipsForSteps } from '../../lib/chefTip';
@@ -26,7 +26,7 @@ import { convertStepText } from '../../lib/units';
 import { amountFor, ingredientLabel } from '../../lib/scale';
 import { sectionTiles } from '../../lib/ingredientSections';
 import { useStore } from '../../state/store';
-import { RingingBanner, useTimers } from '../../state/timers';
+import { OtherTimers, RingingSpace, useTimers } from '../../state/timers';
 import { radii, roles, useTheme } from '../../theme';
 import { FoodIcon } from '../../components/FoodIcon';
 import { StepText } from '../../components/StepText';
@@ -79,6 +79,20 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const { timers, now, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
   // Closing Cook mode silences a ringing alarm and forgets paused and finished timers.
   useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
+
+  // Starting this dish with another one's timer still counting: asked once per timer.
+  const [, answered] = useState(0);
+  const others = runningElsewhere(timers, recipe.id).filter((tm) => !askedAbout.has(tm.id));
+  const answer = (keep: boolean) => {
+    for (const tm of others) {
+      askedAbout.add(tm.id);
+      if (!keep) stop(tm.id);
+    }
+    answered((n) => n + 1);
+  };
+
+  // Ringing with no card to stop it on this page (another dish's timer, or on Gather or the finish).
+  const stranded = timers.filter((tm) => tm.status === 'ringing' && (tm.recipeId !== recipe.id || page === recipe.steps.length + 1 || (page === 0 && tm.label !== PREHEAT_LABEL)));
 
   // Dinner's served opens with this photo: ready long before.
   useEffect(() => prefetchHero(recipe), [recipe]);
@@ -260,6 +274,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
 
   return (
     <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : color.butter }}>
+      <RingingSpace inCook timers={stranded} onStop={stop}>
       {page !== last && <Grain />}
       {/* A dark clock on butter. The Finish page sets its own (light over its photo). */}
       {page !== last && <StatusBar style="dark" animated />}
@@ -277,7 +292,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
       ) : (
         <>
           {/* Header: close, the recipe and where you are, all ingredients. */}
-          <View style={[ns.header, { paddingTop: Math.max(insets.top, 12) + 6 }]}>
+          <View style={[ns.header, { paddingTop: stranded.length ? 6 : Math.max(insets.top, 12) + 6 }]}>
             <Pressable onPress={close} style={ns.round} accessibilityRole="button" accessibilityLabel="Exit cook mode">
               <Icon name="close" size={16} color={color.ink} weight="bold" />
             </Pressable>
@@ -409,9 +424,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
           </BottomBar>
         </>
       )}
-
-      {/* Ringing with no card to stop it on this page (another recipe's timer, or on Gather or the finish): a Stop button. */}
-      <RingingBanner inCook timers={timers.filter((tm) => tm.status === 'ringing' && (tm.recipeId !== recipe.id || page === last || (page === 0 && tm.label !== PREHEAT_LABEL)))} onStop={stop} />
+      </RingingSpace>
+      <OtherTimers timers={others} onKeep={() => answer(true)} onStop={() => answer(false)} />
     </View>
   );
 }
@@ -420,6 +434,8 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
 /* Helpers for Gather and the steps                                  */
 /* ------------------------------------------------------------------ */
 
+/** Timers already asked about, so keeping one never brings the question back. */
+const askedAbout = new Set<string>();
 /** Short, so "OVEN · STEP 1" fits on the timer pill. */
 const PREHEAT_LABEL = 'Oven';
 const PREHEAT_SECONDS = 12 * 60;

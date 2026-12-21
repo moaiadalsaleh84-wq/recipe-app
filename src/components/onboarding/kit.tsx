@@ -1,20 +1,29 @@
 /** Parts every onboarding screen shares: the top bar with its chapters, and the title block. */
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useEffect } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { haptics } from '../../lib/haptics';
-import { EASE_OUT } from '../../motion';
+import { springs } from '../../motion';
 import { color, type } from '../../theme/brio';
 import { smallHead, useCompact } from '../brio/compact';
 import { Text } from '../Text';
+import { RiseText } from './motion';
 
 const CHAPTERS = ['About you', 'Your kitchen', 'One-tap saving', 'Your plan'];
 
 type TopBarProps = { chapter: number; fraction: number; dark?: boolean; butter?: boolean; onBack: () => void; onSkip?: () => void; skipLabel?: string };
 
+/** How full the four bars were last time, so a new screen's bar carries on from there. */
+let shown = 0;
+
 export function TopBar({ chapter, fraction, dark, butter, onBack, onSkip, skipLabel = 'Skip' }: TopBarProps) {
+  const reduce = useReducedMotion();
+  const filled = useSharedValue(shown);
+  useEffect(() => {
+    shown = chapter + fraction;
+    filled.set(reduce ? shown : withSpring(shown, springs.fill));
+  }, [chapter, fraction, reduce, filled]);
   return (
     <View style={styles.top}>
       <Pressable
@@ -41,8 +50,7 @@ export function TopBar({ chapter, fraction, dark, butter, onBack, onSkip, skipLa
         <View style={styles.bars}>
           {CHAPTERS.map((name, i) => (
             <View key={name} style={[styles.bar, { backgroundColor: dark ? 'rgba(255,255,255,0.18)' : butter ? 'rgba(92,71,0,0.16)' : color.fill }]}>
-              {i < chapter && <View style={[styles.fill, { width: '100%', backgroundColor: dark ? color.butter : color.ink }]} />}
-              {i === chapter && <Growing to={fraction} tint={dark ? color.butter : color.ink} />}
+              <Fill index={i} filled={filled} tint={dark ? color.butter : color.ink} />
             </View>
           ))}
         </View>
@@ -61,23 +69,16 @@ export function TopBar({ chapter, fraction, dark, butter, onBack, onSkip, skipLa
   );
 }
 
-function Growing({ to, tint }: { to: number; tint: string }) {
-  const reduce = useReducedMotion();
-  const v = useSharedValue(to);
-  useEffect(() => {
-    v.set(reduce ? to : withTiming(to, { duration: 280, easing: EASE_OUT }));
-  }, [to, reduce, v]);
-  const style = useAnimatedStyle(() => ({ width: `${v.get() * 100}%` }));
+function Fill({ index, filled, tint }: { index: number; filled: SharedValue<number>; tint: string }) {
+  const style = useAnimatedStyle(() => ({ width: `${Math.min(1, Math.max(0, filled.get() - index)) * 100}%` }));
   return <Animated.View style={[styles.fill, { backgroundColor: tint }, style]} />;
 }
 
-export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
+export function Title({ children, sub }: { children: string; sub?: string }) {
   const compact = useCompact();
   return (
     <View style={[styles.title, compact && styles.titleTight]}>
-      <Text style={[type.xl, styles.head, compact && smallHead]} accessibilityRole="header">
-        {children}
-      </Text>
+      <RiseText style={[type.xl, styles.head, compact && smallHead]}>{children}</RiseText>
       {!!sub && <Text style={[type.body, { color: color.ink2 }]}>{sub}</Text>}
     </View>
   );

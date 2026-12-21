@@ -17,6 +17,7 @@ import { color, type } from '../../../theme/brio';
 import { Button, Plate, Screen } from '../../brio';
 import { smallHead, useCompact } from '../../brio/compact';
 import { Text } from '../../Text';
+import { RiseText } from '../motion';
 
 export function Paywall({ name, onDone }: { name: string; onDone: () => void }) {
   const { pro, setPro, profile, getRecipe } = useStore();
@@ -191,9 +192,7 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
           {PURCHASES_ARE_MOCK && <Text style={styles.test}>Test mode: no real payment.</Text>}
         </View>
       }>
-      <Text style={[type.xl, styles.title, compact && smallHead]} accessibilityRole="header">
-        {name ? `${name}, your kitchen is ready.` : 'Your kitchen is ready.'}
-      </Text>
+      <RiseText style={[type.xl, styles.title, compact && smallHead]}>{name ? `${name}, your kitchen is ready.` : 'Your kitchen is ready.'}</RiseText>
       <View style={[styles.timeline, compact && { marginTop: 10 }]}>
         <Step first last={!trial} dot={<Icon name="check" />} tint={color.butter} when="Today" text="everything unlocked." />
         {trial > 0 && (

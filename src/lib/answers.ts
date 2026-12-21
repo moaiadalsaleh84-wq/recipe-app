@@ -38,6 +38,9 @@ export function dinnerPatch(p: Profile, wantsIdea: boolean): Partial<Profile> {
   return { dinnerTime, nightsPerWeek, reminder: { ...p.reminder, enabled: wantsIdea, time: ideaTime(dinnerTime) } };
 }
 
+/** The early yes or not now to the daily idea. Only the notification: dinner's own time is asked later. */
+export const ideasPatch = (p: Profile, wantsIdea: boolean): Partial<Profile> => ({ reminder: { ...p.reminder, enabled: wantsIdea, time: ideaTime(answersOf(p).dinnerTime) } });
+
 /** Restarting forgets everything that was answered. Only app settings stay, so a new question is forgotten too. */
 export const restartedProfile = (p: Profile): Profile => ({
   ...emptyProfile,
