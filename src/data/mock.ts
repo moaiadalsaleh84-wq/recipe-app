@@ -150,7 +150,7 @@ export const recipes: Recipe[] = [
     ],
     steps: [
       'Turn the oven on to 220°C. Boil the penne in salted water for 9 minutes, then drain.',
-      'Fry the garlic in the oil for 1 minute, add the passata and cream and simmer for 5 minutes.',
+      'Fry the chopped garlic in the oil for 1 minute, add the passata and cream and simmer for 5 minutes.',
       'Mix the penne with the sauce and tip into a baking dish.',
       'Cover with the mozzarella and parmesan and bake for 18 minutes until golden.',
     ],
