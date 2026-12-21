@@ -2491,7 +2491,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Soften the chopped onion and garlic in the oil, then stir in the chipotle, cumin and oregano.",
+          "text": "Soften the chopped onion and garlic in the oil, then stir in the chipotle, cumin and oregano. This takes about 5 minutes.",
           "ingredientIds": [
             "oil",
             "onion",
@@ -2504,7 +2504,7 @@
         },
         {
           "n": 2,
-          "text": "Add the tomatoes, stock, salt and chicken and simmer until tender.",
+          "text": "Add the tomatoes, stock, salt and chicken and simmer for about 30 minutes, until tender.",
           "ingredientIds": [
             "can",
             "stock",
@@ -2523,7 +2523,7 @@
         },
         {
           "n": 4,
-          "text": "Dip each tortilla in the top of the broth, fill with chicken and cheese, fold and fry until crisp.",
+          "text": "Dip each tortilla in the top of the broth, fill with chicken and cheese, fold and fry until crisp, about 8 minutes in all.",
           "ingredientIds": [
             "tort",
             "moz"
