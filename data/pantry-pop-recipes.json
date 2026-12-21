@@ -715,7 +715,7 @@
         },
         {
           "n": 2,
-          "text": "Brown it in the oil on both sides, then lift it out.",
+          "text": "Brown it in the oil on both sides, about 8 minutes, then lift it out.",
           "ingredientIds": [
             "chk",
             "oil"
@@ -724,7 +724,7 @@
         },
         {
           "n": 3,
-          "text": "Fry the tomatoes and garlic in the same pan until the tomatoes start to burst.",
+          "text": "Fry the tomatoes and garlic in the same pan until the tomatoes start to burst, about 5 minutes.",
           "ingredientIds": [
             "tom",
             "gar"
@@ -733,7 +733,7 @@
         },
         {
           "n": 4,
-          "text": "Pour in the stock and cream, put the chicken back and simmer until cooked through.",
+          "text": "Pour in the stock and cream, put the chicken back and simmer for about 12 minutes, until cooked through.",
           "ingredientIds": [
             "stock",
             "cream",
