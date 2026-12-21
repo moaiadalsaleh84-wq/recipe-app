@@ -31,6 +31,10 @@ type Input = {
   ours?: Recipe[];
   /** Date → a dinner you put there yourself ("Add to plan"). It wins, also on a night off. */
   picks?: Record<string, Recipe>;
+  /** Dates you made a night off. */
+  off?: ReadonlySet<string>;
+  /** Dates you made a cooking night without naming a dish. */
+  on?: ReadonlySet<string>;
   /** The night your first week started (YYYY-MM-DD). */
   firstNight?: string;
   /** The dinners of the days just before this week (the last week's plan), so a dish isn't repeated across the Sunday–Monday line. */
@@ -42,7 +46,7 @@ export const datedOf = (days: PlanDay[]) => days.flatMap((d) => (d.recipe?.id ??
 
 const dayNumber = (d: Date) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86_400_000);
 
-const maxFor = (date: Date, maxMinutes: number, weekendsLonger: boolean) => (maxMinutes >= 60 || ((date.getDay() === 0 || date.getDay() === 6) && weekendsLonger) ? Infinity : maxMinutes);
+export const maxFor = (date: Date, maxMinutes: number, weekendsLonger: boolean) => (maxMinutes >= 60 || ((date.getDay() === 0 || date.getDay() === 6) && weekendsLonger) ? Infinity : maxMinutes);
 
 /** Saved dinners short enough for that day, ones you never cooked first. */
 export function fitting({ date, maxMinutes, weekendsLonger, saved, cooked }: Pick<Input, 'maxMinutes' | 'weekendsLonger' | 'saved' | 'cooked'> & { date: Date }) {
@@ -71,7 +75,7 @@ export function weekPlan(input: Input): PlanDay[] {
     const done = eaten[i];
     // Your first seven days start on the night you joined, whatever the weekday; after that, your usual weekdays.
     const usual = first && key >= input.firstNight! && key <= dayKey(addDays(first, 6)) ? opening![dayNumber(date) - dayNumber(first)] : cooking.includes(i);
-    const night = usual || !!picks[key];
+    const night = !input.off?.has(key) && (usual || !!picks[key] || !!input.on?.has(key));
     // Accepted for this night but cooked or picked for another: something else takes its place.
     const accepted = planned[key] && !used.has(planned[key].id) ? planned[key] : undefined;
     const recipe = night && !done ? (picks[key] ?? accepted) : undefined;
@@ -115,7 +119,7 @@ export function weekPlan(input: Input): PlanDay[] {
 export function shownWeek(input: Input) {
   const today = dayKey(input.now);
   const days = weekPlan(input);
-  if (days.some((d) => dayKey(d.date) >= today && (d.cooking || d.cooked))) return { days, next: false };
+  if (days.some((d) => dayKey(d.date) >= today && (d.cooking || d.cooked || input.off?.has(dayKey(d.date))))) return { days, next: false };
   return { days: weekPlan({ ...input, now: addDays(mondayOf(input.now), 7), before: datedOf(days) }), next: true };
 }
 

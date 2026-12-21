@@ -5,8 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { isIOS } from '../navigation/screenOptions';
-import { addDays, dayKey } from '../lib/firstWeek';
+import { dayKey } from '../lib/firstWeek';
 import { haptics } from '../lib/haptics';
+import { withPick } from '../lib/nights';
 import { useComingDays } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
@@ -24,10 +25,7 @@ export default function PlanPicker() {
 
   const choose = (date: Date, name: string) => {
     if (!recipe) return;
-    // Days long gone are dropped.
-    const since = dayKey(addDays(new Date(), -14));
-    const kept = Object.entries(profile.picks ?? {}).filter(([day]) => day >= since);
-    setProfile({ picks: { ...Object.fromEntries(kept), [dayKey(date)]: recipe.id } });
+    setProfile({ picks: withPick(profile.picks, dayKey(date), recipe.id) });
     haptics.success();
     close();
     toast({ message: `Added to ${name}`, icon: 'calendar' });
