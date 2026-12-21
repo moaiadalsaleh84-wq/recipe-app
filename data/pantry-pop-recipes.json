@@ -2198,7 +2198,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Fry the sliced garlic in the oil.",
+          "text": "Fry the sliced garlic in the oil for about 1 minute.",
           "ingredientIds": [
             "oil",
             "gar"
@@ -2207,7 +2207,7 @@
         },
         {
           "n": 2,
-          "text": "Add the passata and salt and simmer.",
+          "text": "Add the passata and salt and simmer for about 8 minutes.",
           "ingredientIds": [
             "pass",
             "salt"
@@ -2216,7 +2216,7 @@
         },
         {
           "n": 3,
-          "text": "Stir in the gnocchi and cook until soft.",
+          "text": "Stir in the gnocchi and cook for about 4 minutes, until soft.",
           "ingredientIds": [
             "gno"
           ],
@@ -2224,7 +2224,7 @@
         },
         {
           "n": 4,
-          "text": "Dot with mozzarella, let it soften and top with basil.",
+          "text": "Dot with mozzarella, let it soften for about 2 minutes and top with basil.",
           "ingredientIds": [
             "moz",
             "basil"
