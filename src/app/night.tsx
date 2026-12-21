@@ -71,7 +71,7 @@ export default function Night() {
   const currentNote = current && note(current);
 
   return (
-    <ScrollView style={styles.page} stickyHeaderIndices={[1]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: isIOS ? 18 : insets.top + 12, paddingBottom: insets.bottom + 24 }}>
+    <ScrollView style={[styles.page, !isIOS && { marginTop: insets.top }]} stickyHeaderIndices={[1]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: isIOS ? 18 : 12, paddingBottom: insets.bottom + 24 }}>
       <View style={styles.side}>
         <View style={styles.head}>
           <Text style={[type.m, { flex: 1 }]} accessibilityRole="header">
