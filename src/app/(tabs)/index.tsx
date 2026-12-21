@@ -58,7 +58,7 @@ export default function Today() {
   const cookedIds = new Set(cooked.map((c) => c.recipeId));
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
   const name = profile.name.trim().split(/\s+/)[0];
-  const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 2);
+  const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 4);
   // A proper photo on every phone (it was a thin strip on a small one): wide as the page allows, never more than 214.
   const picHeight = Math.round(Math.min(214, (Math.min(width, 500) - 32) * 0.62));
 
