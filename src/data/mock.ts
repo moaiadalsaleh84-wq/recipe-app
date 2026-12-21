@@ -387,7 +387,7 @@ export const recipes: Recipe[] = [
     image: require('../../assets/recipes/chicken-biryani.webp'),
     description: 'Fragrant layered rice and spiced chicken, slow-cooked in one pot.',
     category: 'Dinner',
-    minutes: 75,
+    minutes: 90,
     servings: 6,
     calories: 570,
     nutrition: { protein: 36, carbs: 67, fat: 17 },
