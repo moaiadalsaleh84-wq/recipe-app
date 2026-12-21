@@ -303,7 +303,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
               <Icon name="close" size={16} color={color.ink} weight="bold" />
             </Pressable>
             <View style={ns.headerCenter}>
-              <Text style={ns.headerTitle} numberOfLines={1} maxFontSizeMultiplier={1.2} testID="cook-progress" accessibilityLabel={page ? `${recipe.title}, step ${page} of ${steps.length}` : recipe.title}>
+              <Text style={ns.headerTitle} numberOfLines={2} maxFontSizeMultiplier={1.2} testID="cook-progress" accessibilityLabel={page ? `${recipe.title}, step ${page} of ${steps.length}` : recipe.title}>
                 {recipe.title}
               </Text>
               {onStep && (
@@ -647,7 +647,7 @@ const ns = StyleSheet.create({
   butterInk: { color: color.butterInk },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
   headerCenter: { flex: 1, minWidth: 0, alignItems: 'center' },
-  headerTitle: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: color.butterInk },
+  headerTitle: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: color.butterInk, textAlign: 'center' },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' },
   headerPill: { height: 44, minWidth: 56, borderRadius: 22, paddingHorizontal: 14, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' },
   headerPillText: { fontSize: 14, fontWeight: '700', color: color.ink },
