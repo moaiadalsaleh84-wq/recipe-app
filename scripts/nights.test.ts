@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Recipe } from '../src/data/mock.ts';
 import { shownWeek, weekPlan } from '../src/lib/dinnerPlan.ts';
 import { dayKey, firstWeek, replan } from '../src/lib/firstWeek.ts';
-import { brioPick, byName, COOK_NIGHT, misfit, sheetSections, NIGHT_OFF, nextOption, splitPicks, withPick, type Picks } from '../src/lib/nights.ts';
+import { brioPick, COOK_NIGHT, misfit, sheetSections, NIGHT_OFF, nextOption, splitPicks, withPick, type Picks } from '../src/lib/nights.ts';
 
 import { fromPantryPop, type PantryPopFile } from '../src/lib/pantryPopImport.ts';
 
@@ -76,13 +76,13 @@ test('shuffle walks down the list, skipping dishes on other nights, and days lon
   assert.deepEqual(withPick({ '2026-11-01': 'a', '2026-12-20': 'b' }, '2026-12-22', 'c', now), { '2026-12-20': 'b', '2026-12-22': 'c' });
 });
 
-test('search finds our own recipes by any word of the name, typos too, under their own heading', () => {
+test('search finds our own recipes typos too, under their own heading', () => {
   const saves = brio.filter((r) => r.id === 'shakshuka');
   const found = sheetSections(saves, brio, 'chicken');
   assert.deepEqual(found.saves, []);
   assert.ok(['chicken-birria-tacos', 'korean-fried-chicken', 'creamy-tomato-chicken'].every((id) => found.brio.some((r) => r.id === id)));
-  assert.ok(byName(brio, 'chiken').some((r) => r.id === 'creamy-tomato-chicken'));
-  // By name only, and a save is listed once.
+  for (const typo of ['chiken', 'Chike']) assert.ok(sheetSections([], brio, typo).brio.some((r) => r.id === 'creamy-tomato-chicken'), typo);
+  // A save is listed once.
   assert.ok(!found.brio.some((r) => r.id === 'shakshuka'));
   assert.ok(!sheetSections(saves, brio, '').brio.some((r) => r.id === 'shakshuka'));
   assert.equal(sheetSections(saves, brio, '').brio.length, brio.length - 1);

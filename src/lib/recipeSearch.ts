@@ -38,7 +38,7 @@ export function recipeMatches(r: Recipe, words: string[]) {
     if (w.length < 4 || /\d/.test(w)) return false;
     const max = w.length >= 8 ? 2 : 1;
     tokens ??= hay.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
-    return tokens.some((t) => nearWord(t, w, max) || (t.length > w.length && nearWord(t.slice(0, w.length), w, max)));
+    return tokens.some((t) => nearWord(t, w, max) || (t.length > w.length && [w.length, w.length + 1].some((n) => nearWord(t.slice(0, n), w, max))));
   });
 }
 

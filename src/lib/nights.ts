@@ -7,7 +7,7 @@ import type { Recipe } from '../data/mock';
 import { maxFor } from './dinnerPlan.ts';
 import { addDays, dayKey } from './firstWeek.ts';
 import { fitsDiet } from './onboardingPicks.ts';
-import { recipeMatches, searchWords } from './recipeSearch.ts';
+import { searchRecipes } from './recipeSearch.ts';
 
 export const NIGHT_OFF = ':off';
 export const COOK_NIGHT = ':cook';
@@ -72,16 +72,10 @@ export function nextOption(options: Recipe[], current: string | undefined, taken
 /** "Let Brio pick": a fitting dish, or a cooking night still to be filled when nothing fits. */
 export const brioPick = (options: Recipe[], current: string | undefined, taken: ReadonlySet<string>) => nextOption(options, current, taken)?.id ?? COOK_NIGHT;
 
-/** A search by name: every word typed is somewhere in the title, small typos allowed ("chiken" finds them too). */
-export function byName(list: Recipe[], text: string) {
-  const words = searchWords(text);
-  return words.length ? list.filter((r) => recipeMatches({ ...r, cuisine: '', category: '' as Recipe['category'], ingredients: [] }, words)) : list;
-}
-
-/** The dinner sheet's two lists: your saves, then every other recipe of ours. */
+/** The dinner sheet's two lists: your saves, then every other recipe of ours. The same search as the Recipes tab. */
 export const sheetSections = (saves: Recipe[], builtIns: Recipe[], text: string) => ({
-  saves: byName(saves, text),
-  brio: byName(
+  saves: searchRecipes(saves, text),
+  brio: searchRecipes(
     builtIns.filter((r) => !saves.some((s) => s.id === r.id)),
     text,
   ),
