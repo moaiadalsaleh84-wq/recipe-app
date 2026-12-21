@@ -438,13 +438,13 @@
         },
         {
           "n": 6,
-          "text": "Fry 2 thighs at a time, turning once, until deep golden and cooked through (74°C / 165°F inside). Drain on a rack.",
+          "text": "Fry 2 thighs at a time, turning once, until deep golden and cooked through (74°C / 165°F inside), about 7 minutes per batch. Drain on a rack.",
           "ingredientIds": [],
           "timerSeconds": 420
         },
         {
           "n": 7,
-          "text": "Make the hot honey: warm the honey, hot sauce, chili flakes and butter in a small pan until melted and glossy. Brush it all over the chicken.",
+          "text": "Make the hot honey: warm the honey, hot sauce, chili flakes and butter in a small pan for about 1 minute, until melted and glossy. Brush it all over the chicken.",
           "ingredientIds": [
             "hon",
             "hs",
@@ -455,7 +455,7 @@
         },
         {
           "n": 8,
-          "text": "Toast the buns cut-side down in a dry pan until golden.",
+          "text": "Toast the buns cut-side down in a dry pan for about 1 minute, until golden.",
           "ingredientIds": [
             "bun"
           ],
