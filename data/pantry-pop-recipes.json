@@ -512,6 +512,12 @@
           "unit": "g"
         },
         {
+          "id": "water",
+          "name": "Water",
+          "quantity": 200,
+          "unit": "ml"
+        },
+        {
           "id": "salmon",
           "name": "Sushi-grade salmon",
           "quantity": 250,
@@ -564,9 +570,10 @@
       "steps": [
         {
           "n": 1,
-          "text": "Cook the rice.",
+          "text": "Rinse the rice until the water runs clear. Bring it to the boil with the water, cover and simmer on low for about 15 minutes, then leave it covered while you do the rest.",
           "ingredientIds": [
-            "rice"
+            "rice",
+            "water"
           ],
           "timerSeconds": 900
         },
