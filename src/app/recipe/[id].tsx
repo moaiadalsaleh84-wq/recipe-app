@@ -19,6 +19,7 @@ import { color, type } from '../../theme/brio';
 import { Text } from '../../components/Text';
 import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Popover } from '../../components/Menu';
+import { useRemoveRecipe } from '../../lib/useRemoveRecipe';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -67,7 +68,8 @@ function RecipeScreen() {
   const toggleFavorite = useToggleFavorite();
   // `cooked`: opened from a stamp on the Wall, on that dinner's date.
   const { id, cooked: stampDate, book: fromBook } = useLocalSearchParams<{ id: string; cooked?: string; book?: string }>();
-  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry, toggleInCookbook } = useStore();
+  const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry, toggleInCookbook, hidden, showRecipe } = useStore();
+  const remove = useRemoveRecipe();
   const recipe = getRecipe(id);
   const openLink = useOpenLink();
   // Recipes this user imported from a link carry their creator's credit, always shown.
@@ -241,7 +243,11 @@ function RecipeScreen() {
     ...(usingOwnPhoto && !recipe.coverReplaced && recipe.importedImage ? [{ label: 'Use imported photo', icon: 'undo' as const, onPress: () => setRecipeImage(recipe.id, { uri: recipe.importedImage!.card }) }] : []),
     ...(recipe.custom && !imported && recipe.image ? [{ label: 'Change photo', icon: 'camera' as const, onPress: () => void pickOwnPhoto() }] : []),
     ...(imported ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
-    ...(recipe.custom ? [{ label: 'Delete recipe', hint: 'Deletes it everywhere, not only here', icon: 'trash' as const, destructive: true, apart: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id } }) }] : []),
+    recipe.custom
+      ? { label: 'Delete recipe', hint: 'Deletes it everywhere, not only here', icon: 'trash' as const, destructive: true, apart: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id, from: 'page' } }) }
+      : hidden.includes(recipe.id)
+        ? { label: 'Show in my recipes', icon: 'undo' as const, apart: true, onPress: () => showRecipe(recipe.id) }
+        : { label: 'Hide from my recipes', icon: 'close' as const, apart: true, onPress: () => { goBack(); remove(recipe); } },
   ];
 
   const light = !barSolid && !!recipe.image;

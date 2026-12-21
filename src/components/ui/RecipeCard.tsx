@@ -14,6 +14,7 @@ import type { Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
 import { duration, shortName } from '../../lib/text';
 import { useToggleFavorite } from '../../lib/useFavorite';
+import { useRemoveRecipe } from '../../lib/useRemoveRecipe';
 import { fadeInReduced, leave, listLayout, PRESS } from '../../motion';
 import { prefetchHero } from '../../lib/prefetch';
 import { pushOnce } from '../../lib/pushOnce';
@@ -112,6 +113,7 @@ function FavoriteHeart({ recipe }: { recipe: Recipe }) {
 export function CardMenu({ recipe, at, onClose, bookId }: { recipe: Recipe; at: { x: number; y: number } | null; onClose: () => void; /** Held inside this cookbook: adds "Remove from this cookbook". */ bookId?: string }) {
   const { cookbooks, toggleInCookbook } = useStore();
   const toast = useToast();
+  const remove = useRemoveRecipe();
   const book = bookId ? cookbooks.find((c) => c.id === bookId && c.recipeIds.includes(recipe.id)) : undefined;
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const toggleFavorite = useToggleFavorite();
@@ -130,6 +132,9 @@ export function CardMenu({ recipe, at, onClose, bookId }: { recipe: Recipe; at: 
         { label: 'Add to plan', icon: 'calendar', onPress: pick(() => pushOnce({ pathname: '/plan-picker', params: { recipe: recipe.id } })) },
         { label: fav ? 'Remove from favorites' : 'Favorite', icon: fav ? 'heartFill' : 'heart', onPress: pick(() => toggleFavorite(recipe.id)) },
         ...(book ? [{ label: 'Remove from this cookbook', hint: 'Stays in your recipes', icon: 'close' as const, onPress: pick(() => { toggleInCookbook(book.id, recipe.id); toast({ message: `Removed from ${shortName(book.name, 16)}`, icon: 'book', tone: 'info' }); }) }] : []),
+        recipe.custom
+          ? { label: 'Delete recipe', icon: 'trash', danger: true, onPress: pick(() => pushOnce({ pathname: '/delete-recipe', params: { id: recipe.id } })) }
+          : { label: 'Hide from my recipes', icon: 'close', onPress: pick(() => remove(recipe)) },
       ]}
     />
   );

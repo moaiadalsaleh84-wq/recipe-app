@@ -8,7 +8,7 @@ import { duration } from './text';
  * how often you made each one, and the line for its card.
  */
 export function useMyRecipes() {
-  const { customRecipes, favorites, cooked, getRecipe } = useStore();
+  const { customRecipes, favorites, cooked, getRecipe, hidden } = useStore();
   const times = useMemo(() => {
     const m = new Map<string, number>();
     for (const c of cooked) m.set(c.recipeId, (m.get(c.recipeId) ?? 0) + 1);
@@ -17,13 +17,13 @@ export function useMyRecipes() {
   const mine = useMemo(() => {
     const out = new Map<string, Recipe>();
     const add = (r: Recipe | undefined) => {
-      if (r && !out.has(r.id)) out.set(r.id, r);
+      if (r && !out.has(r.id) && !hidden.includes(r.id)) out.set(r.id, r);
     };
     customRecipes.forEach(add);
     favorites.forEach((id) => add(getRecipe(id)));
     cooked.forEach((c) => add(getRecipe(c.recipeId)));
     return [...out.values()];
-  }, [customRecipes, favorites, cooked, getRecipe]);
+  }, [customRecipes, favorites, cooked, getRecipe, hidden]);
   /** Time · level, like every other card (and how often you made it). */
   const meta = (r: Recipe) => {
     const n = times.get(r.id) ?? 0;

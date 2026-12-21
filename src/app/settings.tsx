@@ -25,7 +25,7 @@ export default function Settings() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { units, setUnits, pro, profile, setProfile, goals, setGoals } = useStore();
+  const { units, setUnits, pro, profile, setProfile, goals, setGoals, hidden } = useStore();
   const reminder = profile.reminder ?? { enabled: false, time: '18:00' };
   const { isPro, trialDaysLeft, offerPro } = useProGate();
   const toggle = (value: boolean, onValueChange: (on: boolean) => void, label: string, testID: string) => (
@@ -73,6 +73,12 @@ export default function Settings() {
           <Row label="Diet" value={picked(HOW_EAT, profile.diets) || 'Everything'} onPress={() => router.push('/your-week')} testID="diet-setting" />
           <Row label="Avoid" value={picked(AVOID, profile.diets) || 'Nothing'} onPress={() => router.push('/your-week')} testID="avoid-setting" />
         </Group>
+
+        {hidden.length > 0 && (
+          <Group title="Recipes">
+            <Row label="Hidden recipes" value={String(hidden.length)} onPress={() => router.push('/hidden-recipes')} testID="hidden-row" />
+          </Group>
+        )}
 
         <Group title="About">
           <Row label="Privacy" onPress={() => router.push('/privacy')} />

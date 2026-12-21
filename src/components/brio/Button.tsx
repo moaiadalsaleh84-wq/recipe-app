@@ -5,14 +5,15 @@ import { usePress } from '../../motion';
 import { color, radius, type } from '../../theme/brio';
 import { Text } from '../Text';
 
-/** black: the main action. outline: the second one. butter: the main action on a black screen. onButter: the second one on a butter page. */
-export type ButtonKind = 'black' | 'outline' | 'butter' | 'onButter';
+/** danger: deletes something. black: the main action. outline: the second one. butter: the main action on a black screen. onButter: the second one on a butter page. */
+export type ButtonKind = 'black' | 'outline' | 'butter' | 'onButter' | 'danger';
 
 const KINDS = {
   black: { face: color.ink, lip: '#3A3A3A', text: color.paper, border: undefined },
   outline: { face: color.paper, lip: color.ink, text: color.ink, border: color.ink },
   butter: { face: color.butter, lip: '#B98F00', text: color.ink, border: undefined },
   onButter: { face: color.butter, lip: color.ink, text: color.ink, border: color.ink },
+  danger: { face: '#C4210C', lip: color.ink, text: color.paper, border: undefined },
 } as const;
 const OFF = '#D9D6CF';
 /** How far the face drops onto its lip when pressed. */

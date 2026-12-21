@@ -7,7 +7,7 @@
  *   toast({ message: 'Saved to your recipes', action: { label: 'Open', onPress: open } })
  *
  * Keep the text to ONE line on a small phone: about 34 characters, or 23 next to a button; put names
- * through shortName() (lib/text). Never an "Undo": small actions just happen.
+ * through shortName() (lib/text). "Undo" only after deleting or hiding a recipe: small actions just happen.
  *
  * A small pill (an icon and one line), gone in under 2 s. It never covers a title or a button: on the tabs it
  * sits just above the tab bar (swipe it sideways to dismiss); on other pages, below the buttons at the top
