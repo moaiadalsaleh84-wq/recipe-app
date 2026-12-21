@@ -52,19 +52,15 @@ export default function Today() {
   const [under, setUnder] = useState(false);
 
   const { maxMinutes } = answersOf(profile);
-  const week = thisWeek;
   const today = dayKey(now);
   const run = weeksInRow(cooked.map((c) => c.date), now);
-  const doneToday = getRecipe(week.find((d) => dayKey(d.date) === today)?.cooked);
+  const doneToday = getRecipe(thisWeek.find((d) => dayKey(d.date) === today)?.cooked);
   const cookedIds = new Set(cooked.map((c) => c.recipeId));
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
   const name = profile.name.trim().split(/\s+/)[0];
   const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 2);
   // A proper photo on every phone (it was a thin strip on a small one): wide as the page allows, never more than 214.
   const picHeight = Math.round(Math.min(214, (Math.min(width, 500) - 32) * 0.62));
-  // All seven days must fit side by side, also on a small phone.
-  const plate = Math.min(40, day - 3);
-  const round = { width: plate, height: plate, borderRadius: plate / 2 };
 
   const save = () => (canImport ? router.push('/import') : showPaywall('imports'));
   const open = (r: Recipe) => router.push({ pathname: '/recipe/[id]', params: { id: r.id } });
@@ -99,34 +95,41 @@ export default function Today() {
             <Text style={[type.xxl, styles.title, compact && styles.titleSmall]} accessibilityRole="header">
               {name ? `What’s for dinner, ${name}?` : 'What’s for dinner?'}
             </Text>
-            <View style={[styles.week, compact && { marginTop: 12 }]}>
-              {week.map((d) => {
+            {next && <Text style={styles.nextWeek}>Next week</Text>}
+            <View style={[styles.week, compact && { marginTop: 12 }, next && { marginTop: 6 }]}>
+              {days.map((d) => {
                 const key = dayKey(d.date);
                 const isToday = key === today;
-                const dish = getRecipe(d.cooked);
+                const eaten = getRecipe(d.cooked);
+                const dish = eaten ?? d.recipe;
                 const circle = { width: day, height: day, borderRadius: day / 2 };
+                // A cooked night opens its recipe; a night from today on opens the chooser. A day gone by has nothing to choose.
+                const tap = eaten ? () => open(eaten) : key < today ? undefined : () => router.push({ pathname: '/night', params: { date: key } });
+                const label = `${DAY_LONG[d.date.getDay()]} ${d.date.getDate()}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : d.cooking ? 'no dinner yet' : 'night off'}`;
                 return (
-                  <View key={key} style={[styles.day, { width: day }]} accessible accessibilityLabel={`${DAY_LONG[d.date.getDay()]} ${d.date.getDate()}${dish ? `, cooked ${dish.title}` : d.cooking ? ', a cooking night' : ', night off'}`}>
+                  <PressableScale haptic="tap" key={key} disabled={!tap} dimWhenDisabled={false} onPress={tap} style={[styles.day, { width: day }]} accessibilityRole={tap ? 'button' : 'text'} accessibilityLabel={label} testID={tap ? 'today-ahead' : undefined}>
                     {dish ? (
-                      <View>
-                        <Plate source={photoOf(dish, 'square')} size={day} name={dish.title} />
-                        <View style={styles.tick}>
-                          <Tick size={12} color="#fff" />
-                        </View>
+                      <View style={isToday && !eaten && [styles.ring, { borderRadius: day / 2 }]}>
+                        <Plate source={photoOf(dish, 'square')} size={isToday && !eaten ? day - 5 : day} name={dish.title} />
+                        {!!eaten && (
+                          <View style={styles.tick}>
+                            <Tick size={12} color="#fff" />
+                          </View>
+                        )}
                       </View>
-                    ) : isToday ? (
-                      <View style={[circle, styles.tonight]}>
-                        <Text maxFontSizeMultiplier={1} style={[type.m, styles.question]}>?</Text>
+                    ) : d.cooking ? (
+                      <View style={[circle, isToday ? styles.tonight : styles.slot]}>
+                        <Text maxFontSizeMultiplier={1} style={[type.m, styles.question]}>{isToday ? '?' : '+'}</Text>
                       </View>
                     ) : (
-                      <View style={[circle, styles.empty, !d.cooking && { opacity: 0.55 }]}>
-                        <Text maxFontSizeMultiplier={1} style={styles.number}>{d.date.getDate()}</Text>
+                      <View style={[circle, styles.off, isToday && styles.ring]}>
+                        <Text maxFontSizeMultiplier={1} style={styles.offText}>Off</Text>
                       </View>
                     )}
                     <Text maxFontSizeMultiplier={1} style={[styles.dayName, isToday && { color: color.ink }, { width: day + 14 }]}>
-                      {isToday ? (dish ? 'Today' : 'Tonight') : DAY_NAMES[d.date.getDay()]}
+                      {isToday ? (eaten ? 'Today' : 'Tonight') : DAY_NAMES[d.date.getDay()]}
                     </Text>
-                  </View>
+                  </PressableScale>
                 );
               })}
             </View>
@@ -194,48 +197,6 @@ export default function Today() {
                 </View>
               </>
             )}
-          {(days.some((d) => d.recipe || d.cooked) || days.some((d) => profile.picks?.[dayKey(d.date)])) && (
-            <View style={styles.ahead}>
-              <Text style={type.s} accessibilityRole="header">
-                {next ? 'Next week' : 'This week'}
-              </Text>
-              <View style={styles.aheadRow}>
-                {days.map((d) => {
-                  const eaten = getRecipe(d.cooked);
-                  const dish = eaten ?? d.recipe;
-                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : d.cooking ? 'no dinner yet' : 'off'}`;
-                  // A cooked night opens its recipe; a night from today on opens the chooser. A day gone by has nothing to choose.
-                  const past = dayKey(d.date) < today;
-                  const tap = eaten ? () => open(eaten) : past ? undefined : () => router.push({ pathname: '/night', params: { date: dayKey(d.date) } });
-                  return (
-                    <PressableScale haptic="tap" key={dayKey(d.date)} disabled={!tap} onPress={tap} style={[styles.aheadDay, { width: day }]} accessibilityRole={tap ? 'button' : 'text'} accessibilityLabel={label} testID={tap ? 'today-ahead' : undefined}>
-                      {dish ? (
-                        <View>
-                          <Plate source={photoOf(dish, 'square')} size={plate} name={dish.title} />
-                          {!!eaten && (
-                            <View style={styles.tick}>
-                              <Tick size={12} color="#fff" />
-                            </View>
-                          )}
-                        </View>
-                      ) : d.cooking ? (
-                        <View style={[styles.off, styles.slot, round]}>
-                          <Text maxFontSizeMultiplier={1} style={styles.plus}>+</Text>
-                        </View>
-                      ) : (
-                        <View style={[styles.off, round]}>
-                          <Text maxFontSizeMultiplier={1} style={styles.offText}>Off</Text>
-                        </View>
-                      )}
-                      <Text maxFontSizeMultiplier={1} style={[styles.aheadName, !dish && styles.mute]}>
-                        {DAY_NAMES[d.date.getDay()]}
-                      </Text>
-                    </PressableScale>
-                  );
-                })}
-              </View>
-            </View>
-          )}
         </View>
 
         {waiting.length > 0 && (
@@ -309,9 +270,13 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 },
   day: { alignItems: 'center', gap: 7 },
   dayName: { textAlign: 'center', fontSize: 12, fontWeight: '600', color: BUTTER_INK },
-  empty: { borderWidth: 2, borderColor: 'rgba(92,71,0,0.22)', alignItems: 'center', justifyContent: 'center' },
-  number: { ...type.s, fontSize: 16, color: 'rgba(92,71,0,0.6)' },
+  nextWeek: { marginTop: 14, fontSize: 13, fontWeight: '700', color: BUTTER_INK },
   tonight: { backgroundColor: '#fff', borderWidth: 2.5, borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  ring: { borderWidth: 2.5, borderColor: color.ink },
+  off: { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  offText: { fontSize: 12, fontWeight: '600', color: color.ink2 },
+  // A cooking night still without a dish, as in Your first week.
+  slot: { borderWidth: 2, borderStyle: 'dashed', borderColor: BUTTER_INK, alignItems: 'center', justifyContent: 'center' },
   question: { color: color.ink },
   tick: { position: 'absolute', right: -5, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: color.tomato, borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   goal: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, marginBottom: 18 },
@@ -337,15 +302,6 @@ const styles = StyleSheet.create({
   mute: { color: color.ink2 },
   bold: { fontWeight: '600' },
   hint: { textAlign: 'center', marginTop: 12 },
-  ahead: { marginTop: 18 },
-  aheadRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  aheadDay: { alignItems: 'center', gap: 6 },
-  off: { backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
-  offText: { fontSize: 12, fontWeight: '600', color: color.ink3 },
-  // A cooking night still without a dish, as in Your first week.
-  slot: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: color.line },
-  plus: { fontSize: 18, fontWeight: '600', color: color.ink3 },
-  aheadName: { fontSize: 12, fontWeight: '600', color: color.ink },
   waiting: { marginTop: 28 },
   waitingHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   row: { gap: 14, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
