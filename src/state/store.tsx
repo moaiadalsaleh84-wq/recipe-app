@@ -31,6 +31,7 @@ import { withDishes } from '../lib/cookedDish';
 import { swapPicture } from '../lib/coverSwap';
 import { pantryPopRecipes } from '../data/pantryPop';
 import { withoutDuplicates } from '../lib/pantryPopImport';
+import { removeFrom, restoreTo } from '../lib/removeRecipe';
 import { normalizeSourceUrl, removeDuplicateImports } from '../lib/sourceLink';
 
 /** Everything that survives an app restart. */
@@ -65,6 +66,8 @@ type Saved = {
   freezes: string[];
   /** Your own photo of a dish, shown as that recipe's cover (recipe id → photo). Taken after cooking; the recipe keeps its own picture. */
   covers: Record<string, string>;
+  /** Our own recipes you hid from your recipes (Settings shows them again). */
+  hidden: string[];
 };
 
 const STORAGE_KEY = 'recipe-app-state-v1';
@@ -92,6 +95,7 @@ const initialSaved: Saved = {
   leftovers: [],
   freezes: [],
   covers: {},
+  hidden: [],
 };
 
 /** What the free version includes. `customRecipes` counts recipes written by hand, not imports. */
@@ -138,7 +142,10 @@ type Store = Saved & {
   rememberDiscover: (r: Recipe) => void;
   /** Hand-written recipes, the ones the free limit counts. */
   manualRecipeCount: number;
-  deleteRecipe: (id: string) => void;
+  /** Deletes your recipe, or hides one of ours. Returns the Undo. */
+  removeRecipe: (id: string) => () => void;
+  /** A hidden recipe back in your recipes. */
+  showRecipe: (id: string) => void;
   /** A recipe saved from Discover, heart off: out of your recipes, but never deleted. */
   unsaveRecipe: (id: string) => void;
   /** The heart on again: brings back the copy you took out (its id), or null if there is none. */
@@ -266,19 +273,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // whose title is already used is skipped: the existing one wins.
   // Taken out of your recipes with the heart: hidden everywhere, but your notes, plan and history keep it.
   const customRecipes = useMemo(() => (saved.customRecipes.some((r) => r.unsaved) ? saved.customRecipes.filter((r) => !r.unsaved) : saved.customRecipes), [saved.customRecipes]);
-  const allRecipes = useMemo(() => {
+  const everyRecipe = useMemo(() => {
     const existing = [...customRecipes, ...builtInRecipes];
     const all = [...existing, ...withoutDuplicates(pantryPopRecipes, existing).kept];
     // A dish you photographed after cooking wears your photo; its own picture is kept for switching back.
     return all.map((r) => (saved.covers[r.id] ? { ...r, image: { uri: saved.covers[r.id] }, photoCrop: undefined, coverReplaced: { image: r.image } } : r));
   }, [customRecipes, saved.covers]);
+  const allRecipes = useMemo(() => (saved.hidden.length ? everyRecipe.filter((r) => !saved.hidden.includes(r.id)) : everyRecipe), [everyRecipe, saved.hidden]);
   // Discover recipes opened but not saved: kept in memory only (never saved to the phone), so the
   // recipe page and Cook Mode can show them like any other recipe.
   const byId = useMemo(() => {
     const m = new Map<string, Recipe>();
-    for (const r of allRecipes) if (!m.has(r.id)) m.set(r.id, r);
+    for (const r of everyRecipe) if (!m.has(r.id)) m.set(r.id, r);
     return m;
-  }, [allRecipes]);
+  }, [everyRecipe]);
   const [discovered, setDiscovered] = useState<Record<string, Recipe>>({});
   const rememberDiscover = useCallback((r: Recipe) => setDiscovered((d) => (d[r.id] === r ? d : { ...d, [r.id]: r })), []);
   const getRecipe = useCallback((id: string | undefined) => {
@@ -348,26 +356,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const removePantry = useCallback((name: string) => update((s) => ({ pantry: s.pantry.filter((p) => p !== name) })), [update]);
   const restorePantry = useCallback((items: string[]) => update(() => ({ pantry: items })), [update]);
 
-  const deleteRecipe = useCallback(
-    (id: string) =>
+  const removeRecipe = useCallback(
+    (id: string) => {
+      let before: Saved | undefined;
       update((s) => {
-        const plan: WeekPlan = {};
-        for (const [day, p] of Object.entries(s.plan)) {
-          plan[Number(day)] = Object.fromEntries(Object.entries(p).filter(([, rid]) => rid !== id));
-        }
-        const gone = s.customRecipes.filter((r) => r.id === id);
-        return {
-          // Its dinners on the Wall keep its name and picture.
-          cooked: gone.length ? withDishes(s.cooked, gone) : s.cooked,
-          customRecipes: s.customRecipes.filter((r) => r.id !== id),
-          covers: without(s.covers, id),
-          favorites: s.favorites.filter((x) => x !== id),
-          cookbooks: s.cookbooks.map((c) => ({ ...c, recipeIds: c.recipeIds.filter((x) => x !== id) })),
-          plan,
-        };
-      }),
+        before = s;
+        return removeFrom(s, id);
+      });
+      return () => {
+        if (before) update((s) => restoreTo(s, before!, id));
+      };
+    },
     [update],
   );
+  const showRecipe = useCallback((id: string) => update((s) => ({ hidden: s.hidden.filter((x) => x !== id) })), [update]);
 
   /** Saves edits to one of your own recipes (imported or written). */
   const updateRecipe = useCallback(
@@ -443,7 +445,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleFavorite = useCallback(
     (id: string) => {
       const next = !saved.favorites.includes(id);
-      update((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [id, ...s.favorites] }));
+      update((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [id, ...s.favorites], hidden: s.hidden.filter((x) => x !== id) }));
       return next;
     },
     [saved.favorites, update],
@@ -577,7 +579,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       leftToBuy,
       rememberDiscover,
       manualRecipeCount,
-      deleteRecipe,
+      removeRecipe,
+      showRecipe,
       unsaveRecipe,
       restoreRecipe,
       setRecipeImage,
@@ -610,7 +613,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearCompleted,
     }),
     [
-      saved, customRecipes, hydrated, setProfile, completeOnboarding, restartOnboarding, setPro, markImportHintSeen, markUpkeepDone, markUpkeepTried, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, deleteRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
+      saved, customRecipes, hydrated, setProfile, completeOnboarding, restartOnboarding, setPro, markImportHintSeen, markUpkeepDone, markUpkeepTried, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, removeRecipe, showRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted,
