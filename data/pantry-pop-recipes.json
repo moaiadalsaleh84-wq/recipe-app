@@ -1224,7 +1224,7 @@
         },
         {
           "id": "go",
-          "name": "Green onion",
+          "name": "Spring onion",
           "quantity": 1,
           "unit": "piece",
           "note": "sliced"
@@ -1239,7 +1239,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Rinse the rice and cook it with water according to the package, then let it rest covered.",
+          "text": "Rinse the rice and cook it with water according to the packet, then let it rest covered.",
           "ingredientIds": [
             "rice"
           ],
@@ -1282,7 +1282,7 @@
         },
         {
           "n": 6,
-          "text": "Fill bowls with rice, then salmon, edamame, cucumber and avocado. Spoon over any leftover glaze and top with green onion and sesame seeds.",
+          "text": "Fill bowls with rice, then salmon, edamame, cucumber and avocado. Spoon over any leftover glaze and top with spring onion and sesame seeds.",
           "ingredientIds": [
             "cuc",
             "avo",
