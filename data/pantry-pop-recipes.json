@@ -1961,7 +1961,8 @@
           "id": "gran",
           "name": "Granola",
           "quantity": 60,
-          "unit": "g"
+          "unit": "g",
+          "note": "check it has no honey or milk"
         },
         {
           "id": "straw",
