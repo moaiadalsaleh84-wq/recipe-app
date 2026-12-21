@@ -4,7 +4,6 @@
  */
 export type TipKey = 'chicken' | 'rice' | 'pasta' | 'egg' | 'potato' | 'tomato' | 'mushroom' | 'cheese' | 'pastry' | 'chocolate' | 'pepper' | 'any';
 
-const chicken = /\bchicken\b/;
 const rice = /\brice\b(?! (vinegar|wine|noodle|paper|flour))/;
 const pasta = /\b(pasta|spaghetti|penne|linguine|fusilli|rigatoni|tagliatelle|fettuccine|macaroni|orzo)\b/;
 const cheese = /\b(cheese|parmesan|feta|mozzarella|cheddar)\b/;
