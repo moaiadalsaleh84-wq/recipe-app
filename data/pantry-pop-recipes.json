@@ -2754,7 +2754,7 @@
         },
         {
           "n": 2,
-          "text": "Sear in very hot oil on the first side.",
+          "text": "Sear in very hot oil on the first side for about 3 minutes.",
           "ingredientIds": [
             "oil"
           ],
@@ -2762,7 +2762,7 @@
         },
         {
           "n": 3,
-          "text": "Flip, add the butter, garlic and thyme and spoon it over.",
+          "text": "Flip, add the butter, garlic and thyme and spoon it over for about 3 minutes.",
           "ingredientIds": [
             "but",
             "gar",
@@ -2772,7 +2772,7 @@
         },
         {
           "n": 4,
-          "text": "Rest before slicing against the grain.",
+          "text": "Rest for about 5 minutes before slicing against the grain.",
           "ingredientIds": [],
           "timerSeconds": 300
         }
