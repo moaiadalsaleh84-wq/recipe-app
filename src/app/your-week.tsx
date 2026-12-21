@@ -105,9 +105,16 @@ export default function YourWeek() {
         return (
           <View key={d.date.getDate()} style={styles.planned} testID="week-day">
             <Text style={[type.callout, styles.plannedDay]}>{`${DAY_NAMES[d.date.getDay()]} ${d.date.getDate()}`}</Text>
-            <Text style={[type.callout, { flex: 1 }, !dish && styles.mute]} numberOfLines={1}>
-              {dish ? dish.title : d.cooking ? 'Nothing fits your diet' : 'Night off'}
-            </Text>
+            {!dish && d.cooking ? (
+              <View style={{ flex: 1 }}>
+                <Text style={type.callout}>Pick a recipe</Text>
+                <Text style={[type.footnote, styles.mute]}>Nothing here fits yet</Text>
+              </View>
+            ) : (
+              <Text style={[type.callout, { flex: 1 }, !dish && styles.mute]} numberOfLines={1}>
+                {dish ? dish.title : 'Night off'}
+              </Text>
+            )}
           </View>
         );
       })}
