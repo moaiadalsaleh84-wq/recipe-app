@@ -50,7 +50,7 @@ const words: [RegExp, FoodKind][] = [
   [/\boil\b/i, 'oil'],
   [/\bvanilla/i, 'vanilla'],
   [/\bcinnamon/i, 'cinnamon'],
-  [/\bmasala|\bturmeric|\bcumin|\bmustard seed|\bsaffron|\bspice|\bchilli|\bchili|\bpaprika|\bcurry powder|\bseeds?\b|\bpepper(corns)?\b/i, 'spice'],
+  [/\bmasala|\bturmeric|\bcumin|\bmustard seed|\bsaffron|\bspice|\bchilli|\bchili|\bpaprika|\bcurry powder|\bsalt\b(?!ed)|\bseeds?\b|\bpepper(corns)?\b/i, 'spice'],
   [/\bbuns?\b|\brolls?\b|\bbrioche/i, 'bun'],
   [/\bpastry|\bcroissant/i, 'pastry'],
   [/\bcake\b|\bsponge\b/i, 'cake'],
