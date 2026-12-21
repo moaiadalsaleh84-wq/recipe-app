@@ -1072,9 +1072,10 @@
         },
         {
           "id": "parm",
-          "name": "Grated parmesan",
+          "name": "Parmesan (or a vegetarian hard cheese)",
           "quantity": 30,
-          "unit": "g"
+          "unit": "g",
+          "note": "grated"
         },
         {
           "id": "basil",
@@ -1864,9 +1865,10 @@
         },
         {
           "id": "parm",
-          "name": "Grated parmesan",
+          "name": "Parmesan (or a vegetarian hard cheese)",
           "quantity": 10,
-          "unit": "g"
+          "unit": "g",
+          "note": "grated"
         }
       ],
       "steps": [

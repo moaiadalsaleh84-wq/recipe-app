@@ -145,7 +145,7 @@ export const recipes: Recipe[] = [
       { id: 'cream', name: 'Double cream', quantity: 100, unit: 'ml', aisle: 'Dairy & Eggs' },
       { id: 'garlic', name: 'Garlic cloves', quantity: 2, unit: '', aisle: 'Produce' },
       { id: 'mozzarella', name: 'Mozzarella', quantity: 200, unit: 'g', aisle: 'Dairy & Eggs' },
-      { id: 'parmesan', name: 'Parmesan', quantity: 40, unit: 'g', aisle: 'Dairy & Eggs' },
+      { id: 'parmesan', name: 'Parmesan (or a vegetarian hard cheese)', quantity: 40, unit: 'g', aisle: 'Dairy & Eggs' },
       { id: 'olive-oil', name: 'Olive oil', quantity: 1, unit: 'tbsp', aisle: 'Pantry' },
     ],
     steps: [
