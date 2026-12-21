@@ -179,7 +179,7 @@ export const recipes: Recipe[] = [
     ],
     steps: [
       'Boil the eggs for 6 and a half minutes, cool them in cold water and peel.',
-      'Simmer the stock with the sliced ginger, garlic and soy sauce. Add the chicken thighs and poach for 15 minutes.',
+      'Simmer the stock with the sliced ginger, garlic and soy sauce. Add the chicken thighs and poach for 15 minutes, until cooked through.',
       'Lift out the chicken thighs and slice them. Cook the ramen noodles in the hot stock for 3 minutes.',
       'Fill two bowls with the noodles and stock. Top with the sliced chicken thighs, halved eggs and spring onions.',
     ],
