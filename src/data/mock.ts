@@ -311,7 +311,7 @@ export const recipes: Recipe[] = [
     tags: ['High protein', 'One pan', 'Comfort food'],
     ingredients: [
       { id: 'chicken-thigh', name: 'Chicken thighs', quantity: 600, unit: 'g', aisle: 'Meat & Fish' },
-      { id: 'green-paste', name: 'Thai green curry paste', quantity: 3, unit: 'tbsp', aisle: 'Pantry' },
+      { id: 'green-paste', name: 'Thai green curry paste', quantity: 3, unit: 'tbsp', aisle: 'Pantry', note: 'check it has no shrimp paste' },
       { id: 'coconut', name: 'Coconut milk', quantity: 400, unit: 'ml', aisle: 'Pantry' },
       { id: 'green-beans', name: 'Green beans', quantity: 200, unit: 'g', aisle: 'Produce' },
       { id: 'fish-sauce', name: 'Fish sauce', quantity: 1, unit: 'tbsp', aisle: 'Pantry' },
