@@ -2086,7 +2086,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Toast the bread and butter it.",
+          "text": "Toast the bread for about 3 minutes and butter it.",
           "ingredientIds": [
             "bread",
             "but"
@@ -2103,7 +2103,7 @@
         },
         {
           "n": 3,
-          "text": "Fry the eggs until the whites are set and the yolks still runny.",
+          "text": "Fry the eggs for about 4 minutes, until the whites are set and the yolks still runny.",
           "ingredientIds": [
             "egg"
           ],
