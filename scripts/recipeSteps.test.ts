@@ -33,6 +33,7 @@ test('a word two ingredients share never matches on its own', () => {
 test('a tip sentence is split out as a pro move; one-sentence steps stay whole', () => {
   assert.deepEqual(splitTip('Boil the pasta for 8 minutes. Keep a cup of the water.'), { main: 'Boil the pasta for 8 minutes.', tip: 'Keep a cup of the water.' });
   assert.deepEqual(splitTip('Keep stirring for 2 minutes.'), { main: 'Keep stirring for 2 minutes.', tip: null });
+  assert.deepEqual(splitTip('Fry the chicken. Tip: use a very hot pan.'), { main: 'Fry the chicken.', tip: 'Use a very hot pan.' });
 });
 
 for (const r of recipes) {

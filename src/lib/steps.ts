@@ -96,7 +96,7 @@ export function warnStepProblems(title: string, steps: string[], ingredients: In
 }
 
 /** Words that mark a tip: "keep some pasta water", "save the pan juices", "reserve a cup". */
-const TIP = /\b(keep|save|reserve|set aside|tip:|don['’]t|do not)\b/i;
+const TIP = /\b(keep|save|reserve|set aside|don['’]t|do not)\b|\btip:/i;
 
 /**
  * Splits a step into the main instruction and an optional tip, so Cook Mode can show the tip in
