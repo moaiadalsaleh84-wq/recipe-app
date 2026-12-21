@@ -321,8 +321,8 @@ export const recipes: Recipe[] = [
     ],
     steps: [
       'Fry the curry paste in the oil for 1 minute.',
-      'Add the chicken pieces and fry for 5 minutes.',
-      'Pour in the coconut milk and simmer for 10 minutes.',
+      'Cut the chicken into bite-size pieces. Add the chicken and fry for 5 minutes.',
+      'Pour in the coconut milk and simmer for 10 minutes, until the chicken is cooked through.',
       'Add the beans and cook for 5 minutes, then stir in the fish sauce, lime juice and basil. Serve with rice.',
     ],
   },
