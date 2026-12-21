@@ -1247,7 +1247,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Rinse the rice and cook it with water according to the packet, then let it rest covered.",
+          "text": "Rinse the rice and cook it with water according to the packet, then let it rest covered, about 15 minutes in all.",
           "ingredientIds": [
             "rice"
           ],
@@ -1266,7 +1266,7 @@
         },
         {
           "n": 3,
-          "text": "Put the salmon on a lined tray, rub with the oil and salt, and bake.",
+          "text": "Put the salmon on a lined tray, rub with the oil and salt, and bake for about 8 minutes.",
           "ingredientIds": [
             "sal",
             "oil",
@@ -1276,13 +1276,13 @@
         },
         {
           "n": 4,
-          "text": "Brush the salmon thickly with the glaze and bake until it flakes easily.",
+          "text": "Brush the salmon thickly with the glaze and bake for about 4 minutes, until it flakes easily.",
           "ingredientIds": [],
           "timerSeconds": 240
         },
         {
           "n": 5,
-          "text": "Meanwhile, boil the edamame until tender, then drain.",
+          "text": "Meanwhile, boil the edamame for about 3 minutes, until tender, then drain.",
           "ingredientIds": [
             "eda"
           ],
