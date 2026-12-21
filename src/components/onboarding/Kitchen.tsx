@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { recipePhotos } from '../../data/recipePhotos';
 import type { Recipe } from '../../data/mock';
-import { clock, ideaTime, minutesOf } from '../../lib/dinnerTime';
+import { clock, ideaTime, minutesOf, SLOTS, slotAt } from '../../lib/dinnerTime';
 import { haptics } from '../../lib/haptics';
 import { fitsDiet } from '../../lib/onboardingPicks';
 import { color, type } from '../../theme/brio';
@@ -164,8 +164,6 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
   );
 }
 
-/** 16:00 to 22:00, every half hour. */
-const SLOTS = Array.from({ length: 13 }, (_, i) => clock(16 * 60 + i * 30));
 const NIGHTS = [2, 3, 4, 5, 6, 7];
 
 /** The daily idea as it looks when it arrives. */
@@ -205,12 +203,13 @@ export function When({ dinner, onDinner, nights, onNights, ideas }: { dinner: st
   const ROW = compact ? 46 : 56;
   const list = useRef<ScrollViewInstance>(null);
   const [start] = useState(() => Math.max(0, SLOTS.indexOf(dinner)) * ROW);
-  // Only a finger dragging the wheel (or tapping a time) changes the answer. The wheel also scrolls by itself
-  // while it places itself or the page is laid out again, and that must never be saved.
-  const dragging = useRef(false);
+  // Once a finger has moved the wheel, wherever it comes to rest is the answer: what it shows is what's saved. Its own
+  // scrolling while it places itself (and the glide to a tapped time) is never saved.
+  const finger = useRef(false);
   const scrolled = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const slot = SLOTS[Math.max(0, Math.min(SLOTS.length - 1, Math.round(e.nativeEvent.contentOffset.y / ROW)))];
-    if (!dragging.current || slot === dinner) return;
+    if (!finger.current) return;
+    const slot = slotAt(e.nativeEvent.contentOffset.y, ROW);
+    if (slot === dinner) return;
     haptics.select();
     onDinner(slot);
   };
@@ -226,25 +225,20 @@ export function When({ dinner, onDinner, nights, onNights, ideas }: { dinner: st
           snapToInterval={ROW}
           decelerationRate="fast"
           contentOffset={{ x: 0, y: start }}
-          onLayout={() => list.current?.scrollTo({ y: start, animated: false })}
+          // Laid out again: back to the saved time, not the one it opened on.
+          onLayout={() => {
+            finger.current = false;
+            list.current?.scrollTo({ y: Math.max(0, SLOTS.indexOf(dinner)) * ROW, animated: false });
+          }}
           onScroll={scrolled}
-          onScrollBeginDrag={() => (dragging.current = true)}
-          onMomentumScrollEnd={(e) => {
-            scrolled(e);
-            dragging.current = false;
-          }}
-          onScrollEndDrag={(e) => {
-            // A flick goes on to momentum, which finishes it.
-            if (Math.abs(e.nativeEvent.velocity?.y ?? 0) > 0.05) return;
-            scrolled(e);
-            dragging.current = false;
-          }}
+          onScrollBeginDrag={() => (finger.current = true)}
+          onMomentumScrollEnd={scrolled}
           scrollEventThrottle={16}
           contentContainerStyle={{ paddingVertical: ROW }}
           testID="ob-wheel">
           {SLOTS.map((s, i) => (
             <Pressable key={s} style={[styles.slot, { height: ROW }]} onPress={() => {
-              dragging.current = false;
+              finger.current = false;
               haptics.select();
               onDinner(s);
               list.current?.scrollTo({ y: i * ROW, animated: true });

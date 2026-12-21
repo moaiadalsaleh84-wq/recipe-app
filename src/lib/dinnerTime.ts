@@ -13,3 +13,8 @@ export const minutesOf = (hhmm: string) => {
 
 /** The daily idea comes an hour before dinner. */
 export const ideaTime = (dinner: string) => clock(minutesOf(dinner) - 60);
+
+/** The wheel's times: 16:00 to 22:00, every half hour. */
+export const SLOTS = Array.from({ length: 13 }, (_, i) => clock(16 * 60 + i * 30));
+/** The time under the middle of the wheel when it has scrolled `y` points with rows `row` high. */
+export const slotAt = (y: number, row: number) => SLOTS[Math.max(0, Math.min(SLOTS.length - 1, Math.round(y / row)))];
