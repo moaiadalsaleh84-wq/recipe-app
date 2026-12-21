@@ -147,6 +147,7 @@ export const recipes: Recipe[] = [
       { id: 'mozzarella', name: 'Mozzarella', quantity: 200, unit: 'g', aisle: 'Dairy & Eggs' },
       { id: 'parmesan', name: 'Parmesan (or a vegetarian hard cheese)', quantity: 40, unit: 'g', aisle: 'Dairy & Eggs' },
       { id: 'olive-oil', name: 'Olive oil', quantity: 1, unit: 'tbsp', aisle: 'Pantry' },
+      { id: 'salt', name: 'Salt', quantity: 1, unit: 'tbsp', aisle: 'Pantry' },
     ],
     steps: [
       'Turn the oven on to 220°C. Boil the penne in salted water for 9 minutes, then drain.',
@@ -231,6 +232,8 @@ export const recipes: Recipe[] = [
       { id: 'passata', name: 'Passata', quantity: 500, unit: 'g', aisle: 'Pantry' },
       { id: 'garam-masala', name: 'Garam masala', quantity: 2, unit: 'tsp', aisle: 'Pantry' },
       { id: 'cream', name: 'Double cream', quantity: 100, unit: 'ml', aisle: 'Dairy & Eggs' },
+      { id: 'salt', name: 'Salt', quantity: 0.5, unit: 'tsp', aisle: 'Pantry' },
+      { id: 'rice', name: 'Basmati rice', quantity: 300, unit: 'g', aisle: 'Pantry' },
     ],
     steps: [
       'Mix the chicken with the yogurt, garam masala and a little salt. Leave it for 15 minutes.',
@@ -260,6 +263,7 @@ export const recipes: Recipe[] = [
       { id: 'garlic', name: 'Garlic cloves', quantity: 2, unit: '', aisle: 'Produce' },
       { id: 'olive-oil', name: 'Olive oil', quantity: 3, unit: 'tbsp', aisle: 'Pantry' },
       { id: 'paprika', name: 'Paprika', quantity: 2, unit: 'tsp', aisle: 'Pantry' },
+      { id: 'salt', name: 'Salt', quantity: 1, unit: 'tsp', aisle: 'Pantry' },
     ],
     steps: [
       'Cut the chicken breast, red peppers, courgettes and red onion into chunks.',
@@ -318,6 +322,7 @@ export const recipes: Recipe[] = [
       { id: 'lime', name: 'Lime', quantity: 1, unit: '', aisle: 'Produce' },
       { id: 'basil', name: 'Basil', quantity: 1, unit: 'bunch', aisle: 'Produce' },
       { id: 'vegetable-oil', name: 'Vegetable oil', quantity: 1, unit: 'tbsp', aisle: 'Pantry' },
+      { id: 'rice', name: 'Jasmine rice', quantity: 300, unit: 'g', aisle: 'Pantry' },
     ],
     steps: [
       'Fry the curry paste in the oil for 1 minute.',
@@ -373,6 +378,7 @@ export const recipes: Recipe[] = [
       { id: 'soy-sauce', name: 'Soy sauce', quantity: 3, unit: 'tbsp', aisle: 'Pantry' },
       { id: 'garlic', name: 'Garlic cloves', quantity: 3, unit: '', aisle: 'Produce' },
       { id: 'sesame', name: 'Sesame seeds', quantity: 1, unit: 'tbsp', aisle: 'Pantry' },
+      { id: 'salt', name: 'Salt', quantity: 1, unit: 'tsp', aisle: 'Pantry' },
     ],
     steps: [
       'Turn the oven on to 220°C. Pat the wings dry and toss with the baking powder and salt.',
