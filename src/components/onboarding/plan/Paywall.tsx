@@ -19,7 +19,7 @@ import { Text } from '../../Text';
 import { RiseText } from '../motion';
 
 export function Paywall({ name, onDone }: { name: string; onDone: () => void }) {
-  const { pro, setPro, profile } = useStore();
+  const { pro, setPro } = useStore();
   /** undefined while asking the store, null when it can't be reached. */
   const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
   const [picked, setPicked] = useState<PlanId>('yearly');
