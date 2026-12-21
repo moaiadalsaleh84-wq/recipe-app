@@ -8,10 +8,10 @@ import { PressableScale } from '../components/ui/PressableScale';
 import { useToast } from '../components/ui/Toast';
 import { Segmented } from '../components/ui';
 import { goalsOn, type Units } from '../data/mock';
-import { timeLabel } from '../data/onboarding';
 import { AVOID, HOW_EAT, picked } from '../lib/answers';
 import { showPaywall, useProGate } from '../lib/pro';
 import { MANAGE_SUBSCRIPTIONS_URL } from '../lib/purchases';
+import { showTime } from '../lib/showTime';
 import { noWidow } from '../lib/text';
 import { useStore } from '../state/store';
 import { box, radii, roles, useTheme } from '../theme';
@@ -62,7 +62,7 @@ export default function Settings() {
 
         <Group title="Notifications" footer={noWidow('One idea on the nights you cook.')}>
           {/* The time and tone are set in one place: the Reminder screen. */}
-          <Row label="Daily dinner idea" value={reminder.enabled ? timeLabel(reminder.time) : 'Off'} valueTestID="reminder-value" onPress={() => router.push('/reminder')} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? timeLabel(reminder.time) : 'off'}`} testID="reminder-row" />
+          <Row label="Daily dinner idea" value={reminder.enabled ? showTime(reminder.time) : 'Off'} valueTestID="reminder-value" onPress={() => router.push('/reminder')} accessibilityLabel={`Daily dinner idea, ${reminder.enabled ? showTime(reminder.time) : 'off'}`} testID="reminder-row" />
         </Group>
 
         {/* Your diet from onboarding: Home and every pick only show recipes that fit it. */}

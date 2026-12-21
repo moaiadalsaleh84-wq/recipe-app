@@ -1,7 +1,7 @@
 /** 02–07: where the recipes are, how many, what stops them, and the two answers back. */
 import { StyleSheet, View } from 'react-native';
 import { recipePhotos } from '../../data/recipePhotos';
-import { clock } from '../../lib/dinnerTime';
+import { showTime } from '../../lib/showTime';
 import { color, type } from '../../theme/brio';
 import { Grain, OptionRow, Plate, Stamp, Tick } from '../brio';
 import { Text } from '../Text';
@@ -208,7 +208,7 @@ function Proof({ id }: { id: string }) {
     return (
       <View style={styles.note}>
         <Text style={styles.noteText}>Baked penne tonight?</Text>
-        <Text style={[styles.noteText, { color: '#A9A49A', fontWeight: '400' }]}>{clock(17 * 60 + 30)}</Text>
+        <Text style={[styles.noteText, { color: '#A9A49A', fontWeight: '400' }]}>{showTime('17:30')}</Text>
       </View>
     );
   if (id === 'missing')

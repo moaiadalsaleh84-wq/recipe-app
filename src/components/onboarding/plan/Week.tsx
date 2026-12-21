@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { recipePhotos } from '../../../data/recipePhotos';
 import { clock, minutesOf } from '../../../lib/dinnerTime';
 import { DAY_NAMES, type WeekDay } from '../../../lib/firstWeek';
+import { showTime } from '../../../lib/showTime';
 import { color, type } from '../../../theme/brio';
 import { Button, Plate, Screen } from '../../brio';
 import { smallHead, useCompact } from '../../brio/compact';
@@ -14,7 +15,7 @@ import { Card, RiseText } from '../motion';
 type Props = { name: string; people: number; maxMinutes: number; diets: readonly string[]; dinner: string; week: WeekDay[]; onBack: () => void; onContinue: () => void };
 
 export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, onContinue }: Props) {
-  const chips = [`For ${people}`, maxMinutes >= 60 ? 'Any length' : `Up to ${maxMinutes} min`, diets.length ? diets.slice(0, 2).join(' · ') + (diets.length > 2 ? ` +${diets.length - 2}` : '') : '', dinner].filter(Boolean);
+  const chips = [`For ${people}`, maxMinutes >= 60 ? 'Any length' : `Up to ${maxMinutes} min`, diets.length ? diets.slice(0, 2).join(' · ') + (diets.length > 2 ? ` +${diets.length - 2}` : '') : '', showTime(dinner)].filter(Boolean);
   const compact = useCompact();
   const tight = compact || week.length > 5;
   return (
@@ -52,7 +53,7 @@ export function Week({ name, people, maxMinutes, diets, dinner, week, onBack, on
                   <Text style={[type.callout, styles.bold]} numberOfLines={1}>
                     {d.recipe.title}
                   </Text>
-                  <Text style={[type.footnote, styles.mute]}>{`${d.recipe.minutes} min · start at ${clock(Math.floor((minutesOf(dinner) - d.recipe.minutes) / 5) * 5)}`}</Text>
+                  <Text style={[type.footnote, styles.mute]}>{`${d.recipe.minutes} min · start at ${showTime(clock(Math.floor((minutesOf(dinner) - d.recipe.minutes) / 5) * 5))}`}</Text>
                 </View>
               </>
             ) : (

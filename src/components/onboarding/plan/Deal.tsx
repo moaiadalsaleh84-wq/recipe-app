@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
 import { longDate } from '../../../lib/firstWeek';
+import { showTime } from '../../../lib/showTime';
 import { color, type } from '../../../theme/brio';
 import { Button, Screen, Stamp } from '../../brio';
 import { useCompact } from '../../brio/compact';
@@ -40,7 +41,7 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
   const { hold, shake, jolt, landed } = useStampFeel();
   const rows: [string, string][] = [
     ['Starts', longDate(today)],
-    ['Dinner at', dinner],
+    ['Dinner at', showTime(dinner)],
     ['Cooking for', String(people)],
   ];
   return (

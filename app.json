@@ -72,7 +72,8 @@
           "imageWidth": 180
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-localization"
     ],
     "scheme": "pantrypop",
     "extra": {

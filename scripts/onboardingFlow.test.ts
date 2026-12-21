@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyProfile, type Profile } from '../src/data/onboarding.ts';
 import { answersOf, dinnerPatch, ideasPatch, shownDefaults } from '../src/lib/answers.ts';
-import { SLOTS, slotAt } from '../src/lib/dinnerTime.ts';
+import { formatTime, SLOTS, slotAt } from '../src/lib/dinnerTime.ts';
 
 test('every answer picked on the way is the one saved', () => {
   let p: Profile = { ...emptyProfile };
@@ -34,4 +34,11 @@ test('the dinner wheel saves the time it rests on', () => {
   for (const row of [46, 56]) for (const [i, slot] of SLOTS.entries()) assert.equal(slotAt(i * row, row), slot);
   assert.equal(slotAt(-30, 56), '16:00');
   assert.equal(slotAt(10_000, 56), '22:00');
+});
+
+test('one time format: 24 or 12 hours, as the phone says', () => {
+  assert.equal(formatTime('17:30', true), '17:30');
+  assert.equal(formatTime('17:30', false), '5:30\u00a0PM');
+  assert.equal(formatTime('00:05', false), '12:05\u00a0AM');
+  assert.equal(formatTime('12:00', false), '12:00\u00a0PM');
 });

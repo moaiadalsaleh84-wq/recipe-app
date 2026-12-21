@@ -17,6 +17,7 @@ import type { Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { useTabBarSpace } from '../../navigation/tabs';
 import { answersOf } from '../../lib/answers';
+import { showDate } from '../../lib/showTime';
 import { splitWeek, weeksInRow } from '../../lib/dinnerPlan';
 import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
@@ -82,7 +83,7 @@ export default function Today() {
               <Grain />
             </View>
             <View style={styles.when}>
-              <Text numberOfLines={1} style={[type.callout, styles.date]}>{`${compact ? DAY_NAMES[now.getDay()] : DAY_LONG[now.getDay()]}, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`}</Text>
+              <Text numberOfLines={1} style={[type.callout, styles.date]}>{`${compact ? DAY_NAMES[now.getDay()] : DAY_LONG[now.getDay()]}, ${showDate(now)}`}</Text>
               {run.count > 0 && (
                 <View style={styles.run} accessible accessibilityLabel={`${run.count} ${run.count === 1 ? 'week' : 'weeks'} in a row`}>
                   <Stamp size={24} seed="run" kind="solid" day={String(run.count)} />

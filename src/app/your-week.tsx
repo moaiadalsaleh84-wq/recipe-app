@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { answersOf, AVOID, DIETS, HOW_EAT } from '../lib/answers';
 import { clock, ideaTime, minutesOf } from '../lib/dinnerTime';
 import { DAY_NAMES, replan } from '../lib/firstWeek';
+import { showTime } from '../lib/showTime';
 import { useComingDays } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
@@ -69,7 +70,7 @@ export default function YourWeek() {
       <View style={styles.time}>
         <Step label="30 minutes earlier" sign="minus" onPress={() => move(-30)} />
         <Text style={[type.l, styles.clock]} testID="week-time">
-          {dinnerTime}
+          {showTime(dinnerTime)}
         </Text>
         <Step label="30 minutes later" sign="plus" onPress={() => move(30)} />
       </View>

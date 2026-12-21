@@ -7,11 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MonoLabel, TextButton } from '../components/night';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
-import { timeLabel } from '../data/onboarding';
 import { askReminderPermission } from '../lib/dinnerReminders';
 import { haptics } from '../lib/haptics';
 import { pantryMatch } from '../lib/moods';
 import { reminderBody } from '../lib/reminderText';
+import { showTime } from '../lib/showTime';
 import { useTonightPick } from '../lib/tonightPick';
 import { useReminderPermission } from '../lib/useReminderPermission';
 import { Icon } from '../components/Icon';
@@ -25,12 +25,6 @@ function shift(time: string, min: number) {
   const [h, m] = time.split(':').map(Number);
   const total = Math.min(23 * 60 + 30, Math.max(0, h * 60 + m + min));
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
-
-/** "17:00" → "5:00 pm" (always with minutes, like a notification's time). */
-function clock(time: string) {
-  const [h, m] = time.split(':').map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
 export default function ReminderScreen() {
@@ -54,7 +48,7 @@ export default function ReminderScreen() {
     close();
     const granted = (await askReminderPermission()) || Platform.OS === 'web';
     if (!granted) setProfile({ reminder: { enabled: false, time } });
-    toast(granted ? { message: `Dinner idea at ${timeLabel(time)}`, icon: 'bell' } : { message: 'Turn on notifications in Settings', tone: 'warning' });
+    toast(granted ? { message: `Dinner idea at ${showTime(time)}`, icon: 'bell' } : { message: 'Turn on notifications in Settings', tone: 'warning' });
   };
   const turnOff = () => {
     setProfile({ reminder: { ...saved, enabled: false } });
@@ -81,14 +75,14 @@ export default function ReminderScreen() {
           </View>
         )}
         <MonoLabel color={t.c.ink} style={{ marginTop: 24, marginBottom: 12 }}>What it looks like</MonoLabel>
-        <View style={styles.notif} accessible accessibilityLabel={`Example at ${clock(time)}: ${example}`}>
+        <View style={styles.notif} accessible accessibilityLabel={`Example at ${showTime(time)}: ${example}`}>
           <View style={[styles.appIcon, { backgroundColor: t.c.brand }]}>
             <Text style={styles.appIconText}>b</Text>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.notifHead}>
               <Text style={[t.type.headline, { color: t.c.ink, ...typography.headline }]}>Brio</Text>
-              <Text style={[t.type.callout, { color: t.c.ink2 }]}>{clock(time)}</Text>
+              <Text style={[t.type.callout, { color: t.c.ink2 }]}>{showTime(time)}</Text>
             </View>
             <Text style={[t.type.body, { color: t.c.ink, marginTop: 4 }]}>{example}</Text>
           </View>
@@ -97,7 +91,7 @@ export default function ReminderScreen() {
           <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]}>Remind me at</Text>
           <IconButton icon="minus" label="30 minutes earlier" onPress={() => setTime((x) => shift(x, -30))} />
           <Text style={[t.type.amount, styles.time, { color: t.c.ink }]} testID="reminder-time">
-            {clock(time).toUpperCase()}
+            {showTime(time)}
           </Text>
           <IconButton icon="plus" label="30 minutes later" onPress={() => setTime((x) => shift(x, 30))} />
         </View>

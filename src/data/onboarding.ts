@@ -68,13 +68,6 @@ export const householdOptions: { size: number; big: string; label: string }[] = 
   { size: 6, big: '5+', label: 'A crowd' },
 ];
 
-/** "18:00" → "6 pm", "19:30" → "7:30 pm". */
-export function timeLabel(hhmm: string) {
-  const [h, m] = hhmm.split(':').map(Number);
-  const h12 = ((h + 11) % 12) + 1;
-  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''}\u00A0${h < 12 ? 'am' : 'pm'}`;
-}
-
 /** Name for the cats to use, or a friendly fallback. */
 export const displayName = (p: Profile, fallback: string) => (p.name.trim() ? p.name.trim().split(/\s+/)[0] : fallback);
 

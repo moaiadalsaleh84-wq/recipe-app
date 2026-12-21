@@ -6,6 +6,7 @@ import type { Recipe } from '../../data/mock';
 import { clock, ideaTime, minutesOf, SLOTS, slotAt } from '../../lib/dinnerTime';
 import { AVOID, HOW_EAT } from '../../lib/answers';
 import { haptics } from '../../lib/haptics';
+import { showTime } from '../../lib/showTime';
 import { fitsDiet } from '../../lib/onboardingPicks';
 import { color, type } from '../../theme/brio';
 import { Chip, Plate, Stamp } from '../brio';
@@ -170,7 +171,7 @@ function IdeaPreview({ time, note, style }: { time: string; note: string; style?
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.previewText}>
-          <Text style={styles.previewBold}>Baked penne tonight?</Text> <Text style={{ color: '#A9A49A' }}>{time}</Text>
+          <Text style={styles.previewBold}>Baked penne tonight?</Text> <Text style={{ color: '#A9A49A' }}>{showTime(time)}</Text>
         </Text>
         <Text style={[styles.previewText, { color: '#D7D2C8' }]}>{note}</Text>
       </View>
@@ -237,7 +238,7 @@ export function When({ dinner, onDinner, nights, onNights, ideas }: { dinner: st
               list.current?.scrollTo({ y: i * ROW, animated: true });
             }} accessibilityRole="button" accessibilityState={{ selected: s === dinner }}>
               <Text maxFontSizeMultiplier={1} style={[type.m, s === dinner ? styles.slotOn : styles.slotOff]}>
-                {s}
+                {showTime(s)}
               </Text>
             </Pressable>
           ))}

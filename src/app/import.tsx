@@ -41,6 +41,7 @@ import {
   type ImportSuccess,
 } from '../lib/importApi';
 import { DAILY_CAP_TITLE, dailyCapMessage, isFinished, replaceRough } from '../lib/roughImport';
+import { showDate } from '../lib/showTime';
 import { asLink, canImportText } from '../lib/sourceLink';
 import { saveImportedPicture, takePhoto } from '../lib/photos';
 import { useClipboardHasText } from '../lib/clipboardText';
@@ -659,7 +660,7 @@ function failureMessage(f: ImportFailure, kind: string) {
     case 'rate_limited':
       return f.message;
     case 'daily_cap':
-      return dailyCapMessage(f.retryAfter);
+      return dailyCapMessage(f.retryAfter, new Date(), showDate);
     case 'incomplete':
       return INCOMPLETE_MESSAGE;
     case 'offline':
