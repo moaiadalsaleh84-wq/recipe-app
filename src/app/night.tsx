@@ -17,7 +17,7 @@ import { fitting, isDinner } from '../lib/dinnerPlan';
 import { haptics } from '../lib/haptics';
 import { brioPick, misfit, NIGHT_OFF, nextOption, sheetSections, withPick } from '../lib/nights';
 import { fitsDiet } from '../lib/onboardingPicks';
-import { duration } from '../lib/text';
+import { duration, shortName } from '../lib/text';
 import { useDay, useSavedDinners } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
@@ -65,14 +65,16 @@ export default function Night() {
     choose(r.id);
     haptics.success();
     close();
-    toast({ message: `${r.title} on ${name}`, icon: 'calendar' });
+    // Once the sheet is out of the way, so it lands in the toast's usual spot. Short enough to stay full size.
+    setTimeout(() => toast({ message: `${shortName(r.title, 30 - name.length)} on ${name}`, haptic: false }), 400);
   };
   const current = day.recipe;
   const currentNote = current && note(current);
 
   return (
-    <ScrollView style={[styles.page, !isIOS && { marginTop: insets.top }]} stickyHeaderIndices={[1]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: isIOS ? 18 : 12, paddingBottom: insets.bottom + 24 }}>
-      <View style={styles.side}>
+    <ScrollView style={[styles.page, !isIOS && { marginTop: insets.top }]} stickyHeaderIndices={[0]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      {/* Title, close and search stay put; only what's under them scrolls. */}
+      <View style={[styles.header, { paddingTop: isIOS ? 18 : 12 }]}>
         <View style={styles.head}>
           <Text style={[type.m, { flex: 1 }]} accessibilityRole="header">
             {day.cooking ? `Dinner for ${name}` : `${name} is a night off`}
@@ -81,52 +83,6 @@ export default function Night() {
             <Icon name="close" size={16} color={color.ink} weight="bold" />
           </Pressable>
         </View>
-
-        {!day.cooking ? (
-          <Button label="Let Brio pick" kind="outline" small onPress={() => choose(brioPick(options, undefined, taken))} style={styles.pick} testID="night-pick" />
-        ) : (
-          <View style={styles.current} testID="night-current">
-            {current ? (
-              <PressableScale
-                haptic="tap"
-                onPress={() => {
-                  close();
-                  router.push({ pathname: '/recipe/[id]', params: { id: current.id } });
-                }}
-                style={styles.currentMain}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${current.title}`}>
-                <Plate source={photoOf(current)} size={64} name={current.title} />
-                <View style={styles.what}>
-                  <Text style={[type.callout, styles.bold]} numberOfLines={2}>{current.title}</Text>
-                  <Text style={[type.footnote, styles.mute]}>{meta(current, currentNote)}</Text>
-                </View>
-              </PressableScale>
-            ) : (
-              <View style={styles.what}>
-                <Text style={[type.callout, styles.bold]}>Pick a recipe</Text>
-                <Text style={[type.footnote, styles.mute]}>Nothing here fits yet</Text>
-              </View>
-            )}
-            {!!other && (
-              <Button
-                label="Shuffle"
-                kind="outline"
-                small
-                tight
-                onPress={() => {
-                  haptics.select();
-                  choose(other.id);
-                }}
-                testID="night-shuffle"
-              />
-            )}
-          </View>
-        )}
-      </View>
-
-      {/* Stays at the top while the list scrolls under it. */}
-      <View style={styles.sticky}>
         <View style={[styles.search, typing && styles.searchOn]}>
           <Icon name="search" size={17} color={color.ink2} />
           <TextInput
@@ -151,6 +107,55 @@ export default function Night() {
       </View>
 
       <View style={styles.side}>
+        {!day.cooking ? (
+          <Button label="Let Brio pick" kind="outline" small onPress={() => choose(brioPick(options, undefined, taken))} style={styles.pick} testID="night-pick" />
+        ) : (
+          <View testID="night-current">
+            {current ? (
+              <PressableScale haptic="tap" onPress={() => set(current)} style={styles.current} accessibilityRole="button" accessibilityLabel={`Keep ${current.title}`} testID="night-keep">
+                <Plate source={photoOf(current)} size={64} name={current.title} />
+                <View style={styles.what}>
+                  <Text style={[type.callout, styles.bold]} numberOfLines={2}>{current.title}</Text>
+                  <Text style={[type.footnote, styles.mute]}>{meta(current, currentNote)}</Text>
+                </View>
+              </PressableScale>
+            ) : (
+              <View style={styles.current}>
+                <View style={styles.what}>
+                  <Text style={[type.callout, styles.bold]}>Pick a recipe</Text>
+                  <Text style={[type.footnote, styles.mute]}>Nothing here fits yet</Text>
+                </View>
+              </View>
+            )}
+            <View style={styles.acts}>
+              {!!other && (
+                <Button
+                  label="Shuffle"
+                  kind="outline"
+                  small
+                  tight
+                  onPress={() => {
+                    haptics.select();
+                    choose(other.id);
+                  }}
+                  testID="night-shuffle"
+                />
+              )}
+              <Button
+                label="Make it a night off"
+                kind="outline"
+                small
+                tight
+                onPress={() => {
+                  choose(NIGHT_OFF);
+                  close();
+                }}
+                testID="night-off"
+              />
+            </View>
+          </View>
+        )}
+
         {sections.map((section) => (
           <View key={section.title}>
             <Text style={[type.s, styles.section]} accessibilityRole="header">
@@ -171,19 +176,6 @@ export default function Night() {
           </View>
         ))}
         {!sections.length && <Text style={[type.callout, styles.mute, styles.none]}>{`No recipe matches “${q.trim()}”.`}</Text>}
-
-        {day.cooking && (
-          <Button
-            label="Make it a night off"
-            kind="outline"
-            onPress={() => {
-              choose(NIGHT_OFF);
-              close();
-            }}
-            style={styles.off}
-            testID="night-off"
-          />
-        )}
       </View>
     </ScrollView>
   );
@@ -195,17 +187,16 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   close: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   pick: { alignSelf: 'flex-start', marginTop: 12 },
-  current: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 },
-  currentMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  current: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12, marginBottom: 6 },
   what: { flex: 1, minWidth: 0 },
   bold: { fontWeight: '600' },
   mute: { color: color.ink2 },
-  sticky: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, backgroundColor: color.paper },
+  header: { paddingHorizontal: 16, paddingBottom: 8, gap: 12, backgroundColor: color.paper },
   section: { marginTop: 10, marginBottom: 2 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 22, backgroundColor: color.fill, paddingHorizontal: 12, borderWidth: 2, borderColor: 'transparent' },
   searchOn: { borderColor: color.ink },
   input: { flex: 1, minWidth: 0, height: 40, fontSize: 16, color: color.ink, padding: 0, outlineStyle: 'none' } as never,
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: color.line },
   none: { paddingVertical: 16 },
-  off: { marginTop: 20 },
 });
