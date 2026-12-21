@@ -264,7 +264,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                 // Tapped (here or in the text), it turns black; its amount is on it. Same size, so nothing moves.
                 <PressableScale key={ing.id} onPress={() => setPicked(on ? null : ing.id)} haptic="tap" hitSlop={4} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${qty} ${name}`} style={[ns.chip, tight && ns.chipTight, on && ns.chipOn]}>
                   {qty ? <Text style={[ns.chipQty, on && ns.chipTextOn]}>{qty}</Text> : null}
-                  <Text style={[ns.chipName, on && ns.chipTextOn]} numberOfLines={1}>
+                  <Text style={[ns.chipName, on && ns.chipTextOn]} numberOfLines={2}>
                     {name}
                   </Text>
                 </PressableScale>
@@ -673,7 +673,7 @@ const ns = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   chipsTight: { gap: 6, marginTop: 10 },
   chipTight: { minHeight: 34, paddingHorizontal: 11, borderRadius: 14 },
-  chip: { ...WHITE_CARD, flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 16 },
+  chip: { ...WHITE_CARD, flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 16 },
   chipOn: { backgroundColor: color.ink },
   chipTextOn: { color: color.paper },
   chipQty: { fontSize: 15, fontWeight: '700', color: color.ink },
