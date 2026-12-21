@@ -111,7 +111,7 @@ function Row({ icon, label, value, valueTestID, onPress, onLongPress, accessibil
   const inside = (
     <>
       {icon && <Icon name={icon} size={18} color={t.c.ink} />}
-      <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]} numberOfLines={1}>
+      <Text style={[t.type.body, { color: t.c.ink, flex: 1 }]} numberOfLines={2}>
         {label}
       </Text>
       {value !== undefined && (
