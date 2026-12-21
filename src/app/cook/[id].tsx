@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
 import { withProfiler } from '../../lib/devProfiler';
@@ -81,6 +82,9 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   // Notifications off: a locked phone can't ring, and the timer says so. (In development, ?perm=denied shows it.)
   const perm = useReminderPermission(useLocalSearchParams<{ perm?: string }>().perm);
   const muted = perm === 'denied' || perm === 'undetermined';
+  // Shown with your first timer, until "Got it". Not while notifications are off: then Brio couldn't ring.
+  const [timerTip, gotTimerTip] = useTimerTip();
+  const tipOrNote = (on: boolean) => (!on ? null : muted ? <TimerOffNote denied={perm === 'denied'} /> : timerTip ? <TimerTip onGotIt={gotTimerTip} /> : null);
   // Closing Cook mode silences a ringing alarm and forgets paused and finished timers.
   useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
 
@@ -231,7 +235,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
           />
         );
       })}
-      {muted && list.some(({ seconds }, slot) => ['running', 'paused'].includes(timerAt(step, slot, seconds)?.status ?? '')) && <TimerOffNote denied={perm === 'denied'} />}
+      {tipOrNote(list.some(({ seconds }, slot) => ['running', 'paused'].includes(timerAt(step, slot, seconds)?.status ?? '')))}
     </View>
   );
 
@@ -396,7 +400,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                     </PressableScale>
                   </View>
                 )}
-                {muted && preheatTimer?.status === 'running' && <TimerOffNote denied={perm === 'denied'} />}
+                {tipOrNote(preheatTimer?.status === 'running')}
                 {gatherParts.map((part) => (
                   <View key={part.title ?? ''}>
                     {part.title && (
@@ -442,6 +446,34 @@ function ScreenOn() {
   // Stopping quickly can deactivate before activation finishes; that's harmless.
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   return null;
+}
+
+const TIMER_TIP_KEY = 'brio-timer-tip-seen';
+
+/** Whether the one-time timer tip is still to be shown, and the way to put it away for good. */
+function useTimerTip() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(TIMER_TIP_KEY)
+      .then((seen) => setShow(!seen))
+      .catch(() => {});
+  }, []);
+  const gotIt = () => {
+    setShow(false);
+    void AsyncStorage.setItem(TIMER_TIP_KEY, '1').catch(() => {});
+  };
+  return [show, gotIt] as const;
+}
+
+function TimerTip({ onGotIt }: { onGotIt: () => void }) {
+  return (
+    <View style={ns.off} testID="timer-tip">
+      <Text style={ns.offText}>Lock your phone if you like. Brio will ring when it’s done. Tip: turn off silent mode so you hear it.</Text>
+      <PressableScale onPress={onGotIt} haptic="tap" style={ns.offButton} accessibilityRole="button" testID="timer-tip-ok">
+        <Text style={ns.offButtonText}>Got it</Text>
+      </PressableScale>
+    </View>
+  );
 }
 
 /** Under a counting timer while notifications are off: it can't ring on a locked phone. */
