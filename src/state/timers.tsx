@@ -232,7 +232,8 @@ export function TimersProvider({ children }: { children: ReactNode }) {
   const answerAsk = async (allow: boolean) => {
     setAskOpen(false);
     await AsyncStorage.setItem(ASKED_KEY, '1').catch(() => {});
-    if (allow) await requestNotificationPermission();
+    // Timers already counting get their notification again, now that it can be delivered.
+    if (allow && (await requestNotificationPermission())) applyAlerts(planAlerts([], latest.current.filter((t) => t.status === 'running')), { buddyName: 'Brio', doneLine: 'Come take a look!' });
   };
 
   const value = useMemo<TimersApi>(() => ({ timers, now, start, pause, resume, restart, addTime, reset, stop, clearIdle }), [timers, now, start, pause, resume, restart, addTime, reset, stop, clearIdle]);

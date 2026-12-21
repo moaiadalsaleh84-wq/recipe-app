@@ -5,7 +5,9 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { requestNotificationPermission } from '../../lib/timerAlerts';
+import { useReminderPermission } from '../../lib/useReminderPermission';
 import { Text } from '../../components/Text';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -77,6 +79,9 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const [entry, setEntry] = useState<FinishEntry | null>(finished ?? null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
   const { timers, now, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
+  // Notifications off: a locked phone can't ring, and the timer says so. (In development, ?perm=denied shows it.)
+  const perm = useReminderPermission(useLocalSearchParams<{ perm?: string }>().perm);
+  const muted = perm === 'denied' || perm === 'undetermined';
   // Closing Cook mode silences a ringing alarm and forgets paused and finished timers.
   useEffect(() => () => clearIdle(recipe.id), [recipe.id, clearIdle]);
 
@@ -227,6 +232,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
           />
         );
       })}
+      {muted && list.some(({ seconds }, slot) => ['running', 'paused'].includes(timerAt(step, slot, seconds)?.status ?? '')) && <TimerOffNote denied={perm === 'denied'} />}
     </View>
   );
 
@@ -390,6 +396,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
                     </PressableScale>
                   </View>
                 )}
+                {muted && preheatTimer?.status === 'running' && <TimerOffNote denied={perm === 'denied'} />}
                 {gatherParts.map((part) => (
                   <View key={part.title ?? ''}>
                     {part.title && (
@@ -426,6 +433,19 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
       )}
       </RingingSpace>
       <OtherTimers timers={others} onKeep={() => answer(true)} onStop={() => answer(false)} />
+    </View>
+  );
+}
+
+/** Under a counting timer while notifications are off: it can't ring on a locked phone. */
+function TimerOffNote({ denied }: { denied: boolean }) {
+  return (
+    <View style={ns.off} testID="timer-off-note">
+      <Text style={ns.offText}>Turn on notifications so the timer rings when your phone is locked</Text>
+      {/* Never asked yet: the phone has no switch for Brio in Settings until it has been. */}
+      <PressableScale onPress={() => (denied ? void Linking.openSettings() : void requestNotificationPermission())} haptic="tap" style={ns.offButton} accessibilityRole="button" testID="timer-off-button">
+        <Text style={ns.offButtonText}>{denied ? 'Open Settings' : 'Turn on'}</Text>
+      </PressableScale>
     </View>
   );
 }
@@ -663,6 +683,10 @@ const ns = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 16, borderRadius: 28, borderCurve: 'continuous', backgroundColor: color.ink },
   cardSmall: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22 },
   cardTiny: { paddingVertical: 6, paddingHorizontal: 18, borderRadius: 20 },
+  off: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10, paddingLeft: 14, borderRadius: 18, backgroundColor: color.paper },
+  offText: { flex: 1, fontSize: 13, lineHeight: 17, fontWeight: '600', color: color.ink },
+  offButton: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: color.ink, justifyContent: 'center' },
+  offButtonText: { fontSize: 13, fontWeight: '700', color: color.paper },
   timeTiny: { fontSize: 28, lineHeight: 32 },
   cardLabel: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.65)' },
   time: { ...type.xxl, color: color.paper, fontVariant: ['tabular-nums'] },

@@ -206,6 +206,20 @@ test('starting another dish asks only about timers still counting for other dish
   assert.deepEqual(runningElsewhere(l, 'soup'), []);
 });
 
+test('the locked-phone notification: scheduled on start, cancelled on Stop, Reset, Next step and leaving', () => {
+  const running = start([], pasta, T0, 'a');
+  assert.ok(planAlerts([], running).some((o) => o.kind === 'schedule'));
+  const cancels = (before: typeof running, after: typeof running) => planAlerts(before, after).some((o) => o.kind === 'cancel' && o.id === 'a');
+  assert.ok(cancels(running, stop(running, 'a')));
+  assert.ok(cancels(running, reset(running, 'a')));
+  // Next step and leaving Cook mode drop a timer that has rung…
+  const rung = tick(running, T0 + 600_000).list;
+  assert.ok(cancels(rung, stop(rung, 'a')));
+  assert.ok(cancels(rung, clearIdle(rung, 'penne')));
+  // …while one still counting keeps its notification, so the locked phone rings.
+  assert.equal(clearIdle(running, 'penne'), running);
+});
+
 test('every time in words gets a timer', () => {
   const of = (s: string) => findTimers(s).map((t) => t.seconds);
   assert.deepEqual(of('Cook gently for 10 more minutes. Serve with rice.'), [600]);
