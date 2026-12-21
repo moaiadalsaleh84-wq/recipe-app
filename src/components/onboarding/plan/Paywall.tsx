@@ -2,7 +2,6 @@
  * 24: the paywall. Prices and the trial come from the store (lib/purchases loadOffer), dates are real, and
  * it lists only what Pro really unlocks today. "Not now" and the close button always work.
  */
-import { recipePhotos } from '../../../data/recipePhotos';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -14,15 +13,13 @@ import { loadOffer, PurchaseCancelled, purchase, PURCHASES_ARE_MOCK, restore, TE
 import { scheduleTrialReminder } from '../../../lib/trialReminder';
 import { FREE_LIMITS, useStore } from '../../../state/store';
 import { color, type } from '../../../theme/brio';
-import { Button, Plate, Screen } from '../../brio';
+import { Button, Screen } from '../../brio';
 import { smallHead, useCompact } from '../../brio/compact';
 import { Text } from '../../Text';
 import { RiseText } from '../motion';
 
 export function Paywall({ name, onDone }: { name: string; onDone: () => void }) {
-  const { pro, setPro, profile, getRecipe } = useStore();
-  /** The dinners they were just shown as their first week (never made-up ones). */
-  const dinners = [...new Set(profile.firstWeek?.map((d) => d.recipeId))].filter((r) => getRecipe(r) && recipePhotos[r]).slice(0, 4);
+  const { pro, setPro, profile } = useStore();
   /** undefined while asking the store, null when it can't be reached. */
   const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
   const [picked, setPicked] = useState<PlanId>('yearly');
@@ -208,16 +205,6 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
         )}
       </View>
       {!trial && <Text style={[type.body, styles.sub]}>{`Free has ${FREE_LIMITS.imports} saved recipes. Pro has no limit.`}</Text>}
-      {dinners.length > 0 && (
-        <View style={[styles.week, compact && styles.weekTight]}>
-          <Text style={[type.footnote, styles.weekLabel]}>Your first week</Text>
-          <View style={[styles.plates, compact && { gap: 14 }]}>
-            {dinners.map((r) => (
-              <Plate key={r} source={recipePhotos[r].square} size={compact ? 42 : 72} label={getRecipe(r)?.title} />
-            ))}
-          </View>
-        </View>
-      )}
     </Screen>
   );
 }
@@ -267,11 +254,7 @@ const styles = StyleSheet.create({
   remind: { textDecorationLine: 'underline', fontWeight: '600' },
   offline: { marginBottom: 12, textAlign: 'center' },
   wait: { marginBottom: 16 },
-  week: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, paddingTop: 24, paddingBottom: 8 },
-  weekLabel: { color: color.ink2, fontWeight: '700' },
-  weekTight: { gap: 4, paddingTop: 24, paddingBottom: 0 },
   stepGapTight: { marginBottom: 8 },
-  plates: { flexDirection: 'row', gap: 18 },
   plans: { flexDirection: 'row', gap: 10, marginTop: 10 },
   // A real border (not an inset shadow, which is painted over the pill): the pill sits on top of it.
   plan: { flex: 1, borderRadius: 20, borderWidth: 2.5, borderColor: 'transparent', paddingHorizontal: 12, paddingVertical: 10, backgroundColor: color.fill },
