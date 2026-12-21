@@ -111,6 +111,7 @@ export default function RootLayout() {
                 <Stack.Screen name="cook/[id]" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
                 <Stack.Screen name="cookbook/[id]" options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="plan-picker" options={sheet} />
+                <Stack.Screen name="night" options={sheet} />
                 <Stack.Screen name="add-to-list" options={{ ...fitSheet, sheetGrabberVisible: false }} />
                 <Stack.Screen name="add-items" options={fitSheet} />
                 <Stack.Screen name="save-to-cookbook" options={fitSheet} />

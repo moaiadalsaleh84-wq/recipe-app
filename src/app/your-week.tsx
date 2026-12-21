@@ -1,14 +1,16 @@
 /** Your week: the onboarding answers that shape your dinners, to change any time. Each tap is saved. */
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Chip, Screen } from '../components/brio';
+import { Button, Chip, Screen, Stamp } from '../components/brio';
 import { TABLES, TIMES } from '../components/onboarding/Kitchen';
 import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
 import { answersOf, AVOID, DIETS, HOW_EAT } from '../lib/answers';
 import { clock, ideaTime, minutesOf } from '../lib/dinnerTime';
-import { DAY_NAMES, replan } from '../lib/firstWeek';
+import { dayKey, DAY_NAMES, replan } from '../lib/firstWeek';
+import { misfit } from '../lib/nights';
 import { showTime } from '../lib/showTime';
+import { dinnerStamp } from '../lib/stampSeed';
 import { useComingDays } from '../lib/tonightPick';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
@@ -17,7 +19,7 @@ import { PressableScale } from '../components/ui/PressableScale';
 const NIGHTS = [2, 3, 4, 5, 6, 7];
 
 export default function YourWeek() {
-  const { profile, setProfile, getRecipe, allRecipes, pantry } = useStore();
+  const { profile, setProfile, getRecipe, allRecipes, pantry, cooked } = useStore();
   const days = useComingDays();
   const { household, nightsPerWeek: nights, dinnerTime, maxMinutes, weekendsLonger } = answersOf(profile);
   // An answer that decides what's for dinner also picks your accepted week again.
@@ -101,9 +103,14 @@ export default function YourWeek() {
 
       <Text style={[type.s, styles.label]}>Coming up</Text>
       {days.map((d) => {
-        const dish = d.recipe ?? getRecipe(d.cooked);
+        const eaten = getRecipe(d.cooked);
+        const dish = eaten ?? d.recipe;
+        // The very stamp you pressed: the same one as on the Wall.
+        const stamp = eaten && cooked.find((c) => c.recipeId === eaten.id && dayKey(new Date(c.date)) === dayKey(d.date));
+        const why = d.recipe && misfit(d.recipe, d.date, { diets: profile.diets, maxMinutes, weekendsLonger });
         return (
-          <View key={d.date.getDate()} style={styles.planned} testID="week-day">
+          // A cooked night is done: its stamp shows, and it isn't changed.
+          <PressableScale haptic="tap" key={dayKey(d.date)} disabled={!!eaten} onPress={() => router.push({ pathname: '/night', params: { date: dayKey(d.date) } })} style={styles.planned} accessibilityRole={eaten ? 'text' : 'button'} testID="week-day">
             <Text style={[type.callout, styles.plannedDay]}>{`${DAY_NAMES[d.date.getDay()]} ${d.date.getDate()}`}</Text>
             {!dish && d.cooking ? (
               <View style={{ flex: 1 }}>
@@ -111,11 +118,15 @@ export default function YourWeek() {
                 <Text style={[type.footnote, styles.mute]}>Nothing here fits yet</Text>
               </View>
             ) : (
-              <Text style={[type.callout, { flex: 1 }, !dish && styles.mute]} numberOfLines={1}>
-                {dish ? dish.title : 'Night off'}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[type.callout, !dish && styles.mute]} numberOfLines={1}>
+                  {dish ? dish.title : 'Night off'}
+                </Text>
+                {!!why && <Text style={[type.footnote, styles.mute]}>{why}</Text>}
+              </View>
             )}
-          </View>
+            {!!stamp && <Stamp size={34} {...dinnerStamp(stamp)} />}
+          </PressableScale>
         );
       })}
       <Button label="Done" onPress={close} style={{ marginTop: 24 }} testID="week-done" />
@@ -140,6 +151,6 @@ const styles = StyleSheet.create({
   clock: { minWidth: 90, textAlign: 'center' },
   step: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   mute: { color: color.ink2 },
-  planned: { flexDirection: 'row', gap: 12, minHeight: 36, alignItems: 'center' },
+  planned: { flexDirection: 'row', gap: 12, minHeight: 44, paddingVertical: 4, alignItems: 'center' },
   plannedDay: { width: 56, fontWeight: '700' },
 });

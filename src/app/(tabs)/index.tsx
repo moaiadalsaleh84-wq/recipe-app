@@ -42,8 +42,10 @@ export default function Today() {
   const { canImport } = useProGate();
   const { saves } = useSavedDinners();
   const { days, next, thisWeek } = useWeek();
-  const [shift, setShift] = useState(0);
-  const { tonight, ideas } = useTonightPick(shift);
+  // "Another idea" starts over once you choose tonight's dinner yourself.
+  const tonightPick = profile.picks?.[dayKey(new Date())];
+  const [shifted, setShift] = useState({ pick: tonightPick, by: 0 });
+  const { tonight, ideas } = useTonightPick(shifted.pick === tonightPick ? shifted.by : 0);
   // The clock and "today" are read again each time you come back.
   const [now, setNow] = useState(() => new Date());
   useFocusEffect(useCallback(() => setNow(new Date()), []));
@@ -180,7 +182,7 @@ export default function Today() {
                     <Pressable
                       onPress={() => {
                         haptics.select();
-                        setShift((n) => n + 1);
+                        setShift((s) => ({ pick: tonightPick, by: s.pick === tonightPick ? s.by + 1 : 1 }));
                       }}
                       style={styles.shuffle}
                       accessibilityRole="button"
@@ -192,7 +194,7 @@ export default function Today() {
                 </View>
               </>
             )}
-          {days.some((d) => d.recipe || d.cooked) && (
+          {(days.some((d) => d.recipe || d.cooked) || days.some((d) => profile.picks?.[dayKey(d.date)])) && (
             <View style={styles.ahead}>
               <Text style={type.s} accessibilityRole="header">
                 {next ? 'Next week' : 'This week'}
@@ -201,9 +203,12 @@ export default function Today() {
                 {days.map((d) => {
                   const eaten = getRecipe(d.cooked);
                   const dish = eaten ?? d.recipe;
-                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : 'off'}`;
+                  const label = `${DAY_LONG[d.date.getDay()]}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : d.cooking ? 'no dinner yet' : 'off'}`;
+                  // A cooked night opens its recipe; a night from today on opens the chooser. A day gone by has nothing to choose.
+                  const past = dayKey(d.date) < today;
+                  const tap = eaten ? () => open(eaten) : past ? undefined : () => router.push({ pathname: '/night', params: { date: dayKey(d.date) } });
                   return (
-                    <PressableScale haptic="tap" key={dayKey(d.date)} disabled={!dish} onPress={() => dish && open(dish)} style={[styles.aheadDay, { width: day }]} accessibilityRole={dish ? 'button' : 'text'} accessibilityLabel={label} testID={dish ? 'today-ahead' : undefined}>
+                    <PressableScale haptic="tap" key={dayKey(d.date)} disabled={!tap} onPress={tap} style={[styles.aheadDay, { width: day }]} accessibilityRole={tap ? 'button' : 'text'} accessibilityLabel={label} testID={tap ? 'today-ahead' : undefined}>
                       {dish ? (
                         <View>
                           <Plate source={photoOf(dish, 'square')} size={plate} name={dish.title} />
@@ -212,6 +217,10 @@ export default function Today() {
                               <Tick size={12} color="#fff" />
                             </View>
                           )}
+                        </View>
+                      ) : d.cooking ? (
+                        <View style={[styles.off, styles.slot, round]}>
+                          <Text maxFontSizeMultiplier={1} style={styles.plus}>+</Text>
                         </View>
                       ) : (
                         <View style={[styles.off, round]}>
@@ -333,6 +342,9 @@ const styles = StyleSheet.create({
   aheadDay: { alignItems: 'center', gap: 6 },
   off: { backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   offText: { fontSize: 12, fontWeight: '600', color: color.ink3 },
+  // A cooking night still without a dish, as in Your first week.
+  slot: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: color.line },
+  plus: { fontSize: 18, fontWeight: '600', color: color.ink3 },
   aheadName: { fontSize: 12, fontWeight: '600', color: color.ink },
   waiting: { marginTop: 28 },
   waitingHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
