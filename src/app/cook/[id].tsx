@@ -62,8 +62,6 @@ function CookMode() {
 
 
 function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Recipe; servings: number; startStep?: number; /** Back from the camera: open on the last screen, for this dinner. */ finished?: FinishEntry }) {
-  // The screen stays on while you cook. Leaving quickly can deactivate before activation finishes; that's harmless.
-  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const store = useStore();
@@ -79,6 +77,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   const [entry, setEntry] = useState<FinishEntry | null>(finished ?? null);
   // Timers live app-wide (src/state/timers.tsx): they keep going outside Cook Mode and ring when the app is closed.
   const { timers, now, start, pause, resume, reset, stop, addTime, clearIdle } = useTimers();
+  const counting = timers.some((tm) => tm.status === 'running' || tm.status === 'ringing');
   // Notifications off: a locked phone can't ring, and the timer says so. (In development, ?perm=denied shows it.)
   const perm = useReminderPermission(useLocalSearchParams<{ perm?: string }>().perm);
   const muted = perm === 'denied' || perm === 'undetermined';
@@ -281,6 +280,7 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
   return (
     <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : color.butter }}>
       <RingingSpace inCook timers={stranded} onStop={stop}>
+      {counting && <ScreenOn />}
       {page !== last && <Grain />}
       {/* A dark clock on butter. The Finish page sets its own (light over its photo). */}
       {page !== last && <StatusBar style="dark" animated />}
@@ -435,6 +435,13 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
       <OtherTimers timers={others} onKeep={() => answer(true)} onStop={() => answer(false)} />
     </View>
   );
+}
+
+/** The screen stays on while a timer counts or rings, and may sleep again once it's stopped or you leave. */
+function ScreenOn() {
+  // Stopping quickly can deactivate before activation finishes; that's harmless.
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
+  return null;
 }
 
 /** Under a counting timer while notifications are off: it can't ring on a locked phone. */
