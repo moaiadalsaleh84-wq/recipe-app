@@ -441,7 +441,7 @@ export const recipes: Recipe[] = [
     id: 'strawberry-cheesecake',
     title: 'Strawberry Cheesecake',
     image: require('../../assets/recipes/strawberry-cheesecake.webp'),
-    description: 'Creamy no-bake cheesecake with a glossy strawberry topping.',
+    description: 'Creamy no-bake cheesecake with a glossy strawberry topping. Plus at least 4 hours in the fridge.',
     category: 'Dessert',
     minutes: 30,
     servings: 8,
