@@ -133,7 +133,7 @@
         },
         {
           "id": "tor",
-          "name": "Small flour tortillas (15 cm)",
+          "name": "Small flour tortillas (15 cm / 6 in)",
           "quantity": 8,
           "unit": "piece"
         },
@@ -172,7 +172,7 @@
         },
         {
           "n": 2,
-          "text": "Heat a large pan over medium-high heat. Add the beef and onion, break the meat up and cook until browned.",
+          "text": "Heat a large pan over medium-high heat. Add the beef and onion, break the meat up and cook until browned, with no pink left.",
           "ingredientIds": [
             "beef",
             "on"
@@ -181,7 +181,7 @@
         },
         {
           "n": 3,
-          "text": "Stir in the garlic, spices, salt, pepper and tomato paste and cook for 1 minute. Pour in the water and simmer until thick and saucy.",
+          "text": "Stir in the garlic, spices, salt, pepper and tomato paste and cook for 1 minute. Pour in the water and simmer for about 2 minutes, until thick and saucy.",
           "ingredientIds": [
             "gb",
             "chp",
