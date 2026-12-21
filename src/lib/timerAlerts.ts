@@ -242,10 +242,9 @@ async function run(op: AlertOp, ctx: AlertContext) {
   switch (op.kind) {
     case 'schedule': {
       const t = op.timer;
-      const endsAt = t.endsAt;
-      if (!n || !endsAt) return;
+      if (!n || !t.endsAt) return;
       await cancelRings(n, t.id);
-      for (const ring of ringSeries(t.id, endsAt)) {
+      for (const ring of ringSeries(t.id, op.from)) {
         await n.scheduleNotificationAsync({
           identifier: ring.id,
           content: {

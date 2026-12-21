@@ -6,7 +6,7 @@ import { findTimers } from '../src/lib/timers.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MAX_TIMERS, addTime, clearIdle, clock, findTimer, isReady, pause, prune, reset, restart, restore, resume, runningElsewhere, secondsLeft, silence, start, stop, tick, type CookTimer, type StartInput } from '../src/lib/cookTimers.ts';
-import { endedTimers, planAlerts, ringIds, ringSeries } from '../src/lib/timerPlan.ts';
+import { endedTimers, planAlerts, ringIds, ringSeries, ringStarts } from '../src/lib/timerPlan.ts';
 
 const T0 = 1_800_000_000_000;
 const pasta: StartInput = { label: '10 minutes', total: 600, recipeId: 'penne', recipeTitle: 'Penne', step: 2, stepText: 'Boil the pasta' };
@@ -228,6 +228,20 @@ test('the ringing series: at the end, then every 5 seconds for a minute, each wi
   assert.ok(4 * rings.length + 8 <= 64, 'four timers and the dinner ideas fit in what iOS keeps pending');
 });
 
+test('two timers ending close together still ring 5 seconds apart, never 2 or 3', () => {
+  const one = start([], pasta, T0, 'a');
+  const two = start(one, { ...pasta, step: 3, slot: '1' }, T0 + 2500, 'b');
+  const starts = ringStarts(two);
+  assert.equal(starts.get('a'), T0 + 600_000);
+  assert.equal(starts.get('b'), T0 + 605_000); // on the same beat, not 2.5 seconds off it
+  const times = [...new Set(two.flatMap((t) => ringSeries(t.id, starts.get(t.id)!).map((r) => r.at)))].sort((x, y) => x - y);
+  assert.ok(times.every((t, i) => !i || t - times[i - 1] === 5000));
+  // Far apart, each rings right at its end; and when the first is stopped, the second goes back to its own time.
+  assert.equal(ringStarts(start(one, { ...pasta, step: 3, slot: '1' }, T0 + 120_000, 'b')).get('b'), T0 + 720_000);
+  const moved = planAlerts(two, stop(two, 'a')).find((o) => o.kind === 'schedule');
+  assert.ok(moved?.kind === 'schedule' && moved.from === T0 + 602_500);
+});
+
 test('every way of ending a timer cancels its whole series', () => {
   type List = ReturnType<typeof start>;
   /** What the phone has pending after these changes. */
@@ -237,7 +251,7 @@ test('every way of ending a timer cancels its whole series', () => {
     for (const after of states) {
       for (const op of planAlerts(before, after)) {
         if (op.kind === 'cancel') ringIds(op.id).forEach((id) => pending.delete(id));
-        if (op.kind === 'schedule') ringSeries(op.timer.id, op.timer.endsAt!).forEach((r) => pending.add(r.id));
+        if (op.kind === 'schedule') ringSeries(op.timer.id, op.from).forEach((r) => pending.add(r.id));
       }
       before = after;
     }
