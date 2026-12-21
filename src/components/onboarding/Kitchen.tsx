@@ -126,7 +126,7 @@ export function Weeknight({ max, onPick, weekends, onWeekends, recipes, diets }:
           </Slot>
         ))}
       </View>
-      <Text style={[type.footnote, styles.bold, styles.fits, compact && { marginTop: 14 }]}>{fit.length ? 'That fits recipes like' : 'Our own recipes all take a bit longer. Yours can be quicker.'}</Text>
+      {fit.length > 0 && <Text style={[type.footnote, styles.bold, styles.fits, compact && { marginTop: 14 }]}>That fits recipes like</Text>}
       {fit.map((r, i) => (
         <Slot key={r.id} i={i + TIMES.length}>
         <View style={[styles.example, compact && { height: 48 }, i > 0 && styles.line]}>
