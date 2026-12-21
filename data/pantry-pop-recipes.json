@@ -1900,13 +1900,13 @@
         },
         {
           "n": 3,
-          "text": "Fry over a medium-low heat until golden, pressing gently.",
+          "text": "Fry over a medium-low heat for about 4 minutes, until golden, pressing gently.",
           "ingredientIds": [],
           "timerSeconds": 240
         },
         {
           "n": 4,
-          "text": "Flip and fry until the cheese is fully melted.",
+          "text": "Flip and fry for about 4 minutes, until the cheese is fully melted.",
           "ingredientIds": [],
           "timerSeconds": 240
         }
