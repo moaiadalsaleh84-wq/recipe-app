@@ -339,7 +339,8 @@ export const recipes: Recipe[] = [
     difficulty: 'Medium',
     tags: ['Vegetarian', 'Kid friendly', 'Comfort food'],
     ingredients: [
-      { id: 'pizza-dough', name: 'Pizza dough balls', quantity: 2, unit: 'piece', aisle: 'Bakery', note: '200 g each' },
+      { id: 'pizza-dough', name: 'Pizza dough balls', quantity: 2, unit: 'piece', aisle: 'Bakery', note: '200 g / 7 oz each' },
+      { id: 'flour', name: 'All-purpose flour', quantity: 2, unit: 'tbsp', aisle: 'Pantry', note: 'for dusting' },
       { id: 'passata', name: 'Passata', quantity: 200, unit: 'g', aisle: 'Pantry' },
       { id: 'mozzarella', name: 'Mozzarella', quantity: 250, unit: 'g', aisle: 'Dairy & Eggs' },
       { id: 'red-pepper', name: 'Red pepper', quantity: 1, unit: '', aisle: 'Produce' },
@@ -348,8 +349,8 @@ export const recipes: Recipe[] = [
     ],
     steps: [
       'Put a baking tray in the oven. Turn the oven to its highest setting and heat it for 20 minutes.',
-      'Dust the table with flour. Press and stretch each dough ball into a thin circle.',
-      'Spread tomato sauce on the dough. Add torn mozzarella and the red pepper, cut into small pieces.',
+      'Dust the table with the flour. Press and stretch each dough ball into a thin circle.',
+      'Spread the passata on the dough. Add torn mozzarella and the red pepper, cut into small pieces.',
       'Bake for 8 to 10 minutes until the edges are brown. Scatter with snipped chives and a little olive oil.',
     ],
   },
