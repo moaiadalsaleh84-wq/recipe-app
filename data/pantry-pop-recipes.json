@@ -1530,7 +1530,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Soften the chopped onion and pepper in the oil.",
+          "text": "Soften the chopped onion and pepper in the oil for about 7 minutes.",
           "ingredientIds": [
             "oil",
             "onion",
@@ -1550,7 +1550,7 @@
         },
         {
           "n": 3,
-          "text": "Add the tomatoes and salt and simmer until thick.",
+          "text": "Add the tomatoes and salt and simmer for about 10 minutes, until thick.",
           "ingredientIds": [
             "can",
             "salt"
@@ -1559,7 +1559,7 @@
         },
         {
           "n": 4,
-          "text": "Make four wells, crack in the eggs, cover and cook until the whites are set.",
+          "text": "Make four wells, crack in the eggs, cover and cook for about 6 minutes, until the whites are set.",
           "ingredientIds": [
             "egg"
           ],
