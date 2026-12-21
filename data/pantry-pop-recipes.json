@@ -859,7 +859,7 @@
         },
         {
           "n": 2,
-          "text": "Toast the buns in a very hot pan.",
+          "text": "Toast the buns in a very hot pan for about 2 minutes.",
           "ingredientIds": [
             "buns"
           ],
@@ -867,7 +867,7 @@
         },
         {
           "n": 3,
-          "text": "Smash the balls flat in the pan, season, and fry until the edges are dark and crisp.",
+          "text": "Smash the balls flat in the pan, season, and fry for about 2 minutes, until the edges are dark and crisp.",
           "ingredientIds": [
             "beef",
             "salt",
@@ -877,7 +877,7 @@
         },
         {
           "n": 4,
-          "text": "Flip, add the cheese and cook until it melts and the beef is cooked through.",
+          "text": "Flip, add the cheese and cook for about 2 minutes, until it melts and the beef is cooked through.",
           "ingredientIds": [
             "ched"
           ],
