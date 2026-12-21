@@ -197,12 +197,11 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
         <Step first last={!trial} dot={<Icon name="check" />} tint={color.butter} when="Today" text="everything unlocked." />
         {trial > 0 && (
           <>
-            <Step dot={<Icon name="bell" />} tint={color.ink} when={shortDate(addDays(today, remindDay))} text={off ? undefined : 'we remind you.'}>
-              {off && (
-                <Text style={styles.remind} onPress={remindMe} accessibilityRole="link" testID="paywall-remind">
-                  turn on a reminder
-                </Text>
-              )}
+            {/* Notifications off: the same promise, and tapping it turns them on. */}
+            <Step dot={<Icon name="bell" />} tint={color.ink} when={shortDate(addDays(today, remindDay))}>
+              <Text style={off ? styles.remind : undefined} onPress={off ? remindMe : undefined} accessibilityRole={off ? 'link' : undefined} testID={off ? 'paywall-remind' : undefined}>
+                we remind you before your trial ends
+              </Text>
             </Step>
             <Step last dot={<Icon name="card" />} tint={color.fill} when={shortDate(addDays(today, trial))} text={`your ${every} starts. Cancel before and pay nothing.`} />
           </>
