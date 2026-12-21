@@ -234,9 +234,9 @@ export const recipes: Recipe[] = [
     ],
     steps: [
       'Mix the chicken with the yogurt, garam masala and a little salt. Leave it for 15 minutes.',
-      'Fry the chicken in a hot pan until the edges turn dark brown. Put it on a plate.',
-      'Melt the butter in the pan. Add the tomato sauce and cook gently for 10 minutes until thick.',
-      'Stir in the cream and the chicken. Cook gently for 10 more minutes. Serve with rice.',
+      'Fry the chicken in a hot pan until the edges turn dark brown. Put it on a plate. Tip: let extra marinade drip off and cook in batches in a very hot pan, so it chars instead of steaming.',
+      'Melt the butter in the pan. Add the passata and cook gently for 10 minutes until thick.',
+      'Stir in the cream and the chicken. Cook gently for 10 more minutes, until the chicken is cooked through. Serve with rice.',
     ],
   },
   {
