@@ -9,6 +9,7 @@ import { useToast } from '../components/ui/Toast';
 import { Segmented } from '../components/ui';
 import { goalsOn, type Units } from '../data/mock';
 import { timeLabel } from '../data/onboarding';
+import { AVOID, HOW_EAT, picked } from '../lib/answers';
 import { showPaywall, useProGate } from '../lib/pro';
 import { MANAGE_SUBSCRIPTIONS_URL } from '../lib/purchases';
 import { noWidow } from '../lib/text';
@@ -67,7 +68,8 @@ export default function Settings() {
         {/* Your diet from onboarding: Home and every pick only show recipes that fit it. */}
         {/* Changed in one place, with the rest of your week. */}
         <Group title="Diet" footer={profile.diets.length ? 'Only recipes that fit are shown.' : 'No preference: every recipe is shown.'}>
-          <Row label="Diet" value={profile.diets.length ? (profile.diets.length > 2 ? `${profile.diets.length} choices` : profile.diets.join(', ')) : 'Everything'} onPress={() => router.push('/your-week')} testID="diet-setting" />
+          <Row label="How do you eat?" value={picked(HOW_EAT, profile.diets) || 'Everything'} onPress={() => router.push('/your-week')} testID="diet-setting" />
+          <Row label="Anything you avoid?" value={picked(AVOID, profile.diets) || 'Nothing'} onPress={() => router.push('/your-week')} testID="avoid-setting" />
         </Group>
 
         <Group title="About">

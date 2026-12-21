@@ -49,3 +49,10 @@ export const restartedProfile = (p: Profile): Profile => ({
   reminder: { ...emptyProfile.reminder },
   sounds: p.sounds,
 });
+
+/** The two diet questions: how someone eats, and what they leave out. Stored names first, then what's shown. */
+export const HOW_EAT: readonly string[][] = [['Vegetarian'], ['Vegan'], ['Pescatarian'], ['Halal']];
+export const AVOID: readonly string[][] = [['No pork'], ['Gluten free', 'Gluten-free'], ['Dairy free', 'Dairy-free'], ['Nut allergy'], ['No shellfish', 'Shellfish'], ['Not too spicy'], ['Low carb']];
+export const DIETS = [...HOW_EAT, ...AVOID];
+/** "Vegetarian, Dairy-free": the choices of one question, as shown, or "" when none. */
+export const picked = (group: readonly string[][], diets: readonly string[]) => group.filter(([id]) => diets.includes(id)).map(([id, label = id]) => label).join(', ');

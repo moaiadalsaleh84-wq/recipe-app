@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View, type NativeScrollEv
 import { recipePhotos } from '../../data/recipePhotos';
 import type { Recipe } from '../../data/mock';
 import { clock, ideaTime, minutesOf, SLOTS, slotAt } from '../../lib/dinnerTime';
+import { AVOID, HOW_EAT } from '../../lib/answers';
 import { haptics } from '../../lib/haptics';
 import { fitsDiet } from '../../lib/onboardingPicks';
 import { color, type } from '../../theme/brio';
@@ -60,33 +61,25 @@ export function Household({ size, onPick }: { size: number; onPick: (n: number) 
   );
 }
 
-/** What's stored (lib/onboardingPicks reads these names) and what the chip says. */
-export const DIETS = [
-  ['Vegetarian'],
-  ['Vegan'],
-  ['Pescatarian'],
-  ['No pork'],
-  ['Halal'],
-  ['Gluten free', 'Gluten-free'],
-  ['Dairy free', 'Dairy-free'],
-  ['Nut allergy'],
-  ['No shellfish', 'Shellfish'],
-  ['Not too spicy'],
-  ['Low carb'],
-];
-
 export function Diet({ picked, onPick, onNone }: { picked: string[]; onPick: (v: string[]) => void; onNone: () => void }) {
   const compact = useCompact();
+  const chips = (group: readonly string[][], from: number) => (
+    <View style={[styles.chips, compact && { marginTop: 12 }]}>
+      {group.map(([id, label = id], i) => (
+        <Slot key={id} i={from + i}>
+          <Chip large tick label={label} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
+        </Slot>
+      ))}
+    </View>
+  );
   return (
     <>
-      <Title sub="We’ll leave recipes that don’t fit out of your dinner ideas.">Anything you don’t eat?</Title>
-      <View style={[styles.chips, compact && { marginTop: 14 }]}>
-        {DIETS.map(([id, label = id], i) => (
-          <Slot key={id} i={i}>
-            <Chip large tick label={label} selected={picked.includes(id)} onPress={() => onPick(toggle(picked, id))} />
-          </Slot>
-        ))}
-      </View>
+      <Title sub="We’ll only show recipes that fit.">How do you eat?</Title>
+      {chips(HOW_EAT, 0)}
+      <Text style={[type.m, styles.avoid, compact && { marginTop: 16 }]} accessibilityRole="header">
+        Anything you avoid?
+      </Text>
+      {chips(AVOID, HOW_EAT.length)}
       <Text style={[type.footnote, styles.allergy]}>With an allergy, always check the ingredients and labels yourself.</Text>
       <Pressable onPress={onNone} hitSlop={10} style={styles.all} accessibilityRole="button" testID="ob-eat-all">
         <Text style={[type.callout, styles.bold]}>I eat everything</Text>
@@ -316,6 +309,7 @@ const styles = StyleSheet.create({
   tableTight: { height: 128 },
   bigTight: { fontSize: 40, lineHeight: 42 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 22 },
+  avoid: { marginTop: 24 },
   allergy: { color: color.ink2, marginTop: 18 },
   all: { alignSelf: 'center', marginTop: 18, minHeight: 32, justifyContent: 'center' },
   times: { flexDirection: 'row', gap: 8, marginTop: 24 },

@@ -2,10 +2,10 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Chip, Screen } from '../components/brio';
-import { DIETS, TABLES, TIMES } from '../components/onboarding/Kitchen';
+import { TABLES, TIMES } from '../components/onboarding/Kitchen';
 import { Text } from '../components/Text';
 import { Icon } from '../components/Icon';
-import { answersOf } from '../lib/answers';
+import { answersOf, AVOID, DIETS, HOW_EAT } from '../lib/answers';
 import { clock, ideaTime, minutesOf } from '../lib/dinnerTime';
 import { DAY_NAMES, replan } from '../lib/firstWeek';
 import { useComingDays } from '../lib/tonightPick';
@@ -81,12 +81,21 @@ export default function YourWeek() {
         ))}
       </View>
 
-      <Text style={[type.s, styles.label]}>You don’t eat</Text>
-      <View style={styles.chips}>
-        {DIETS.map(([id, label = id]) => (
-          <Chip key={id} large tick label={label} selected={(profile.diets as string[]).includes(id)} onPress={() => toggle(id)} />
-        ))}
-      </View>
+      {(
+        [
+          ['How do you eat?', HOW_EAT],
+          ['Anything you avoid?', AVOID],
+        ] as const
+      ).map(([heading, group]) => (
+        <View key={heading}>
+          <Text style={[type.s, styles.label]}>{heading}</Text>
+          <View style={styles.chips}>
+            {group.map(([id, label = id]) => (
+              <Chip key={id} large tick label={label} selected={(profile.diets as string[]).includes(id)} onPress={() => toggle(id)} />
+            ))}
+          </View>
+        </View>
+      ))}
       <Text style={[type.footnote, styles.mute, { marginTop: 10 }]}>With an allergy, always check the ingredients and labels yourself.</Text>
 
       <Text style={[type.s, styles.label]}>Coming up</Text>
