@@ -1094,7 +1094,7 @@
       "steps": [
         {
           "n": 1,
-          "text": "Cook the penne in salted water until al dente. Keep a mug of the water.",
+          "text": "Cook the penne in salted water for about 11 minutes, until al dente. Keep a mug of the water.",
           "ingredientIds": [
             "penne"
           ],
@@ -1102,7 +1102,7 @@
         },
         {
           "n": 2,
-          "text": "Meanwhile fry the garlic gently in the oil.",
+          "text": "Meanwhile fry the garlic gently in the oil for about 1 minute.",
           "ingredientIds": [
             "oil",
             "gar"
@@ -1111,7 +1111,7 @@
         },
         {
           "n": 3,
-          "text": "Add the tomatoes and salt and cook until they burst.",
+          "text": "Add the tomatoes and salt and cook for about 8 minutes, until they burst.",
           "ingredientIds": [
             "tom",
             "salt"
