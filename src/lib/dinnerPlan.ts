@@ -6,7 +6,7 @@
  */
 import type { Recipe } from '../data/mock';
 // The .ts endings let the unit tests (plain Node) load these files too.
-import { addDays, dayKey, NIGHTS } from './firstWeek.ts';
+import { addDays, dayKey, NIGHTS, openingNights } from './firstWeek.ts';
 
 /** Monday of the week `now` is in, at noon. */
 export const mondayOf = (now: Date) => addDays(now, -((now.getDay() + 6) % 7));
@@ -31,6 +31,8 @@ type Input = {
   ours?: Recipe[];
   /** Date → a dinner you put there yourself ("Add to plan"). It wins, also on a night off. */
   picks?: Record<string, Recipe>;
+  /** The night your first week started (YYYY-MM-DD). */
+  firstNight?: string;
   /** The dinners of the days just before this week (the last week's plan), so a dish isn't repeated across the Sunday–Monday line. */
   before?: { date: Date; recipeId: string }[];
 };
@@ -55,6 +57,8 @@ export function weekPlan(input: Input): PlanDay[] {
   const monday = mondayOf(now);
   const dates = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const planned = input.planned ?? {};
+  const first = input.firstNight ? new Date(`${input.firstNight}T12:00:00`) : undefined;
+  const opening = first && openingNights(first, nights);
   // What's already taken this week: cooked, put there by you, or accepted for one of its nights.
   const eaten = dates.map((date) => cooked.find((c) => dayKey(new Date(c.date)) === dayKey(date))?.recipeId);
   const used = new Set<string>(eaten.filter((id) => id !== undefined));
@@ -65,7 +69,9 @@ export function weekPlan(input: Input): PlanDay[] {
   const days: PlanDay[] = dates.map((date, i) => {
     const key = dayKey(date);
     const done = eaten[i];
-    const night = cooking.includes(i) || !!picks[key];
+    // Your first seven days start on the night you joined, whatever the weekday; after that, your usual weekdays.
+    const usual = first && key >= input.firstNight! && key <= dayKey(addDays(first, 6)) ? opening![dayNumber(date) - dayNumber(first)] : cooking.includes(i);
+    const night = usual || !!picks[key];
     // Accepted for this night but cooked or picked for another: something else takes its place.
     const accepted = planned[key] && !used.has(planned[key].id) ? planned[key] : undefined;
     const recipe = night && !done ? (picks[key] ?? accepted) : undefined;

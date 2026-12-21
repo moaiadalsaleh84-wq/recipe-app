@@ -34,6 +34,8 @@ export type Profile = {
   nightsPerWeek?: number;
   /** When they stamped their kitchen deal (ISO). */
   dealSignedAt?: string;
+  /** The date (YYYY-MM-DD) that first week started: the night they joined. */
+  firstNight?: string;
   /** The dinners of the first week they were shown; the daily idea on those dates names the same one. */
   firstWeek?: { date: string; recipeId: string }[];
   /** Date (YYYY-MM-DD) → a recipe you put on that day yourself ("Add to plan"). */

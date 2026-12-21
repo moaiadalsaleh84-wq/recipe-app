@@ -22,7 +22,7 @@ export default function YourWeek() {
   // An answer that decides what's for dinner also picks your accepted week again.
   const answer = (patch: Partial<typeof profile>) => {
     const a = answersOf({ ...profile, ...patch });
-    const firstWeek = replan(profile.firstWeek ?? [], { nights: a.nightsPerWeek, maxMinutes: a.maxMinutes, weekendsLonger: a.weekendsLonger, diets: a.diets, goal: profile.goals, pantry, recipes: allRecipes }, new Date());
+    const firstWeek = replan(profile.firstWeek ?? [], { nights: a.nightsPerWeek, maxMinutes: a.maxMinutes, weekendsLonger: a.weekendsLonger, diets: a.diets, goal: profile.goals, pantry, recipes: allRecipes }, new Date(), profile.firstNight);
     setProfile({ ...patch, firstWeek });
   };
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));

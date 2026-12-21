@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
-import { longDate, nextMonday } from '../../../lib/firstWeek';
+import { longDate } from '../../../lib/firstWeek';
 import { color, type } from '../../../theme/brio';
 import { Button, Screen, Stamp } from '../../brio';
 import { useCompact } from '../../brio/compact';
@@ -39,7 +39,7 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
   // The same hold, shake, landing and sound as the finish screen: one shared feel.
   const { hold, shake, jolt, landed } = useStampFeel();
   const rows: [string, string][] = [
-    ['Starts', longDate(nextMonday(on))],
+    ['Starts', longDate(today)],
     ['Dinner at', dinner],
     ['Cooking for', String(people)],
   ];
@@ -52,7 +52,7 @@ export function Deal({ name, nights, dinner, people, signedAt, onSign, onBack, o
         signedAt ? (
           <View>
             <Text style={[type.l, styles.seeYou, compact && { marginBottom: 14 }]} accessibilityRole="header">
-              Deal. See you Monday.
+              Deal. See you tonight.
             </Text>
             <Button label="Continue" onPress={onContinue} testID="deal-continue" />
           </View>

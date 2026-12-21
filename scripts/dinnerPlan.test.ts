@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Recipe } from '../src/data/mock.ts';
-import { shownWeek, splitWeek, weekPlan, weeksInRow } from '../src/lib/dinnerPlan.ts';
-import { replan } from '../src/lib/firstWeek.ts';
+import { mondayOf, shownWeek, splitWeek, weekPlan, weeksInRow } from '../src/lib/dinnerPlan.ts';
+import { addDays, dayKey, firstWeek, replan } from '../src/lib/firstWeek.ts';
 
 const recipe = (id: string, minutes: number) => ({ id, title: id, minutes, category: 'Dinner', tags: [], ingredients: [], nutrition: { calories: 500, protein: 20, carbs: 30, fat: 10 } }) as unknown as Recipe;
 const saved = [recipe('a', 20), recipe('slow', 90), recipe('b', 30)];
@@ -162,4 +162,22 @@ test('search forgives small typos: "Chiken" finds chicken, "Pasat" finds pasta, 
   assert.deepEqual(ids('cat'), []);
   assert.equal(nearWord('chicken', 'chicken', 1), true);
   assert.equal(nearWord('salad', 'burger', 1), false);
+});
+
+test('the week you join: the plan cooks on the same nights as your first week, from any weekday', () => {
+  const mk = (id: string) => ({ id, title: id, minutes: 20, category: 'Dinner', tags: [], ingredients: [{ name: 'tomato' }], nutrition: { calories: 500, protein: 20, carbs: 30, fat: 10 }, calories: 500, difficulty: 'Easy' }) as unknown as Recipe;
+  const ours = 'abcdefghij'.split('').map(mk);
+  for (let day = 21; day < 28; day++)
+    for (let nights = 2; nights <= 7; nights++) {
+      const now = new Date(2026, 11, day, 9);
+      const week = firstWeek({ now, nights, maxMinutes: 45, weekendsLonger: true, recipes: ours, diets: [] });
+      const planned = Object.fromEntries(week.flatMap((d) => (d.recipe ? [[dayKey(d.date), d.recipe]] : [])));
+      const input = { now, nights, maxMinutes: 45, weekendsLonger: true, saved: [], cooked: [], planned, ours, firstNight: dayKey(now) };
+      const seven = [...weekPlan(input), ...weekPlan({ ...input, now: addDays(mondayOf(now), 7) })].filter((d) => dayKey(d.date) >= dayKey(now) && dayKey(d.date) <= dayKey(addDays(now, 6)));
+      assert.deepEqual(
+        seven.filter((d) => d.recipe).map((d) => `${dayKey(d.date)} ${d.recipe!.id}`),
+        week.filter((d) => d.recipe).map((d) => `${dayKey(d.date)} ${d.recipe!.id}`),
+        `${day} Dec, ${nights} nights`,
+      );
+    }
 });

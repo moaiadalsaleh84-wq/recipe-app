@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Recipe } from '../src/data/mock.ts';
-import { dayKey, firstWeek, longDate, nextMonday } from '../src/lib/firstWeek.ts';
+import { dayKey, firstWeek } from '../src/lib/firstWeek.ts';
 
 const recipe = (id: string, minutes: number, name = 'tomato') =>
   ({ id, title: id, minutes, category: 'Dinner', tags: [], ingredients: [{ name }], nutrition: { calories: 500, protein: 20, carbs: 30, fat: 10 }, calories: 500, difficulty: 'Easy' }) as unknown as Recipe;
 const recipes = [recipe('a', 20), recipe('b', 30), recipe('c', 40), recipe('slow', 90), recipe('pork', 10, 'bacon')];
-const base = { now: new Date(2026, 11, 20, 9), nights: 3, maxMinutes: 45, weekendsLonger: false, recipes, diets: ['No pork'] };
+const base = { now: new Date(2026, 11, 21, 9), nights: 3, maxMinutes: 45, weekendsLonger: false, recipes, diets: ['No pork'] };
 
-test('next Monday is a real date, a week on when today is Monday', () => {
-  assert.equal(longDate(nextMonday(new Date(2026, 11, 20))), 'Monday 21 Dec');
-  assert.equal(dayKey(nextMonday(new Date(2026, 11, 21))), '2026-12-28');
+test('the first week starts tonight, with exactly as many nights as asked, on any weekday', () => {
+  for (let day = 21; day < 28; day++)
+    for (let nights = 2; nights <= 7; nights++) {
+      const week = firstWeek({ ...base, now: new Date(2026, 11, day, 9), nights });
+      assert.equal(dayKey(week[0].date), `2026-12-${day}`);
+      assert.ok(week[0].cooking);
+      assert.equal(week.filter((d) => d.cooking).length, nights, `${day} Dec, ${nights} nights`);
+    }
 });
 
 test('three nights: Mon, Wed, Fri, different recipes that fit diet and time', () => {

@@ -78,11 +78,12 @@ function usePlanInput() {
     return allRecipes.filter((r) => isDinner(r) && fitsDiet(r, profile.diets)).sort((a, b) => taste(a) - taste(b) || a.title.localeCompare(b.title));
   }, [started, allRecipes, profile.diets]);
   const today = dayKey(new Date());
+  const firstNight = profile.firstNight;
   return useMemo(
-    () => ({ now: new Date(), nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned, ours, picks }),
+    () => ({ now: new Date(), nights: nightsPerWeek, maxMinutes, weekendsLonger, saved: dinners, cooked, planned, ours, picks, firstNight }),
     // `today`: the plan moves on when the date does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [today, nightsPerWeek, maxMinutes, weekendsLonger, dinners, cooked, planned, ours, picks],
+    [today, nightsPerWeek, maxMinutes, weekendsLonger, dinners, cooked, planned, ours, picks, firstNight],
   );
 }
 

@@ -148,7 +148,7 @@ function Steps() {
   if (step === 'week') {
     const week = theWeek();
     const keep = () => {
-      setProfile({ firstWeek: week.flatMap((d) => (d.recipe ? [{ date: dayKey(d.date), recipeId: d.recipe.id }] : [])) });
+      setProfile({ firstNight: dayKey(week[0].date), firstWeek: week.flatMap((d) => (d.recipe ? [{ date: dayKey(d.date), recipeId: d.recipe.id }] : [])) });
       // Someone who already has Pro isn't asked to buy it.
       if (isPro) finish();
       else next();
