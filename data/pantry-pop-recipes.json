@@ -2339,7 +2339,7 @@
         },
         {
           "n": 2,
-          "text": "Heat the oil to 175°C (350°F). Fry in batches until pale gold and cooked through (74°C / 165°F inside).",
+          "text": "Heat the oil to 175°C (350°F). Fry in batches until pale gold and cooked through (74°C / 165°F inside), about 12 minutes in all.",
           "ingredientIds": [
             "oil"
           ],
@@ -2347,13 +2347,13 @@
         },
         {
           "n": 3,
-          "text": "Fry everything a second time until very crisp.",
+          "text": "Fry everything a second time until very crisp, about 5 minutes.",
           "ingredientIds": [],
           "timerSeconds": 300
         },
         {
           "n": 4,
-          "text": "Simmer the gochujang, soy sauce, honey and garlic until glossy.",
+          "text": "Simmer the gochujang, soy sauce, honey and garlic for about 3 minutes, until glossy.",
           "ingredientIds": [
             "goch",
             "soy",
