@@ -33,3 +33,14 @@ test('no recipe in the app shows a tip twice', () => {
     }
   }
 });
+
+test('tips never turn up where they make no sense', () => {
+  const tip = (step: string, key: 'chicken' | 'pasta' | 'any') => tipsForSteps([step], key)[0].tip ?? '';
+  assert.doesNotMatch(tip('Warm the honey in a small pan and brush it over the chicken.', 'chicken'), /Pat chicken dry/);
+  assert.doesNotMatch(tip('Fill with chicken and cheese, fold and fry until crisp.', 'chicken'), /Pat chicken dry/);
+  assert.doesNotMatch(tip('Slice the chicken into strips and coat with oil.', 'chicken'), /rest for 5 minutes/);
+  assert.doesNotMatch(tip('Heat the oil in a deep, heavy pan.', 'any'), PAN);
+  assert.doesNotMatch(tip('Toast the buns in a very hot pan.', 'any'), PAN);
+  assert.doesNotMatch(tip('Toss in the penne with a splash of pasta water.', 'pasta'), /pasta water|Salt pasta/);
+  assert.match(tip('Fry the chicken in a hot pan. Tip: let extra marinade drip off.', 'chicken'), /^Let extra marinade/);
+});

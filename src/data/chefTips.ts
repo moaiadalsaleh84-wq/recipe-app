@@ -18,7 +18,7 @@ export const chefTips: { key: TipKey; tip: string; when?: (s: string) => boolean
   { key: 'rice', tip: 'Rinse rice until the water runs almost clear for fluffier grains.', when: (s) => rice.test(s) && /\b(rinse|wash)/.test(s) },
   { key: 'rice', tip: 'Leave rice lid-on for 10 minutes after cooking. The steam finishes the job.', when: (s) => rice.test(s) && /\b(lid|cover|simmer|steam)/.test(s) },
   { key: 'pasta', tip: 'Salt pasta water until it tastes like a mild soup. It’s your only chance to season the pasta itself.', when: (s) => pasta.test(s) && /\bboil|salted water/.test(s) },
-  { key: 'pasta', tip: 'Save a mug of pasta water. Its starch turns any sauce silky.', when: (s) => pasta.test(s) && /\b(drain|water)/.test(s) },
+  { key: 'pasta', tip: 'Save a mug of pasta water. Its starch turns any sauce silky.', when: (s) => pasta.test(s) && /\bdrain/.test(s) },
   { key: 'pasta', tip: 'Finish pasta in the pan with the sauce for the last minute, so it soaks up the flavor.', when: (s) => pasta.test(s) && /\bsauce/.test(s) },
   { key: 'egg', tip: 'Eggs keep cooking off the heat. Take them off when they look a touch underdone.', when: (s) => /\beggs?\b/.test(s) && /\b(scramble|poach|fry|boil)\b/.test(s) },
   { key: 'egg', tip: 'Room-temperature eggs mix more evenly into batters and doughs.', when: (s) => /\beggs?\b/.test(s) && /\b(batter|dough|flour|sugar)\b/.test(s) },
@@ -38,7 +38,7 @@ export const chefTips: { key: TipKey; tip: string; when?: (s: string) => boolean
   { key: 'any', tip: 'Read the whole recipe once before you start. You just did it the pro way in Get ready!' },
   { key: 'any', tip: 'Taste as you go and season in small amounts: you can always add, never take away.', when: (s) => /\bto taste\b|\btaste (and|for|it|the)\b/.test(s) },
   { key: 'any', tip: 'A squeeze of lemon at the end wakes up almost any savory dish.', when: (s) => /\blemon\b/.test(s) && /\b(serve|finish|squeeze|drizzle)/.test(s) },
-  { key: 'any', tip: 'Heat the pan before the oil, and the oil before the food, for less sticking.', when: (s) => /\b(pan|skillet|wok)\b/.test(s) && /\boil\b/.test(s) && !/\b(oven|bake|baking)\b/.test(s) },
+  { key: 'any', tip: 'Heat the pan before the oil, and the oil before the food, for less sticking.', when: (s) => /\b(pan|skillet|wok)\b/.test(s) && /\boil\b/.test(s) && !/\b(oven|bake|baking|deep)\b/.test(s) },
   { key: 'any', tip: 'A sharp knife is safer than a blunt one: it goes where you aim it.', when: (s) => /\b(chop|slice|dice|mince)\b/.test(s) },
   { key: 'any', tip: 'Clean as you cook and the washing up is half done by the time you eat.', when: (s) => /\bmeanwhile\b/.test(s) },
 ];
