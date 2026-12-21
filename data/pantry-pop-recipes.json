@@ -989,7 +989,7 @@
         },
         {
           "n": 2,
-          "text": "Fry the salmon skin side up in the oil until golden.",
+          "text": "Fry the salmon skin side up in the oil for about 5 minutes, until golden.",
           "ingredientIds": [
             "sal",
             "oil"
@@ -998,7 +998,7 @@
         },
         {
           "n": 3,
-          "text": "Flip, pour in the glaze and spoon it over until the salmon is cooked and sticky.",
+          "text": "Flip, pour in the glaze and spoon it over for about 5 minutes, until the salmon is cooked and sticky.",
           "ingredientIds": [
             "sal"
           ],
@@ -1006,7 +1006,7 @@
         },
         {
           "n": 4,
-          "text": "Wilt the spinach with the rest of the garlic. Serve with the salmon and cilantro.",
+          "text": "Wilt the spinach with the rest of the garlic for about 2 minutes. Serve with the salmon and cilantro.",
           "ingredientIds": [
             "spin",
             "gar",
