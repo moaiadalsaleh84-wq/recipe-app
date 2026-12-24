@@ -244,7 +244,6 @@ function Goal({ count, thisWeek, compact }: { count: number; thisWeek: boolean; 
         {thisWeek ? (
           <>
             <Text style={styles.ink}>This week counts.</Text>
-            {compact ? '' : count > 1 ? ` ${count} weeks in a row` : ' Your run has started'}
           </>
         ) : count ? (
           <>
