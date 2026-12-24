@@ -32,7 +32,7 @@ export function Plate({ source, size, big, label, name, mark, onLoadEnd, soft, f
   const rim = big ? 8 : 3;
   const shadow = big ? `0px 26px 40px -14px rgba(60,30,0,0.45)` : `0px 6px 14px -4px rgba(60,30,0,0.35)`;
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: source ? color.fill : color.butter, boxShadow: flat ? 'none' : `0px 0px 0px ${rim}px ${color.paper}, ${shadow}` }, style]}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: source ? color.fill : color.butter, ...(source ? null : { borderWidth: 1.5, borderColor: 'rgba(0,0,0,0.2)' }), boxShadow: flat ? 'none' : `0px 0px 0px ${rim}px ${color.paper}, ${shadow}` }, style]}>
       {source || (!name && !mark) ? (
         <>
           {soft && !soft.blurhash && !loaded && <Skeleton style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2 }} />}
@@ -54,7 +54,7 @@ export function Plate({ source, size, big, label, name, mark, onLoadEnd, soft, f
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={label}>
           {(() => {
             const m = mark ?? 'own';
-            const px = size < 36 ? size * 0.55 : Math.max(14, size * 0.3);
+            const px = size < 36 ? size * 0.55 : size * 0.4;
             return m === 'web' ? <Icon name="sourceWeb" size={px} color={color.ink} /> : m === 'own' ? <Icon name="bookClosed" size={px} color={color.ink} /> : <FontAwesome6 name={m} brand size={px} color={color.ink} />;
           })()}
         </View>
