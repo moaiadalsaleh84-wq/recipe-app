@@ -28,10 +28,12 @@ type Props = {
   times?: number;
   /** Opened from inside this cookbook: its page then offers "Remove from this cookbook". */
   bookId?: string;
+  /** In a row of suggestions: a recipe without a photo is a plate with a big mark. */
+  plate?: boolean;
 };
 
 /** A recipe in a grid: the photo with its time, then the name. Tap opens it; press and hold shows Cook, Add to plan and Favorite. */
-export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, metaIcon, times = 0, bookId }: Props) {
+export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, metaIcon, times = 0, bookId, plate }: Props) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const card = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -66,7 +68,7 @@ export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, 
         onAccessibilityAction={hold}>
         <Animated.View style={press.style}>
           <View>
-            <PhotoFrame recipe={recipe} radius={22} style={{ width, height }}>
+            <PhotoFrame recipe={recipe} radius={22} plate={plate ? width : undefined} style={{ width, height }}>
               <View style={styles.time}>
                 <Icon name="clock" size={13} color={color.ink} />
                 <Text maxFontSizeMultiplier={1.1} style={styles.timeText}>{time}</Text>

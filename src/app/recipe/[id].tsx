@@ -452,7 +452,7 @@ function RecipeScreen() {
               </Text>
               <HorizontalList gap={12} contentStyle={{ paddingBottom: 8, paddingTop: 8, paddingRight: 8 }} testID="also-like">
                 {alsoLike.map((r) => (
-                  <RecipeTile key={r.id} recipe={r} width={150} />
+                  <RecipeTile key={r.id} recipe={r} width={150} plate />
                 ))}
               </HorizontalList>
             </>

@@ -51,8 +51,11 @@ export function RecipePhoto({
   square = false,
   hero = false,
   corners = 'all',
+  plate = 0,
 }: {
   recipe: Recipe;
+  /** A suggestion card without a photo: the plate style, with the mark at 40% of this width. */
+  plate?: number;
   /** Corner radius of the photo itself: the frame's radius minus its border (2.5). */
   radius?: number;
   /** A square spot (thumbnails, circles): uses the 1:1 crop when the recipe has one. */
@@ -166,6 +169,15 @@ export function RecipePhoto({
       </View>
     );
   }
+  // A card in a row of suggestions: the plate style (thin outline, big mark); the name sits under the card.
+  if (plate) {
+    const px = Math.round(plate * 0.4);
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.noPhoto, styles.plate, { ...round }]} testID="photo-placeholder">
+        {logo ? <FontAwesome6 name={logo} brand size={px} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={px} color={color.ink} /> : <Icon name="bookClosed" size={px} color={color.ink} />}
+      </View>
+    );
+  }
   return (
     <View style={[StyleSheet.absoluteFill, styles.noPhoto, { ...round }]} testID="photo-placeholder">
       {square ? (
@@ -203,6 +215,8 @@ type Props = {
   placeholderColor?: string;
   onError?: () => void;
   accessibilityLabel?: string;
+  /** A suggestion card without a photo: the plate style, with the mark at 40% of this width. */
+  plate?: number;
   /** Size and layout of the frame. */
   style?: StyleProp<ViewStyle>;
   /** On top of the photo: stickers, buttons, a placeholder icon. */
@@ -210,14 +224,14 @@ type Props = {
   testID?: string;
 };
 
-export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri, square, hero, iconSize, placeholderColor, onError, accessibilityLabel, style, children, testID }: Props) {
+export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri, square, hero, plate, iconSize, placeholderColor, onError, accessibilityLabel, style, children, testID }: Props) {
   // The photo's own corners: inside the border on the corners that touch it.
   const inner = Math.max(0, edge === 'all' ? radius - PHOTO_BORDER : radius);
   const border: ViewStyle = edge === 'all' ? { borderWidth: PHOTO_BORDER } : { borderBottomWidth: PHOTO_BORDER };
   return (
     <View style={[styles.frame, cornerRadii(radius, corners), border, style]} testID={testID}>
       {recipe ? (
-        <RecipePhoto recipe={recipe} square={square} hero={hero} radius={inner} corners={corners} />
+        <RecipePhoto recipe={recipe} square={square} hero={hero} radius={inner} corners={corners} plate={plate} />
       ) : (
         <View style={[StyleSheet.absoluteFill, cornerRadii(inner, corners), placeholderColor ? { backgroundColor: placeholderColor } : null]}>
           {uri ? (
@@ -241,6 +255,7 @@ export function PhotoFrame({ radius, corners = 'all', edge = 'all', recipe, uri,
 }
 
 const styles = StyleSheet.create({
+  plate: { borderWidth: 1.5, borderColor: 'rgba(0,0,0,0.2)' },
   noPhoto: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, backgroundColor: color.butter },
   name: { textAlign: 'center' },
   heroBand: { justifyContent: 'flex-end', paddingBottom: 32 + 14 },
