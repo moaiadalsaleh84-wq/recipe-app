@@ -23,7 +23,8 @@ export default function DeleteRecipe() {
   };
   return (
     <FitSheet contentStyle={styles.body} testID="delete-sheet">
-      <Text style={type.m} accessibilityRole="header">{`Delete ${recipe.title}? This can’t be undone.`}</Text>
+      <Text style={type.m} accessibilityRole="header">{`Delete ${recipe.title}?`}</Text>
+      <Text style={[type.callout, styles.mute]}>It’s removed from your plans, List and cookbooks.</Text>
       <Button label="Delete" kind="danger" onPress={onDelete} testID="confirm-delete" />
       <Button label="Cancel" kind="outline" onPress={close} testID="keep-recipe" />
     </FitSheet>
@@ -32,4 +33,5 @@ export default function DeleteRecipe() {
 
 const styles = StyleSheet.create({
   body: { paddingTop: 32, gap: 16, backgroundColor: color.paper },
+  mute: { color: color.ink2, marginTop: -8 },
 });
