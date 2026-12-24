@@ -3,6 +3,7 @@
  * says which recipe it's for. A ticked item is struck through and moves to the end of its aisle. Swipe right to tick,
  * left to delete. Everything ticked: "All done. Time to cook.", what you covered, and tonight's dinner.
  */
+import { markOf } from '../../../lib/photoMark';
 import { router, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, TextInput, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
@@ -382,7 +383,7 @@ const GroceryRow = memo(function GroceryRow({ item, act }: { item: GroceryItem; 
           <Text style={[styles.itemName, shown && styles.struck]}>{item.name}</Text>
           {!shown && !!sub && (
             <View style={styles.from}>
-              <Plate source={recipePhotos[recipes[0].id]?.square ?? (recipes[0].image || undefined)} name={recipes[0].title} size={18} />
+              <Plate source={recipePhotos[recipes[0].id]?.square ?? (recipes[0].image || undefined)} name={recipes[0].title} mark={markOf(recipes[0])} size={18} />
               <Text style={[type.footnote, styles.fromText]} numberOfLines={1}>
                 {sub}
               </Text>

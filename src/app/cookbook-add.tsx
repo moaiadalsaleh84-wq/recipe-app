@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { markOf } from '../lib/photoMark';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { FitSheet } from '../components/FitSheet';
@@ -45,7 +46,7 @@ export default function CookbookAdd() {
         const inBook = book.recipeIds.includes(r.id);
         return (
           <PressableScale key={r.id} onPress={() => toggleInCookbook(book.id, r.id)} haptic="tap" accessibilityRole="checkbox" aria-checked={inBook} accessibilityLabel={r.title} style={styles.row} testID={`add-${r.id}`}>
-            <Plate source={recipePhotos[r.id]?.square ?? (r.image || undefined)} name={r.title} size={44} />
+            <Plate source={recipePhotos[r.id]?.square ?? (r.image || undefined)} name={r.title} mark={markOf(r)} size={44} />
             <View style={{ flex: 1 }}>
               <Text style={type.bodyBold} numberOfLines={1}>{r.title}</Text>
               <Text style={[type.footnote, { color: color.ink2 }]}>{`${r.minutes} min`}</Text>

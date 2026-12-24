@@ -1,4 +1,5 @@
 /** "Dinner for Tuesday": choose what's for dinner on one night, or take it off. What you choose here is never replaced. */
+import { markOf } from '../lib/photoMark';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -113,7 +114,7 @@ export default function Night() {
           <View testID="night-current">
             {current ? (
               <PressableScale haptic="tap" onPress={() => set(current)} style={styles.current} accessibilityRole="button" accessibilityLabel={`Keep ${current.title}`} testID="night-keep">
-                <Plate source={photoOf(current)} size={64} name={current.title} />
+                <Plate source={photoOf(current)} size={64} name={current.title} mark={markOf(current)} />
                 <View style={styles.what}>
                   <Text style={[type.callout, styles.bold]} numberOfLines={2}>{current.title}</Text>
                   <Text style={[type.footnote, styles.mute]}>{meta(current, currentNote)}</Text>
@@ -165,7 +166,7 @@ export default function Night() {
               const why = note(r);
               return (
                 <PressableScale haptic="tap" key={r.id} onPress={() => set(r)} style={styles.row} accessibilityRole="button" accessibilityLabel={`${r.title}, ${meta(r, why)}`} testID="night-option">
-                  <Plate source={photoOf(r)} size={44} name={r.title} />
+                  <Plate source={photoOf(r)} size={44} name={r.title} mark={markOf(r)} />
                   <View style={styles.what}>
                     <Text style={[type.callout, styles.bold]} numberOfLines={2}>{r.title}</Text>
                     <Text style={[type.footnote, styles.mute]}>{meta(r, why)}</Text>

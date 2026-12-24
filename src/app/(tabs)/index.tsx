@@ -2,6 +2,7 @@
  * Today (design 11): this week, tonight's idea from your own saved recipes, and what you saved but haven't cooked.
  * With nothing saved it says so and helps you save the first one; it never invents an idea.
  */
+import { markOf } from '../../lib/photoMark';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -210,7 +211,7 @@ export default function Today() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {waiting.map((r) => (
                 <PressableScale haptic="tap" key={r.id} onPress={() => open(r)} accessibilityRole="button" accessibilityLabel={r.title}>
-                  <Plate source={photoOf(r, 'square')} size={66} name={r.title} />
+                  <Plate source={photoOf(r, 'square')} size={66} name={r.title} mark={markOf(r)} />
                 </PressableScale>
               ))}
             </ScrollView>

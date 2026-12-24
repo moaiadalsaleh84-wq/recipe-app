@@ -1,4 +1,5 @@
 /** Sheet from Settings: our recipes you hid, each with a way back. */
+import { markOf } from '../lib/photoMark';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Button, Plate } from '../components/brio';
@@ -17,7 +18,7 @@ export default function HiddenRecipes() {
       <Text style={type.m} accessibilityRole="header">Hidden recipes</Text>
       {list.map((r) => (
         <View key={r.id} style={styles.row}>
-          <Plate source={recipePhotos[r.id]?.square ?? r.image} size={44} name={r.title} />
+          <Plate source={recipePhotos[r.id]?.square ?? r.image} size={44} name={r.title} mark={markOf(r)} />
           <Text style={[type.callout, styles.name]} numberOfLines={2}>{r.title}</Text>
           <Button label="Show" kind="outline" small tight onPress={() => showRecipe(r.id)} testID={`show-${r.id}`} />
         </View>

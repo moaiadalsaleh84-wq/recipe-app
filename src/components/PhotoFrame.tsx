@@ -149,7 +149,7 @@ export function RecipePhoto({
       </>
     );
   }
-  // No photo (or it wouldn't load): a butter card with the dish's name and where it came from. Thumbnails: its first letter.
+  // No photo (or it wouldn't load): a butter card with the dish's name and where it came from. Thumbnails: only where it came from.
   const title = recipe.title?.trim() ?? '';
   const logo = recipe.source === 'tiktok' || recipe.source === 'instagram' || recipe.source === 'youtube' ? recipe.source : null;
   // The recipe page's header without a photo: a low butter band with where it came from, small, above the sheet's edge.
@@ -167,9 +167,7 @@ export function RecipePhoto({
   return (
     <View style={[StyleSheet.absoluteFill, styles.noPhoto, { ...round }]} testID="photo-placeholder">
       {square ? (
-        <Text style={[brio.m, styles.name]} accessible={false} maxFontSizeMultiplier={1}>
-          {title.match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase() ?? ''}
-        </Text>
+        logo ? <FontAwesome6 name={logo} brand size={18} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={18} color={color.ink} /> : <Icon name="bookClosed" size={18} color={color.ink} />
       ) : (
         <>
           {logo ? <FontAwesome6 name={logo} brand size={20} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={20} color={color.ink} /> : null}

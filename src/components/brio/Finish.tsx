@@ -2,6 +2,7 @@
  * Finished (design 24): the dish, then hold to stamp it. The stamp is what records the dinner (history, the Wall,
  * your weeks in a row). After it: how it was, your photo, and onto the Wall.
  */
+import { markOf } from '../../lib/photoMark';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
@@ -119,7 +120,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
             const dish = getRecipe(made?.recipeId);
             return (
               <View key={key} style={[styles.dot, !!made && !dish && styles.made, key === dayKey(now) && styles.today]}>
-                {dish && <Plate source={recipePhotos[dish.id]?.square ?? dish.image} name={dish.title} size={22} />}
+                {dish && <Plate source={recipePhotos[dish.id]?.square ?? dish.image} name={dish.title} mark={markOf(dish)} size={22} />}
               </View>
             );
           })}
