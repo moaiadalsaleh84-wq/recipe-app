@@ -57,10 +57,12 @@ export default function Night() {
   const rank = (a: Recipe, b: Recipe) => Number(!!note(a)) - Number(!!note(b)) || Number(!isDinner(a)) - Number(!isDinner(b)) || taste(a) - taste(b);
   const builtIns = allRecipes.filter((r) => !customRecipes.some((c) => c.id === r.id));
   const found = sheetSections([...saves].sort(rank), [...builtIns].sort(rank), q);
+  // The pick shows above, so it isn't in the list too.
   const sections = [
-    { title: 'Your saves', list: found.saves },
-    { title: 'More from Brio', list: found.brio },
+    { title: 'Your saves', list: found.saves.filter((r) => r.id !== day.recipe?.id || !day.cooking) },
+    { title: 'More from Brio', list: found.brio.filter((r) => r.id !== day.recipe?.id || !day.cooking) },
   ].filter((s) => s.list.length > 0);
+  const onlyPick = !!q.trim() && !sections.length && !!day.cooking && [...found.saves, ...found.brio].some((r) => r.id === day.recipe?.id);
 
   const set = (r: Recipe) => {
     choose(r.id);
@@ -176,7 +178,7 @@ export default function Night() {
             })}
           </View>
         ))}
-        {!sections.length && <Text style={[type.callout, styles.mute, styles.none]}>{`No recipe matches “${q.trim()}”.`}</Text>}
+        {!sections.length && <Text style={[type.callout, styles.mute, styles.none]}>{onlyPick ? `That’s already your pick for ${name}.` : `No recipe matches “${q.trim()}”.`}</Text>}
       </View>
     </ScrollView>
   );
