@@ -16,6 +16,7 @@ import { ImportUpkeep } from '../components/ImportUpkeep';
 import { StoreProvider, useStore } from '../state/store';
 import { TimersProvider } from '../state/timers';
 import { DevDevice } from '../components/DevDevice';
+import { isIOS } from '../navigation/screenOptions';
 import { useTheme } from '../theme';
 import { fontFiles } from '../theme/brio';
 
@@ -66,7 +67,8 @@ export default function RootLayout() {
   };
 
   // As tall as what's inside (components/FitSheet), so nothing is ever cut off at the bottom.
-  const fitSheet = { ...sheet, sheetAllowedDetents: 'fitToContents' as const };
+  // The browser and Android have no native sheet: FitSheet draws one over a see-through page.
+  const fitSheet = isIOS ? { ...sheet, sheetAllowedDetents: 'fitToContents' as const } : { presentation: 'transparentModal' as const, animation: 'fade' as const, contentStyle: { backgroundColor: 'transparent' } };
 
   // Import and Pro: a sheet you can swipe down. During the welcome quiz they're steps of it, so they fill
   // the screen and have their own Skip.

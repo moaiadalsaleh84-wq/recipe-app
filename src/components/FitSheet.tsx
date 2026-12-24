@@ -1,7 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { router } from 'expo-router';
+import { Platform, Pressable, ScrollView, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../theme';
+import { scrim, useTheme } from '../theme';
+import { color } from '../theme/brio';
 
 /** A sheet is never taller than this much of the screen; past it, the middle scrolls. */
 const MAX_SHARE = 0.9;
@@ -40,7 +42,27 @@ type Props = {
  * blank, with the title at the bottom or the rows missing. (A header with a zIndex doesn't help: it is
  * mounted last, which makes the scroll view first.) So the first child here is always an empty view.
  */
-export function FitSheet({ children, header, footer, contentStyle, footerStyle, testID, tall = false }: Props) {
+/** The browser (and Android) have no native sheet: the same content sits at the bottom of a dimmed page, under rounded corners and a grabber. */
+function OnPage({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  return (
+    <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: scrim, paddingTop: insets.top + 12 }}>
+      <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
+      <View style={{ backgroundColor: t.c.bg, borderTopLeftRadius: t.radii.sheet, borderTopRightRadius: t.radii.sheet, overflow: 'hidden', borderCurve: 'continuous' }}>
+        <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: color.line, zIndex: 1 }} pointerEvents="none" />
+        {children}
+      </View>
+    </View>
+  );
+}
+
+export function FitSheet(props: Props) {
+  return Platform.OS === 'ios' ? <FitSheetBody {...props} /> : <OnPage><FitSheetBody {...props} /></OnPage>;
+}
+
+function FitSheetBody({ children, header, footer, contentStyle, footerStyle, testID, tall = false }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
