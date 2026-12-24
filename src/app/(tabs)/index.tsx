@@ -101,33 +101,39 @@ export default function Today() {
               {days.map((d) => {
                 const key = dayKey(d.date);
                 const isToday = key === today;
+                const past = key < today;
                 const eaten = getRecipe(d.cooked);
-                const dish = eaten ?? d.recipe;
+                // A day gone by that wasn't cooked is empty: nothing to show and nothing to swap.
+                const dish = eaten ?? (past ? undefined : d.recipe);
                 const circle = { width: day, height: day, borderRadius: day / 2 };
-                // A cooked night opens its recipe; a night from today on opens the chooser. A day gone by has nothing to choose.
-                const tap = eaten ? () => open(eaten) : key < today ? undefined : () => router.push({ pathname: '/night', params: { date: key } });
-                const label = `${DAY_LONG[d.date.getDay()]} ${d.date.getDate()}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : d.cooking ? 'no dinner yet' : 'night off'}`;
+                // Only tonight is ringed.
+                const ring = isToday ? styles.ring : null;
+                // A cooked night opens its recipe; a night from today on opens the chooser.
+                const tap = eaten ? () => open(eaten) : past ? undefined : () => router.push({ pathname: '/night', params: { date: key } });
+                const label = `${DAY_LONG[d.date.getDay()]} ${d.date.getDate()}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : past ? 'not cooked' : d.cooking ? 'no dinner yet' : 'night off'}`;
                 return (
                   <PressableScale haptic="tap" key={key} disabled={!tap} dimWhenDisabled={false} onPress={tap} style={[styles.day, { width: day }]} accessibilityRole={tap ? 'button' : 'text'} accessibilityLabel={label} testID={tap ? 'today-ahead' : undefined}>
                     {dish ? (
-                      <View style={isToday && !eaten && [styles.ring, { borderRadius: day / 2 }]}>
-                        <Plate source={photoOf(dish, 'square')} size={isToday && !eaten ? day - 5 : day} name={dish.title} />
+                      <View style={[circle, ring]}>
+                        <Plate source={photoOf(dish, 'square')} size={isToday ? day - 6 : day} name={dish.title} mark={markOf(dish)} flat />
                         {!!eaten && (
                           <View style={styles.tick}>
                             <Tick size={12} color="#fff" />
                           </View>
                         )}
                       </View>
+                    ) : past ? (
+                      <View style={[circle, styles.slot]} />
                     ) : d.cooking ? (
                       <View style={[circle, isToday ? styles.tonight : styles.slot]}>
                         <Text maxFontSizeMultiplier={1} style={[type.m, styles.question]}>{isToday ? '?' : '+'}</Text>
                       </View>
                     ) : (
-                      <View style={[circle, styles.off, isToday && styles.ring]}>
+                      <View style={[circle, styles.off, ring]}>
                         <Text maxFontSizeMultiplier={1} style={styles.offText}>Off</Text>
                       </View>
                     )}
-                    <Text maxFontSizeMultiplier={1} style={[styles.dayName, isToday && { color: color.ink }, { width: day + 14 }]}>
+                    <Text maxFontSizeMultiplier={1} style={[styles.dayName, isToday && styles.dayNameToday, { width: day + 14 }]}>
                       {isToday ? (eaten ? 'Today' : 'Tonight') : DAY_NAMES[d.date.getDay()]}
                     </Text>
                   </PressableScale>
@@ -272,8 +278,9 @@ const styles = StyleSheet.create({
   day: { alignItems: 'center', gap: 7 },
   dayName: { textAlign: 'center', fontSize: 12, fontWeight: '600', color: BUTTER_INK },
   nextWeek: { marginTop: 14, fontSize: 13, fontWeight: '700', color: BUTTER_INK },
-  tonight: { backgroundColor: '#fff', borderWidth: 2.5, borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
-  ring: { borderWidth: 2.5, borderColor: color.ink },
+  tonight: { backgroundColor: '#fff', borderWidth: 3, borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  ring: { borderWidth: 3, borderColor: color.ink },
+  dayNameToday: { color: color.ink, fontWeight: '800' },
   off: { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   offText: { fontSize: 12, fontWeight: '600', color: color.ink2 },
   // A cooking night still without a dish, as in Your first week.
