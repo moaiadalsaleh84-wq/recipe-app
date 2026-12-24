@@ -155,9 +155,11 @@ export function RecipePhoto({
   // The recipe page's header without a photo: a low butter band with where it came from, small, above the sheet's edge.
   if (hero) {
     const from = recipe.source === 'tiktok' ? 'TikTok' : recipe.source === 'instagram' ? 'Instagram' : recipe.source === 'youtube' ? 'YouTube' : recipe.source === 'web' ? 'The web' : 'Your recipe';
+    // Your own recipe has "Add a photo" at the right: the label moves to the left, so they never overlap.
+    const withButton = !!recipe.custom && !logo && recipe.source !== 'web';
     return (
       <View style={[StyleSheet.absoluteFill, styles.noPhoto, styles.heroBand, { ...round }]} testID="photo-placeholder">
-        <View style={styles.fromRow}>
+        <View style={[styles.fromRow, withButton && styles.fromStart]}>
           {logo ? <FontAwesome6 name={logo} brand size={22} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={22} color={color.ink} /> : <Icon name="bookClosed" size={22} color={color.ink} />}
           <Text style={[brio.s, styles.name]} maxFontSizeMultiplier={1.1} numberOfLines={1}>{from}</Text>
         </View>
@@ -243,6 +245,7 @@ const styles = StyleSheet.create({
   name: { textAlign: 'center' },
   heroBand: { justifyContent: 'flex-end', paddingBottom: 32 + 14 },
   fromRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  fromStart: { alignSelf: 'flex-start', marginLeft: 4 },
   // Stays clear of the time chip in a tile's corner.
   cardName: { fontSize: 16, lineHeight: 19, marginBottom: 20 },
   // No outline; a soft surface behind the photo while it loads.
