@@ -281,8 +281,9 @@ const styles = StyleSheet.create({
   tonight: { backgroundColor: '#fff', borderWidth: 3, borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: 3, borderColor: color.ink },
   dayNameToday: { color: color.ink, fontWeight: '800' },
-  off: { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  offText: { fontSize: 12, fontWeight: '600', color: color.ink2 },
+  // The quietest night: no fill of its own, just a soft tint of the butter.
+  off: { backgroundColor: 'rgba(92,71,0,0.1)', alignItems: 'center', justifyContent: 'center' },
+  offText: { fontSize: 12, fontWeight: '600', color: 'rgba(92,71,0,0.6)' },
   // A cooking night still without a dish, as in Your first week.
   slot: { borderWidth: 2, borderStyle: 'dashed', borderColor: BUTTER_INK, alignItems: 'center', justifyContent: 'center' },
   question: { color: color.ink },
