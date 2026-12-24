@@ -244,7 +244,7 @@ function RecipeScreen() {
     ...(recipe.custom && !imported && recipe.image ? [{ label: 'Change photo', icon: 'camera' as const, onPress: () => void pickOwnPhoto() }] : []),
     ...(imported ? [{ label: 'Use my own photo', icon: 'camera' as const, onPress: () => void onOwnPhoto() }] : []),
     recipe.custom
-      ? { label: 'Delete recipe', hint: 'Deletes it everywhere, not only here', icon: 'trash' as const, destructive: true, apart: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id, from: 'page' } }) }
+      ? { label: 'Delete recipe', hint: 'Removes it from plans, List and cookbooks', icon: 'trash' as const, destructive: true, apart: true, onPress: () => router.push({ pathname: '/delete-recipe', params: { id: recipe.id, from: 'page' } }) }
       : hidden.includes(recipe.id)
         ? { label: 'Show in my recipes', icon: 'undo' as const, apart: true, onPress: () => showRecipe(recipe.id) }
         : { label: 'Hide from my recipes', icon: 'close' as const, apart: true, onPress: () => { goBack(); remove(recipe); } },

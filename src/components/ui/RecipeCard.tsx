@@ -133,7 +133,7 @@ export function CardMenu({ recipe, at, onClose, bookId }: { recipe: Recipe; at: 
         { label: fav ? 'Remove from favorites' : 'Favorite', icon: fav ? 'heartFill' : 'heart', onPress: pick(() => toggleFavorite(recipe.id)) },
         ...(book ? [{ label: 'Remove from this cookbook', hint: 'Stays in your recipes', icon: 'close' as const, onPress: pick(() => { toggleInCookbook(book.id, recipe.id); toast({ message: `Removed from ${shortName(book.name, 16)}`, icon: 'book', tone: 'info' }); }) }] : []),
         recipe.custom
-          ? { label: 'Delete recipe', icon: 'trash', danger: true, onPress: pick(() => pushOnce({ pathname: '/delete-recipe', params: { id: recipe.id } })) }
+          ? { label: 'Delete recipe', hint: 'Removes it from plans, List and cookbooks', icon: 'trash', danger: true, onPress: pick(() => pushOnce({ pathname: '/delete-recipe', params: { id: recipe.id } })) }
           : { label: 'Hide from my recipes', icon: 'close', onPress: pick(() => remove(recipe)) },
       ]}
     />
