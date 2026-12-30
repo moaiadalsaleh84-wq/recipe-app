@@ -53,10 +53,11 @@ export default function Settings() {
           </Group>
         )}
 
-        <Group title="Kitchen" footer="Sounds are soft ticks and celebrations. They follow the silent switch.">
+        <Group title="Kitchen" footer="Saves you never cook slowly gather dust; cooking one wipes it clean. Sounds are soft ticks and celebrations. They follow the silent switch.">
           <Row label="Units">
             <Segmented label="Units" value={units} onChange={(u: Units) => setUnits(u)} options={[{ label: 'Metric', value: 'metric' }, { label: 'US', value: 'us' }]} />
           </Row>
+          <Row label="Dusty saves">{toggle(profile.dusty !== false, (on) => setProfile({ dusty: on }), 'Dusty saves', 'dusty-switch')}</Row>
           <Row label="Sounds">{toggle(profile.sounds !== false, (on) => setProfile({ sounds: on }), 'Sounds', 'sounds-switch')}</Row>
           {/* Pro: daily protein and calorie goals on Profile. */}
           {isPro && <Row label="Daily goals">{toggle(goalsOn(goals), (on) => setGoals({ ...goals, on }), 'Daily goals', 'goals-switch')}</Row>}

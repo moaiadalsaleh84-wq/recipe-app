@@ -23,8 +23,11 @@ import { splitWeek, weeksInRow } from '../../lib/dinnerPlan';
 import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
-import { duration } from '../../lib/text';
+import { duration, shortName } from '../../lib/text';
+import { withPick } from '../../lib/nights';
 import { useSavedDinners, useTonightPick, useWeek } from '../../lib/tonightPick';
+import { useDust } from '../../lib/useDust';
+import { useToast } from '../../components/ui/Toast';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -35,7 +38,9 @@ const BUTTER_INK = '#5C4700';
 const photoOf = (r: Recipe, size: 'card' | 'square') => recipePhotos[r.id]?.[size] ?? r.image;
 
 export default function Today() {
-  const { profile, cooked, getRecipe } = useStore();
+  const { profile, cooked, getRecipe, setProfile } = useStore();
+  const toast = useToast();
+  const dust = useDust();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const compact = useCompact();
@@ -58,6 +63,13 @@ export default function Today() {
   const doneToday = getRecipe(thisWeek.find((d) => dayKey(d.date) === today)?.cooked);
   const cookedIds = new Set(cooked.map((c) => c.recipeId));
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
+  // The one save that has waited longest (only while tonight isn't cooked yet).
+  const dustiest = doneToday ? undefined : dust.list.find((d) => saves.some((s) => s.id === d.recipe.id));
+  const rescue = (r: Recipe) => {
+    setProfile({ picks: withPick(profile.picks, today, r.id) });
+    haptics.success();
+    toast({ message: `${shortName(r.title, 26)} for tonight`, haptic: false });
+  };
   const name = profile.name.trim().split(/\s+/)[0];
   const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 4);
   // A proper photo on every phone (it was a thin strip on a small one): wide as the page allows, never more than 214.
@@ -206,6 +218,20 @@ export default function Today() {
             )}
         </View>
 
+        {!!dustiest && (
+          <View style={styles.dusty} testID="dustiest">
+            <View style={styles.dustyRow}>
+              <Plate source={photoOf(dustiest.recipe, 'square')} size={52} name={dustiest.recipe.title} mark={markOf(dustiest.recipe)} dust={{ stage: dustiest.dust.stage, seed: dustiest.recipe.id }} />
+              <View style={styles.dustyText}>
+                <Text style={[type.footnote, styles.mute]}>Your dustiest save</Text>
+                <Text style={type.bodyBold} numberOfLines={2}>{dustiest.recipe.title}</Text>
+                <Text style={[type.callout, styles.mute]} numberOfLines={1}>{`Saved ${dustiest.dust.days} days ago`}</Text>
+              </View>
+            </View>
+            <Button label="Rescue it" small onPress={() => rescue(dustiest.recipe)} testID="dustiest-rescue" />
+          </View>
+        )}
+
         {waiting.length > 0 && (
           <View style={styles.waiting}>
             <View style={[styles.side, styles.waitingHead]}>
@@ -216,8 +242,8 @@ export default function Today() {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
               {waiting.map((r) => (
-                <PressableScale haptic="tap" key={r.id} onPress={() => open(r)} accessibilityRole="button" accessibilityLabel={r.title}>
-                  <Plate source={photoOf(r, 'square')} size={66} name={r.title} mark={markOf(r)} />
+                <PressableScale haptic="tap" key={r.id} onPress={() => open(r)} accessibilityRole="button" accessibilityLabel={[r.title, dust.info(r)?.label].filter(Boolean).join(', ')}>
+                  <Plate source={photoOf(r, 'square')} size={66} name={r.title} mark={markOf(r)} dust={dust.info(r) && { stage: dust.info(r)!.stage, seed: r.id }} />
                 </PressableScale>
               ))}
             </ScrollView>
@@ -310,6 +336,9 @@ const styles = StyleSheet.create({
   mute: { color: color.ink2 },
   bold: { fontWeight: '600' },
   hint: { textAlign: 'center', marginTop: 12 },
+  dusty: { marginTop: 24, marginHorizontal: 16, padding: 14, borderRadius: 22, borderCurve: 'continuous', backgroundColor: color.fill, gap: 12 },
+  dustyRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  dustyText: { flex: 1, gap: 1 },
   waiting: { marginTop: 28 },
   waitingHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   row: { gap: 14, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
