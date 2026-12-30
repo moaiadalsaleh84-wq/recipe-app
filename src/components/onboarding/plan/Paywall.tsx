@@ -4,7 +4,7 @@
  */
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { askReminderPermission, reminderPermission, type ReminderPermission } from '../../../lib/dinnerReminders';
 import { addDays, shortDate } from '../../../lib/firstWeek';
@@ -13,12 +13,26 @@ import { loadOffer, PurchaseCancelled, purchase, PURCHASES_ARE_MOCK, restore, TE
 import { scheduleTrialReminder } from '../../../lib/trialReminder';
 import { FREE_LIMITS, useStore } from '../../../state/store';
 import { color, type } from '../../../theme/brio';
-import { Button, Screen } from '../../brio';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, Grain } from '../../brio';
 import { smallHead, useCompact } from '../../brio/compact';
 import { Text } from '../../Text';
 import { RiseText } from '../motion';
 
-export function Paywall({ name, onDone }: { name: string; onDone: () => void }) {
+type Props = {
+  name: string;
+  /** Closes it: "Not now", the close button, and a restored purchase. */
+  onDone: () => void;
+  /** A purchase went through (default: the same as onDone). */
+  onBought?: (trialEndsAt: string | null) => void;
+  /** Why it opened (a free limit), when that is more useful than the plain title. */
+  title?: string;
+  subtitle?: string;
+  /** A sheet on the iPhone: already under the clock. */
+  sheet?: boolean;
+};
+
+export function Paywall({ name, onDone, onBought, title, subtitle, sheet }: Props) {
   const { pro, setPro } = useStore();
   /** undefined while asking the store, null when it can't be reached. */
   const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
@@ -28,6 +42,7 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
   const [note, setNote] = useState('');
   const [today] = useState(() => new Date());
   const compact = useCompact();
+  const insets = useSafeAreaInsets();
 
   const load = useCallback(() => {
     setOffer(undefined);
@@ -55,6 +70,7 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
     else if (Platform.OS !== 'web') void Linking.openSettings();
   };
 
+  const bought = (trialEndsAt: string | null) => (onBought ? onBought(trialEndsAt) : onDone());
   const buy = async () => {
     if (!plan) return;
     setBusy(true);
@@ -65,10 +81,10 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
       haptics.success();
       // The promised reminder: asks for notifications now if they haven't been asked.
       if (ent.trialEndsAt && (await scheduleTrialReminder(ent.trialEndsAt)) !== 'scheduled') {
-        Alert.alert('No reminder', `Notifications are off, so we can’t remind you. Your trial ends ${shortDate(new Date(ent.trialEndsAt))}.`, [{ text: 'OK', onPress: onDone }]);
+        Alert.alert('No reminder', `Notifications are off, so we can’t remind you. Your trial ends ${shortDate(new Date(ent.trialEndsAt))}.`, [{ text: 'OK', onPress: () => bought(ent.trialEndsAt ?? null) }]);
         if (process.env.EXPO_OS !== 'web') return;
       }
-      onDone();
+      bought(ent.trialEndsAt ?? null);
     } catch (e) {
       if (!(e instanceof PurchaseCancelled)) setNote('Purchase failed. You weren’t charged.');
     } finally {
@@ -100,112 +116,124 @@ export function Paywall({ name, onDone }: { name: string; onDone: () => void }) 
     </Pressable>
   );
 
+  // On the iPhone the paywall opens as a sheet, already under the clock.
+  const top = sheet ? 10 : insets.top;
   return (
-    <Screen
-      grow
-      header={
-        <Pressable
-          onPress={() => {
-            haptics.select();
-            onDone();
-          }}
-          style={styles.close}
-          accessibilityRole="button"
-          accessibilityLabel="Close, keep the free version"
-          testID="paywall-close">
-          <Svg width={14} height={14} viewBox="0 0 14 14">
-            <Path d="m2 2 10 10M12 2 2 12" stroke={color.ink} strokeWidth={2.4} strokeLinecap="round" />
-          </Svg>
-        </Pressable>
-      }
-      footer={
-        <View>
-          {!!plan && <Text style={styles.renews}>{`Renews every ${every} until cancelled.`}</Text>}
-          {offer === null ? (
-            <Button label="Try again" onPress={load} />
-          ) : (
-            <Button label={!plan ? 'Loading prices…' : trial === 7 ? 'Start my free week' : trial ? `Start my ${trial} free days` : `Subscribe for ${plan.price} a ${every}`} disabled={!plan || busy} onPress={buy} testID="paywall-buy" />
-          )}
-          {!!note && (
-            <Text style={[type.footnote, styles.note]} accessibilityLiveRegion="polite">
-              {note}
-            </Text>
-          )}
-          <Pressable
-            onPress={() => {
-              haptics.select();
-              onDone();
-            }}
-            hitSlop={8}
-            style={styles.notNow}
-            accessibilityRole="button"
-            testID="paywall-not-now">
-            <Text style={[type.callout, styles.bold]}>Not now, keep the free version</Text>
-          </Pressable>
-          <View style={styles.links}>
-            {link('Restore purchase', onRestore, 'paywall-restore')}
-            {link('Terms', () => void Linking.openURL(TERMS_URL).catch(() => setNote('Couldn’t open the link.')))}
-            {link('Privacy', () => router.push('/privacy'))}
-          </View>
-          {PURCHASES_ARE_MOCK && <Text style={styles.test}>Test mode: no real payment.</Text>}
+    <View style={{ flex: 1, backgroundColor: color.paper }} testID="paywall">
+      {/* The butter band reaches up behind the clock, like on Today. */}
+      <View style={[styles.band, { paddingTop: top + 8 }]}>
+        <Grain />
+        <View style={styles.closeRow}>
+    <Pressable
+      onPress={() => {
+        haptics.select();
+        onDone();
+      }}
+      style={styles.close}
+      accessibilityRole="button"
+      accessibilityLabel="Close, keep the free version"
+      testID="paywall-close">
+      <Svg width={14} height={14} viewBox="0 0 14 14">
+        <Path d="m2 2 10 10M12 2 2 12" stroke={color.ink} strokeWidth={2.4} strokeLinecap="round" />
+      </Svg>
+    </Pressable>
         </View>
-      }>
-      <RiseText style={[type.xl, styles.title, compact && smallHead]}>{name ? `${name}, your kitchen is ready.` : 'Your kitchen is ready.'}</RiseText>
-      <View style={[styles.timeline, compact && { marginTop: 10 }]}>
-        <Step first last={!trial} dot={<Icon name="check" />} tint={color.butter} when="Today" text="everything unlocked." />
-        {trial > 0 && (
-          <>
-            {/* Notifications off: the same promise, and tapping it turns them on. */}
-            <Step dot={<Icon name="bell" />} tint={color.ink} when={shortDate(addDays(today, remindDay))}>
-              <Text style={off ? styles.remind : undefined} onPress={off ? remindMe : undefined} accessibilityRole={off ? 'link' : undefined} testID={off ? 'paywall-remind' : undefined}>
-                we remind you before your trial ends
-              </Text>
-            </Step>
-            <Step last dot={<Icon name="card" />} tint={color.fill} when={shortDate(addDays(today, trial))} text={`your ${every} starts. Cancel before and pay nothing.`} />
-          </>
+        <RiseText style={[type.xl, styles.title, compact && smallHead]}>{title ?? (name ? `${name}, your kitchen is ready.` : 'Your kitchen is ready.')}</RiseText>
+        {!!subtitle && (
+          <Text style={[type.callout, styles.lede]} numberOfLines={3}>
+            {subtitle}
+          </Text>
         )}
       </View>
-      {!trial && <Text style={[type.body, styles.sub]}>{`Free has ${FREE_LIMITS.imports} saved recipes. Pro has no limit.`}</Text>}
-      {/* The prices sit right under the timeline, in view when the button is pressed. */}
-      {offer === undefined && <ActivityIndicator style={styles.wait} color={color.ink} />}
-      {offer === null && <Text style={[type.body, styles.sub, styles.offline]}>We can’t reach the App Store, so we can’t show prices right now.</Text>}
-      {offer && (
-        <View style={styles.plans} accessibilityRole="radiogroup">
-          {(['yearly', 'monthly'] as const).map((p) => {
-            const it = offer[p];
-            if (!it) return null;
-            const on = p === id;
-            const title = p === 'yearly' ? 'Yearly' : 'Monthly';
-            const price = `${it.price} a ${p === 'yearly' ? 'year' : 'month'}`;
-            const small = it.perWeek ? `${it.perWeek} a week` : 'Cancel anytime';
-            return (
-              <Pressable
-                key={p}
-                onPress={() => {
-                  haptics.select();
-                  setPicked(p);
-                }}
-                style={[styles.plan, on && styles.on]}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={`${title}, ${price}${it.trialDays ? `, ${it.trialDays} days free` : ''}`}
-                testID={`paywall-${p}`}>
-                {it.trialDays > 0 && (
-                  <View style={styles.tag}>
-                    <Text style={styles.tagText}>{`${it.trialDays} days free`}</Text>
-                  </View>
-                )}
-                <Text style={[type.s, styles.planName]}>{title}</Text>
-                <Text style={[type.callout, styles.bold]} numberOfLines={1} adjustsFontSizeToFit>
-                  {price}
-                </Text>
-                <Text style={[type.footnote, styles.mute]}>{small}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
+    <View style={[styles.timeline, compact && { marginTop: 10 }]}>
+      <Step first last={!trial} dot={<Icon name="check" />} tint={color.butter} when="Today" text="everything unlocked." />
+      {trial > 0 && (
+        <>
+          {/* Notifications off: the same promise, and tapping it turns them on. */}
+          <Step dot={<Icon name="bell" />} tint={color.ink} when={shortDate(addDays(today, remindDay))}>
+            <Text style={off ? styles.remind : undefined} onPress={off ? remindMe : undefined} accessibilityRole={off ? 'link' : undefined} testID={off ? 'paywall-remind' : undefined}>
+              we remind you before your trial ends
+            </Text>
+          </Step>
+          <Step last dot={<Icon name="card" />} tint={color.fill} when={shortDate(addDays(today, trial))} text={`your ${every} starts. Cancel before and pay nothing.`} />
+        </>
       )}
-    </Screen>
+    </View>
+    {!trial && <Text style={[type.body, styles.sub]}>{`Free has ${FREE_LIMITS.imports} saved recipes. Pro has no limit.`}</Text>}
+    {/* The prices sit right under the timeline, in view when the button is pressed. */}
+    {offer === undefined && <ActivityIndicator style={styles.wait} color={color.ink} />}
+    {offer === null && <Text style={[type.body, styles.sub, styles.offline]}>We can’t reach the App Store, so we can’t show prices right now.</Text>}
+    {offer && (
+      <View style={styles.plans} accessibilityRole="radiogroup">
+        {(['yearly', 'monthly'] as const).map((p) => {
+          const it = offer[p];
+          if (!it) return null;
+          const on = p === id;
+          const title = p === 'yearly' ? 'Yearly' : 'Monthly';
+          const price = `${it.price} a ${p === 'yearly' ? 'year' : 'month'}`;
+          const small = it.perWeek ? `${it.perWeek} a week` : 'Cancel anytime';
+          return (
+            <Pressable
+              key={p}
+              onPress={() => {
+                haptics.select();
+                setPicked(p);
+              }}
+              style={[styles.plan, on && styles.on]}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={`${title}, ${price}${it.trialDays ? `, ${it.trialDays} days free` : ''}`}
+              testID={`paywall-${p}`}>
+              {it.trialDays > 0 && (
+                <View style={styles.tag}>
+                  <Text style={styles.tagText}>{`${it.trialDays} days free`}</Text>
+                </View>
+              )}
+              <Text style={[type.s, styles.planName]}>{title}</Text>
+              <Text style={[type.callout, styles.bold]} numberOfLines={1} adjustsFontSizeToFit>
+                {price}
+              </Text>
+              <Text style={[type.footnote, styles.mute]}>{small}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    )}
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom + 6, 16) }]}>
+    <View>
+      {!!plan && <Text style={styles.renews}>{`Renews every ${every} until cancelled.`}</Text>}
+      {offer === null ? (
+        <Button label="Try again" onPress={load} />
+      ) : (
+        <Button label={!plan ? 'Loading prices…' : trial === 7 ? 'Start my free week' : trial ? `Start my ${trial} free days` : `Subscribe for ${plan.price} a ${every}`} disabled={!plan || busy} onPress={buy} testID="paywall-buy" />
+      )}
+      {!!note && (
+        <Text style={[type.footnote, styles.note]} accessibilityLiveRegion="polite">
+          {note}
+        </Text>
+      )}
+      <Pressable
+        onPress={() => {
+          haptics.select();
+          onDone();
+        }}
+        hitSlop={8}
+        style={styles.notNow}
+        accessibilityRole="button"
+        testID="paywall-not-now">
+        <Text style={[type.callout, styles.bold]}>Not now, keep the free version</Text>
+      </Pressable>
+      <View style={styles.links}>
+        {link('Restore purchase', onRestore, 'paywall-restore')}
+        {link('Terms', () => void Linking.openURL(TERMS_URL).catch(() => setNote('Couldn’t open the link.')))}
+        {link('Privacy', () => router.push('/privacy'))}
+      </View>
+      {PURCHASES_ARE_MOCK && <Text style={styles.test}>Test mode: no real payment.</Text>}
+    </View>
+      </View>
+    </View>
   );
 }
 
@@ -241,8 +269,13 @@ function Step({ dot, tint, when, text, first, last, children }: { dot: React.Rea
 }
 
 const styles = StyleSheet.create({
-  close: { alignSelf: 'flex-end', width: 40, height: 40, borderRadius: 20, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
-  title: { marginTop: 4 },
+  band: { backgroundColor: color.butter, overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 18 },
+  closeRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  lede: { color: color.butterInk, marginTop: 8 },
+  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14 },
+  footer: { paddingHorizontal: 16, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
+  title: { marginTop: 0 },
   sub: { color: color.ink2, marginTop: 8 },
   timeline: { marginTop: 22 },
   step: { flexDirection: 'row', alignItems: 'center', minHeight: 30, paddingLeft: 42 },
