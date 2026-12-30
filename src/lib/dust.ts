@@ -33,7 +33,7 @@ export function dustLabel(days: number): string | null {
   return null;
 }
 
-type Dated = Pick<Recipe, 'id' | 'custom' | 'addedAt'>;
+export type Dated = Pick<Recipe, 'id' | 'custom' | 'addedAt'>;
 
 /** When a recipe was saved: your own recipe's creation time (its addedAt, or the time in its id), else the day you saved it (savedAt). */
 export function savedOn(r: Dated, savedAt: Record<string, string>): string | undefined {
