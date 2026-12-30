@@ -49,8 +49,8 @@ export function savedVsCooked(input: { saved: number; cooked: number; name: stri
   };
 }
 
-/** The biggest type (up to 84) that keeps the longest line inside the card's width (312 points). */
-export const headlineSize = (lines: string[]): number => Math.max(44, Math.min(84, Math.floor(312 / (Math.max(...lines.map((l) => l.length)) * 0.48))));
+/** The biggest type (up to 84) that keeps the longest line inside the card's width (312 points). Each character takes at most about half its size; both lines use one size, so they shrink together and the number is never cut. */
+export const headlineSize = (lines: string[]): number => Math.max(44, Math.min(84, Math.floor(312 / (Math.max(...lines.map((l) => l.length)) * 0.5))));
 
 /** Dish pictures on the Saved vs Cooked card: a few are big, six are smaller (three to a row). */
 export const dishSize = (count: number): number => (count <= 3 ? 92 : 82);

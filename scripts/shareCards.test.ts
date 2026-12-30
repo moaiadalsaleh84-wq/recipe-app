@@ -114,10 +114,15 @@ test('the calendar: Monday to Sunday, every day, the dinners on their days', () 
 });
 
 test('the headline type is as big as the longest line allows', () => {
-  assert.equal(headlineSize(['Saved 6.', 'Cooked 4.']), 72);
-  assert.ok(headlineSize(['Saved 214.', 'Cooked 1280.']) < 72);
+  assert.equal(headlineSize(['Saved 6.', 'Cooked 4.']), 69);
+  assert.ok(headlineSize(['Saved 214.', 'Cooked 1280.']) < 69);
+  // The widest digits are about 0.46 of the size: the longest line always fits in 312 points.
+  for (const n of [0, 4, 12, 214, 1280, 99999]) {
+    const lines = [`Saved ${n + 5}.`, `Cooked ${n}.`];
+    assert.ok(Math.max(...lines.map((l) => l.length)) * 0.46 * headlineSize(lines) <= 312, `fits for ${n}`);
+  }
   assert.ok(headlineSize(['Saved 1000000.', 'Cooked 999999.']) >= 44, 'never too small to read');
-  assert.equal(savedVsCooked({ saved: 6, cooked: 4, name: '', now, dishes: [] }).size, 72);
+  assert.equal(savedVsCooked({ saved: 6, cooked: 4, name: '', now, dishes: [] }).size, 69);
   assert.equal(dishSize(2), 92);
   assert.equal(dishSize(6), 82);
 });
