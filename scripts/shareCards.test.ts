@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CookedEntry } from '../src/data/mock.ts';
-import { dishRow, firstName, fitTitle, monthCard, monthStampSize, rescueCard, savedVsCooked, stampCard } from '../src/lib/shareCards.ts';
+import { dishRow, dishSize, firstName, fitTitle, headlineSize, monthCard, monthGrid, rescueCard, savedVsCooked, shortDate, stampCard } from '../src/lib/shareCards.ts';
 
 const now = new Date(2026, 11, 30, 12);
 const cook = (day: number, id = 'a', month = 11): CookedEntry => ({ recipeId: id, servings: 2, date: new Date(2026, month, day, 19).toISOString() });
@@ -71,10 +71,12 @@ test('a busy month shows a capped grid and says how many more', () => {
 });
 
 test('the rescue card uses the real days', () => {
-  const r = rescueCard({ days: 41, title: 'Butter Chicken', date: new Date(2026, 11, 30, 19).toISOString(), name: 'Sam' });
+  const r = rescueCard({ days: 41, title: 'Butter Chicken', date: new Date(2026, 11, 30, 19).toISOString(), saved: new Date(2026, 9, 18, 9).toISOString(), name: 'Sam' });
   assert.equal(r.headline, 'Rescued after 41 days.');
   assert.equal(r.date, '30 December 2026');
-  assert.equal(rescueCard({ days: 1, title: 'x', date: now.toISOString(), name: '' }).headline, 'Rescued after 1 day.');
+  assert.equal(r.savedLabel, 'Saved 18 Oct');
+  assert.equal(r.cookedLabel, 'Cooked 30 Dec');
+  assert.equal(rescueCard({ days: 1, title: 'x', date: now.toISOString(), saved: now.toISOString(), name: '' }).headline, 'Rescued after 1 day.');
 });
 
 test('the stamp card names who cooked it, or says it was at home', () => {
@@ -84,8 +86,38 @@ test('the stamp card names who cooked it, or says it was at home', () => {
   assert.equal(stampCard({ title: 'Shakshuka', date, name: 'Moaiad' }).date, '30 December 2026');
 });
 
-test('stamps get smaller as the month fills up, and every size fits the card', () => {
-  const sizes = [1, 4, 5, 9, 12, 20, 30].map(monthStampSize);
-  assert.deepEqual(sizes, [100, 100, 80, 80, 62, 52, 46]);
-  assert.ok(sizes.every((s, i) => i === 0 || s <= sizes[i - 1]));
+test('the big title and the by-line', () => {
+  const m = monthCard({ cooked: [cook(3), cook(10)], month: now, name: 'Sam' });
+  assert.deepEqual(m.lines, ['December.', '2 dinners.']);
+  assert.deepEqual(monthCard({ cooked: [cook(3)], month: now, name: '' }).lines, ['December.', '1 dinner.']);
+  assert.deepEqual(monthCard({ cooked: [], month: now, name: '' }).lines, ['December.', 'No dinners yet.']);
+  const date = new Date(2026, 11, 14, 19).toISOString();
+  assert.equal(stampCard({ title: 'Shakshuka', date, name: 'Sam' }).line, 'Cooked by Sam · 14 Dec');
+  assert.equal(shortDate(date), '14 Dec');
+});
+
+test('the calendar: Monday to Sunday, every day, the dinners on their days', () => {
+  // 1 December 2026 is a Tuesday.
+  const weeks = monthGrid(now, [cook(3), cook(14), cook(14, 'b'), cook(5, 'x', 10)]);
+  assert.equal(weeks.length, 5);
+  assert.ok(weeks.every((w) => w.length === 7));
+  assert.equal(weeks[0][0], null);
+  assert.equal(weeks[0][1]?.day, 1);
+  const all = weeks.flat().filter((d) => d !== null);
+  assert.deepEqual(all.map((d) => d!.day), Array.from({ length: 31 }, (_, i) => i + 1));
+  assert.deepEqual(all.filter((d) => d!.entry).map((d) => d!.day), [3, 14], 'only this month, one stamp per day');
+  assert.equal(weeks.at(-1)!.at(-1), null, 'ends on a Thursday: the rest of the week is empty');
+  // A month of six weeks (August 2026 starts on a Saturday).
+  assert.equal(monthGrid(new Date(2026, 7, 10), []).length, 6);
+  // February 2027 starts on a Monday and has 28 days: exactly four weeks.
+  assert.equal(monthGrid(new Date(2027, 1, 1), []).length, 4);
+});
+
+test('the headline type is as big as the longest line allows', () => {
+  assert.equal(headlineSize(['Saved 6.', 'Cooked 4.']), 72);
+  assert.ok(headlineSize(['Saved 214.', 'Cooked 1280.']) < 72);
+  assert.ok(headlineSize(['Saved 1000000.', 'Cooked 999999.']) >= 44, 'never too small to read');
+  assert.equal(savedVsCooked({ saved: 6, cooked: 4, name: '', now, dishes: [] }).size, 72);
+  assert.equal(dishSize(2), 92);
+  assert.equal(dishSize(6), 82);
 });
