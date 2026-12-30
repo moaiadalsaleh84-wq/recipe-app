@@ -15,6 +15,7 @@ import { TopBar } from '../components/onboarding/kit';
 import { Arrive } from '../components/onboarding/motion';
 import { Deal } from '../components/onboarding/plan/Deal';
 import { Paywall } from '../components/onboarding/plan/Paywall';
+import { Tonight } from '../components/onboarding/plan/Tonight';
 import { Week } from '../components/onboarding/plan/Week';
 import { SharePractice } from '../components/onboarding/share/SharePractice';
 import { STEP_KEY } from '../components/onboarding/stepKey';
@@ -26,16 +27,16 @@ import { askReminderPermission } from '../lib/dinnerReminders';
 import { SHARE_PRACTICE } from '../lib/features';
 import { dayKey, firstWeek } from '../lib/firstWeek';
 import { haptics } from '../lib/haptics';
+import { resumeAt, stepAfter, stepsFor, type Step } from '../lib/onboardingSteps';
+import { useTonightPick } from '../lib/tonightPick';
 import { springs } from '../motion';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
-const STEPS = ['hello', 'where', 'ideas', 'count', 'cooked', 'insight', 'blockers', 'answer', 'household', 'diet', 'weeknight', 'when', 'name', 'share', 'deal', 'week', 'paywall'] as const;
-type Step = (typeof STEPS)[number];
-/** The steps that are switched on. */
-const ON: readonly Step[] = STEPS.filter((s) => s !== 'share' || SHARE_PRACTICE);
+/** The steps that are switched on: the share practice only when it is on. */
+const baseOrder = (tonight: boolean, pro: boolean) => stepsFor({ share: SHARE_PRACTICE, tonight, pro });
 /** Chapter (0 = About you, 1 = Your kitchen) and how full its bar is. */
-const PROGRESS: Record<Exclude<Step, 'hello' | 'share' | 'deal' | 'week' | 'paywall'>, [number, number]> = {
+const PROGRESS: Record<Exclude<Step, 'hello' | 'share' | 'deal' | 'week' | 'tonight' | 'paywall'>, [number, number]> = {
   where: [0, 0.2],
   ideas: [0, 0.35],
   count: [0, 0.48],
@@ -67,10 +68,13 @@ function Steps() {
   // Which way the next page slides in: from the right going on, from the left going back.
   const [way, setWay] = useState<1 | -1>(1);
   const { width } = useWindowDimensions();
+  // Tonight's real pick, if there is one: "Here's tonight" is left out when there isn't.
+  const { tonight } = useTonightPick();
+  const order = baseOrder(!!tonight, isPro);
 
   useEffect(() => {
     AsyncStorage.getItem(STEP_KEY)
-      .then((v) => setStep(ON.includes(v as Step) ? (v as Step) : v === 'share' ? 'deal' : 'hello'))
+      .then((v) => setStep(resumeAt(v, baseOrder(true, false))))
       .catch(() => setStep('hello'));
   }, [restart]);
   useEffect(() => {
@@ -86,11 +90,11 @@ function Steps() {
     if (Object.keys(patch).length) setProfile(patch);
   }, [step, profile, setProfile]);
 
-  const index = step ? ON.indexOf(step) : 0;
+  const index = step ? order.indexOf(step) : 0;
   const go = (by: 1 | -1) => {
     Keyboard.dismiss();
     setWay(by);
-    setStep(ON[Math.max(0, Math.min(ON.length - 1, index + by))]);
+    setStep(order[Math.max(0, Math.min(order.length - 1, index + by))]);
   };
   const next = () => {
     if (step) track('onboarding_step_completed', { step });
@@ -149,13 +153,28 @@ function Steps() {
     const week = theWeek();
     const keep = () => {
       setProfile({ firstNight: dayKey(week[0].date), firstWeek: week.flatMap((d) => (d.recipe ? [{ date: dayKey(d.date), recipeId: d.recipe.id }] : [])) });
+      // Tonight's pick comes before any ask for money, if there is a real one (the week just planned, or a save of theirs).
+      const tonightReal = week.some((d) => dayKey(d.date) === dayKey(new Date()) && d.recipe) || !!tonight;
+      if (tonightReal) {
+        track('onboarding_step_completed', { step });
+        setWay(1);
+        setStep('tonight');
+      }
       // Someone who already has Pro isn't asked to buy it.
-      if (isPro) finish();
+      else if (isPro) finish();
       else next();
     };
     return slid(<Week name={first} people={household} maxMinutes={maxMinutes} diets={profile.diets} dinner={dinner} week={week} onBack={back} onContinue={keep} />, color.paper);
   }
-  if (step === 'paywall') return slid(<Paywall name={first} onDone={finish} />, color.paper);
+  if (step === 'tonight' && tonight) {
+    // After tonight: the paywall, or the end for a Pro member.
+    const afterTonight = () => {
+      if (stepAfter(order, 'tonight')) next();
+      else finish();
+    };
+    return slid(<Tonight name={first} recipe={tonight.recipe} have={tonight.have} needed={tonight.needed} dinner={dinner} onBack={back} onLove={afterTonight} />, color.butter);
+  }
+  if (step === 'paywall' || step === 'tonight') return slid(<Paywall name={first} onDone={finish} />, color.paper);
 
   let body: ReactNode;
   let button = 'Continue';
