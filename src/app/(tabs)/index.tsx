@@ -20,6 +20,7 @@ import { answersOf } from '../../lib/answers';
 import { showDate } from '../../lib/showTime';
 import { splitWeek } from '../../lib/dinnerPlan';
 import { runOf, type Run } from '../../lib/run';
+import { circleOf } from '../../lib/tonightState';
 import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
@@ -119,6 +120,7 @@ export default function Today() {
                 const eaten = getRecipe(d.cooked);
                 // A day gone by that wasn't cooked is empty: nothing to show and nothing to swap.
                 const dish = eaten ?? (past ? undefined : d.recipe);
+                const kind = circleOf(d, past);
                 const circle = { width: day, height: day, borderRadius: day / 2 };
                 // Only tonight is ringed.
                 const ring = isToday ? styles.ring : null;
@@ -127,7 +129,7 @@ export default function Today() {
                 const label = `${DAY_LONG[d.date.getDay()]} ${d.date.getDate()}, ${dish ? `${dish.title}${eaten ? ', cooked' : ''}` : past ? 'not cooked' : d.cooking ? 'no dinner yet' : 'night off'}`;
                 return (
                   <PressableScale haptic="tap" key={key} disabled={!tap} dimWhenDisabled={false} onPress={tap} style={[styles.day, { width: day }]} accessibilityRole={tap ? 'button' : 'text'} accessibilityLabel={label} testID={tap ? 'today-ahead' : undefined}>
-                    {dish ? (
+                    {kind === 'dish' && dish ? (
                       <View style={[circle, ring]}>
                         <Plate source={photoOf(dish, 'square')} size={isToday ? day - 6 : day} name={dish.title} mark={markOf(dish)} flat />
                         {!!eaten && (
@@ -136,9 +138,9 @@ export default function Today() {
                           </View>
                         )}
                       </View>
-                    ) : past ? (
+                    ) : kind === 'empty' ? (
                       <View style={[circle, styles.slot]} />
-                    ) : d.cooking ? (
+                    ) : kind === 'open' ? (
                       <View style={[circle, isToday ? styles.tonight : styles.slot]}>
                         <Text maxFontSizeMultiplier={1} style={[type.m, styles.question]}>{isToday ? '?' : '+'}</Text>
                       </View>

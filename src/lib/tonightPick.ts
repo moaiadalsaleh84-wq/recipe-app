@@ -13,6 +13,7 @@ import { datedOf, fitting, isDinner, mondayOf, shownWeek, weekPlan } from './din
 import { addDays, dayKey } from './firstWeek';
 import { pantryMatch } from './moods';
 import { NIGHT_OFF, splitPicks } from './nights';
+import { tonightOf } from './tonightState';
 import { fitsDiet, rankPicks, type Pick, type Ratings } from './onboardingPicks';
 
 /** Monday = 0. */
@@ -125,9 +126,11 @@ export function useTonightPick(shift = 0) {
   const { maxMinutes, weekendsLonger } = answersOf(store.profile);
   const { dinners } = useSavedDinners();
   const key = dayKey(new Date());
-  const today = useWeek().thisWeek.find((d) => dayKey(d.date) === key)?.recipe;
+  const todayPlan = useWeek().thisWeek.find((d) => dayKey(d.date) === key);
+  const today = todayPlan?.recipe;
 
-  const nightOff = store.profile.picks?.[key] === NIGHT_OFF;
+  // A night off (one you chose, or just not one of your cooking nights): no idea is offered, the same as the week's circle says Off.
+  const nightOff = store.profile.picks?.[key] === NIGHT_OFF || tonightOf(todayPlan) === 'off';
   const ideas: TonightPick[] = useMemo(() => {
     // You took tonight off: no idea is offered.
     if (nightOff) return [];

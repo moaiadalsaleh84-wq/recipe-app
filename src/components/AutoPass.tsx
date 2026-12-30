@@ -36,7 +36,7 @@ export function AutoPass() {
   }, [hydrated, cooked, fun.passWeeks, addPassWeek]);
   if (!show) return null;
   return (
-    <View pointerEvents="none" style={[styles.wrap, { top: insets.top + 8 }]}>
+    <View pointerEvents="none" style={[styles.wrap, { top: insets.top + 4 }]}>
       <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(160)} style={styles.pill} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="pass-note">
         <Icon name="bookmarkFill" size={18} color={color.ink} />
         <Text style={[type.callout, styles.text]} numberOfLines={1} maxFontSizeMultiplier={1.2}>Your pass saved your run.</Text>
@@ -46,7 +46,7 @@ export function AutoPass() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 1000, elevation: 1000 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: color.line, boxShadow: '0px 10px 28px -8px rgba(60,30,0,0.35), 0px 2px 6px rgba(60,30,0,0.12)' },
+  wrap: { position: 'absolute', left: 16, right: 16, zIndex: 1000, elevation: 1000 },
+  pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 64, paddingHorizontal: 20, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: color.line, boxShadow: '0px 10px 28px -8px rgba(60,30,0,0.35), 0px 2px 6px rgba(60,30,0,0.12)' },
   text: { color: color.ink, fontWeight: '700' },
 });
