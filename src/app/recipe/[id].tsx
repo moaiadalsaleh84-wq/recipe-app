@@ -46,7 +46,6 @@ import { StepText } from '../../components/StepText';
 import { duration, keepTogether, nb, shortName } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { HorizontalList } from '../../components/HorizontalList';
-import { Dust } from '../../components/brio/Dust';
 import { useDust } from '../../lib/useDust';
 
 type Tab = 'ingredients' | 'steps' | 'nutrition';
@@ -275,7 +274,6 @@ function RecipeScreen() {
         <View style={{ width, height: heroHeight, backgroundColor: color.fill }} testID="hero">
           <Animated.View style={[{ width, height: heroHeight }, heroStyle]}>
             <PhotoFrame recipe={recipe} hero iconSize={64} radius={0} style={{ width, height: heroHeight }} />
-            {!!dust && !!recipe.image && <Dust subtle stage={dust.stage} seed={recipe.id} size={Math.min(width, heroHeight)} />}
           </Animated.View>
           {!!recipe.image && <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={styles.shade} />}
           {/* What sits on the photo stays above the sheet's edge. */}
@@ -299,6 +297,12 @@ function RecipeScreen() {
             </>
           )}
           {!imported && !!recipe.sourceUrl && <SourceLink url={recipe.sourceUrl} onOpen={() => openLink(recipe.sourceUrl)} />}
+          {/* The photo stays clean; how long it has waited is one small chip. */}
+          {!!dust && (
+            <View style={styles.dustChip} accessible accessibilityLabel={dust.label} testID="dust-chip">
+              <Text maxFontSizeMultiplier={1.2} style={styles.dustChipText}>{dust.label}</Text>
+            </View>
+          )}
           {/* The whole title, however long: it wraps, and a title of more than 3 lines is set a size smaller (and stays so). */}
           <Text style={[titleSmall || recipe.title.length > Math.floor(width / 22) * 3 ? type.l : type.xl, styles.title]} onTextLayout={(e) => e.nativeEvent.lines.length > 3 && setTitleSmall(true)} accessibilityRole="header">
             {recipe.title}
@@ -649,6 +653,8 @@ const styles = StyleSheet.create({
   body: { marginTop: -OVERLAP, paddingHorizontal: 16, paddingTop: 20, backgroundColor: color.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous' },
   source: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 6, height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: color.fill },
   sourceText: { flexShrink: 1, fontSize: 13, fontWeight: '600', color: color.ink2 },
+  dustChip: { alignSelf: 'flex-start', height: 26, paddingHorizontal: 11, borderRadius: 13, justifyContent: 'center', backgroundColor: color.fill, marginTop: 8 },
+  dustChipText: { fontSize: 13, fontWeight: '600', color: color.ink2 },
   title: { marginTop: 8 },
   stats: { flexDirection: 'row', marginTop: 14, borderTopWidth: 1.5, borderTopColor: color.ink },
   stat: { flex: 1, minWidth: 0, marginTop: 9 },
