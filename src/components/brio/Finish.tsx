@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rating, Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
@@ -15,7 +15,10 @@ import { weeksInRow, mondayOf } from '../../lib/dinnerPlan';
 import { addDays, dayKey } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
+import { dustStage } from '../../lib/dust';
+import { playSound } from '../../lib/sounds';
 import { dinnerStamp } from '../../lib/stampSeed';
+import { useDust } from '../../lib/useDust';
 import { popStamp } from '../../state/stampPop';
 import { rememberFinish, forgetFinish, handFinish, type FinishEntry } from '../../state/finishReturn';
 import { useStore } from '../../state/store';
@@ -26,6 +29,7 @@ import { Text } from '../Text';
 import { useToast } from '../ui/Toast';
 import { Button } from './Button';
 import { Chip } from './Chip';
+import { DustBlow } from './Dust';
 import { useCompact } from './compact';
 import { HoldButton } from './HoldButton';
 import { Plate } from './Plate';
@@ -62,6 +66,10 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   // The dish as it was: your photo becomes the recipe's cover, and shows here over it.
   const [before] = useState(recipe);
   const mine = cooked.find((c) => c.date === entry?.date);
+  // A save that gathered dust: it shows on the plate until the stamp lands, then blows off. How long it waited stays as a line.
+  const { rescue } = useDust();
+  const [rescued] = useState(() => rescue(recipe, entry?.date));
+  const [blown, setBlown] = useState(false);
   // Holding: the plate and stamp shake more the longer you hold. The stamp landing: the whole screen shakes once. (Shared with the deal.)
   const { hold, shake, jolt, landed } = useStampFeel();
   const size = Math.round(Math.min(width - 72, height * 0.33, 300));
@@ -144,10 +152,11 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
             ) : (
               <PhotoFrame recipe={before} square={!!before.image} radius={size / 2} style={{ width: size, height: size }} />
             )}
+            {fresh && rescued !== null && <DustBlow play={blown} stage={dustStage(rescued) as 1 | 2 | 3} seed={recipe.id} radius={size / 2} size={size} />}
           </View>
           {!!stamp && (
             <View style={[styles.stamp, { width: stampSize, height: stampSize }]}>
-              <Stamp press={fresh} onImpact={landed} size={stampSize} seed={stamp.seed} day={stamp.day} month={stamp.month} ring={name ? `cooked by ${name}` : 'cooked'} backing label={`Stamped: cooked ${stamp.day} ${stamp.month}`} />
+              <Stamp press={fresh} onImpact={() => { landed(); if (fresh && rescued !== null) { setBlown(true); haptics.tap(); setTimeout(() => playSound('celebrate'), 350); } }} size={stampSize} seed={stamp.seed} day={stamp.day} month={stamp.month} ring={name ? `cooked by ${name}` : 'cooked'} backing label={`Stamped: cooked ${stamp.day} ${stamp.month}`} />
             </View>
           )}
         </Animated.View>
@@ -156,6 +165,12 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
           {entry ? `That’s ${count} this week.` : 'Dinner’s served.'}
         </Text>
         <Text style={[type.callout, styles.sub]}>{entry ? (run > 1 ? `${run} weeks in a row.` : count === 1 ? 'Your run has started.' : 'Week 1 of your run.') : `${recipe.title}. Stamp it to keep it on your Wall.`}</Text>
+
+        {!!entry && rescued !== null && (
+          <Animated.View entering={FadeIn.duration(250).delay(fresh ? 700 : 0)}>
+            <Text style={[type.callout, styles.rescued]} testID="finish-rescued">{`Rescued after ${rescued} ${rescued === 1 ? 'day' : 'days'}.`}</Text>
+          </Animated.View>
+        )}
 
         {!!entry && (
           <View style={styles.rate}>
@@ -200,6 +215,7 @@ const styles = StyleSheet.create({
   stamp: { position: 'absolute', right: -20, bottom: -12 },
   title: { alignSelf: 'stretch', textAlign: 'center', marginTop: 24 },
   sub: { textAlign: 'center', color: color.ink2, marginTop: 4 },
+  rescued: { textAlign: 'center', fontWeight: '700', color: color.ink, marginTop: 6 },
   rate: { alignSelf: 'stretch', alignItems: 'center', gap: 10, marginTop: 20 },
   ratings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   foot: { paddingHorizontal: 16, paddingTop: 8 },
