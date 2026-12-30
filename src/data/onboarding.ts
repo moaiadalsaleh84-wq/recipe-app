@@ -21,6 +21,8 @@ export type Profile = {
   reminder: { enabled: boolean; time: string };
   /** Soft app sounds (ticks, celebrations). On unless turned off in Settings. */
   sounds?: boolean;
+  /** Saved recipes you never cooked look dusty after a while. On unless turned off in Settings. */
+  dusty?: boolean;
   /** Onboarding answers (see app/onboarding). Where their recipes are now, how many, and how many they cooked. */
   sources?: string[];
   savedCount?: string;

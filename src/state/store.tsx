@@ -31,6 +31,7 @@ import { withDishes } from '../lib/cookedDish';
 import { swapPicture } from '../lib/coverSwap';
 import { pantryPopRecipes } from '../data/pantryPop';
 import { withoutDuplicates } from '../lib/pantryPopImport';
+import { stampSaves } from '../lib/dust';
 import { removeFrom, restoreTo } from '../lib/removeRecipe';
 import { normalizeSourceUrl, removeDuplicateImports } from '../lib/sourceLink';
 
@@ -68,6 +69,8 @@ type Saved = {
   covers: Record<string, string>;
   /** Our own recipes you hid from your recipes (Settings shows them again). */
   hidden: string[];
+  /** The day each recipe was saved (ISO; recipe id → day), so a save you never cooked can gather dust. */
+  savedAt: Record<string, string>;
 };
 
 const STORAGE_KEY = 'recipe-app-state-v1';
@@ -96,6 +99,7 @@ const initialSaved: Saved = {
   freezes: [],
   covers: {},
   hidden: [],
+  savedAt: {},
 };
 
 /** What the free version includes. `customRecipes` counts recipes written by hand, not imports. */
@@ -227,7 +231,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const fresh = upkeep.includes(CLEAN_START) ? loaded : { ...loaded, groceries: [], plan: {}, planAdded: [], fun: { ...loaded.fun, upkeep: [...upkeep, CLEAN_START] } };
           // The same link imported twice (before imports checked for it): keep the newest copy.
           const next = removeDuplicateImports(fresh).saved;
-          setSaved({ ...next, cooked: withDishes(next.cooked, [...next.customRecipes, ...builtInRecipes, ...pantryPopRecipes]) });
+          setSaved({ ...next, savedAt: stampSaves(next.favorites, next.savedAt, new Date()), cooked: withDishes(next.cooked, [...next.customRecipes, ...builtInRecipes, ...pantryPopRecipes]) });
         }
       })
       .catch(() => {
@@ -445,7 +449,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleFavorite = useCallback(
     (id: string) => {
       const next = !saved.favorites.includes(id);
-      update((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [id, ...s.favorites], hidden: s.hidden.filter((x) => x !== id) }));
+      update((s) => {
+        const had = s.favorites.includes(id);
+        // The day you saved it starts the dust; taking the heart off forgets it.
+        const { [id]: _gone, ...rest } = s.savedAt;
+        return { favorites: had ? s.favorites.filter((x) => x !== id) : [id, ...s.favorites], hidden: s.hidden.filter((x) => x !== id), savedAt: had ? rest : { ...s.savedAt, [id]: new Date().toISOString() } };
+      });
       return next;
     },
     [saved.favorites, update],
