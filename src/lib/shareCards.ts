@@ -112,15 +112,19 @@ export type WeekDay = { entry?: CookedEntry; title?: string };
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** Room on the recap card between the safe lines, and what each part takes, so the card is filled and never overflows. */
-const RECAP = { room: 382, kicker: 22, week: 72, gap: 18, dish: 27, rescued: 30, stamp: 36 };
+const RECAP = { room: 382, kicker: 22, week: 72, gap: 18, dish: 27, rescued: 30, stamp: 36, more: 22 };
 
 /** "3 dinners this week.": big, the Monday-to-Sunday row of real dishes, then small lines for what was rescued and which stamps were earned. Only what really happened. */
 export function recapCard(input: { dinners: number; rescued: number; stamps: { id: string; title: string }[]; label: string; name: string; days: WeekDay[] }) {
   const name = firstName(input.name);
   const lines = [`${input.dinners} ${plural(input.dinners, 'dinner', 'dinners')}`, 'this week.'] as const;
   const size = Math.min(70, headlineSize([...lines]));
-  const stamps = input.stamps.slice(0, 3);
-  const used = RECAP.kicker + 2 * (size + 2) + RECAP.gap + RECAP.week + RECAP.gap + (input.rescued > 0 ? RECAP.rescued : 0) + stamps.length * RECAP.stamp;
+  const fixed = RECAP.kicker + 2 * (size + 2) + RECAP.gap + RECAP.week + RECAP.gap + (input.rescued > 0 ? RECAP.rescued : 0);
+  // As many new stamps as fit (at most 3); when some are left, a "+N more" line takes a little room.
+  let take = Math.min(3, input.stamps.length, Math.floor((RECAP.room - fixed) / RECAP.stamp));
+  if (take < input.stamps.length && take > 0 && fixed + take * RECAP.stamp + RECAP.more > RECAP.room) take -= 1;
+  const stamps = input.stamps.slice(0, Math.max(0, take));
+  const used = fixed + stamps.length * RECAP.stamp + (input.stamps.length > stamps.length ? RECAP.more : 0);
   const cooked = input.days.map((d, i) => ({ dow: DOW[i], title: d.title, entry: d.entry })).filter((d) => d.entry);
   const max = Math.max(0, Math.min(4, Math.floor((RECAP.room - used) / RECAP.dish)));
   const listed = cooked.length > max ? cooked.slice(0, Math.max(0, max - 1)) : cooked.slice(0, max);
