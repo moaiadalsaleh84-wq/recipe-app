@@ -55,6 +55,22 @@ Butter surfaces get a faint paper grain (see `.butter::after` in `source/base.cs
 - **Options in questions:** rows with radius 20 on `fill`. Selected = black row, white text, butter tick.
 - **Corners:** cards 20–30, chips fully round.
 
+## Pattern (approved 30 Dec 2026)
+
+Flat butter looked empty, so butter surfaces carry a very faint print of **kitchen doodles** (`BrioPattern`, drawn
+with react-native-svg): whisk, fried egg, chili, fork, spoon, knife, chopsticks, tomato, garlic, frying pan,
+noodle bowl, pot with steam, leaf. One line weight, round caps, small random turns and sizes, never the same doodle
+side by side.
+
+- **Opacity:** ink at 6.5% inside the app, 8% on share cards (so it shows on a phone story). Never more than 8%.
+- **Same density at every width** (62-point cells); it is drawn once and cached, so it costs nothing while scrolling.
+- **Where:** butter surfaces only, through `Grain` (the grain plus the print): the Today header, the butter
+  onboarding screens (first screen, deal, share), the paywall top (a butter band that reaches up behind the
+  clock), the finish screen's sky, cook mode's header (it fades out under the header), and the share cards.
+- **Where not:** Recipes, List, Wall, Settings, sheets and the recipe page stay white, with cards and photos for color.
+  Butter is the accent, not the wallpaper: big moments and highlights (selected chips, tonight's ring, key cards).
+- No new colors. The print is ink only. Text on top must always read easily.
+
 ## Tone and honesty (unchanged, still strict)
 
 - Short, warm, plain words. Talk like a friend in the kitchen.
