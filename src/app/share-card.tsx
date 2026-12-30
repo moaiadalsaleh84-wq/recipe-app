@@ -9,24 +9,28 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Chip } from '../components/brio';
 import { Icon } from '../components/Icon';
-import { CARD, MonthCard, RescueCard, SavedCard, StampCard } from '../components/share/ShareCard';
+import { CARD, MilestoneCard, MonthCard, RecapCard, RescueCard, SavedCard, StampCard } from '../components/share/ShareCard';
 import { dishLook } from '../components/share/look';
 import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { canShare, shareCard } from '../lib/captureCard';
 import { haptics } from '../lib/haptics';
 import { savedOn } from '../lib/dust';
-import { monthCard, rescueCard, savedVsCooked, stampCard } from '../lib/shareCards';
+import { milestone, type MilestoneId } from '../lib/milestones';
+import { milestoneCard, monthCard, recapCard, rescueCard, savedVsCooked, stampCard } from '../lib/shareCards';
+import { useMilestones } from '../lib/useMilestones';
+import { useRecap } from '../lib/useRecap';
+import { weekLabel } from '../lib/weeklyRecap';
 import { useSavedDinners } from '../lib/tonightPick';
 import { useDust } from '../lib/useDust';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
-type Which = 'saved' | 'month' | 'rescue' | 'stamp';
-const TITLES: Record<Which, string> = { saved: 'Saved vs cooked', month: 'This month', rescue: 'Rescued', stamp: 'My dinner' };
+type Which = 'saved' | 'month' | 'rescue' | 'stamp' | 'milestone' | 'recap';
+const TITLES: Record<Which, string> = { saved: 'Saved vs cooked', month: 'This month', rescue: 'Rescued', stamp: 'My dinner', milestone: 'Stamp', recap: 'My week' };
 
 export default function ShareCardScreen() {
-  const { date } = useLocalSearchParams<{ date?: string }>();
+  const { date, stamp, week } = useLocalSearchParams<{ date?: string; stamp?: string; week?: string }>();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const toast = useToast();
@@ -39,7 +43,10 @@ export default function ShareCardScreen() {
   const entry = date ? cooked.find((c) => c.date === date) : undefined;
   const recipe = getRecipe(entry?.recipeId);
   const days = entry && recipe ? dust.rescue(recipe, entry.date) : null;
-  const options: Which[] = entry ? (days !== null ? ['rescue', 'stamp'] : ['stamp']) : ['saved', 'month'];
+  const ms = useMilestones();
+  const earnedAt = stamp ? ms.earned[stamp] : undefined;
+  const rc = useRecap(week);
+  const options: Which[] = stamp && earnedAt ? ['milestone'] : week ? ['recap'] : entry ? (days !== null ? ['rescue', 'stamp'] : ['stamp']) : ['saved', 'month'];
   const [picked, setPicked] = useState<Which>(options[0]);
   const which = options.includes(picked) ? picked : options[0];
   const now = useMemo(() => new Date(), []);
@@ -90,6 +97,8 @@ export default function ShareCardScreen() {
           <View style={{ width: CARD.width, height: CARD.height, transformOrigin: 'top left', transform: [{ scale }] }}>
             {which === 'saved' && <SavedCard ref={card} data={data.saved} looks={data.looks} />}
             {which === 'month' && <MonthCard ref={card} data={data.month} />}
+            {which === 'milestone' && !!earnedAt && <MilestoneCard ref={card} id={stamp as MilestoneId} data={milestoneCard({ title: milestone(stamp as MilestoneId).title, how: milestone(stamp as MilestoneId).how, date: earnedAt, name: profile.name })} />}
+            {which === 'recap' && <RecapCard ref={card} stamps={rc.recap.stamps} data={recapCard({ dinners: rc.recap.dinners, rescued: rc.recap.rescued, stamps: rc.recap.stamps.length, label: weekLabel(rc.recap.week), name: profile.name })} />}
             {which === 'rescue' && !!entry && days !== null && <RescueCard ref={card} data={rescueCard({ days, title, date: entry.date, saved: (recipe && savedOn(recipe, savedAt)) || entry.date, name: profile.name })} look={dishLook(recipe, entry)} entry={entry} />}
             {which === 'stamp' && !!entry && <StampCard ref={card} data={stampCard({ title, date: entry.date, name: profile.name })} look={dishLook(recipe, entry)} entry={entry} />}
           </View>

@@ -14,7 +14,9 @@ export function NotificationTaps() {
     let sub: { remove: () => void } | undefined;
     let live = true;
     const open = (data: unknown) => {
-      const d = data as { kind?: string; recipeId?: string } | undefined;
+      const d = data as { kind?: string; recipeId?: string; week?: string } | undefined;
+      // The Sunday recap opens its card.
+      if (d?.kind === 'recap' && d.week) return router.push({ pathname: '/share-card', params: { week: d.week } });
       if (d?.kind !== 'dinner' || !d.recipeId || !getRecipe(d.recipeId)) return;
       router.push({ pathname: '/cook/[id]', params: { id: d.recipeId } });
     };

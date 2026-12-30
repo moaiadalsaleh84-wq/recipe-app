@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { EntitlementSync } from '../components/EntitlementSync';
 import { FinishReturn } from '../components/FinishReturn';
 import { ReminderSync } from '../components/ReminderSync';
+import { RecapSync } from '../components/RecapSync';
 import { SoundSync } from '../components/SoundSync';
 import { NotificationTaps } from '../components/NotificationTaps';
 import { ToastProvider } from '../components/ui/Toast';
@@ -91,6 +92,7 @@ export default function RootLayout() {
               <TimersProvider>
               <FinishReturn />
               <ReminderSync />
+              <RecapSync />
               <SoundSync />
               <NotificationTaps />
               <EntitlementSync />

@@ -10,12 +10,14 @@ import { Image, type ImageProps } from 'expo-image';
 import { forwardRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CookedEntry } from '../../data/mock';
-import { dishSize, type Day, type monthCard, type rescueCard, type savedVsCooked, type stampCard } from '../../lib/shareCards';
+import type { MilestoneId } from '../../lib/milestones';
+import { dishSize, type Day, type milestoneCard, type monthCard, type recapCard, type rescueCard, type savedVsCooked, type stampCard } from '../../lib/shareCards';
 import { dinnerStamp } from '../../lib/stampSeed';
 import { color, type } from '../../theme/brio';
 import { Grain, Plate, Stamp } from '../brio';
 import { CARD_PATTERN_OPACITY } from '../brio/BrioPattern';
 import { Dust } from '../brio/Dust';
+import { MilestoneStamp } from '../brio/MilestoneStamp';
 import { Text } from '../Text';
 
 export const CARD = { width: 360, height: 640 } as const;
@@ -206,7 +208,60 @@ export const StampCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTyp
   );
 });
 
+/** A milestone stamp, big, on butter: what it is, what it took, who and when. */
+export const MilestoneCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof milestoneCard>; id: MilestoneId }>(function MilestoneCard({ data, id }, ref) {
+  return (
+    <Frame ref={ref} label={`${data.title} stamp. ${data.how}. ${data.line}`}>
+      <View style={[styles.body, { alignItems: 'center' }]}>
+        <Text style={[styles.kicker, { textAlign: 'center' }]} maxFontSizeMultiplier={1}>STAMP EARNED</Text>
+        <View style={styles.bigStamp}>
+          <MilestoneStamp id={id} size={250} />
+        </View>
+        <Text style={[type.l, styles.milestoneTitle]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>{data.title}</Text>
+        <Text style={[type.bodyBold, styles.milestoneHow]} numberOfLines={2} maxFontSizeMultiplier={1}>{data.how}</Text>
+        <Text style={[type.footnote, styles.milestoneHow, { marginTop: 4 }]} numberOfLines={1} maxFontSizeMultiplier={1}>{data.line}</Text>
+      </View>
+      <Brand onButter />
+    </Frame>
+  );
+});
+
+/** "Your week in the kitchen": the real numbers of the week, big. */
+export const RecapCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof recapCard>; stamps: MilestoneId[] }>(function RecapCard({ data, stamps }, ref) {
+  return (
+    <Frame ref={ref} label={`${data.kicker}. ${data.facts.map((f) => `${f.big} ${f.small}`).join(', ')}. ${data.label}`}>
+      <View style={styles.body}>
+        <Text style={styles.kicker} maxFontSizeMultiplier={1}>{data.kicker}</Text>
+        <Text style={[type.footnote, { color: color.ink, fontWeight: '700' }]} maxFontSizeMultiplier={1}>{data.by} · {data.label}</Text>
+        <View style={{ marginTop: 14, gap: 4 }}>
+          {data.facts.map((f, i) => (
+            <View key={f.small} style={styles.fact}>
+              <Text style={[styles.factBig, i > 0 && { fontSize: 52, lineHeight: 54 }]} maxFontSizeMultiplier={1}>{f.big}</Text>
+              <Text style={[type.bodyBold, styles.factSmall]} maxFontSizeMultiplier={1}>{f.small}</Text>
+            </View>
+          ))}
+        </View>
+        {stamps.length > 0 && (
+          <View style={styles.recapStamps}>
+            {stamps.slice(0, 4).map((id) => (
+              <MilestoneStamp key={id} id={id} size={stamps.length > 2 ? 64 : 84} />
+            ))}
+          </View>
+        )}
+      </View>
+      <Brand onButter />
+    </Frame>
+  );
+});
+
 const styles = StyleSheet.create({
+  bigStamp: { marginTop: 18, marginBottom: 8 },
+  milestoneTitle: { fontSize: 34, lineHeight: 38, color: color.ink, textAlign: 'center', alignSelf: 'stretch' },
+  milestoneHow: { color: color.ink, textAlign: 'center', marginTop: 2 },
+  fact: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  factBig: { ...type.xxl, fontSize: 96, lineHeight: 98, color: color.ink },
+  factSmall: { flex: 1, color: color.ink },
+  recapStamps: { flexDirection: 'row', gap: 6, marginTop: 18, alignItems: 'center' },
   card: { width: CARD.width, height: CARD.height, backgroundColor: color.butter, overflow: 'hidden' },
   /** Between the two safe lines. */
   body: { position: 'absolute', top: SAFE_TOP, left: SIDE, right: SIDE },

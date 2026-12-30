@@ -7,12 +7,15 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rating, Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { mondayOf } from '../../lib/dinnerPlan';
 import { runOf } from '../../lib/run';
+import { earnedBy, milestone, type MilestoneId } from '../../lib/milestones';
+import { useMilestones } from '../../lib/useMilestones';
+import { MilestoneStamp } from './MilestoneStamp';
 import { addDays, dayKey } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
@@ -61,7 +64,8 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   const { width, height } = useWindowDimensions();
   const compact = useCompact();
   const toast = useToast();
-  const { cooked, getRecipe, profile, fun } = useStore();
+  const { cooked, getRecipe, profile, fun, rememberStamps } = useStore();
+  const ms = useMilestones();
   // Pressed only the first time; back from the camera it is simply there.
   const [fresh] = useState(!entry);
   const [now] = useState(() => new Date());
@@ -83,6 +87,23 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   const run = runOf(cooked.map((c) => c.date), fun.passWeeks ?? [], now).count;
   const name = profile.name.trim().split(/\s+/)[0]?.toLowerCase();
   const stamp = entry ? dinnerStamp({ date: entry.date, recipeId: recipe.id }) : undefined;
+
+  // Stamps this very dinner earned: shown once, when the dinner is stamped (never again on a later visit).
+  const [savedAtOpen] = useState(ms.saved);
+  const entryDate = entry?.date;
+  const unlocked: MilestoneId[] = fresh && entryDate ? earnedBy(entryDate, ms.status, savedAtOpen) : [];
+  const unlockKey = unlocked.join();
+  useEffect(() => {
+    if (!entryDate) return;
+    rememberStamps(ms.earned);
+    if (!unlockKey) return;
+    const t = setTimeout(() => {
+      haptics.success();
+      playSound('celebrate');
+    }, 900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entryDate, unlockKey]);
 
   // iOS can take this screen away while the camera is open.
   const here = useRef(true);
@@ -178,6 +199,21 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
           </Animated.View>
         )}
 
+        {unlocked.map((id) => (
+          <Animated.View key={id} entering={FadeIn.duration(260).delay(900)} style={styles.unlock} accessible accessibilityLabel={`New stamp: ${milestone(id).title}`} testID="finish-unlock">
+            <Animated.View entering={ZoomIn.delay(900).springify().damping(9).stiffness(170)}>
+              <MilestoneStamp id={id} size={compact ? 64 : 76} />
+            </Animated.View>
+            <View style={{ flex: 1 }}>
+              <Text style={[type.footnote, styles.unlockKicker]}>New stamp</Text>
+              <Text style={type.bodyBold} numberOfLines={1}>{milestone(id).title}</Text>
+              <Pressable onPress={() => router.push({ pathname: '/share-card', params: { stamp: id } })} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Share your ${milestone(id).title} stamp`} testID="unlock-share">
+                <Text style={[type.footnote, styles.unlockShare]}>Share it</Text>
+              </Pressable>
+            </View>
+          </Animated.View>
+        ))}
+
         {!!entry && (
           <View style={styles.rate}>
             <Text style={type.bodyBold}>How was it?</Text>
@@ -226,6 +262,9 @@ const styles = StyleSheet.create({
   title: { alignSelf: 'stretch', textAlign: 'center', marginTop: 24 },
   sub: { textAlign: 'center', color: color.ink2, marginTop: 4 },
   rescued: { textAlign: 'center', fontWeight: '700', color: color.ink, marginTop: 6 },
+  unlock: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line },
+  unlockKicker: { color: color.ink2, fontWeight: '700' },
+  unlockShare: { color: color.ink, fontWeight: '700', textDecorationLine: 'underline', marginTop: 2 },
   rate: { alignSelf: 'stretch', alignItems: 'center', gap: 10, marginTop: 20 },
   ratings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   foot: { paddingHorizontal: 16, paddingTop: 8 },

@@ -107,3 +107,19 @@ export function stampCard(input: { title: string; date: string; name: string }) 
   const by = name ? `Cooked by ${name}` : 'Cooked at home';
   return { title: fitTitle(input.title, 36), date: longDate(input.date), by, line: `${by} · ${shortDate(input.date)}` };
 }
+
+/** A milestone stamp earned: its name, what it took, and when. */
+export function milestoneCard(input: { title: string; how: string; date: string; name: string }) {
+  const name = firstName(input.name);
+  return { title: input.title, how: input.how, line: `${name ? `${name} · ` : ''}${longDate(input.date)}` };
+}
+
+/** The week in the kitchen: only what really happened. */
+export function recapCard(input: { dinners: number; rescued: number; stamps: number; label: string; name: string }) {
+  const name = firstName(input.name);
+  const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
+  const facts = [{ big: String(input.dinners), small: input.dinners === 1 ? 'dinner cooked' : 'dinners cooked' }];
+  if (input.rescued > 0) facts.push({ big: String(input.rescued), small: input.rescued === 1 ? 'dusty save rescued' : 'dusty saves rescued' });
+  if (input.stamps > 0) facts.push({ big: String(input.stamps), small: input.stamps === 1 ? 'new stamp' : 'new stamps' });
+  return { kicker: 'YOUR WEEK IN THE KITCHEN', label: input.label, facts, by: name ? `${name}’s week` : 'My week', line: `${n(input.dinners, 'dinner', 'dinners')} · ${input.label}` };
+}

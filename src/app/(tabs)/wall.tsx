@@ -15,6 +15,11 @@ import type { CookedEntry } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { byMonth } from '../../lib/cookedDish';
 import { runOf } from '../../lib/run';
+import { milestone } from '../../lib/milestones';
+import { shortDate } from '../../lib/shareCards';
+import { useMilestones } from '../../lib/useMilestones';
+import { useRecap } from '../../lib/useRecap';
+import { MilestoneStamp } from '../../components/brio/MilestoneStamp';
 import { photoUri } from '../../lib/photos';
 import { dinnerStamp } from '../../lib/stampSeed';
 import { takeStampPop } from '../../state/stampPop';
@@ -23,7 +28,11 @@ import { color, type } from '../../theme/brio';
 import { PressableScale } from '../../components/ui/PressableScale';
 
 export default function Wall() {
-  const { profile, cooked, getRecipe, fun } = useStore();
+  const { profile, cooked, getRecipe, fun, rememberStamps } = useStore();
+  // Milestone stamps, from your real history. Ones earned before this existed are remembered quietly, with no fuss.
+  const ms = useMilestones();
+  const week = useRecap().recap;
+  useEffect(() => rememberStamps(ms.earned), [ms.earned, rememberStamps]);
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
@@ -49,6 +58,8 @@ export default function Wall() {
   const cell = Math.floor((Math.min(width, 700) - 32 - 16) / 2);
   const photo = Math.min(cell - 20, 150);
   const stamp = Math.round(photo * 0.58);
+  const col = Math.floor((Math.min(width, 700) - 32 - 2 * 8) / 3);
+  const earnedCount = ms.status.filter((s) => s.earnedAt).length;
 
   return (
     <View style={styles.page}>
@@ -87,6 +98,41 @@ export default function Wall() {
                 </View>
               </View>
             )}
+            {week.dinners > 0 && (
+              <Pressable onPress={() => router.push({ pathname: '/share-card', params: { week: week.week } })} style={styles.weekLink} accessibilityRole="button" accessibilityLabel="Your week in the kitchen. Open it to share" testID="wall-recap">
+                <Text style={type.bodyBold}>Your week in the kitchen</Text>
+                <Text style={[type.footnote, styles.mute]}>{`${week.dinners} ${week.dinners === 1 ? 'dinner' : 'dinners'}${week.rescued ? `, ${week.rescued} rescued` : ''}`}</Text>
+              </Pressable>
+            )}
+            <View style={styles.stamps} testID="wall-milestones">
+              <View style={styles.stampsHead}>
+                <Text style={type.m} accessibilityRole="header">Stamps</Text>
+                <Text style={[type.footnote, styles.mute]}>{`${earnedCount} of ${ms.status.length}`}</Text>
+              </View>
+              <View style={styles.stampGrid}>
+                {ms.status.map((s) => {
+                  const m = milestone(s.id);
+                  const earned = !!s.earnedAt;
+                  const when = s.earnedAt ? shortDate(s.earnedAt) : '';
+                  return (
+                    <Pressable
+                      key={s.id}
+                      disabled={!earned}
+                      onPress={() => router.push({ pathname: '/share-card', params: { stamp: s.id } })}
+                      style={[styles.stampCell, { width: col }]}
+                      accessibilityRole={earned ? 'button' : 'text'}
+                      accessibilityLabel={earned ? `${m.title} stamp, earned ${when}. Share it` : `${m.title}, locked. ${m.how}${s.need > 1 ? `. ${s.have} of ${s.need}` : ''}`}
+                      testID={earned ? 'milestone-earned' : 'milestone-locked'}>
+                      <MilestoneStamp id={s.id} size={Math.min(col - 14, 84)} locked={!earned} />
+                      <Text style={[styles.stampTitle, !earned && styles.stampLocked]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{m.title}</Text>
+                      <Text style={styles.stampNote} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                        {earned ? when : `${m.how}${s.need > 1 && s.have > 0 ? ` · ${s.have}/${s.need}` : ''}`}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
           </View>
         }
         ListEmptyComponent={
@@ -155,6 +201,14 @@ const styles = StyleSheet.create({
   stat: { flex: 1 },
   line: { borderLeftWidth: 1, borderLeftColor: color.line, paddingLeft: 12 },
   mute: { color: color.ink2 },
+  stamps: { marginTop: 20 },
+  weekLink: { marginTop: 14, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, backgroundColor: color.butter, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  stampsHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 },
+  stampGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  stampCell: { alignItems: 'center', paddingVertical: 6 },
+  stampTitle: { marginTop: 6, fontSize: 13, lineHeight: 17, fontWeight: '700', color: color.ink, textAlign: 'center' },
+  stampLocked: { color: color.ink3 },
+  stampNote: { marginTop: 1, fontSize: 12, lineHeight: 15, color: color.ink2, textAlign: 'center' },
   month: { marginBottom: 12 },
   row: { flexDirection: 'row', gap: 16 },
   cell: { alignItems: 'center', marginBottom: 20 },
