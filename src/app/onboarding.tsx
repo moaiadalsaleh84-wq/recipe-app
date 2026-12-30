@@ -29,6 +29,8 @@ import { dayKey, firstWeek } from '../lib/firstWeek';
 import { haptics } from '../lib/haptics';
 import { resumeAt, stepAfter, stepsFor, type Step } from '../lib/onboardingSteps';
 import { useTonightPick } from '../lib/tonightPick';
+import { fitsDiet } from '../lib/onboardingPicks';
+import { whyPicked } from '../lib/whyTonight';
 import { springs } from '../motion';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
@@ -62,7 +64,7 @@ export default function Onboarding() {
 function Steps() {
   // The dev page's restart sends a new value, so this starts over even if it was already open.
   const { restart } = useLocalSearchParams<{ restart?: string }>();
-  const { profile, setProfile, completeOnboarding, allRecipes, pantry, isPro } = useStore();
+  const { profile, setProfile, completeOnboarding, allRecipes, pantry, isPro, favorites, customRecipes } = useStore();
   const [step, setStep] = useState<Step | null>(null);
   const [asking, setAsking] = useState(false);
   // Which way the next page slides in: from the right going on, from the left going back.
@@ -172,7 +174,9 @@ function Steps() {
       if (stepAfter(order, 'tonight')) next();
       else finish();
     };
-    return slid(<Tonight name={first} recipe={tonight.recipe} have={tonight.have} needed={tonight.needed} dinner={dinner} onBack={back} onLove={afterTonight} />, color.butter);
+    const mine = favorites.includes(tonight.recipe.id) || customRecipes.some((r) => r.id === tonight.recipe.id);
+    const why = whyPicked({ minutes: tonight.recipe.minutes, maxMinutes, diets: profile.diets, fitsDiet: fitsDiet(tonight.recipe, profile.diets), origin: tonight.fromPlan ? 'plan' : mine ? 'saves' : 'brio' });
+    return slid(<Tonight name={first} recipe={tonight.recipe} have={tonight.have} needed={tonight.needed} dinner={dinner} why={why} onBack={back} onLove={afterTonight} />, color.butter);
   }
   if (step === 'paywall' || step === 'tonight') return slid(<Paywall name={first} onDone={finish} />, color.paper);
 
