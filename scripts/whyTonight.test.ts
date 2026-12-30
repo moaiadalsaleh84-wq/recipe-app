@@ -5,8 +5,14 @@ import { iconRow, needLine, whyPicked } from '../src/lib/whyTonight.ts';
 
 test('the reasons are real: time, then your diet or your time limit, then where it came from', () => {
   assert.deepEqual(whyPicked({ minutes: 45, maxMinutes: 60, diets: ['Vegetarian'], fitsDiet: true, origin: 'saves' }), [duration(45), 'Fits your diet', 'From your saves']);
-  assert.deepEqual(whyPicked({ minutes: 45, maxMinutes: 60, diets: [], fitsDiet: true, origin: 'brio' }), [duration(45), 'Within your 60 min', 'From Brio']);
+  assert.deepEqual(whyPicked({ minutes: 45, maxMinutes: 60, diets: [], fitsDiet: true, origin: 'brio' }), ['Within your 60 min', 'From Brio']);
   assert.deepEqual(whyPicked({ minutes: 20, maxMinutes: Infinity, diets: [], fitsDiet: true, origin: 'plan' }), [duration(20), 'In your first week']);
+});
+
+test('the time is never said twice', () => {
+  const chips = whyPicked({ minutes: 45, maxMinutes: 45, diets: [], fitsDiet: true, origin: 'brio' });
+  assert.deepEqual(chips, ['Within your 45 min', 'From Brio']);
+  assert.ok(!chips.includes(duration(45)));
 });
 
 test('no claim that is not true: no diet chip when it does not fit or none is set, no time chip when it is over the limit', () => {

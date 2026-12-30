@@ -5,7 +5,8 @@ import { duration } from './text.ts';
 export function whyPicked(o: { minutes: number; maxMinutes: number; diets: readonly string[]; fitsDiet: boolean; origin: 'plan' | 'saves' | 'brio' }): string[] {
   const out = [duration(o.minutes)];
   if (o.diets.length > 0 && o.fitsDiet) out.push('Fits your diet');
-  else if (Number.isFinite(o.maxMinutes) && o.minutes <= o.maxMinutes) out.push(`Within your ${o.maxMinutes} min`);
+  // "Within your 45 min" already says the time, so the plain time chip goes.
+  else if (Number.isFinite(o.maxMinutes) && o.minutes <= o.maxMinutes) out.splice(0, 1, `Within your ${o.maxMinutes} min`);
   out.push(o.origin === 'plan' ? 'In your first week' : o.origin === 'saves' ? 'From your saves' : 'From Brio');
   return out.slice(0, 3);
 }
