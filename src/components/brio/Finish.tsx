@@ -188,7 +188,10 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
 
       <View style={[styles.foot, { paddingBottom: Math.max(insets.bottom + 6, 16) }]}>
         {entry ? (
-          <Button label="Put it on my wall" onPress={toWall} testID="finish-done" />
+          <View style={styles.footRow}>
+            <Button label="Share" kind="outline" tight onPress={() => router.push({ pathname: '/share-card', params: { date: entry.date } })} style={{ width: 112 }} testID="finish-share" />
+            <Button label="Put it on my wall" tight onPress={toWall} style={{ flex: 1 }} testID="finish-done" />
+          </View>
         ) : (
           <View style={styles.center}>
             <HoldButton progress={hold} onDone={onStamp} label="Stamp your dinner" done="Dinner stamped" testID="finish-hold" />
@@ -219,6 +222,7 @@ const styles = StyleSheet.create({
   rate: { alignSelf: 'stretch', alignItems: 'center', gap: 10, marginTop: 20 },
   ratings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   foot: { paddingHorizontal: 16, paddingTop: 8 },
+  footRow: { flexDirection: 'row', gap: 10 },
   center: { alignItems: 'center' },
   holdLabel: { ...type.button, fontSize: 17, lineHeight: 22, marginTop: 8 },
 });

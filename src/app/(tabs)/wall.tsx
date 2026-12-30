@@ -67,6 +67,9 @@ export default function Wall() {
               <Text style={[type.xl, styles.title]} accessibilityRole="header" onLongPress={__DEV__ ? () => router.push('/dev-brio') : undefined} suppressHighlighting>
                 Wall
               </Text>
+              <Pressable onPress={() => router.push('/share-card')} accessibilityRole="button" accessibilityLabel="Share my Wall" style={styles.you} testID="wall-share">
+                <Icon name="share" size={17} color={color.ink} />
+              </Pressable>
               <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" style={styles.you} testID="wall-settings">
                 {/* No name yet: a person. */}
                 {initial ? <Text style={type.button}>{initial}</Text> : <Icon name="person" size={18} color={color.ink} />}
