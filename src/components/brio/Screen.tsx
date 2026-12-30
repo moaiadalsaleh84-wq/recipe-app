@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '../../navigation/tabs';
 import { color, margin } from '../../theme/brio';
 import { LinearGradient } from 'expo-linear-gradient';
+import { BrioPattern, PATTERN_OPACITY } from './BrioPattern';
 
 /** paper: most pages. butter: "today / now", with a faint paper grain. ink: the black moments. */
 export type Tone = 'paper' | 'butter' | 'ink';
@@ -89,11 +90,16 @@ function useKeyboard() {
   return height;
 }
 
-/** The printed grain of butter surfaces. Put it first inside any butter-colored box (that box needs overflow hidden). */
-export function Grain() {
+/**
+ * The print of butter surfaces: the paper grain and Brio's faint kitchen doodles (see BrioPattern).
+ * Put it first inside any butter-colored box (that box needs overflow hidden). `pattern`: the doodles' ink opacity
+ * (6.5% by default; share cards pass 8%), or false for the grain alone.
+ */
+export function Grain({ pattern = PATTERN_OPACITY, from }: { pattern?: number | false; from?: number }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Image source={require('../../../assets/brio/grain.png')} resizeMode="repeat" style={styles.grain} />
+      {pattern !== false && <BrioPattern opacity={pattern} from={from} />}
     </View>
   );
 }

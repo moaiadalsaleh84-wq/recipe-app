@@ -14,6 +14,7 @@ import { dishSize, type Day, type monthCard, type rescueCard, type savedVsCooked
 import { dinnerStamp } from '../../lib/stampSeed';
 import { color, type } from '../../theme/brio';
 import { Grain, Plate, Stamp } from '../brio';
+import { CARD_PATTERN_OPACITY } from '../brio/BrioPattern';
 import { Dust } from '../brio/Dust';
 import { Text } from '../Text';
 
@@ -34,7 +35,7 @@ type FrameProps = { children: ReactNode; label: string; /** A card that is mostl
 const Frame = forwardRef<ComponentRef<typeof View>, FrameProps>(function Frame({ children, label, bleed }, ref) {
   return (
     <View ref={ref} collapsable={false} style={styles.card} accessible accessibilityLabel={label} testID="share-card">
-      {!bleed && <Grain />}
+      {!bleed && <Grain pattern={CARD_PATTERN_OPACITY} />}
       {children}
     </View>
   );
@@ -165,6 +166,7 @@ export const RescueCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTy
         <Text style={[styles.chip, { top: SAFE_TOP + 4, left: SIDE }]} maxFontSizeMultiplier={1}>{data.savedLabel}</Text>
       </View>
       <View style={styles.band}>
+        <Grain pattern={CARD_PATTERN_OPACITY} />
         <Text style={styles.headline} numberOfLines={2} maxFontSizeMultiplier={1}>{data.headline}</Text>
       </View>
       <View style={[styles.half, { top: 380, bottom: 0, height: undefined }]}>
@@ -192,7 +194,7 @@ export const StampCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTyp
         </View>
       </Photo>
       <View style={styles.dinnerBand}>
-        <Grain />
+        <Grain pattern={CARD_PATTERN_OPACITY} />
         <Text style={styles.dishName} numberOfLines={2} maxFontSizeMultiplier={1}>{data.title}</Text>
         <Text style={[type.bodyBold, styles.byline]} numberOfLines={1} maxFontSizeMultiplier={1}>{data.line}</Text>
       </View>
@@ -220,7 +222,7 @@ const styles = StyleSheet.create({
   emptyDay: { fontSize: 10, fontWeight: '600', color: color.ink3 },
   half: { position: 'absolute', left: 0, right: 0, height: 300, overflow: 'hidden', backgroundColor: color.butter },
   chip: { position: 'absolute', overflow: 'hidden', height: 28, lineHeight: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: color.paper, color: color.ink, fontSize: 14, fontWeight: '700' },
-  band: { position: 'absolute', top: 300, left: 0, right: 0, height: 80, backgroundColor: color.butter, justifyContent: 'center', paddingHorizontal: SIDE },
+  band: { position: 'absolute', top: 300, left: 0, right: 0, height: 80, backgroundColor: color.butter, justifyContent: 'center', paddingHorizontal: SIDE, overflow: 'hidden' },
   headline: { ...type.l, fontSize: 34, lineHeight: 36, color: color.ink },
   rescueStamp: { position: 'absolute', right: 14, top: 4 },
   cornerStamp: { position: 'absolute', right: 16, top: SAFE_TOP + 6 },

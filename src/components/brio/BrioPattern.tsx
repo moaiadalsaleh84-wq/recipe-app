@@ -25,16 +25,18 @@ const LINE = 1.7;
 type Props = {
   /** 0.05 to 0.08. */
   opacity?: number;
+  /** Draw the print as if this box started this many points lower (so two boxes, one above the other, share one print). */
+  from?: number;
 };
 
 /** Put it first inside a butter box (that box needs overflow hidden). It fills the box and ignores touches. */
-export const BrioPattern = memo(function BrioPattern({ opacity = PATTERN_OPACITY }: Props) {
+export const BrioPattern = memo(function BrioPattern({ opacity = PATTERN_OPACITY, from = 0 }: Props) {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const drawn = useMemo(() => (size.w ? items(size.w, size.h) : []), [size.w, size.h]);
+  const drawn = useMemo(() => (size.w ? items(size.w, size.h + from) : []), [size.w, size.h, from]);
   return (
     <View
       pointerEvents="none"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
         // Only a real change redraws it (a few points more or less is the same print).
@@ -44,7 +46,7 @@ export const BrioPattern = memo(function BrioPattern({ opacity = PATTERN_OPACITY
       renderToHardwareTextureAndroid
       testID="brio-pattern">
       {drawn.length > 0 && (
-        <Svg width={size.w} height={size.h} opacity={opacity}>
+        <Svg width={size.w} height={size.h + from} opacity={opacity} style={{ marginTop: -from }}>
           {drawn.map((it) => (
             <G key={it.key} transform={`translate(${it.x - it.size / 2} ${it.y - it.size / 2}) rotate(${it.turn} ${it.size / 2} ${it.size / 2}) scale(${it.size / 24})`} stroke={color.ink} strokeWidth={LINE * (24 / it.size)} fill="none" strokeLinecap="round" strokeLinejoin="round">
               <Path d={DOODLES[it.name].d} />
