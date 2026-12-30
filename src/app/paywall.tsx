@@ -47,10 +47,10 @@ import {
 } from '../lib/purchases';
 import { FREE_LIMITS, useStore } from '../state/store';
 import { radii, roles, typography, useTheme } from '../theme';
-import { TopFade } from '../components/TopFade';
 import { Chip } from '../components/ui/Chip';
-import { type as brioType } from '../theme/brio';
+import { type as brioType, color } from '../theme/brio';
 import { swapSheet } from '../lib/pushOnce';
+import { Grain } from '../components/brio';
 
 type Source = PaywallSource;
 
@@ -117,6 +117,7 @@ function PaywallScreen() {
   }, []);
   // The top bar gets its ink line once the content scrolls under it; the scroll leaves room for both bars.
   const [scrolled, setScrolled] = useState(false);
+  const [barH, setBarH] = useState(0);
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [welcome, setWelcome] = useState(false);
 
@@ -192,8 +193,11 @@ function PaywallScreen() {
     <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       {/* Top bar: in the layout above the scroll view, so nothing shows under it. A thin line once scrolled. */}
       <View
-        style={[styles.top, { paddingTop: insets.top + 8, backgroundColor: t.c.bg, borderBottomColor: scrolled ? t.c.hairline : 'transparent' }]}
+        onLayout={(e) => setBarH(Math.round(e.nativeEvent.layout.height))}
+        style={[styles.top, { paddingTop: insets.top + 8, backgroundColor: color.butter, overflow: 'hidden', borderBottomColor: scrolled ? t.c.hairline : color.butter }]}
       >
+        {/* The butter band reaches up behind the clock, like on Today. */}
+        <Grain />
         <IconButton icon="close" label="Close" hint={source === 'onboarding' ? 'Continue with the free version' : undefined} onPress={close} />
         <PressableScale onPress={onRestore} style={styles.restore} accessibilityLabel={restoreNote ? `Restore purchases. ${restoreNote}` : 'Restore purchases'} accessibilityLiveRegion="polite" disabled={!!busy} testID="restore">
           <Text style={[brioType.buttonSmall, { color: t.c.ink }]} numberOfLines={1}>{busy === 'restore' ? 'Checking…' : (restoreNote ?? 'Restore')}</Text>
@@ -202,12 +206,16 @@ function PaywallScreen() {
       <ScrollView
         onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 2)}
         scrollEventThrottle={32}
-        contentContainerStyle={[styles.content, { paddingTop: 16, paddingBottom: bar.space }]}
+        contentContainerStyle={[styles.content, { paddingBottom: bar.space }]}
       >
-        <Animated.Text entering={FadeInDown.duration(320)} style={[t.type.title1, { color: t.c.ink, marginTop: 4 }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
-          {noWidow(copy.title)}
-        </Animated.Text>
-        <Text style={[t.type.callout, { color: t.c.ink2, marginTop: 8 }]}>{copy.subtitle}</Text>
+        {/* The band goes on under the bar; its print carries on from the bar's. */}
+        <View style={styles.band}>
+          <Grain from={barH} />
+          <Animated.Text entering={FadeInDown.duration(320)} style={[t.type.title1, { color: color.ink, marginTop: 4 }]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+            {noWidow(copy.title)}
+          </Animated.Text>
+          <Text style={[t.type.callout, { color: color.butterInk, marginTop: 8 }]}>{copy.subtitle}</Text>
+        </View>
 
         {/* Benefits, most relevant first */}
           <View style={[styles.card, styles.cardLift]}>
@@ -266,8 +274,6 @@ function PaywallScreen() {
           </Text>
         )}
       </ScrollView>
-      {/* Nothing scrolls up under the clock. */}
-      <TopFade />
 
       {/* Sticky purchase area: price and renewal terms are always visible next to the button */}
       <BottomBar bar={bar} direction="column" style={{ gap: 0 }}>
@@ -429,6 +435,7 @@ const styles = StyleSheet.create({
   // Above the scroll content, solid white, so nothing shows through it.
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   restore: { minHeight: 44, minWidth: 64, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
+  band: { marginHorizontal: -20, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 22, backgroundColor: color.butter, overflow: 'hidden' },
   content: { paddingHorizontal: 20, width: '100%', maxWidth: 560, alignSelf: 'center' },
   card: { gap: 20 },
   cardLift: { marginTop: 32 },
