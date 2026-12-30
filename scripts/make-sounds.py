@@ -5,7 +5,7 @@ Run:  python3 scripts/make-sounds.py
 Soft, low, short and warm: a wooden tap, a muted marimba, a mellow bell. Nothing above about 1.2 kHz is loud, the loudest
 peak is about 0.5 of full scale, and every sound fades in over 4 ms so nothing clicks.
 """
-import math, random, struct, wave, os
+import math, random, struct, sys, wave, os
 
 SR = 44100
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'sounds')
@@ -59,7 +59,13 @@ def finish(x, peak, fade_out=0.02):
     return y
 
 
+# Pass names to make only those:  python3 scripts/make-sounds.py tick
+ONLY = [a if a.endswith('.wav') else a + '.wav' for a in sys.argv[1:]]
+
+
 def save(name, x):
+    if ONLY and name not in ONLY:
+        return
     path = os.path.join(OUT, name)
     with wave.open(path, 'wb') as w:
         w.setnchannels(1)
@@ -88,8 +94,17 @@ def bell(freq, tau=0.55, sec=1.6):
     return tone(freq, sec, tau, [(1, 1.0, 1.0), (2.0, 0.22, 0.6), (2.76, 0.07, 0.35), (5.4, 0.02, 0.15)])
 
 
-# tick: ticking something off (a soft wooden tap)
-save('tick.wav', wood(300, 0.42, 0.14))
+# tick: ticking something off, the one sound for every checklist: a short (about 60 ms), warm, low wooden "tock",
+# quiet (peak 0.2). A low body (~190 Hz) that dies in about 15 ms, a faint rounder overtone, a soft muffled knock.
+def tock():
+    sec = 0.09
+    body = tone(190, sec, 0.016, [(1, 1.0, 1.0), (2.1, 0.2, 0.55), (3.3, 0.05, 0.3)])
+    knock = lowpass([random.uniform(-1, 1) * math.exp(-(i / SR) / 0.002) for i in range(int(SR * sec))], 700)
+    x = [b + 0.18 * k for b, k in zip(body, knock)]
+    return finish(lowpass(x, 1200), 0.2, 0.025)
+
+
+save('tick.wav', tock())
 
 # success: a finished list or recipe (two gentle low notes, G3 then C4)
 x = silence(0)

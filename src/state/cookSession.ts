@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { haptics } from '../lib/haptics';
+import { gatherFeedback } from '../lib/gatherFeedback';
 import { playSound } from '../lib/sounds';
 
 type Gathered = Record<string, boolean>;
@@ -36,18 +37,15 @@ export function clearGathered(recipeId: string) {
 
 /**
  * Ticks (or unticks) one thing to set out. A light haptic and a soft tick; the last one is a
- * small "ready" moment (a chime and a success buzz). `all`: every key on the list.
+ * small "ready" moment (a soft success buzz, no sound). `all`: every key on the list.
  */
 export function toggleGathered(recipeId: string, key: string, all: string[]) {
   const now = byRecipe[recipeId] ?? EMPTY;
   const next = { ...now, [key]: !now[key] };
   setGathered(recipeId, next);
-  if (now[key]) return haptics.tap();
-  if (all.every((k) => next[k])) {
-    haptics.success();
-    playSound('celebrate');
-  } else {
-    haptics.tap();
-    playSound('tick');
-  }
+  // Feedback never waits: the tick is already updated above.
+  const fb = gatherFeedback(!!now[key], all.every((k) => next[k]));
+  if (fb.haptic === 'success') haptics.success();
+  else haptics.tap();
+  if (fb.sound) playSound(fb.sound);
 }

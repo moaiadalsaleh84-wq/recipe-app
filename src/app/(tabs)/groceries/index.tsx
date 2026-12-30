@@ -20,7 +20,7 @@ import { splitItems } from '../../../lib/groceries';
 import { haptics } from '../../../lib/haptics';
 import { showAmount } from '../../../lib/scale';
 import { pushOnce } from '../../../lib/pushOnce';
-import { playSound } from '../../../lib/sounds';
+import { playSound, preloadSounds } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { EASE_OUT, enter, leave, reducedFade, rowDownOut, rowIn, rowsClose, rowShut, springs } from '../../../motion';
 import { useStore } from '../../../state/store';
@@ -39,6 +39,7 @@ function startLabel(title: string | undefined) {
 }
 
 export default function GroceriesScreen() {
+  useEffect(() => preloadSounds(), []);
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const scroller = useRef<ScrollViewInstance>(null);

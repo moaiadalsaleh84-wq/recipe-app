@@ -5,8 +5,8 @@ Every sound the app plays is in this folder. To use a bought sound pack, replace
 
 | File | When it plays | Ideal length | Notes |
 |---|---|---|---|
-| `tick.wav` | Ticking something off: shopping list, "Gather" in cook mode, "have it" on a recipe | 0.05–0.2 s | Heard very often: soft and short |
-| `celebrate.wav` | The last item is ticked: whole shopping list, or everything gathered | 0.8–1.5 s | A small happy flourish |
+| `tick.wav` | Ticking something off, every checklist: shopping list, "Gather" and the Ingredients sheet in cook mode, "have it" on a recipe | about 0.06–0.09 s | Heard very often: a short, low, quiet wooden "tock". Made by `python3 scripts/make-sounds.py tick` |
+| `celebrate.wav` | The last item of the whole shopping list is ticked (not in cook mode: everything gathered is only a soft haptic) | 0.8–1.5 s | A small happy flourish |
 | `stamp.wav` | The stamp lands (finished dinner, onboarding deal) | 0.2–0.4 s | A dry, low thump on paper, no ring |
 | `timer-chime.wav` | A timer finishes while the app is open. **Repeats until Stop** | 2–29 s | Must loop cleanly: end quiet, no click. Now: 24 s cut from “The Final Fold” (from 0:48) |
 | `timer-alarm.wav` | A timer finishes while the app is closed (the notification's sound) | 10–29 s | Now: the same 24 s cut. iOS ignores files over 30 s. See “The timer on a locked phone” below |
