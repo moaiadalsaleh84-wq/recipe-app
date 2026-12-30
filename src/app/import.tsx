@@ -21,6 +21,10 @@ import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
 import type { Recipe } from '../data/mock';
 import { haptics } from '../lib/haptics';
+import { isFirstLinkImport } from '../lib/firstImport';
+import { dayKey } from '../lib/firstWeek';
+import { withPick } from '../lib/nights';
+import { ConfettiBurst } from '../components/ConfettiBurst';
 import {
   draftFromFailure,
   draftFromImport,
@@ -55,7 +59,7 @@ import { Button, Plate, Pop, Tick } from '../components/brio';
 import { useCompact } from '../components/brio/compact';
 import { color, type } from '../theme/brio';
 
-type Phase = { name: 'input' } | { name: 'loading' } | { name: 'failed'; failure: ImportFailure } | { name: 'saved'; id: string };
+type Phase = { name: 'input' } | { name: 'loading' } | { name: 'failed'; failure: ImportFailure } | { name: 'saved'; id: string; /** The first link you ever imported: a short celebration. */ first?: boolean };
 
 const isLinkText = (value: string) => !!asLink(value) || (/https?:\/\//i.test(value) && value.length < 400);
 
@@ -85,7 +89,9 @@ export default function ImportScreen() {
   const [focused, setFocused] = useState(false);
   const params = useLocalSearchParams<{ url?: string; from?: string; auto?: string }>();
   const fromOnboarding = params.from === 'onboarding';
-  const { addRecipe, updateRecipe, countImport, setDraft, findBySource, getRecipe } = useStore();
+  const { addRecipe, updateRecipe, countImport, setDraft, findBySource, getRecipe, importsUsed, profile, setProfile } = useStore();
+  // Set when this import is the first link they ever imported (see lib/firstImport).
+  const celebrate = useRef(false);
   const insets = useSafeAreaInsets();
   const inSheet = Platform.OS === 'ios' && !fromOnboarding;
   const sheetTop = inSheet ? 16 : insets.top + 8;
@@ -150,7 +156,10 @@ export default function ImportScreen() {
   };
   /** The recipe is in: show it. In the background, only say so. */
   const saved = (id: string) => {
-    if (!background.current) return setPhase({ name: 'saved', id });
+    if (!background.current) {
+      if (celebrate.current) setProfile({ firstImportSeen: true });
+      return setPhase({ name: 'saved', id, first: celebrate.current });
+    }
     setBackgroundImport(false);
     toast({ message: 'Saved to your recipes', icon: 'bookClosed', action: { label: 'Open', onPress: () => router.push({ pathname: '/recipe/[id]', params: { id } }) } });
   };
@@ -279,6 +288,7 @@ export default function ImportScreen() {
     // Fewer than 3 ingredients or 2 steps: a failed import. It isn't saved and doesn't use up a free import.
     if (res.ok && isIncompleteRecipe(res.recipe)) res = incompleteFailure(res);
     if (res.ok) {
+      celebrate.current = isFirstLinkImport({ isLink, isExample, alreadySaved: !!savedAlready, fromOnboarding, background: background.current, importsUsed, seen: !!profile.firstImportSeen });
       if (!isExample && !savedAlready) countImport();
       setStage(2);
       await save(res, savedAlready);
@@ -386,6 +396,13 @@ export default function ImportScreen() {
     else router.replace({ pathname: '/recipe/new', params });
   };
   const made = phase.name === 'saved' ? getRecipe(phase.id) : undefined;
+  const first = phase.name === 'saved' && !!phase.first;
+  const planTonight = (id: string) => {
+    setProfile({ picks: withPick(profile.picks, dayKey(new Date()), id) });
+    haptics.success();
+    toast({ message: 'Planned for tonight', icon: 'bookClosed' });
+    finish();
+  };
   const estimated = !!made && (Object.values(made.estimated ?? {}).some(Boolean) || made.ingredients.some((i) => i.estimated) || !!made.stepMeta?.some((m) => m.estimated));
 
   return (
@@ -498,13 +515,14 @@ export default function ImportScreen() {
 
         {made && (
           <Animated.View entering={FadeIn.duration(250)} style={styles.saved} testID="import-saved">
+            {first && <ConfettiBurst count={30} />}
             {/* The plate drops in with one small bounce, and the Saved buzz lands with it. */}
             <Pop from={0.85} drop={40} haptic="success">
               <Plate source={made.image || undefined} name={made.title} size={compact ? 150 : 190} big />
             </Pop>
             <View style={styles.badge}>
               <Tick size={14} color={color.basilText} />
-              <Text style={styles.badgeText}>Saved to your recipes</Text>
+              <Text style={styles.badgeText}>{first ? 'Saved. Now let’s actually cook it.' : 'Saved to your recipes'}</Text>
             </View>
             <Text style={[type.l, styles.center]} numberOfLines={3} accessibilityRole="header">
               {made.title}
@@ -515,6 +533,11 @@ export default function ImportScreen() {
             <View style={styles.actions}>
               {fromOnboarding ? (
                 <Button label="Continue" onPress={finish} testID="saved-continue" />
+              ) : first ? (
+                <>
+                  <Button label="Plan it for tonight" onPress={() => planTonight(made.id)} testID="saved-plan-tonight" />
+                  <Button kind="outline" label="See the recipe" onPress={() => openRecipe(made.id)} testID="saved-open" />
+                </>
               ) : (
                 <>
                   <Button label="See the recipe" onPress={() => openRecipe(made.id)} testID="saved-open" />

@@ -23,6 +23,8 @@ export type Profile = {
   sounds?: boolean;
   /** Saved recipes you never cooked look dusty after a while. On unless turned off in Settings. */
   dusty?: boolean;
+  /** The first link they imported has been celebrated (see lib/firstImport). */
+  firstImportSeen?: boolean;
   /** Onboarding answers (see app/onboarding). Where their recipes are now, how many, and how many they cooked. */
   sources?: string[];
   savedCount?: string;
