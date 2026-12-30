@@ -101,17 +101,18 @@ function PaywallRoute() {
 }
 
 function headline(source: Source): { title: string; subtitle: string } {
+  // Short enough to show in full on the smallest phone.
   switch (source) {
     case 'imports':
-      return { title: 'Import without limits', subtitle: `You’ve used your ${FREE_LIMITS.imports} free imports. Pro imports as many recipes as you like from TikTok, YouTube, Instagram and any website.` };
+      return { title: 'Import without limits', subtitle: `You’ve used your ${FREE_LIMITS.imports} free imports. Pro has no limit.` };
     case 'recipes':
-      return { title: 'Keep every recipe you love', subtitle: `You’ve written ${FREE_LIMITS.customRecipes} recipes by hand, the free limit. Pro saves as many as you like.` };
+      return { title: 'Keep every recipe you love', subtitle: `You’ve written ${FREE_LIMITS.customRecipes} recipes by hand, the free limit. Pro has no limit.` };
     case 'cookbooks':
-      return { title: 'Organize without limits', subtitle: `The free version holds ${FREE_LIMITS.cookbooks} cookbooks. Pro lets you make as many as you need.` };
+      return { title: 'Organize without limits', subtitle: `The free version holds ${FREE_LIMITS.cookbooks} cookbooks. Pro has no limit.` };
     case 'goals':
-      return { title: 'Set goals you can see', subtitle: 'Set daily protein and calorie targets and see them on every recipe.' };
+      return { title: 'Set goals you can see', subtitle: 'Daily protein and calorie targets, on every recipe.' };
     default:
-      return { title: 'Cook with everything unlocked', subtitle: 'Unlimited recipe imports from TikTok, YouTube, Instagram and any website, with step-by-step Cook Mode and meal planning.' };
+      return { title: 'Cook with everything unlocked', subtitle: 'Unlimited imports, Cook Mode and meal planning.' };
   }
 }
 
