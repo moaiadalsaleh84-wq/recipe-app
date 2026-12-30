@@ -32,6 +32,7 @@ import { Chip } from './Chip';
 import { DustBlow } from './Dust';
 import { useCompact } from './compact';
 import { HoldButton } from './HoldButton';
+import { Grain } from './Screen';
 import { Plate } from './Plate';
 import { Stamp } from './stamp/Stamp';
 import { useStampFeel } from './stamp/useStampFeel';
@@ -118,6 +119,10 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   return (
     <Animated.View style={[styles.page, { paddingTop: insets.top + 6 }, jolt]}>
       <StatusBar style="dark" />
+      {/* The big moment: a butter sky behind the top bar, ending partway down the plate, like on Today. */}
+      <View pointerEvents="none" style={[styles.sky, { height: insets.top + (compact ? 190 : 235) }]}>
+        <Grain />
+      </View>
       <View style={styles.top}>
         <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close" testID="finish-close">
           <Icon name="close" size={16} color={color.ink} weight="bold" />
@@ -205,6 +210,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
+  sky: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: color.butter, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   close: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   week: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 },

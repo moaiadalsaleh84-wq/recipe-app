@@ -253,7 +253,10 @@ export default function Today() {
         )}
       </ScrollView>
       {/* Nothing runs under the clock. */}
-      <View style={[styles.statusBar, { height: insets.top, backgroundColor: under ? color.paper : color.butter }]} />
+      <View style={[styles.statusBar, { height: insets.top, backgroundColor: under ? color.paper : color.butter, overflow: 'hidden' }]}>
+        {/* Carries on the sky's print (the sky starts 600 up, inside the page's top padding). */}
+        {!under && <Grain from={600 - insets.top - 6} />}
+      </View>
     </View>
   );
 }

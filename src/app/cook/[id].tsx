@@ -39,6 +39,7 @@ import { PressableScale } from '../../components/ui/PressableScale';
 import { Finish } from '../../components/brio/Finish';
 import { Button as BrioButton, Grain, Tick } from '../../components/brio';
 import { useCompact } from '../../components/brio/compact';
+import { BrioPattern } from '../../components/brio/BrioPattern';
 import { color, type } from '../../theme/brio';
 import { Ring } from '../../components/ui/Ring';
 import { clearGathered, setGathered, toggleGathered as toggleGatheredIn, useGathered } from '../../state/cookSession';
@@ -285,7 +286,14 @@ function CookSession({ recipe, servings, startStep = 0, finished }: { recipe: Re
     <View style={{ flex: 1, backgroundColor: page === last ? roles.bg : color.butter }}>
       <RingingSpace inCook timers={stranded} onStop={stop}>
       {counting && <ScreenOn />}
-      {page !== last && <Grain />}
+      {page !== last && <Grain pattern={false} />}
+      {/* The doodles only fill the header; they fade out before the content. */}
+      {page !== last && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 150, overflow: 'hidden' }}>
+          <BrioPattern />
+          <LinearGradient colors={[BUTTER_CLEAR, color.butter]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 50 }} />
+        </View>
+      )}
       {/* A dark clock on butter. The Finish page sets its own (light over its photo). */}
       {page !== last && <StatusBar style="dark" animated />}
 
