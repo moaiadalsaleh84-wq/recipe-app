@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CookedEntry } from '../src/data/mock.ts';
-import { dishRow, firstName, fitTitle, monthCard, rescueCard, savedVsCooked, stampCard } from '../src/lib/shareCards.ts';
+import { dishRow, firstName, fitTitle, monthCard, monthStampSize, rescueCard, savedVsCooked, stampCard } from '../src/lib/shareCards.ts';
 
 const now = new Date(2026, 11, 30, 12);
 const cook = (day: number, id = 'a', month = 11): CookedEntry => ({ recipeId: id, servings: 2, date: new Date(2026, month, day, 19).toISOString() });
@@ -82,4 +82,10 @@ test('the stamp card names who cooked it, or says it was at home', () => {
   assert.equal(stampCard({ title: 'Shakshuka', date, name: 'Moaiad' }).by, 'Cooked by Moaiad');
   assert.equal(stampCard({ title: 'Shakshuka', date, name: '  ' }).by, 'Cooked at home');
   assert.equal(stampCard({ title: 'Shakshuka', date, name: 'Moaiad' }).date, '30 December 2026');
+});
+
+test('stamps get smaller as the month fills up, and every size fits the card', () => {
+  const sizes = [1, 4, 5, 9, 12, 20, 30].map(monthStampSize);
+  assert.deepEqual(sizes, [100, 100, 80, 80, 62, 52, 46]);
+  assert.ok(sizes.every((s, i) => i === 0 || s <= sizes[i - 1]));
 });

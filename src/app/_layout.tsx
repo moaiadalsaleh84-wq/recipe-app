@@ -106,6 +106,7 @@ export default function RootLayout() {
                 {/* Import slides up from the tab bar's ＋; swipe it down or tap Close. */}
                 <Stack.Screen name="import" options={({ route }) => (isStep(route.params) ? popUp(route.params) : fitSheet)} />
                 <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="share-card" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
                 <Stack.Screen name="privacy" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
                 <Stack.Screen name="photo-credits" options={{ presentation: 'modal', contentStyle: { backgroundColor: t.c.bg } }} />
                 {/* Get ready + Cook mode: slides up full screen. No swipe-down here: one stray swipe mid-cook would close it (Close asks first).

@@ -70,3 +70,6 @@ export function stampCard(input: { title: string; date: string; name: string }) 
   const name = firstName(input.name);
   return { title: fitTitle(input.title), date: longDate(input.date), by: name ? `Cooked by ${name}` : 'Cooked at home' };
 }
+
+/** How big each stamp is on the month card: a few stamps are big, a full month is small, so the card always looks full. */
+export const monthStampSize = (count: number): number => (count <= 4 ? 100 : count <= 9 ? 80 : count <= 16 ? 62 : count <= 25 ? 52 : 46);
