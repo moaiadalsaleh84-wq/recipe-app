@@ -15,6 +15,7 @@ import { Text } from '../components/Text';
 import { useToast } from '../components/ui/Toast';
 import { canShare, shareCard } from '../lib/captureCard';
 import { haptics } from '../lib/haptics';
+import { savedOn } from '../lib/dust';
 import { monthCard, rescueCard, savedVsCooked, stampCard } from '../lib/shareCards';
 import { useSavedDinners } from '../lib/tonightPick';
 import { useDust } from '../lib/useDust';
@@ -29,7 +30,7 @@ export default function ShareCardScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const toast = useToast();
-  const { profile, cooked, getRecipe } = useStore();
+  const { profile, cooked, getRecipe, savedAt } = useStore();
   const { saves } = useSavedDinners();
   const dust = useDust();
   const card = useRef<ComponentRef<typeof View>>(null);
@@ -45,7 +46,7 @@ export default function ShareCardScreen() {
 
   const data = useMemo(() => {
     const cookedIds = new Set(cooked.map((c) => c.recipeId));
-    const dishes = saves.map((r) => ({ id: r.id, cooked: cookedIds.has(r.id), stage: (dust.info(r)?.stage ?? 0) as 0 | 1 | 2 | 3 }));
+    const dishes = saves.map((r) => ({ id: r.id, cooked: cookedIds.has(r.id), stage: (dust.info(r)?.stage ?? 0) as 0 | 1 | 2 | 3, entry: cooked.find((c) => c.recipeId === r.id) }));
     const looks = Object.fromEntries(saves.map((r) => [r.id, dishLook(r, cooked.find((c) => c.recipeId === r.id))]));
     return { saved: savedVsCooked({ saved: saves.length, cooked: cooked.length, name: profile.name, now, dishes }), looks, month: monthCard({ cooked, month: now, name: profile.name }) };
   }, [saves, cooked, profile.name, now, dust]);
@@ -89,7 +90,7 @@ export default function ShareCardScreen() {
           <View style={{ width: CARD.width, height: CARD.height, transformOrigin: 'top left', transform: [{ scale }] }}>
             {which === 'saved' && <SavedCard ref={card} data={data.saved} looks={data.looks} />}
             {which === 'month' && <MonthCard ref={card} data={data.month} />}
-            {which === 'rescue' && !!entry && days !== null && <RescueCard ref={card} data={rescueCard({ days, title, date: entry.date, name: profile.name })} look={dishLook(recipe, entry)} entry={entry} />}
+            {which === 'rescue' && !!entry && days !== null && <RescueCard ref={card} data={rescueCard({ days, title, date: entry.date, saved: (recipe && savedOn(recipe, savedAt)) || entry.date, name: profile.name })} look={dishLook(recipe, entry)} entry={entry} />}
             {which === 'stamp' && !!entry && <StampCard ref={card} data={stampCard({ title, date: entry.date, name: profile.name })} look={dishLook(recipe, entry)} entry={entry} />}
           </View>
         </View>

@@ -1,151 +1,233 @@
 /**
  * The four share cards, 9:16, made for Instagram and TikTok stories. Each is drawn at 360 × 640 points and saved as a
- * 1080 × 1920 picture (lib/captureCard). Brio style: butter, ink, stamps, a small "brio" at the bottom. What they say
- * comes from lib/shareCards (real numbers only).
+ * 1080 × 1920 picture (lib/captureCard). Brio only: butter, ink, white, and tomato for stamp ink. What they say comes
+ * from lib/shareCards (real numbers only).
+ *
+ * Stories put the app's own buttons over the top 14% and the bottom 20%, so no text goes there (the stamps and photos
+ * may bleed into them): everything sits between y 90 and 512, and the "brio" wordmark just above the bottom 20%.
  */
-import type { ImageProps } from 'expo-image';
+import { Image, type ImageProps } from 'expo-image';
 import { forwardRef, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CookedEntry } from '../../data/mock';
-import { monthStampSize, type rescueCard, type savedVsCooked, type stampCard, type monthCard } from '../../lib/shareCards';
+import { dishSize, type Day, type monthCard, type rescueCard, type savedVsCooked, type stampCard } from '../../lib/shareCards';
 import { dinnerStamp } from '../../lib/stampSeed';
 import { color, type } from '../../theme/brio';
 import { Grain, Plate, Stamp } from '../brio';
+import { Dust } from '../brio/Dust';
 import { Text } from '../Text';
-import { Wordmark } from '../Wordmark';
 
 export const CARD = { width: 360, height: 640 } as const;
+/** Nothing readable above this line or below the next one. */
+const SAFE_TOP = 90;
+const SAFE_BOTTOM = 512;
 const BUTTER_INK = color.butterInk;
+const SIDE = 24;
 
 type Source = ImageProps['source'];
 type Mark = 'tiktok' | 'instagram' | 'youtube' | 'web' | 'own';
 /** How a dish looks on a card: its picture (or none) and where it came from. */
 export type Look = { source?: Source; title: string; mark: Mark };
 
-const Frame = forwardRef<ComponentRef<typeof View>, { children: ReactNode; label: string }>(function Frame({ children, label }, ref) {
+type FrameProps = { children: ReactNode; label: string; /** A card that is mostly picture: no butter, no grain. */ bleed?: boolean };
+
+const Frame = forwardRef<ComponentRef<typeof View>, FrameProps>(function Frame({ children, label, bleed }, ref) {
   return (
     <View ref={ref} collapsable={false} style={styles.card} accessible accessibilityLabel={label} testID="share-card">
-      <Grain />
+      {!bleed && <Grain />}
       {children}
-      <View style={styles.brand}>
-        {/* On a pill, so the butter "o" shows on the butter card. */}
-        <View style={styles.pill}>
-          <Wordmark size={22} />
-        </View>
-      </View>
     </View>
   );
 });
 
-/** "Saved 214. Cooked 12." with your real dishes: cooked ones bright, the ones still waiting dusty. */
-export const SavedCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof savedVsCooked>; looks: Record<string, Look> }>(function SavedCard({ data, looks }, ref) {
-  const [saved, cooked] = data.lines;
+/** "brio" in ink, with what it is for. Sits just above the bottom 20%. `pill`: on white, over a photo. */
+function Brand({ pill, onButter }: { pill?: boolean; onButter?: boolean }) {
   return (
-    <Frame ref={ref} label={`${saved} ${cooked}`}>
-      <View style={styles.pad}>
-        <Text style={styles.kicker}>{data.month.toUpperCase()}</Text>
-        {!!data.name && <Text style={[type.s, styles.who]} numberOfLines={1}>{`${data.name}’s kitchen`}</Text>}
-        <Text style={styles.huge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{saved}</Text>
-        <Text style={styles.huge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{cooked}</Text>
-        <Text style={[type.callout, styles.note]} numberOfLines={2}>{data.note}</Text>
-        {data.dishes.length > 0 && (
-          <>
-            <View style={styles.dishes}>
-              {data.dishes.map((d) => {
-                const look = looks[d.id];
-                return <Plate key={d.id} source={look?.source} name={look?.title} mark={look?.mark} size={86} dust={!d.cooked && d.stage > 0 ? { stage: d.stage as 1 | 2 | 3, seed: d.id } : null} />;
-              })}
-            </View>
-            {data.dishes.some((d) => d.cooked) && data.dishes.some((d) => !d.cooked && d.stage > 0) && <Text style={[type.footnote, styles.note]}>Bright ones I cooked. Dusty ones are still waiting.</Text>}
-          </>
-        )}
-      </View>
-    </Frame>
-  );
-});
-
-/** "12 dinners cooked in December" with that month's stamps. */
-export const MonthCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof monthCard> }>(function MonthCard({ data }, ref) {
-  const name = data.name ? `cooked by ${data.name.toLowerCase()}` : 'cooked';
-  return (
-    <Frame ref={ref} label={data.headline}>
-      <View style={styles.pad}>
-        <Text style={[type.l, styles.headline]} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>{data.headline}</Text>
-        <View style={styles.panel}>
-          {data.stamps.length === 0 ? (
-            <View style={styles.hole} />
-          ) : (
-            <View style={styles.grid}>
-              {data.stamps.map((c: CookedEntry) => {
-                const s = dinnerStamp(c);
-                return <Stamp key={c.date} size={monthStampSize(data.stamps.length)} seed={s.seed} day={s.day} month={s.month} ring={name} backing />;
-              })}
-            </View>
-          )}
-          {data.more > 0 && <Text style={[type.footnote, styles.more]}>{`and ${data.more} more`}</Text>}
-        </View>
-      </View>
-    </Frame>
-  );
-});
-
-function Dish({ look, entry, size = 236 }: { look: Look; entry: CookedEntry; size?: number }) {
-  const s = dinnerStamp(entry);
-  return (
-    <View style={{ width: size, height: size, marginVertical: 14 }}>
-      <Plate big source={look.source} name={look.title} mark={look.mark} size={size} />
-      <View style={styles.stampSpot}>
-        <Stamp size={Math.round(size * 0.58)} seed={s.seed} day={s.day} month={s.month} ring="cooked" backing />
-      </View>
+    <View style={[styles.brand, pill && styles.brandPill]} pointerEvents="none">
+      <Text style={styles.wordmark} accessibilityRole="header" maxFontSizeMultiplier={1}>brio</Text>
+      <Text style={[type.footnote, styles.tagline, onButter && { color: color.ink }]} maxFontSizeMultiplier={1}>Cook what you save</Text>
     </View>
   );
 }
 
-/** After cooking a dusty save: the dish, its stamp, and how long it waited. */
-export const RescueCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof rescueCard>; look: Look; entry: CookedEntry }>(function RescueCard({ data, look, entry }, ref) {
+/** The dish's picture filling its space; with no picture, the butter plate with its mark (the same as everywhere in the app). */
+function Photo({ look, children, plateSize = 170, bottomInset = 0 }: { look: Look; children?: ReactNode; plateSize?: number; /** Without a picture the plate sits in the space above this many points from the bottom. */ bottomInset?: number }) {
   return (
-    <Frame ref={ref} label={`${data.headline} ${data.title}`}>
-      <View style={[styles.pad, styles.center]}>
-        <Dish look={look} entry={entry} />
-        <Text style={[type.l, styles.headCenter]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{data.headline}</Text>
-        <Text style={[type.bodyBold, styles.sub]} numberOfLines={2}>{data.title}</Text>
+    <View style={StyleSheet.absoluteFill}>
+      {look.source ? (
+        <Image source={look.source} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, styles.noPhoto, { bottom: bottomInset }]}>
+          <Plate source={undefined} name={look.title} mark={look.mark} size={plateSize} />
+        </View>
+      )}
+      {children}
+    </View>
+  );
+}
+
+/* ---------------------------------- 1. Saved vs cooked ---------------------------------- */
+
+export const SavedCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof savedVsCooked>; looks: Record<string, Look> }>(function SavedCard({ data, looks }, ref) {
+  const [saved, cooked] = data.lines;
+  const size = dishSize(data.dishes.length);
+  const stamp = size > 80 ? 46 : 38;
+  return (
+    <Frame ref={ref} label={`${saved} ${cooked}`}>
+      <View style={styles.body}>
+        <Text style={styles.kicker}>{[data.month.toUpperCase(), data.name && data.name.toUpperCase()].filter(Boolean).join('  ·  ')}</Text>
+        <Text style={[styles.huge, { fontSize: data.size, lineHeight: data.size + 2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1}>{saved}</Text>
+        <Text style={[styles.huge, { fontSize: data.size, lineHeight: data.size + 2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1}>{cooked}</Text>
+        {data.dishes.length > 0 ? (
+          <View style={styles.dishes}>
+            {data.dishes.map((d) => {
+              const look = looks[d.id];
+              const mark = d.entry && dinnerStamp(d.entry);
+              return (
+                <View key={d.id} style={{ width: size, height: size }}>
+                  {/* Cooked: bright, with its stamp. Still waiting: grey, dusty, with the cobweb. */}
+                  <Plate source={look?.source} name={look?.title} mark={look?.mark} size={size} flat />
+                  {!d.cooked && <Dust stage={3} grey seed={d.id} radius={size / 2} size={size} />}
+                  {d.cooked && !!mark && (
+                    <View style={styles.dishStamp}>
+                      <Stamp size={stamp} seed={mark.seed} day={mark.day} month={mark.month} ring="cooked" backing />
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        ) : (
+          <Text style={[type.m, styles.empty]}>{data.note}</Text>
+        )}
       </View>
+      <Brand onButter />
     </Frame>
   );
 });
 
-/** After any cook: the dish with its stamp, the date, and who cooked it. */
-export const StampCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof stampCard>; look: Look; entry: CookedEntry }>(function StampCard({ data, look, entry }, ref) {
+/* ---------------------------------- 2. This month ---------------------------------- */
+
+const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/** A month on a loyalty card: Monday to Sunday, a stamp on every day you cooked, a faint dashed circle on the others. */
+export const MonthCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof monthCard> }>(function MonthCard({ data }, ref) {
+  const ring = data.name ? `cooked by ${data.name.toLowerCase()}` : 'cooked';
+  const cell = 41;
+  // A month of six weeks gets slightly shorter rows so it still clears the wordmark.
+  const row = data.weeks.length > 5 ? 36 : 41;
   return (
-    <Frame ref={ref} label={`${data.title}. ${data.by}, ${data.date}`}>
-      <View style={[styles.pad, styles.center]}>
-        <Dish look={look} entry={entry} />
-        <Text style={[type.l, styles.headCenter]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{data.title}</Text>
-        <Text style={[type.bodyBold, styles.sub]}>{data.by}</Text>
-        <Text style={[type.callout, styles.note, styles.centerText]}>{data.date}</Text>
+    <Frame ref={ref} label={`${data.lines[0]} ${data.lines[1]}`}>
+      <View style={styles.body}>
+        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1}>{data.lines[0]}</Text>
+        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1}>{data.lines[1]}</Text>
+        <View style={styles.calendar}>
+          <View style={styles.week}>
+            {DAYS.map((d, i) => (
+              <Text key={i} style={[styles.dayName, { width: cell }]}>{d}</Text>
+            ))}
+          </View>
+          {data.weeks.map((week, w) => (
+            <View key={w} style={styles.week}>
+              {week.map((d: Day, i) => (
+                <View key={i} style={[styles.cell, { width: cell, height: row }]}>
+                  {d &&
+                    (d.entry ? (
+                      <Stamp size={row - 4} seed={dinnerStamp(d.entry).seed} day={dinnerStamp(d.entry).day} month={dinnerStamp(d.entry).month} ring={ring} />
+                    ) : (
+                      <View style={[styles.empty1, { width: row - 6, height: row - 6, borderRadius: (row - 6) / 2 }]}>
+                        <Text style={styles.emptyDay} maxFontSizeMultiplier={1}>{d.day}</Text>
+                      </View>
+                    ))}
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
       </View>
+      <Brand onButter />
+    </Frame>
+  );
+});
+
+/* ---------------------------------- 3. Rescued ---------------------------------- */
+
+/** Before and after: the dusty photo on top, the clean one below with its stamp, and how long it waited between them. */
+export const RescueCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof rescueCard>; look: Look; entry: CookedEntry }>(function RescueCard({ data, look, entry }, ref) {
+  const s = dinnerStamp(entry);
+  return (
+    <Frame ref={ref} label={`${data.headline} ${data.title}. ${data.savedLabel}. ${data.cookedLabel}.`} bleed>
+      <View style={[styles.half, { top: 0 }]}>
+        <Photo look={look} plateSize={150}>
+          <Dust stage={3} grey seed={entry.recipeId} size={300} />
+        </Photo>
+        <Text style={[styles.chip, { top: SAFE_TOP + 4, left: SIDE }]} maxFontSizeMultiplier={1}>{data.savedLabel}</Text>
+      </View>
+      <View style={styles.band}>
+        <Text style={styles.headline} numberOfLines={2} maxFontSizeMultiplier={1}>{data.headline}</Text>
+      </View>
+      <View style={[styles.half, { top: 380, bottom: 0, height: undefined }]}>
+        <Photo look={look} plateSize={150} />
+        <Text style={[styles.chip, { top: 394 - 380, left: SIDE }]} maxFontSizeMultiplier={1}>{data.cookedLabel}</Text>
+        <View style={styles.rescueStamp}>
+          <Stamp size={84} seed={s.seed} day={s.day} month={s.month} ring="cooked" backing />
+        </View>
+      </View>
+      <Brand pill />
+    </Frame>
+  );
+});
+
+/* ---------------------------------- 4. My dinner ---------------------------------- */
+
+/** The dish fills the card; its big stamp in a corner; the name in big type on a butter band; who cooked it, and when. */
+export const StampCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof stampCard>; look: Look; entry: CookedEntry }>(function StampCard({ data, look, entry }, ref) {
+  const s = dinnerStamp(entry);
+  return (
+    <Frame ref={ref} label={`${data.title}. ${data.line}`} bleed>
+      <Photo look={look} plateSize={200} bottomInset={290}>
+        <View style={styles.cornerStamp}>
+          <Stamp size={132} seed={s.seed} day={s.day} month={s.month} ring="cooked" backing />
+        </View>
+      </Photo>
+      <View style={styles.dinnerBand}>
+        <Grain />
+        <Text style={styles.dishName} numberOfLines={2} maxFontSizeMultiplier={1}>{data.title}</Text>
+        <Text style={[type.bodyBold, styles.byline]} numberOfLines={1} maxFontSizeMultiplier={1}>{data.line}</Text>
+      </View>
+      <Brand onButter />
     </Frame>
   );
 });
 
 const styles = StyleSheet.create({
   card: { width: CARD.width, height: CARD.height, backgroundColor: color.butter, overflow: 'hidden' },
-  pad: { flex: 1, paddingHorizontal: 28, paddingTop: 44, paddingBottom: 84, justifyContent: 'center' },
-  center: { alignItems: 'center' },
-  kicker: { fontSize: 13, fontWeight: '700', letterSpacing: 1.4, color: BUTTER_INK },
-  who: { color: BUTTER_INK, marginTop: 4, marginBottom: 14 },
-  huge: { ...type.xxl, fontSize: 64, lineHeight: 66, color: color.ink },
-  note: { color: BUTTER_INK, marginTop: 10 },
-  centerText: { textAlign: 'center' },
-  dishes: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 28, paddingBottom: 4 },
-  headline: { color: color.ink },
-  headCenter: { textAlign: 'center', color: color.ink, marginTop: 12, alignSelf: 'stretch' },
-  sub: { textAlign: 'center', color: BUTTER_INK, marginTop: 6 },
-  panel: { marginTop: 18, backgroundColor: color.paper, borderRadius: 26, padding: 14, boxShadow: '0px 10px 24px -12px rgba(60,30,0,0.45)' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
-  hole: { alignSelf: 'center', width: 96, height: 96, borderRadius: 48, borderWidth: 2, borderStyle: 'dashed', borderColor: color.line, margin: 40 },
-  more: { color: color.ink2, textAlign: 'center', marginTop: 8 },
-  stampSpot: { position: 'absolute', right: -22, bottom: -14 },
-  brand: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center' },
-  pill: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: color.paper, justifyContent: 'center', boxShadow: '0px 6px 14px -8px rgba(60,30,0,0.5)' },
+  /** Between the two safe lines. */
+  body: { position: 'absolute', top: SAFE_TOP, left: SIDE, right: SIDE },
+  noPhoto: { backgroundColor: color.butter, alignItems: 'center', justifyContent: 'center' },
+  kicker: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 1.3, color: BUTTER_INK, marginBottom: 2 },
+  huge: { ...type.xxl, color: color.ink },
+  dishes: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 16, justifyContent: 'space-between' },
+  dishStamp: { position: 'absolute', right: -8, bottom: -6 },
+  empty: { color: color.ink, marginTop: 24 },
+  title: { ...type.xxl, fontSize: 48, lineHeight: 50, color: color.ink },
+  calendar: { marginTop: 14, backgroundColor: color.paper, borderRadius: 24, paddingHorizontal: 12, paddingVertical: 10, alignSelf: 'stretch', boxShadow: '0px 12px 26px -14px rgba(60,30,0,0.5)' },
+  week: { flexDirection: 'row' },
+  dayName: { textAlign: 'center', fontSize: 11, lineHeight: 18, fontWeight: '700', color: color.ink2 },
+  cell: { height: 36, alignItems: 'center', justifyContent: 'center' },
+  empty1: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.2, borderStyle: 'dashed', borderColor: 'rgba(140,135,125,0.55)', alignItems: 'center', justifyContent: 'center' },
+  emptyDay: { fontSize: 10, fontWeight: '600', color: color.ink3 },
+  half: { position: 'absolute', left: 0, right: 0, height: 300, overflow: 'hidden', backgroundColor: color.butter },
+  chip: { position: 'absolute', overflow: 'hidden', height: 28, lineHeight: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: color.paper, color: color.ink, fontSize: 14, fontWeight: '700' },
+  band: { position: 'absolute', top: 300, left: 0, right: 0, height: 80, backgroundColor: color.butter, justifyContent: 'center', paddingHorizontal: SIDE },
+  headline: { ...type.l, fontSize: 34, lineHeight: 36, color: color.ink },
+  rescueStamp: { position: 'absolute', right: 14, top: 4 },
+  cornerStamp: { position: 'absolute', right: 16, top: SAFE_TOP + 6 },
+  dinnerBand: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 360, backgroundColor: color.butter, paddingHorizontal: SIDE, paddingTop: 16, overflow: 'hidden' },
+  dishName: { ...type.l, fontSize: 32, lineHeight: 34, color: color.ink },
+  byline: { color: color.ink, marginTop: 6 },
+  brand: { position: 'absolute', left: SIDE, right: SIDE, top: SAFE_BOTTOM - 40, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brandPill: { left: SIDE - 10, right: SIDE - 10, paddingHorizontal: 12, borderRadius: 18, backgroundColor: color.paper },
+  wordmark: { ...type.l, fontSize: 30, lineHeight: 34, color: color.ink },
+  tagline: { color: BUTTER_INK, fontWeight: '600' },
 });

@@ -53,14 +53,16 @@ type Props = {
   radius?: number;
   /** The shorter side in points: smaller pictures get less grain. */
   size?: number;
-  /** The recipe page's photo: lighter. */
+  /** Lighter. */
   subtle?: boolean;
+  /** Greyer: the washed-out look of a save that has waited (share cards). */
+  grey?: boolean;
   /** The rescue: 0 = dusty, 1 = clean. The grain drifts off to the right and the colors return. */
   blow?: SharedValue<number>;
 };
 
-export const Dust = memo(function Dust({ stage, seed, radius = 0, size = 150, subtle, blow }: Props) {
-  const k = subtle ? SUBTLE : 1;
+export const Dust = memo(function Dust({ stage, seed, radius = 0, size = 150, subtle, grey, blow }: Props) {
+  const k = subtle ? SUBTLE : grey ? 1.35 : 1;
   const specks = useMemo(() => {
     const next = rng(seed);
     const count = Math.round(GRAIN[stage] * Math.min(1.6, Math.max(0.3, (size / 150) ** 2)) * k);
