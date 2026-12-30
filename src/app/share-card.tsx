@@ -16,11 +16,13 @@ import { useToast } from '../components/ui/Toast';
 import { canShare, shareCard } from '../lib/captureCard';
 import { haptics } from '../lib/haptics';
 import { savedOn } from '../lib/dust';
-import { milestone, type MilestoneId } from '../lib/milestones';
+import { earners, milestone, shownEarners, type MilestoneId } from '../lib/milestones';
 import { milestoneCard, monthCard, recapCard, rescueCard, savedVsCooked, stampCard } from '../lib/shareCards';
 import { useMilestones } from '../lib/useMilestones';
 import { useRecap } from '../lib/useRecap';
 import { weekLabel } from '../lib/weeklyRecap';
+import { answersOf } from '../lib/answers';
+import { addDays, dayKey } from '../lib/firstWeek';
 import { useSavedDinners } from '../lib/tonightPick';
 import { useDust } from '../lib/useDust';
 import { useStore } from '../state/store';
@@ -46,6 +48,24 @@ export default function ShareCardScreen() {
   const ms = useMilestones();
   const earnedAt = stamp ? ms.earned[stamp] : undefined;
   const rc = useRecap(week);
+  // The dishes that earned the stamp (latest 6 and "+N"), and the Monday-to-Sunday dishes of the week.
+  const earnedBy = useMemo(() => {
+    if (!stamp || !earnedAt) return { dishes: [], more: 0 };
+    const list = earners(stamp as MilestoneId, { cooked, rescues: ms.rescues, nights: answersOf(profile).nightsPerWeek });
+    const { shown, more } = shownEarners(list);
+    return { dishes: shown.map((c) => ({ key: c.date, look: dishLook(getRecipe(c.recipeId), cooked.find((x) => x.date === c.date)) })), more };
+  }, [stamp, earnedAt, cooked, ms.rescues, profile, getRecipe]);
+  const weekDays = useMemo(() => {
+    if (!week) return [];
+    const [y, m, d] = week.split('-').map(Number);
+    return Array.from({ length: 7 }, (_, i) => {
+      const key = dayKey(addDays(new Date(y, m - 1, d), i));
+      const entry = [...rc.recap.dishes].reverse().find((c) => dayKey(new Date(c.date)) === key);
+      const full = entry && cooked.find((x) => x.date === entry.date);
+      return { entry: full, title: full ? dishLook(getRecipe(full.recipeId), full).title : undefined };
+    });
+  }, [week, rc.recap.dishes, cooked, getRecipe]);
+  const weekLooks = useMemo(() => Object.fromEntries(weekDays.flatMap((d) => (d.entry ? [[d.entry.date, dishLook(getRecipe(d.entry.recipeId), d.entry)]] : []))), [weekDays, getRecipe]);
   const options: Which[] = stamp && earnedAt ? ['milestone'] : week ? ['recap'] : entry ? (days !== null ? ['rescue', 'stamp'] : ['stamp']) : ['saved', 'month'];
   const [picked, setPicked] = useState<Which>(options[0]);
   const which = options.includes(picked) ? picked : options[0];
@@ -97,8 +117,8 @@ export default function ShareCardScreen() {
           <View style={{ width: CARD.width, height: CARD.height, transformOrigin: 'top left', transform: [{ scale }] }}>
             {which === 'saved' && <SavedCard ref={card} data={data.saved} looks={data.looks} />}
             {which === 'month' && <MonthCard ref={card} data={data.month} />}
-            {which === 'milestone' && !!earnedAt && <MilestoneCard ref={card} id={stamp as MilestoneId} data={milestoneCard({ title: milestone(stamp as MilestoneId).title, how: milestone(stamp as MilestoneId).how, date: earnedAt, name: profile.name })} />}
-            {which === 'recap' && <RecapCard ref={card} stamps={rc.recap.stamps} data={recapCard({ dinners: rc.recap.dinners, rescued: rc.recap.rescued, stamps: rc.recap.stamps.length, label: weekLabel(rc.recap.week), name: profile.name })} />}
+            {which === 'milestone' && !!earnedAt && <MilestoneCard ref={card} id={stamp as MilestoneId} dishes={earnedBy.dishes} more={earnedBy.more} data={milestoneCard({ title: milestone(stamp as MilestoneId).title, how: milestone(stamp as MilestoneId).how, date: earnedAt, name: profile.name })} />}
+            {which === 'recap' && <RecapCard ref={card} looks={weekLooks} ring={profile.name.trim() ? `cooked by ${profile.name.trim().split(/\s+/)[0].toLowerCase()}` : 'cooked'} data={recapCard({ dinners: rc.recap.dinners, rescued: rc.recap.rescued, stamps: rc.recap.stamps.map((id) => ({ id, title: milestone(id).title })), label: weekLabel(rc.recap.week), name: profile.name, days: weekDays })} />}
             {which === 'rescue' && !!entry && days !== null && <RescueCard ref={card} data={rescueCard({ days, title, date: entry.date, saved: (recipe && savedOn(recipe, savedAt)) || entry.date, name: profile.name })} look={dishLook(recipe, entry)} entry={entry} />}
             {which === 'stamp' && !!entry && <StampCard ref={card} data={stampCard({ title, date: entry.date, name: profile.name })} look={dishLook(recipe, entry)} entry={entry} />}
           </View>

@@ -11,17 +11,17 @@ import { rescuedAfter, type Dated } from './dust.ts';
 export type MilestoneId = 'first-dinner' | 'dinners-5' | 'dinners-10' | 'dinners-25' | 'dinners-50' | 'first-rescue' | 'rescues-5' | 'full-week';
 export type Kind = 'dinners' | 'rescues' | 'week';
 
-export type Milestone = { id: MilestoneId; kind: Kind; need: number; title: string; /** What unlocks it, said plainly. */ how: string };
+export type Milestone = { id: MilestoneId; kind: Kind; need: number; title: string; /** What unlocks it, said plainly. */ how: string; /** A few words for a locked stamp when its name does not already say it. */ hint?: string };
 
 export const MILESTONES: Milestone[] = [
-  { id: 'first-dinner', kind: 'dinners', need: 1, title: 'First dinner', how: 'Cook and stamp your first dinner' },
+  { id: 'first-dinner', kind: 'dinners', need: 1, title: 'First dinner', how: 'Cook and stamp your first dinner', hint: 'Cook one' },
   { id: 'dinners-5', kind: 'dinners', need: 5, title: '5 dinners', how: 'Cook 5 dinners' },
   { id: 'dinners-10', kind: 'dinners', need: 10, title: '10 dinners', how: 'Cook 10 dinners' },
   { id: 'dinners-25', kind: 'dinners', need: 25, title: '25 dinners', how: 'Cook 25 dinners' },
   { id: 'dinners-50', kind: 'dinners', need: 50, title: '50 dinners', how: 'Cook 50 dinners' },
-  { id: 'first-rescue', kind: 'rescues', need: 1, title: 'First rescue', how: 'Cook a dusty save for the first time' },
+  { id: 'first-rescue', kind: 'rescues', need: 1, title: 'First rescue', how: 'Cook a dusty save for the first time', hint: 'Cook a dusty save' },
   { id: 'rescues-5', kind: 'rescues', need: 5, title: '5 rescued', how: 'Rescue 5 dusty saves' },
-  { id: 'full-week', kind: 'week', need: 0, title: 'A full week', how: 'Cook every night you planned in one week' },
+  { id: 'full-week', kind: 'week', need: 0, title: 'A full week', how: 'Cook every night you planned in one week', hint: 'Cook every planned night' },
 ];
 
 type Cook = { date: string; recipeId: string };
@@ -90,3 +90,31 @@ export function earnedInWeek(monday: string, earned: Record<string, string>): Mi
 }
 
 export const milestone = (id: MilestoneId) => MILESTONES.find((m) => m.id === id) as Milestone;
+
+/** What a locked stamp says under its name: the progress ("9/10"), or a few words when there is none yet and the name doesn't say it. */
+export function lockedNote(s: Status): string {
+  const m = milestone(s.id);
+  if (m.kind === 'week') return s.have > 0 ? `${s.have}/${s.need} nights` : (m.hint ?? '');
+  return s.need > 1 ? `${s.have}/${s.need}` : (m.hint ?? '');
+}
+
+export type Earner = { date: string; recipeId: string };
+
+/** The dinners that earned a stamp, oldest first: the first N for a dinner count, the rescues for a rescue, the week's dinners for a full week. */
+export function earners(id: MilestoneId, input: { cooked: readonly Cook[]; rescues: readonly string[]; nights: number }): Earner[] {
+  const m = milestone(id);
+  const asc = [...input.cooked].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  if (m.kind === 'dinners') return asc.slice(0, m.need);
+  if (m.kind === 'rescues') return asc.filter((c) => input.rescues.includes(c.date)).slice(0, m.need);
+  const at = fullWeek(asc, Math.max(1, input.nights)).earnedAt;
+  if (!at) return [];
+  const week = mondayKey(new Date(at));
+  const seen = new Set<string>();
+  return asc.filter((c) => mondayKey(new Date(c.date)) === week && Date.parse(c.date) <= Date.parse(at)).filter((c) => {
+    const k = dayKey(new Date(c.date));
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+}
+
+/** Up to `max` of the latest earners to show as small photos, and how many more there were. */
+export const shownEarners = (list: readonly Earner[], max = 6) => ({ shown: list.slice(-max), more: Math.max(0, list.length - max) });

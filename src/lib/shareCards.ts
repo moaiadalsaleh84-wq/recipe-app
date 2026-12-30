@@ -108,18 +108,41 @@ export function stampCard(input: { title: string; date: string; name: string }) 
   return { title: fitTitle(input.title, 36), date: longDate(input.date), by, line: `${by} · ${shortDate(input.date)}` };
 }
 
-/** A milestone stamp earned: its name, what it took, and when. */
-export function milestoneCard(input: { title: string; how: string; date: string; name: string }) {
+export type WeekDay = { entry?: CookedEntry; title?: string };
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Room on the recap card between the safe lines, and what each part takes, so the card is filled and never overflows. */
+const RECAP = { room: 382, kicker: 22, week: 64, gap: 14, dish: 21, rescued: 30, stamp: 36 };
+
+/** "3 dinners this week.": big, the Monday-to-Sunday row of real dishes, then small lines for what was rescued and which stamps were earned. Only what really happened. */
+export function recapCard(input: { dinners: number; rescued: number; stamps: { id: string; title: string }[]; label: string; name: string; days: WeekDay[] }) {
   const name = firstName(input.name);
-  return { title: input.title, how: input.how, line: `${name ? `${name} · ` : ''}${longDate(input.date)}` };
+  const lines = [`${input.dinners} ${plural(input.dinners, 'dinner', 'dinners')}`, 'this week.'] as const;
+  const size = Math.min(70, headlineSize([...lines]));
+  const stamps = input.stamps.slice(0, 3);
+  const used = RECAP.kicker + 2 * (size + 2) + RECAP.gap + RECAP.week + RECAP.gap + (input.rescued > 0 ? RECAP.rescued : 0) + stamps.length * RECAP.stamp;
+  const cooked = input.days.map((d, i) => ({ dow: DOW[i], title: d.title, entry: d.entry })).filter((d) => d.entry);
+  const max = Math.max(0, Math.min(4, Math.floor((RECAP.room - used) / RECAP.dish)));
+  const listed = cooked.length > max ? cooked.slice(0, Math.max(0, max - 1)) : cooked.slice(0, max);
+  return {
+    kicker: 'YOUR WEEK IN THE KITCHEN',
+    by: name ? `${name.toUpperCase()}  ·  ${input.label.toUpperCase()}` : input.label.toUpperCase(),
+    lines,
+    size,
+    /** Monday to Sunday: a dish with its stamp, or an empty dashed circle. */
+    days: input.days.map((d, i) => ({ letter: 'MTWTFSS'[i], dow: DOW[i], entry: d.entry })),
+    /** A few lines naming the dishes, as many as fit; the rest are "+N more". */
+    dishes: listed.map((d) => ({ dow: d.dow, title: fitTitle(d.title ?? 'A dinner you cooked', 26) })),
+    moreDishes: listed.length > 0 ? cooked.length - listed.length : 0,
+    rescuedLine: input.rescued > 0 ? `${input.rescued} dusty ${plural(input.rescued, 'save', 'saves')} rescued` : null,
+    stamps,
+    moreStamps: Math.max(0, input.stamps.length - stamps.length),
+    label: `${lines[0]} ${lines[1]} ${input.label}`,
+  };
 }
 
-/** The week in the kitchen: only what really happened. */
-export function recapCard(input: { dinners: number; rescued: number; stamps: number; label: string; name: string }) {
+/** A milestone stamp earned: its name, what it took, and when; the dishes that earned it, as many as fit. */
+export function milestoneCard(input: { title: string; how: string; date: string; name: string }) {
   const name = firstName(input.name);
-  const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
-  const facts = [{ big: String(input.dinners), small: input.dinners === 1 ? 'dinner cooked' : 'dinners cooked' }];
-  if (input.rescued > 0) facts.push({ big: String(input.rescued), small: input.rescued === 1 ? 'dusty save rescued' : 'dusty saves rescued' });
-  if (input.stamps > 0) facts.push({ big: String(input.stamps), small: input.stamps === 1 ? 'new stamp' : 'new stamps' });
-  return { kicker: 'YOUR WEEK IN THE KITCHEN', label: input.label, facts, by: name ? `${name}’s week` : 'My week', line: `${n(input.dinners, 'dinner', 'dinners')} · ${input.label}` };
+  return { title: input.title, how: input.how, date: longDate(input.date), by: name, line: `${name ? `${name} · ` : ''}${longDate(input.date)}` };
 }

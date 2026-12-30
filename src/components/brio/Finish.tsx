@@ -78,8 +78,6 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   const [blown, setBlown] = useState(false);
   // Holding: the plate and stamp shake more the longer you hold. The stamp landing: the whole screen shakes once. (Shared with the deal.)
   const { hold, shake, jolt, landed } = useStampFeel();
-  const size = Math.round(Math.min(width - 72, height * 0.33, 300));
-  const stampSize = Math.round(size * 0.58);
 
   const monday = mondayOf(now);
   const week = Array.from({ length: 7 }, (_, i) => dayKey(addDays(monday, i)));
@@ -104,6 +102,11 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryDate, unlockKey]);
+
+  // The plate gives way to what is under it (a new stamp, the rescued line), so the rating always fits above the buttons.
+  const extra = (rescued !== null ? 26 : 0) + (unlocked.length ? (compact ? 74 : 86) : 0);
+  const size = Math.round(Math.max(130, Math.min(width - 72, height * 0.33, 300, height - insets.top - insets.bottom - (compact ? 398 : 430) - extra)));
+  const stampSize = Math.round(size * 0.58);
 
   // iOS can take this screen away while the camera is open.
   const here = useRef(true);

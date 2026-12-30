@@ -208,44 +208,27 @@ export const StampCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTyp
   );
 });
 
-/** A milestone stamp, big, on butter: what it is, what it took, who and when. */
-export const MilestoneCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof milestoneCard>; id: MilestoneId }>(function MilestoneCard({ data, id }, ref) {
+/** A milestone stamp, as big as the card allows, with the real dishes that earned it as small photos under it. */
+export const MilestoneCard = forwardRef<
+  ComponentRef<typeof View>,
+  { data: ReturnType<typeof milestoneCard>; id: MilestoneId; dishes: { look: Look; key: string }[]; more: number }
+>(function MilestoneCard({ data, id, dishes, more }, ref) {
+  const dot = dishes.length > 5 ? 38 : 44;
   return (
-    <Frame ref={ref} label={`${data.title} stamp. ${data.how}. ${data.line}`}>
+    <Frame ref={ref} label={`${data.title} stamp. ${data.how}. ${data.line}${dishes.length ? `. ${dishes.map((d) => d.look.title).join(', ')}${more ? ` and ${more} more` : ''}` : ''}`}>
       <View style={[styles.body, { alignItems: 'center' }]}>
         <Text style={[styles.kicker, { textAlign: 'center' }]} maxFontSizeMultiplier={1}>STAMP EARNED</Text>
-        <View style={styles.bigStamp}>
-          <MilestoneStamp id={id} size={250} />
-        </View>
-        <Text style={[type.l, styles.milestoneTitle]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>{data.title}</Text>
-        <Text style={[type.bodyBold, styles.milestoneHow]} numberOfLines={2} maxFontSizeMultiplier={1}>{data.how}</Text>
-        <Text style={[type.footnote, styles.milestoneHow, { marginTop: 4 }]} numberOfLines={1} maxFontSizeMultiplier={1}>{data.line}</Text>
-      </View>
-      <Brand onButter />
-    </Frame>
-  );
-});
-
-/** "Your week in the kitchen": the real numbers of the week, big. */
-export const RecapCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof recapCard>; stamps: MilestoneId[] }>(function RecapCard({ data, stamps }, ref) {
-  return (
-    <Frame ref={ref} label={`${data.kicker}. ${data.facts.map((f) => `${f.big} ${f.small}`).join(', ')}. ${data.label}`}>
-      <View style={styles.body}>
-        <Text style={styles.kicker} maxFontSizeMultiplier={1}>{data.kicker}</Text>
-        <Text style={[type.footnote, { color: color.ink, fontWeight: '700' }]} maxFontSizeMultiplier={1}>{data.by} · {data.label}</Text>
-        <View style={{ marginTop: 14, gap: 4 }}>
-          {data.facts.map((f, i) => (
-            <View key={f.small} style={styles.fact}>
-              <Text style={[styles.factBig, i > 0 && { fontSize: 52, lineHeight: 54 }]} maxFontSizeMultiplier={1}>{f.big}</Text>
-              <Text style={[type.bodyBold, styles.factSmall]} maxFontSizeMultiplier={1}>{f.small}</Text>
-            </View>
-          ))}
-        </View>
-        {stamps.length > 0 && (
-          <View style={styles.recapStamps}>
-            {stamps.slice(0, 4).map((id) => (
-              <MilestoneStamp key={id} id={id} size={stamps.length > 2 ? 64 : 84} />
+        <MilestoneStamp id={id} size={224} />
+        <Text style={styles.milestoneTitle} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>{data.title}</Text>
+        <Text style={styles.milestoneDate} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>{data.by ? `${data.by} · ${data.date}` : data.date}</Text>
+        {dishes.length > 0 && (
+          <View style={styles.earners}>
+            {dishes.map((d) => (
+              <View key={d.key} style={{ width: dot, height: dot }}>
+                <Plate source={d.look.source} name={d.look.title} mark={d.look.mark} size={dot} flat />
+              </View>
             ))}
+            {more > 0 && <Text style={styles.earnersMore} maxFontSizeMultiplier={1}>{`+${more}`}</Text>}
           </View>
         )}
       </View>
@@ -254,14 +237,82 @@ export const RecapCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTyp
   );
 });
 
+/** "3 dinners this week.": the headline, Monday to Sunday with the week's real dishes, then rescued saves and new stamps. */
+export const RecapCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof recapCard>; looks: Record<string, Look>; ring: string }>(function RecapCard({ data, looks, ring }, ref) {
+  const cell = 44;
+  return (
+    <Frame ref={ref} label={`${data.label}. ${data.dishes.map((d) => `${d.dow} ${d.title}`).join(', ')}${data.rescuedLine ? `. ${data.rescuedLine}` : ''}${data.stamps.length ? `. New: ${data.stamps.map((s) => s.title).join(', ')}` : ''}`}>
+      <View style={styles.body}>
+        <Text style={styles.kicker} numberOfLines={1} maxFontSizeMultiplier={1}>{data.kicker}</Text>
+        {data.lines.map((l) => (
+          <Text key={l} style={[styles.huge, { fontSize: data.size, lineHeight: data.size + 2 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1}>{l}</Text>
+        ))}
+        <View style={styles.weekRow}>
+          {data.days.map((d, i) => {
+            const mark = d.entry && dinnerStamp(d.entry);
+            const look = d.entry ? looks[d.entry.date] : undefined;
+            return (
+              <View key={i} style={{ width: cell, alignItems: 'center' }}>
+                <Text style={styles.weekLetter} maxFontSizeMultiplier={1}>{d.letter}</Text>
+                {d.entry ? (
+                  <View style={{ width: cell - 4, height: cell - 4 }}>
+                    <Plate source={look?.source} name={look?.title} mark={look?.mark} size={cell - 4} flat />
+                    {!!mark && (
+                      <View style={{ position: 'absolute', right: -6, bottom: -6 }}>
+                        <Stamp size={26} seed={mark.seed} day={mark.day} month={mark.month} ring={ring} backing />
+                      </View>
+                    )}
+                  </View>
+                ) : (
+                  <View style={[styles.empty1, { width: cell - 6, height: cell - 6, borderRadius: (cell - 6) / 2 }]} />
+                )}
+              </View>
+            );
+          })}
+        </View>
+        {data.dishes.length > 0 && (
+          <View style={styles.dishList}>
+            {data.dishes.map((d) => (
+              <Text key={d.dow} style={styles.dishLine} numberOfLines={1} maxFontSizeMultiplier={1}>
+                <Text style={styles.dishDow}>{d.dow}  </Text>
+                {d.title}
+              </Text>
+            ))}
+            {data.moreDishes > 0 && <Text style={[styles.dishLine, { color: BUTTER_INK }]} maxFontSizeMultiplier={1}>{`+${data.moreDishes} more`}</Text>}
+          </View>
+        )}
+        {!!data.rescuedLine && (
+          <View style={styles.smallRow}>
+            <Text style={styles.smallBig} maxFontSizeMultiplier={1}>{data.rescuedLine.split(' ')[0]}</Text>
+            <Text style={styles.smallText} maxFontSizeMultiplier={1}>{data.rescuedLine.split(' ').slice(1).join(' ')}</Text>
+          </View>
+        )}
+        {data.stamps.map((s) => (
+          <View key={s.id} style={styles.smallRow}>
+            <MilestoneStamp id={s.id as MilestoneId} size={34} />
+            <Text style={styles.smallText} maxFontSizeMultiplier={1}>{`New stamp: ${s.title}`}</Text>
+          </View>
+        ))}
+        {data.moreStamps > 0 && <Text style={styles.smallText} maxFontSizeMultiplier={1}>{`+${data.moreStamps} more new stamps`}</Text>}
+      </View>
+      <Brand onButter />
+    </Frame>
+  );
+});
+
 const styles = StyleSheet.create({
-  bigStamp: { marginTop: 18, marginBottom: 8 },
-  milestoneTitle: { fontSize: 34, lineHeight: 38, color: color.ink, textAlign: 'center', alignSelf: 'stretch' },
-  milestoneHow: { color: color.ink, textAlign: 'center', marginTop: 2 },
-  fact: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  factBig: { ...type.xxl, fontSize: 96, lineHeight: 98, color: color.ink },
-  factSmall: { flex: 1, color: color.ink },
-  recapStamps: { flexDirection: 'row', gap: 6, marginTop: 18, alignItems: 'center' },
+  milestoneTitle: { ...type.xxl, fontSize: 42, lineHeight: 44, color: color.ink, textAlign: 'center', alignSelf: 'stretch', marginTop: 0 },
+  milestoneDate: { ...type.bodyBold, fontSize: 19, lineHeight: 24, color: color.ink, textAlign: 'center', alignSelf: 'stretch' },
+  earners: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 },
+  earnersMore: { ...type.bodyBold, fontSize: 18, color: color.ink, marginLeft: 2 },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
+  weekLetter: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: BUTTER_INK },
+  dishList: { marginTop: 14, gap: 1 },
+  dishLine: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: color.ink },
+  dishDow: { fontWeight: '800', color: BUTTER_INK },
+  smallRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 36 },
+  smallBig: { ...type.xxl, fontSize: 28, lineHeight: 32, color: color.ink },
+  smallText: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: color.ink },
   card: { width: CARD.width, height: CARD.height, backgroundColor: color.butter, overflow: 'hidden' },
   /** Between the two safe lines. */
   body: { position: 'absolute', top: SAFE_TOP, left: SIDE, right: SIDE },

@@ -15,7 +15,7 @@ import type { CookedEntry } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { byMonth } from '../../lib/cookedDish';
 import { runOf } from '../../lib/run';
-import { milestone } from '../../lib/milestones';
+import { lockedNote, milestone } from '../../lib/milestones';
 import { shortDate } from '../../lib/shareCards';
 import { useMilestones } from '../../lib/useMilestones';
 import { useRecap } from '../../lib/useRecap';
@@ -126,7 +126,7 @@ export default function Wall() {
                       <MilestoneStamp id={s.id} size={Math.min(col - 14, 84)} locked={!earned} />
                       <Text style={[styles.stampTitle, !earned && styles.stampLocked]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{m.title}</Text>
                       <Text style={styles.stampNote} numberOfLines={2} maxFontSizeMultiplier={1.2}>
-                        {earned ? when : `${m.how}${s.need > 1 && s.have > 0 ? ` · ${s.have}/${s.need}` : ''}`}
+                        {earned ? when : lockedNote(s)}
                       </Text>
                     </Pressable>
                   );

@@ -59,13 +59,36 @@ test('the week as words', () => {
 
 import { milestoneCard, recapCard } from '../src/lib/shareCards.ts';
 
+const entry = (d: number) => ({ recipeId: `r${d}`, date: at(11, 28 + d), servings: 2 });
+const days = (cooked: number[]) => Array.from({ length: 7 }, (_, i) => (cooked.includes(i) ? { entry: entry(i), title: `Dish ${i}` } : {}));
+
+test('recap card: the headline, the Monday to Sunday row, only real lines', () => {
+  const c = recapCard({ dinners: 3, rescued: 0, stamps: [], label: '28 Dec to 3 Jan', name: 'Sam', days: days([0, 1, 2]) });
+  assert.deepEqual(c.lines, ['3 dinners', 'this week.']);
+  assert.equal(c.days.length, 7);
+  assert.deepEqual(c.days.map((d) => !!d.entry), [true, true, true, false, false, false, false]);
+  assert.equal(c.rescuedLine, null);
+  assert.deepEqual(c.stamps, []);
+  assert.equal(c.by, 'SAM  ·  28 DEC TO 3 JAN');
+  assert.equal(recapCard({ dinners: 1, rescued: 1, stamps: [], label: 'x', name: '', days: days([2]) }).lines[0], '1 dinner');
+});
+
+test('recap card: rescued saves and new stamps appear only when there are some, and it always fits', () => {
+  const stamps = [{ id: 'dinners-5', title: '5 dinners' }, { id: 'first-rescue', title: 'First rescue' }, { id: 'full-week', title: 'A full week' }, { id: 'first-dinner', title: 'First dinner' }];
+  const full = recapCard({ dinners: 7, rescued: 2, stamps, label: 'x', name: 'Sam', days: days([0, 1, 2, 3, 4, 5, 6]) });
+  assert.equal(full.rescuedLine, '2 dusty saves rescued');
+  assert.equal(full.stamps.length, 3);
+  assert.equal(full.moreStamps, 1);
+  // Everything stacked fits the 382 points between the safe lines.
+  const used = 22 + 2 * (full.size + 2) + 14 + 64 + 14 + 30 + 3 * 36 + full.dishes.length * 21 + (full.moreDishes ? 21 : 0);
+  assert.ok(used <= 382, String(used));
+  const lean = recapCard({ dinners: 2, rescued: 0, stamps: [], label: 'x', name: '', days: days([0, 4]) });
+  assert.deepEqual(lean.dishes.map((d) => d.dow), ['Mon', 'Fri']);
+  assert.equal(lean.moreDishes, 0);
+});
+
 test('share cards carry only real numbers', () => {
-  const c = recapCard({ dinners: 3, rescued: 0, stamps: 0, label: '28 Dec to 3 Jan', name: 'Sam' });
-  assert.deepEqual(c.facts.map((f) => f.big), ['3']);
-  assert.equal(c.by, 'Sam’s week');
-  const full = recapCard({ dinners: 1, rescued: 2, stamps: 1, label: 'x', name: '' });
-  assert.deepEqual(full.facts.map((f) => f.small), ['dinner cooked', 'dusty saves rescued', 'new stamp']);
-  assert.equal(full.by, 'My week');
   const m = milestoneCard({ title: '5 dinners', how: 'Cook 5 dinners', date: at(11, 30), name: 'Sam' });
   assert.equal(m.line, 'Sam · 30 December 2026');
+  assert.equal(m.date, '30 December 2026');
 });

@@ -98,3 +98,37 @@ test('the stamps earned in a week', () => {
   assert.deepEqual(earnedInWeek('2026-12-21', earned), ['first-dinner']);
   assert.deepEqual(earnedInWeek('2026-12-14', earned), []);
 });
+
+import { earners, lockedNote, shownEarners } from '../src/lib/milestones.ts';
+
+test('locked stamps say the progress once, and a hint only when the name does not say it', () => {
+  const s = status(cook(9), [], 3);
+  assert.equal(lockedNote(s['dinners-10']), '9/10');
+  assert.equal(lockedNote(status([], [], 3)['first-dinner']), 'Cook one');
+  assert.equal(lockedNote(status([], [], 3)['dinners-5']), '0/5');
+  assert.equal(lockedNote(status([], [], 3)['first-rescue']), 'Cook a dusty save');
+  assert.equal(lockedNote(status([], [], 3)['full-week']), 'Cook every planned night');
+  const two = [{ date: at(11, 21), recipeId: 'a' }, { date: at(11, 22), recipeId: 'b' }];
+  assert.equal(lockedNote(status(two as never, [], 5)['full-week']), '2/5 nights');
+});
+
+test('the dishes that earned a stamp', () => {
+  const list = cook(12);
+  const e5 = earners('dinners-5', { cooked: list, rescues: [], nights: 3 });
+  assert.deepEqual(e5.map((c) => c.recipeId), ['r0', 'r1', 'r2', 'r3', 'r4']);
+  assert.deepEqual(earners('first-dinner', { cooked: list, rescues: [], nights: 3 }).map((c) => c.recipeId), ['r0']);
+  const resc = earners('rescues-5', { cooked: list, rescues: [list[2].date, list[7].date], nights: 3 });
+  assert.deepEqual(resc.map((c) => c.recipeId), ['r2', 'r7']);
+  const week = [{ date: at(11, 21), recipeId: 'a' }, { date: at(11, 23), recipeId: 'b' }, { date: at(11, 25), recipeId: 'c' }, { date: at(11, 26), recipeId: 'late' }];
+  assert.deepEqual(earners('full-week', { cooked: week, rescues: [], nights: 3 }).map((c) => c.recipeId), ['a', 'b', 'c']);
+  assert.deepEqual(earners('full-week', { cooked: week.slice(0, 2), rescues: [], nights: 3 }), []);
+});
+
+test('with many dishes: the latest 6 and "+N"', () => {
+  const e = earners('dinners-50', { cooked: cook(50), rescues: [], nights: 3 });
+  const s = shownEarners(e);
+  assert.equal(s.shown.length, 6);
+  assert.equal(s.shown[5].recipeId, 'r49');
+  assert.equal(s.more, 44);
+  assert.equal(shownEarners(e.slice(0, 5)).more, 0);
+});

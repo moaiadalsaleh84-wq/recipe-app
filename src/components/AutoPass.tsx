@@ -14,8 +14,8 @@ export function AutoPass() {
     done.current = true;
     if (!week) return;
     addPassWeek(week);
-    const id = setTimeout(() => toast({ message: 'Your pass saved your run.', icon: 'bookmarkFill' }), 1400);
-    return () => clearTimeout(id);
+    // Not cancelled when the state changes: it is said once.
+    setTimeout(() => toast({ message: 'Your pass saved your run.', icon: 'bookmarkFill' }), 1400);
   }, [hydrated, cooked, fun.passWeeks, addPassWeek, toast]);
   return null;
 }
