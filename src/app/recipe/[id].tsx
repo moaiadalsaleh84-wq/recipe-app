@@ -16,6 +16,7 @@ import { useCompact } from '../../components/brio/compact';
 import { RecipeTile } from '../../components/brio/RecipeTile';
 import { dinnerStamp } from '../../lib/stampSeed';
 import { color, type } from '../../theme/brio';
+import { roles } from '../../theme';
 import { Text } from '../../components/Text';
 import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Popover } from '../../components/Menu';
@@ -262,8 +263,8 @@ function RecipeScreen() {
       <Animated.View style={[styles.controls, { paddingTop: insets.top + 8 }, barStyle]} testID="detail-controls">
         <Round icon="back" label="Back" onPress={goBack} />
         <View style={styles.controlsRight}>
-          <HeartPop on={fav} reach={30}>
-            <Round icon={fav ? 'heartFill' : 'heart'} label={fav ? 'Remove from favorites' : 'Add to favorites'} onPress={onFavorite} />
+          <HeartPop on={fav}>
+            <Round icon={fav ? 'heartFill' : 'heart'} tint={fav ? roles.danger : undefined} label={fav ? 'Remove from favorites' : 'Add to favorites'} onPress={onFavorite} />
           </HeartPop>
           <Round icon="share" label="Share recipe" onPress={() => void onShare()} />
           <Round icon="more" label="More" onPress={() => setMenuOpen(true)} />
@@ -489,10 +490,10 @@ function RecipeScreen() {
 }
 
 /** A white round button that reads on any photo. */
-function Round({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+function Round({ icon, label, onPress, tint }: { icon: IconName; label: string; onPress: () => void; tint?: string }) {
   return (
     <Pressable onPress={onPress} style={styles.round} accessibilityRole="button" accessibilityLabel={label}>
-      <Icon name={icon} size={19} color={color.ink} />
+      <Icon name={icon} size={19} color={tint ?? color.ink} />
     </Pressable>
   );
 }

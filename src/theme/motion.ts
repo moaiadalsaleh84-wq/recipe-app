@@ -34,7 +34,7 @@ export const maxStaggered = listEnter.max;
 export const selectMotion = { pill: { duration: 320, dampingRatio: 1 }, labelMs: 150 } as const;
 
 /** The heart: 1 → 1.25 → 1 (a spring back), and 6 dots bursting out over 260 ms. */
-export const heartMotion = { peak: 1.25, burstMs: 260, dots: 6 } as const;
+export const heartMotion = { peak: 1.1 } as const;
 
 /** A check (groceries, ingredients): the circle fills with a 220 ms spring, the strike-through draws in 200 ms. */
 export const checkMotion = { fill: { duration: 220, dampingRatio: 0.8 }, strikeMs: 200 } as const;

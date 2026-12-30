@@ -24,6 +24,7 @@ import { photoUri } from '../lib/photos';
 import { roles } from '../theme';
 import { color, type as brio } from '../theme/brio';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { Grain } from './brio/Screen';
 import { Icon } from './Icon';
 import { isLowResolution } from '../lib/crop';
 import { SwapPhoto } from './SwapPhoto';
@@ -162,6 +163,8 @@ export function RecipePhoto({
     const withButton = !!recipe.custom && !logo && recipe.source !== 'web';
     return (
       <View style={[StyleSheet.absoluteFill, styles.noPhoto, styles.heroBand, { ...round }]} testID="photo-placeholder">
+        {/* The same kitchen doodles as the other butter surfaces. */}
+        <Grain />
         <View style={[styles.fromRow, withButton && styles.fromStart]}>
           {logo ? <FontAwesome6 name={logo} brand size={22} color={color.ink} /> : recipe.source === 'web' ? <Icon name="sourceWeb" size={22} color={color.ink} /> : <Icon name="bookClosed" size={22} color={color.ink} />}
           <Text style={[brio.s, styles.name]} maxFontSizeMultiplier={1.1} numberOfLines={1}>{from}</Text>

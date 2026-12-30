@@ -10,7 +10,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions }
 import { requestNotificationPermission } from '../../lib/timerAlerts';
 import { useReminderPermission } from '../../lib/useReminderPermission';
 import { Text } from '../../components/Text';
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomBar, useBottomBar } from '../../components/BottomBar';
 import { EASE_CUBIC, duration as motionDuration, springs } from '../../motion';
@@ -591,16 +591,31 @@ function ChefTip({ tip }: { tip: string }) {
 
 /** One thing to get out: its name and amount. Tapped, it gets a green tick. */
 function GatherChip({ name, aisle, qty, on, onPress }: { name: string; aisle?: string; qty: string; on: boolean; onPress: () => void }) {
+  // Ticking: no bounce and no scale. The fill comes in fast (150 ms, ease-out) and the text fades to grey; unticking is the same, backwards.
+  const p = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    p.set(withTiming(on ? 1 : 0, { duration: 150, easing: Easing.out(Easing.quad) }));
+  }, [on, p]);
+  const card = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.get(), [0, 1], [color.paper, color.basilSoft]) }));
+  const ring = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.get(), [0, 1], ['rgba(0,0,0,0)', color.basil]), borderColor: interpolateColor(p.get(), [0, 1], ['#CFCBC2', color.basil]) }));
+  const tick = useAnimatedStyle(() => ({ opacity: p.get() }));
+  const text = useAnimatedStyle(() => ({ opacity: 1 - 0.5 * p.get() }));
   return (
-    <PressableScale onPress={onPress} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={[ns.gather, on && ns.gatherOn]} testID="gather-chip">
+    <PressableScale onPress={onPress} scaleTo={1} haptic={null} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${qty} ${name}`.trim()} style={ns.gatherOuter} testID="gather-chip">
+      <Animated.View style={[ns.gather, { minWidth: undefined, flexGrow: 1 }, card]}>
       <FoodIcon name={name} aisle={aisle} size={28} />
-      <View style={{ flexShrink: 1, flexGrow: 1 }}>
+      <Animated.View style={[{ flexShrink: 1, flexGrow: 1 }, text]}>
         <Text style={[type.callout, { fontWeight: '600' }]} numberOfLines={3}>
           {name}
         </Text>
         {qty ? <Text style={[type.footnote, ns.butterInk]} numberOfLines={1}>{qty}</Text> : null}
-      </View>
-      <View style={[ns.check, on && ns.checkOn]}>{on && <Tick size={12} color={color.paper} />}</View>
+      </Animated.View>
+      <Animated.View style={[ns.check, ring]}>
+        <Animated.View style={tick}>
+          <Tick size={12} color={color.paper} />
+        </Animated.View>
+      </Animated.View>
+      </Animated.View>
     </PressableScale>
   );
 }
@@ -713,10 +728,9 @@ const ns = StyleSheet.create({
   preheatText: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'], color: color.paper },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 16 },
   // Two in a row; a tile whose name has a long word grows wider (up to the whole row) so no word ever breaks in two.
-  gather: { ...WHITE_CARD, minWidth: '47%', flexGrow: 1, maxWidth: '100%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderCurve: 'continuous' },
-  gatherOn: { backgroundColor: color.basilSoft },
+  gatherOuter: { minWidth: '47%', flexGrow: 1, maxWidth: '100%' },
+  gather: { ...WHITE_CARD, flexGrow: 1, maxWidth: '100%', minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderCurve: 'continuous' },
   check: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#CFCBC2', alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: color.basil, borderColor: color.basil },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   chipsTight: { gap: 6, marginTop: 10 },
   chipTight: { minHeight: 34, paddingHorizontal: 11, borderRadius: 14 },

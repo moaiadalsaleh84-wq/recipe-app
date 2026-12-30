@@ -1,13 +1,13 @@
 /**
  * Small moving pieces shared by several screens (the springs and helpers they use live in src/motion.ts):
  *   FadeUp      a block that fades up 8pt after a delay
- *   HeartPop    the heart's pop and its burst of 6 dots
+ *   HeartPop    the heart's tiny pulse (max 1.1)
  *   SelectPop   a quick pop when something becomes the chosen one
  *   FloatHeart  one small heart that floats up and fades
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { EASE_OUT, popTo, reducedFade } from '../motion';
 import { roles } from '../theme';
 import { heartMotion } from '../theme/motion';
@@ -28,45 +28,19 @@ export function FadeUp({ delay = 0, distance = 8, ms = 300, style, children, tes
   );
 }
 
-const DOTS = Array.from({ length: heartMotion.dots }, (_, i) => i);
-const DOT = 5;
-
-/** Wrap a heart: when it's turned on it pops (1 → 1.25 → 1) and 6 dots burst out of it. Reduce Motion: nothing moves. */
-export function HeartPop({ on, reach = 22, children }: { on: boolean; /** How far the dots fly (pt). */ reach?: number; children: ReactNode }) {
+/** Wrap a heart: when it is turned on it pulses once, 1 → 1.1 → 1 in about 150 ms. No dots. Reduce Motion: nothing moves. */
+export function HeartPop({ on, children }: { on: boolean; children: ReactNode }) {
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
-  const burst = useSharedValue(0);
   const was = useRef(on);
   useEffect(() => {
     if (on && !was.current && !reduce) {
-      scale.set(popTo(heartMotion.peak));
-      burst.set(0);
-      burst.set(withTiming(1, { duration: heartMotion.burstMs, easing: EASE_OUT }));
+      scale.set(withSequence(withTiming(heartMotion.peak, { duration: 70, easing: EASE_OUT }), withTiming(1, { duration: 80, easing: EASE_OUT })));
     }
     was.current = on;
-  }, [on, reduce, scale, burst]);
+  }, [on, reduce, scale]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  return (
-    <View>
-      <Animated.View style={pop}>{children}</Animated.View>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}>
-        {DOTS.map((i) => (
-          <BurstDot key={i} index={i} burst={burst} reach={reach} />
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function BurstDot({ index, burst, reach }: { index: number; burst: SharedValue<number>; reach: number }) {
-  const angle = (index / DOTS.length) * Math.PI * 2 - Math.PI / 2;
-  const x = Math.cos(angle) * reach;
-  const y = Math.sin(angle) * reach;
-  const style = useAnimatedStyle(() => {
-    const p = burst.get();
-    return { opacity: p <= 0 || p >= 1 ? 0 : 1 - p * p, transform: [{ translateX: x * (0.35 + 0.65 * p) }, { translateY: y * (0.35 + 0.65 * p) }, { scale: 1 - 0.6 * p }] };
-  });
-  return <Animated.View style={[styles.dot, { backgroundColor: index % 2 ? roles.streak : roles.brand }, style]} />;
+  return <Animated.View style={pop}>{children}</Animated.View>;
 }
 
 /** Pops its child when `on` turns true (the chosen answer). */
@@ -105,5 +79,4 @@ export function FloatHeart() {
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   over: { zIndex: 2 },
-  dot: { position: 'absolute', width: DOT, height: DOT, borderRadius: DOT / 2 },
 });

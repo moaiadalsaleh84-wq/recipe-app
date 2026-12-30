@@ -70,7 +70,7 @@ export function HeartButton({ on, onPress, label }: { on: boolean; onPress: () =
     <PressableScale onPress={onPress} haptic={null} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} style={styles.heart} testID="tile-heart">
       <HeartPop on={on}>
         <View style={styles.heartIcon}>
-          <Icon name="heartFill" size={HEART} color={on ? roles.brand : shade(0.35)} style={styles.heartFill} />
+          <Icon name="heartFill" size={HEART} color={on ? roles.danger : shade(0.35)} style={styles.heartFill} />
           <Icon name="heart" size={HEART} color={roles.onBrand} />
         </View>
       </HeartPop>

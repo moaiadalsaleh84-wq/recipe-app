@@ -36,8 +36,8 @@ type Filter = 'all' | 'saves' | 'favorites' | 'quick' | 'most' | 'new' | 'dust';
 
 const CHIPS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'saves', label: 'Your saves' },
   { id: 'favorites', label: 'Favorites' },
+  { id: 'saves', label: 'Your saves' },
   { id: 'quick', label: 'Under 30 min' },
   { id: 'most', label: 'I have most of it' },
   { id: 'new', label: 'Never cooked' },
