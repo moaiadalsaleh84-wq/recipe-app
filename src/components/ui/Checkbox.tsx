@@ -1,4 +1,4 @@
-import { useEffect, type ComponentProps, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -14,7 +14,11 @@ import { PressableScale } from './PressableScale';
  */
 export function Checkbox({ checked, size = 28, color = roles.success, checkColor = roles.onBrand }: { checked: boolean; size?: number; color?: string; checkColor?: string }) {
   const fill = useSharedValue(checked ? 1 : 0);
+  // Already ticked when it appears (a sheet opening): it is simply there. Only a change you make animates.
+  const shown = useRef(checked);
   useEffect(() => {
+    if (shown.current === checked) return;
+    shown.current = checked;
     fill.set(withTiming(checked ? 1 : 0, { duration: CHECK_MS, easing: Easing.out(Easing.quad) }));
   }, [checked, fill]);
   const fillStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
@@ -39,7 +43,10 @@ const CHECK_MS = 150;
 /** Ticked content: fades to 45% (the brief's checked look). Wrap the text of a checked row. */
 export function CheckedFade({ on, style, children }: { on: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const v = useSharedValue(on ? 1 : 0);
+  const shown = useRef(on);
   useEffect(() => {
+    if (shown.current === on) return;
+    shown.current = on;
     v.set(withTiming(on ? 1 : 0, { duration: CHECK_MS, easing: Easing.out(Easing.quad) }));
   }, [on, v]);
   const dim = useAnimatedStyle(() => ({ opacity: 1 - v.get() * 0.55 }));

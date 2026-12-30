@@ -593,7 +593,11 @@ function ChefTip({ tip }: { tip: string }) {
 function GatherChip({ name, aisle, qty, on, onPress }: { name: string; aisle?: string; qty: string; on: boolean; onPress: () => void }) {
   // Ticking: no bounce and no scale. The fill comes in fast (150 ms, ease-out) and the text fades to grey; unticking is the same, backwards.
   const p = useSharedValue(on ? 1 : 0);
+  const shown = useRef(on);
   useEffect(() => {
+    // Already ticked when it appears: simply there. Only a change you make animates.
+    if (shown.current === on) return;
+    shown.current = on;
     p.set(withTiming(on ? 1 : 0, { duration: 150, easing: Easing.out(Easing.quad) }));
   }, [on, p]);
   const card = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.get(), [0, 1], [color.paper, color.basilSoft]) }));
