@@ -85,3 +85,8 @@ export function stampSaves(favorites: string[], savedAt: Record<string, string>,
   const today = now.toISOString();
   return { ...savedAt, ...Object.fromEntries(missing.map((id) => [id, today])) };
 }
+
+/** The card on Today: the dustiest save, but never the dinner already shown as tonight's; then the next dustiest, or none. */
+export function dustiestToShow<T extends Dated>(list: { recipe: T; dust: DustInfo }[], input: { saved: string[]; shown?: string }) {
+  return list.find((d) => d.recipe.id !== input.shown && input.saved.includes(d.recipe.id));
+}

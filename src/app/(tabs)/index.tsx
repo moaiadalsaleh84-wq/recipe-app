@@ -26,6 +26,7 @@ import { showPaywall, useProGate } from '../../lib/pro';
 import { duration, shortName } from '../../lib/text';
 import { withPick } from '../../lib/nights';
 import { useSavedDinners, useTonightPick, useWeek } from '../../lib/tonightPick';
+import { dustiestToShow } from '../../lib/dust';
 import { useDust } from '../../lib/useDust';
 import { useToast } from '../../components/ui/Toast';
 import { useStore } from '../../state/store';
@@ -63,13 +64,6 @@ export default function Today() {
   const doneToday = getRecipe(thisWeek.find((d) => dayKey(d.date) === today)?.cooked);
   const cookedIds = new Set(cooked.map((c) => c.recipeId));
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
-  // The one save that has waited longest (only while tonight isn't cooked yet).
-  const dustiest = doneToday ? undefined : dust.list.find((d) => saves.some((s) => s.id === d.recipe.id));
-  const rescue = (r: Recipe) => {
-    setProfile({ picks: withPick(profile.picks, today, r.id) });
-    haptics.success();
-    toast({ message: `${shortName(r.title, 26)} for tonight`, haptic: false });
-  };
   const name = profile.name.trim().split(/\s+/)[0];
   const day = Math.min(44, Math.floor((Math.min(width, 500) - 32) / 7) - 4);
   // A proper photo on every phone (it was a thin strip on a small one): wide as the page allows, never more than 214.
@@ -81,6 +75,14 @@ export default function Today() {
   const { top } = splitWeek(days, now, !!tonight);
   const accepted = !!profile.firstWeek;
   const shown = doneToday ?? tonight?.recipe ?? top?.recipe;
+  // The one save that has waited longest (only while tonight isn't cooked yet).
+  // Never the one already shown above as tonight's dinner: then the next dustiest, or no card.
+  const dustiest = doneToday ? undefined : dustiestToShow(dust.list, { saved: saves.map((s) => s.id), shown: shown?.id });
+  const rescue = (r: Recipe) => {
+    setProfile({ picks: withPick(profile.picks, today, r.id) });
+    haptics.success();
+    toast({ message: `${shortName(r.title, 26)} for tonight`, haptic: false });
+  };
   const nextDay = !doneToday && !tonight && top?.recipe ? DAY_LONG[top.date.getDay()] : '';
 
   return (
@@ -172,7 +174,7 @@ export default function Today() {
             ) : (
               <>
                 <PressableScale haptic="tap" onPress={() => open(shown)} accessibilityRole="button" accessibilityLabel={`Open ${shown.title}`} style={[styles.pic, { height: picHeight }]} testID="today-photo">
-                  {photoOf(shown, 'card') ? <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} /> : <PhotoFrame recipe={shown} radius={28} style={styles.picImage} />}
+                  {photoOf(shown, 'card') ? <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} /> : <PhotoFrame recipe={shown} radius={28} plate={picHeight} style={styles.picImage} />}
                   <View style={[styles.glass, { left: 12 }]}>
                     <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{doneToday ? 'Cooked today' : nextDay ? `Planned for ${nextDay}` : tonight?.fromPlan ? 'Planned for tonight' : 'From your saves'}</Text>
                   </View>

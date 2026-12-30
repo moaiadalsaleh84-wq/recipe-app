@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysBetween, dustLabel, dustOf, dustStage, dustiest, rescuedAfter, savedOn, stampSaves } from '../src/lib/dust.ts';
+import { daysBetween, dustiestToShow, dustLabel, dustOf, dustStage, dustiest, rescuedAfter, savedOn, stampSaves } from '../src/lib/dust.ts';
 
 const now = new Date(2026, 11, 24, 12);
 const daysAgo = (n: number, hour = 9) => new Date(2026, 11, 24 - n, hour).toISOString();
@@ -81,4 +81,14 @@ test('saves from before dates were kept start counting today', () => {
   assert.equal(daysBetween(out.b, now), 0);
   const same = { a: daysAgo(3) };
   assert.equal(stampSaves(['a'], same, now), same, 'nothing to add');
+});
+
+test('Today shows the dustiest save, but not the one that is already tonight\'s dinner', () => {
+  const list = [recipe('a'), recipe('b'), recipe('c')];
+  const savedAt = { a: daysAgo(90), b: daysAgo(60), c: daysAgo(20) };
+  const out = dustiest(list, (r) => dustOf(r, { ...base, savedAt }));
+  assert.equal(dustiestToShow(out, { saved: ['a', 'b', 'c'] })?.recipe.id, 'a');
+  assert.equal(dustiestToShow(out, { saved: ['a', 'b', 'c'], shown: 'a' })?.recipe.id, 'b', 'the next dustiest');
+  assert.equal(dustiestToShow(out.slice(0, 1), { saved: ['a'], shown: 'a' }), undefined, 'none left: no card');
+  assert.equal(dustiestToShow(out, { saved: ['c'] })?.recipe.id, 'c', 'only saves count');
 });
