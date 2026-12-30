@@ -277,13 +277,13 @@ function Goal({ run, compact, off }: { run: Run; compact: boolean; off: { next: 
             <View key={i} style={[styles.bar, i < on && styles.barOn, i === on && !thisWeek && styles.barNext]} />
           ))}
         </View>
-        <Text numberOfLines={2} style={[compact ? type.footnote : type.callout, styles.goalText]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[compact ? type.footnote : type.callout, styles.goalText]}>
           {thisWeek ? (
             <Text style={styles.ink}>This week counts.</Text>
           ) : off ? (
             <>
-              <Text style={styles.ink}>Tonight’s off.</Text>
-              {off.next && count ? ` ${off.next} keeps your run going.` : ' Enjoy it.'}
+              <Text style={styles.ink}>Night off.</Text>
+              {off.next ? ` Back on ${off.next}.` : ' Enjoy it.'}
             </>
           ) : count ? (
             <>
