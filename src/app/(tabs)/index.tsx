@@ -20,7 +20,7 @@ import { answersOf } from '../../lib/answers';
 import { showDate } from '../../lib/showTime';
 import { splitWeek } from '../../lib/dinnerPlan';
 import { runOf, type Run } from '../../lib/run';
-import { circleOf } from '../../lib/tonightState';
+import { circleOf, tonightOf } from '../../lib/tonightState';
 import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
@@ -85,6 +85,8 @@ export default function Today() {
     toast({ message: `${shortName(r.title, 26)} for tonight`, haptic: false });
   };
   const nextDay = !doneToday && !tonight && top?.recipe ? DAY_LONG[top.date.getDay()] : '';
+  // A night off feels relaxed: the run line says so, and cooking anyway is the quiet choice.
+  const off = !doneToday && tonightOf(thisWeek.find((d) => dayKey(d.date) === today)) === 'off';
 
   return (
     <View style={styles.page}>
@@ -156,7 +158,7 @@ export default function Today() {
                 );
               })}
             </View>
-            <Goal run={run} compact={compact} />
+            <Goal run={run} compact={compact} off={off ? { next: nextDay } : null} />
           </View>
         </View>
 
@@ -202,7 +204,7 @@ export default function Today() {
                   {doneToday ? (
                     <Button label="See your Wall" onPress={() => router.push('/wall')} style={{ flex: 1 }} testID="today-wall" />
                   ) : (
-                    <Button label="Cook tonight" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: shown.id } })} style={{ flex: 1 }} testID="today-cook" />
+                    <Button label={off ? 'Cook it tonight anyway' : 'Cook tonight'} kind={off ? 'outline' : undefined} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: shown.id } })} style={{ flex: 1 }} testID="today-cook" />
                   )}
                   {!doneToday && ideas.length > 1 && (
                     <Pressable
@@ -264,7 +266,7 @@ export default function Today() {
 }
 
 /** Three bars towards the next week in a row, and one line about it. */
-function Goal({ run, compact }: { run: Run; compact: boolean }) {
+function Goal({ run, compact, off }: { run: Run; compact: boolean; off: { next: string } | null }) {
   const { count, thisWeek } = run;
   const on = Math.min(count, thisWeek ? 3 : 2);
   return (
@@ -275,9 +277,14 @@ function Goal({ run, compact }: { run: Run; compact: boolean }) {
             <View key={i} style={[styles.bar, i < on && styles.barOn, i === on && !thisWeek && styles.barNext]} />
           ))}
         </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[compact ? type.footnote : type.callout, styles.goalText]}>
+        <Text numberOfLines={2} style={[compact ? type.footnote : type.callout, styles.goalText]}>
           {thisWeek ? (
             <Text style={styles.ink}>This week counts.</Text>
+          ) : off ? (
+            <>
+              <Text style={styles.ink}>Tonight’s off.</Text>
+              {off.next && count ? ` ${off.next} keeps your run going.` : ' Enjoy it.'}
+            </>
           ) : count ? (
             <>
               <Text style={styles.ink}>Cook tonight</Text>

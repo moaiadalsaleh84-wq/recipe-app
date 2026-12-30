@@ -48,3 +48,18 @@ test('days gone by are empty circles, never Off', () => {
 test('no plan for today: an idea is allowed (nothing says it is off)', () => {
   assert.equal(tonightOf(undefined), 'dinner');
 });
+
+import { runOf } from '../src/lib/run.ts';
+
+test('cooking tonight anyway on an off night counts as normal: a stamped dinner, a counted week', () => {
+  // Thursday 17 Dec, 3 nights (Mon, Wed, Fri): Thursday is off.
+  const thu = addDays(monday, 3);
+  const plan = (cooked: { recipeId: string; date: string }[]) => weekPlan({ now: thu, nights: 3, maxMinutes: 45, weekendsLonger: true, saved, cooked }).find((d) => dayKey(d.date) === dayKey(thu))!;
+  assert.equal(tonightOf(plan([])), 'off');
+  const cooked = [{ recipeId: 'a', date: thu.toISOString() }];
+  assert.equal(tonightOf(plan(cooked)), 'cooked');
+  assert.equal(circleOf(plan(cooked), false), 'dish');
+  // The week counts for the run, the same as any other night.
+  assert.equal(runOf(cooked.map((c) => c.date), [], thu).thisWeek, true);
+  assert.equal(runOf([], [], thu).thisWeek, false);
+});
