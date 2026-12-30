@@ -7,7 +7,7 @@
  * may bleed into them): everything sits between y 90 and 512, and the "brio" wordmark just above the bottom 20%.
  */
 import { Image, type ImageProps } from 'expo-image';
-import { forwardRef, type ComponentRef, type ReactNode } from 'react';
+import { forwardRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CookedEntry } from '../../data/mock';
 import { dishSize, type Day, type monthCard, type rescueCard, type savedVsCooked, type stampCard } from '../../lib/shareCards';
@@ -53,10 +53,13 @@ function Brand({ pill, onButter }: { pill?: boolean; onButter?: boolean }) {
 
 /** The dish's picture filling its space; with no picture, the butter plate with its mark (the same as everywhere in the app). */
 function Photo({ look, children, plateSize = 170, bottomInset = 0 }: { look: Look; children?: ReactNode; plateSize?: number; /** Without a picture the plate sits in the space above this many points from the bottom. */ bottomInset?: number }) {
+  // A picture that can't load is the plate too, never an empty block.
+  const [failed, setFailed] = useState<unknown>(null);
+  const shown = !!look.source && failed !== look.source;
   return (
     <View style={StyleSheet.absoluteFill}>
-      {look.source ? (
-        <Image source={look.source} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+      {shown && look.source ? (
+        <Image source={look.source} contentFit="cover" onError={() => setFailed(look.source)} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.noPhoto, { bottom: bottomInset }]}>
           <Plate source={undefined} name={look.title} mark={look.mark} size={plateSize} />

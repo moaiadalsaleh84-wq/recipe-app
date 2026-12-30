@@ -33,11 +33,15 @@ type Props = {
 /** A plate: a round photo with a white rim and a soft warm shadow. The rim sits outside `size`, as in the mockups. */
 export function Plate({ source, size, big, label, name, mark, onLoadEnd, soft, flat, dust, style }: Props) {
   const [loaded, setLoaded] = useState(false);
+  // A photo that can't load is the no-photo plate, never an empty grey circle.
+  const [failed, setFailed] = useState<unknown>(null);
+  const key = source && typeof source === 'object' && 'uri' in source ? source.uri : source;
+  const broken = !!source && failed === key;
   const rim = big ? 8 : 3;
   const shadow = big ? `0px 26px 40px -14px rgba(60,30,0,0.45)` : `0px 6px 14px -4px rgba(60,30,0,0.35)`;
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: source ? color.fill : color.butter, ...(source ? null : { borderWidth: 1.5, borderColor: 'rgba(0,0,0,0.2)' }), boxShadow: flat ? 'none' : `0px 0px 0px ${rim}px ${color.paper}, ${shadow}` }, style]}>
-      {source || (!name && !mark) ? (
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: source && !broken ? color.fill : color.butter, ...(source && !broken ? null : { borderWidth: 1.5, borderColor: 'rgba(0,0,0,0.2)' }), boxShadow: flat ? 'none' : `0px 0px 0px ${rim}px ${color.paper}, ${shadow}` }, style]}>
+      {(source && !broken) || (!source && !name && !mark) ? (
         <>
           {soft && !soft.blurhash && !loaded && <Skeleton style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2 }} />}
           <Image
@@ -45,6 +49,7 @@ export function Plate({ source, size, big, label, name, mark, onLoadEnd, soft, f
             placeholder={soft?.blurhash ? { blurhash: soft.blurhash } : undefined}
             placeholderContentFit="cover"
             transition={soft ? imageFade : undefined}
+            onError={() => setFailed(key)}
             onLoadEnd={() => {
               setLoaded(true);
               onLoadEnd?.();

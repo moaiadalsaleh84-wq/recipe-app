@@ -3,7 +3,6 @@
  * With nothing saved it says so and helps you save the first one; it never invents an idea.
  */
 import { markOf } from '../../lib/photoMark';
-import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
@@ -12,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Grain, Plate, Stamp, Tick } from '../../components/brio';
 import { useCompact } from '../../components/brio/compact';
 import { Icon } from '../../components/Icon';
-import { PhotoFrame } from '../../components/PhotoFrame';
+import { CardImage } from '../../components/brio/CardImage';
 import { Text } from '../../components/Text';
 import type { Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
@@ -174,7 +173,7 @@ export default function Today() {
             ) : (
               <>
                 <PressableScale haptic="tap" onPress={() => open(shown)} accessibilityRole="button" accessibilityLabel={`Open ${shown.title}`} style={[styles.pic, { height: picHeight }]} testID="today-photo">
-                  {photoOf(shown, 'card') ? <Image source={photoOf(shown, 'card')} contentFit="cover" style={styles.picImage} /> : <PhotoFrame recipe={shown} radius={28} plate={picHeight} style={styles.picImage} />}
+                  <CardImage recipe={shown} source={photoOf(shown, 'card')} radius={28} plate={picHeight} style={styles.picImage} />
                   <View style={[styles.glass, { left: 12 }]}>
                     <Text maxFontSizeMultiplier={1.1} style={styles.glassText}>{doneToday ? 'Cooked today' : nextDay ? `Planned for ${nextDay}` : tonight?.fromPlan ? 'Planned for tonight' : 'From your saves'}</Text>
                   </View>

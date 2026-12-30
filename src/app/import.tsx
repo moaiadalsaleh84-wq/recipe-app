@@ -21,6 +21,7 @@ import { Icon } from '../components/Icon';
 import { useToast } from '../components/ui/Toast';
 import type { Recipe } from '../data/mock';
 import { haptics } from '../lib/haptics';
+import { markOf } from '../lib/photoMark';
 import { isFirstLinkImport } from '../lib/firstImport';
 import { dayKey } from '../lib/firstWeek';
 import { withPick } from '../lib/nights';
@@ -518,7 +519,7 @@ export default function ImportScreen() {
             {first && <ConfettiBurst count={30} />}
             {/* The plate drops in with one small bounce, and the Saved buzz lands with it. */}
             <Pop from={0.85} drop={40} haptic="success">
-              <Plate source={made.image || undefined} name={made.title} size={compact ? 150 : 190} big />
+              <Plate source={made.image || undefined} name={made.title} mark={markOf(made)} size={compact ? 150 : 190} big />
             </Pop>
             <View style={styles.badge}>
               <Tick size={14} color={color.basilText} />
