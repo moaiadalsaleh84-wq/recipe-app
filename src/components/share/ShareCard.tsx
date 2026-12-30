@@ -85,9 +85,10 @@ export const SavedCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTyp
               const mark = d.entry && dinnerStamp(d.entry);
               return (
                 <View key={d.id} style={{ width: size, height: size }}>
-                  {/* Cooked: bright, with its stamp. Still waiting: grey, dusty, with the cobweb. */}
+                  {/* Cooked: bright, with its stamp. */}
                   <Plate source={look?.source} name={look?.title} mark={look?.mark} size={size} flat />
-                  {!d.cooked && <Dust stage={3} grey seed={d.id} radius={size / 2} size={size} />}
+                  {/* Still waiting: as dusty as it really is. Fresh: only slightly faded. Old: dust and the cobweb. */}
+                  {!d.cooked && (d.stage > 0 ? <Dust stage={d.stage as 1 | 2 | 3} seed={d.id} radius={size / 2} size={size} /> : <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: color.fill, opacity: 0.32 }]} />)}
                   {d.cooked && !!mark && (
                     <View style={styles.dishStamp}>
                       <Stamp size={stamp} seed={mark.seed} day={mark.day} month={mark.month} ring="cooked" backing />
@@ -185,7 +186,7 @@ export const StampCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTyp
   const s = dinnerStamp(entry);
   return (
     <Frame ref={ref} label={`${data.title}. ${data.line}`} bleed>
-      <Photo look={look} plateSize={200} bottomInset={290}>
+      <Photo look={look} plateSize={200} bottomInset={310}>
         <View style={styles.cornerStamp}>
           <Stamp size={132} seed={s.seed} day={s.day} month={s.month} ring="cooked" backing />
         </View>
@@ -223,9 +224,9 @@ const styles = StyleSheet.create({
   headline: { ...type.l, fontSize: 34, lineHeight: 36, color: color.ink },
   rescueStamp: { position: 'absolute', right: 14, top: 4 },
   cornerStamp: { position: 'absolute', right: 16, top: SAFE_TOP + 6 },
-  dinnerBand: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 360, backgroundColor: color.butter, paddingHorizontal: SIDE, paddingTop: 16, overflow: 'hidden' },
+  dinnerBand: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 340, backgroundColor: color.butter, paddingHorizontal: SIDE, paddingTop: 16, overflow: 'hidden' },
   dishName: { ...type.l, fontSize: 32, lineHeight: 34, color: color.ink },
-  byline: { color: color.ink, marginTop: 6 },
+  byline: { color: color.ink, marginTop: 4 },
   brand: { position: 'absolute', left: SIDE, right: SIDE, top: SAFE_BOTTOM - 40, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandPill: { left: SIDE - 10, right: SIDE - 10, paddingHorizontal: 12, borderRadius: 18, backgroundColor: color.paper },
   wordmark: { ...type.l, fontSize: 30, lineHeight: 34, color: color.ink },
