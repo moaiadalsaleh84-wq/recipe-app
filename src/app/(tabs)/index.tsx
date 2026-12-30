@@ -18,7 +18,8 @@ import { recipePhotos } from '../../data/recipePhotos';
 import { useTabBarSpace } from '../../navigation/tabs';
 import { answersOf } from '../../lib/answers';
 import { showDate } from '../../lib/showTime';
-import { splitWeek, weeksInRow } from '../../lib/dinnerPlan';
+import { splitWeek } from '../../lib/dinnerPlan';
+import { runOf, weekKeyOf, type Run } from '../../lib/run';
 import { dayKey, DAY_NAMES } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
@@ -38,7 +39,7 @@ const BUTTER_INK = '#5C4700';
 const photoOf = (r: Recipe, size: 'card' | 'square') => recipePhotos[r.id]?.[size] ?? r.image;
 
 export default function Today() {
-  const { profile, cooked, getRecipe, setProfile } = useStore();
+  const { profile, cooked, getRecipe, setProfile, fun } = useStore();
   const toast = useToast();
   const dust = useDust();
   const insets = useSafeAreaInsets();
@@ -59,7 +60,7 @@ export default function Today() {
 
   const { maxMinutes } = answersOf(profile);
   const today = dayKey(now);
-  const run = weeksInRow(cooked.map((c) => c.date), now);
+  const run = runOf(cooked.map((c) => c.date), fun.passWeeks ?? [], now);
   const doneToday = getRecipe(thisWeek.find((d) => dayKey(d.date) === today)?.cooked);
   const cookedIds = new Set(cooked.map((c) => c.recipeId));
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
@@ -153,7 +154,7 @@ export default function Today() {
                 );
               })}
             </View>
-            <Goal count={run.count} thisWeek={run.thisWeek} compact={compact} />
+            <Goal run={run} compact={compact} />
           </View>
         </View>
 
@@ -260,32 +261,56 @@ export default function Today() {
   );
 }
 
-/** Three bars towards the next week in a row, and one line about it. */
-function Goal({ count, thisWeek, compact }: { count: number; thisWeek: boolean; compact: boolean }) {
+/** Three bars towards the next week in a row, one line about it, and "Life happens": this week's pass. */
+function Goal({ run, compact }: { run: Run; compact: boolean }) {
+  const { count, thisWeek, passed, canPass } = run;
+  const { setPass } = useStore();
+  const toast = useToast();
+  const week = weekKeyOf(new Date());
   const on = Math.min(count, thisWeek ? 3 : 2);
+  const choosePass = (use: boolean) => {
+    haptics.select();
+    setPass(week, use);
+    if (use) toast({ message: 'Your run is safe this week.', icon: 'bookmarkFill' });
+  };
   return (
-    <View style={[styles.goal, compact && { marginTop: 12, marginBottom: 12 }]}>
-      <View style={styles.bars}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={[styles.bar, i < on && styles.barOn, i === on && !thisWeek && styles.barNext]} />
-        ))}
-      </View>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[compact ? type.footnote : type.callout, styles.goalText]}>
-        {thisWeek ? (
-          <>
+    <View style={[styles.goal, compact && { marginTop: 12, marginBottom: 12 }, (canPass || passed) && styles.goalPass]}>
+      <View style={styles.goalRow}>
+        <View style={styles.bars}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={[styles.bar, i < on && styles.barOn, i === on && !thisWeek && styles.barNext]} />
+          ))}
+        </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[compact ? type.footnote : type.callout, styles.goalText]}>
+          {passed ? (
+            <Text style={styles.ink}>You used this week’s pass.</Text>
+          ) : thisWeek ? (
             <Text style={styles.ink}>This week counts.</Text>
-          </>
-        ) : count ? (
-          <>
-            <Text style={styles.ink}>Cook tonight</Text>
-            {` for a ${count + 1}-week run`}
-          </>
-        ) : (
-          <>
-            <Text style={styles.ink}>Cook once</Text> to start a run
-          </>
-        )}
-      </Text>
+          ) : count ? (
+            <>
+              <Text style={styles.ink}>Cook tonight</Text>
+              {` for a ${count + 1}-week run`}
+            </>
+          ) : (
+            <>
+              <Text style={styles.ink}>Cook once</Text> to start a run
+            </>
+          )}
+        </Text>
+      </View>
+      {(canPass || passed) && (
+        <Pressable
+          onPress={() => choosePass(canPass)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={canPass ? 'Life happens. Use this week’s pass to keep your run' : 'Take back this week’s pass'}
+          testID={canPass ? 'life-happens' : 'life-happens-undo'}
+          style={styles.passLink}>
+          <Text maxFontSizeMultiplier={1.1} style={[type.footnote, styles.passText]}>
+            {canPass ? 'Life happens? Use this week’s pass.' : 'Undo'}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -317,7 +342,11 @@ const styles = StyleSheet.create({
   slot: { borderWidth: 2, borderStyle: 'dashed', borderColor: BUTTER_INK, alignItems: 'center', justifyContent: 'center' },
   question: { color: color.ink },
   tick: { position: 'absolute', right: -5, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: color.tomato, borderWidth: 1.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, marginBottom: 18 },
+  goal: { marginTop: 18, marginBottom: 18 },
+  goalRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  goalPass: { marginBottom: 10 },
+  passLink: { alignSelf: 'flex-start', marginTop: 4, minHeight: 24, justifyContent: 'center' },
+  passText: { color: BUTTER_INK, fontWeight: '700', textDecorationLine: 'underline' },
   bars: { flexDirection: 'row', gap: 4 },
   bar: { width: 26, height: 8, borderRadius: 4, backgroundColor: 'rgba(92,71,0,0.18)' },
   barOn: { backgroundColor: color.ink },

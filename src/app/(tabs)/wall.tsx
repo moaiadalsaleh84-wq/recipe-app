@@ -14,7 +14,7 @@ import { onTabReselect, useTabBarSpace } from '../../navigation/tabs';
 import type { CookedEntry } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
 import { byMonth } from '../../lib/cookedDish';
-import { weeksInRow } from '../../lib/dinnerPlan';
+import { runOf } from '../../lib/run';
 import { photoUri } from '../../lib/photos';
 import { dinnerStamp } from '../../lib/stampSeed';
 import { takeStampPop } from '../../state/stampPop';
@@ -23,7 +23,7 @@ import { color, type } from '../../theme/brio';
 import { PressableScale } from '../../components/ui/PressableScale';
 
 export default function Wall() {
-  const { profile, cooked, getRecipe } = useStore();
+  const { profile, cooked, getRecipe, fun } = useStore();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
@@ -40,7 +40,7 @@ export default function Wall() {
 
   const initial = profile.name.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase();
   const name = profile.name.trim().split(/\s+/)[0]?.toLowerCase();
-  const run = weeksInRow(cooked.map((c) => c.date), new Date()).count;
+  const run = runOf(cooked.map((c) => c.date), fun.passWeeks ?? [], new Date()).count;
   // Two to a row, a heading before each month.
   const rows = byMonth(cooked, new Date()).flatMap((m): ReturnType<typeof byMonth> => [
     { key: m.key, label: m.label, items: [] },

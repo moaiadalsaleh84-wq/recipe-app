@@ -32,6 +32,7 @@ import { swapPicture } from '../lib/coverSwap';
 import { pantryPopRecipes } from '../data/pantryPop';
 import { withoutDuplicates } from '../lib/pantryPopImport';
 import { stampSaves } from '../lib/dust';
+import { withPass } from '../lib/run';
 import { removeFrom, restoreTo } from '../lib/removeRecipe';
 import { normalizeSourceUrl, removeDuplicateImports } from '../lib/sourceLink';
 
@@ -54,7 +55,7 @@ type Saved = {
   pro: Entitlement | null;
   /** Fun stuff: counters behind XP, levels and badges. */
   /** bonusXp and stickers are newer, optional fields (older saves don't have them). */
-  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** Weekly recaps already shown (week keys). */ recapsSeen?: string[]; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** The fox explained XP once (first Finished). */ seenXpHint?: boolean; /** The fox offered the dinner reminder (after your first dinner). */ askedReminder?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[]; /** The day each unfinished fix was last tried. */ upkeepTried?: Record<string, string> };
+  fun: { pets: number; listsDone: number; badges: string[]; lastLevel: number; bonusXp?: number; stickers?: string[]; /** Weekly challenges claimed (week keys, e.g. "2026-W48"). */ challenges?: string[]; /** Weekly recaps already shown (week keys). */ recapsSeen?: string[]; /** Weeks (their Monday) where "Life happens" was used: the pass keeps the run going (lib/run). */ passWeeks?: string[]; /** Milestone stamps earned and the day each was (lib/milestones): once earned, kept. */ milestones?: Record<string, string>; /** The "Tap to watch the original video" hint was shown once. */ seenImportHint?: boolean; /** The fox explained XP once (first Finished). */ seenXpHint?: boolean; /** The fox offered the dinner reminder (after your first dinner). */ askedReminder?: boolean; /** One-time fixes already run on saved imports (see ImportUpkeep). */ upkeep?: string[]; /** The day each unfinished fix was last tried. */ upkeepTried?: Record<string, string> };
   /** Successful imports so far (the free version includes FREE_LIMITS.imports). */
   importsUsed: number;
   /** Ingredients the user has at home, as typed. */
@@ -120,6 +121,10 @@ type Store = Saved & {
   /** Remembers that a one-time fix for saved imports has run. */
   markUpkeepDone: (job: string) => void;
   markUpkeepTried: (job: string, day: string) => void;
+  /** Use (or take back) this week's "Life happens" pass. */
+  setPass: (week: string, on: boolean) => void;
+  /** Remember milestone stamps (id → the day earned); earned ones are never lost. */
+  rememberStamps: (earned: Record<string, string>) => void;
   isPro: boolean;
 
   // Import
@@ -411,6 +416,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [update],
   );
   const markUpkeepTried = useCallback((job: string, day: string) => update((s) => ({ fun: { ...s.fun, upkeepTried: { ...s.fun.upkeepTried, [job]: day } } })), [update]);
+  const setPass = useCallback((week: string, on: boolean) => update((s) => ({ fun: { ...s.fun, passWeeks: withPass(s.fun.passWeeks ?? [], week, on, new Date()) } })), [update]);
+  const rememberStamps = useCallback(
+    (earned: Record<string, string>) =>
+      update((s) => {
+        const have = s.fun.milestones ?? {};
+        const add = Object.entries(earned).filter(([id]) => !have[id]);
+        return add.length ? { fun: { ...s.fun, milestones: { ...have, ...Object.fromEntries(add) } } } : {};
+      }),
+    [update],
+  );
   const logCooked = useCallback(
     (recipeId: string, servings: number, dish?: { title: string; image?: string }) => {
       const date = new Date().toISOString();
@@ -573,6 +588,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       markImportHintSeen,
       markUpkeepDone,
       markUpkeepTried,
+      setPass,
+      rememberStamps,
       isPro: entitlementActive(saved.pro),
       countImport,
       draft,
@@ -622,7 +639,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearCompleted,
     }),
     [
-      saved, customRecipes, hydrated, setProfile, completeOnboarding, restartOnboarding, setPro, markImportHintSeen, markUpkeepDone, markUpkeepTried, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, removeRecipe, showRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
+      saved, customRecipes, hydrated, setProfile, completeOnboarding, restartOnboarding, setPro, markImportHintSeen, markUpkeepDone, markUpkeepTried, setPass, rememberStamps, countImport, draft, addPantry, removePantry, restorePantry, allRecipes, getRecipe, addRecipe, updateRecipe, findBySource, leftToBuy, rememberDiscover, manualRecipeCount, removeRecipe, showRecipe, unsaveRecipe, restoreRecipe, setRecipeImage, swapImportedPicture, setCover, setNote, setUnits, setGoals, logCooked, rateCooked, setCookedPhoto,
       category, tags, toggleTag, showOnlyTag, clearFilters, isFavorite, toggleFavorite, addCookbook, renameCookbook,
       deleteCookbook, toggleInCookbook, setMeal, toggleGrocery, addIngredients, addWeekToGroceries, addCustomItem,
       removeGrocery, clearCompleted,

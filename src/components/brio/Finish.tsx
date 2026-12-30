@@ -11,7 +11,8 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rating, Recipe } from '../../data/mock';
 import { recipePhotos } from '../../data/recipePhotos';
-import { weeksInRow, mondayOf } from '../../lib/dinnerPlan';
+import { mondayOf } from '../../lib/dinnerPlan';
+import { runOf } from '../../lib/run';
 import { addDays, dayKey } from '../../lib/firstWeek';
 import { haptics } from '../../lib/haptics';
 import { takePhoto } from '../../lib/photos';
@@ -60,7 +61,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   const { width, height } = useWindowDimensions();
   const compact = useCompact();
   const toast = useToast();
-  const { cooked, getRecipe, profile } = useStore();
+  const { cooked, getRecipe, profile, fun } = useStore();
   // Pressed only the first time; back from the camera it is simply there.
   const [fresh] = useState(!entry);
   const [now] = useState(() => new Date());
@@ -79,7 +80,7 @@ export function Finish({ recipe, servings, entry, onStamp, onRate, onPhoto, onCl
   const monday = mondayOf(now);
   const week = Array.from({ length: 7 }, (_, i) => dayKey(addDays(monday, i)));
   const count = cooked.filter((c) => week.includes(dayKey(new Date(c.date)))).length;
-  const run = weeksInRow(cooked.map((c) => c.date), now).count;
+  const run = runOf(cooked.map((c) => c.date), fun.passWeeks ?? [], now).count;
   const name = profile.name.trim().split(/\s+/)[0]?.toLowerCase();
   const stamp = entry ? dinnerStamp({ date: entry.date, recipeId: recipe.id }) : undefined;
 
