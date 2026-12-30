@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/brio';
 import { RecipeTile } from '../../components/brio/RecipeTile';
+import { useDust } from '../../lib/useDust';
 import { Icon } from '../../components/Icon';
 import { Menu } from '../../components/Menu';
 import { Text } from '../../components/Text';
@@ -25,6 +26,7 @@ export default function CookbookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { favorites, cookbooks, getRecipe } = useStore();
   const { times } = useMyRecipes();
+  const dust = useDust();
   const [menu, setMenu] = useState(false);
 
   const isFavorites = id === FAVORITES_ID;
@@ -85,7 +87,7 @@ export default function CookbookScreen() {
               {columns.map((list, c) => (
                 <View key={c} style={{ width: col, gap: 16 }}>
                   {list.map(({ recipe, tall }) => (
-                    <RecipeTile key={recipe.id} recipe={recipe} width={col} tall={tall} times={times.get(recipe.id) ?? 0} bookId={isFavorites ? undefined : book.id} meta={times.get(recipe.id) ? undefined : recipe.difficulty} />
+                    <RecipeTile key={recipe.id} recipe={recipe} width={col} tall={tall} times={times.get(recipe.id) ?? 0} bookId={isFavorites ? undefined : book.id} dust={dust.info(recipe)} meta={dust.info(recipe)?.label ?? (times.get(recipe.id) ? undefined : recipe.difficulty)} />
                   ))}
                 </View>
               ))}

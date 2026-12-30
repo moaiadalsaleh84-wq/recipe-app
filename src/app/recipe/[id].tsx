@@ -46,6 +46,8 @@ import { StepText } from '../../components/StepText';
 import { duration, keepTogether, nb, shortName } from '../../lib/text';
 import { PhotoFrame } from '../../components/PhotoFrame';
 import { HorizontalList } from '../../components/HorizontalList';
+import { Dust } from '../../components/brio/Dust';
+import { useDust } from '../../lib/useDust';
 
 type Tab = 'ingredients' | 'steps' | 'nutrition';
 const TABS: { label: string; value: Tab; testID: string }[] = [
@@ -71,6 +73,8 @@ function RecipeScreen() {
   const { getRecipe, isFavorite, units, notes, cookbooks, favorites, setRecipeImage, setCover, cooked, goals, profile, isPro, allRecipes, fun, markImportHintSeen, updateRecipe, pantry, addPantry, removePantry, toggleInCookbook, hidden, showRecipe } = useStore();
   const remove = useRemoveRecipe();
   const recipe = getRecipe(id);
+  const { info: dustOf } = useDust();
+  const dust = recipe ? dustOf(recipe) : null;
   const openLink = useOpenLink();
   // Recipes this user imported from a link carry their creator's credit, always shown.
   const imported = !!recipe && isImported(recipe);
@@ -271,6 +275,7 @@ function RecipeScreen() {
         <View style={{ width, height: heroHeight, backgroundColor: color.fill }} testID="hero">
           <Animated.View style={[{ width, height: heroHeight }, heroStyle]}>
             <PhotoFrame recipe={recipe} hero iconSize={64} radius={0} style={{ width, height: heroHeight }} />
+            {!!dust && !!recipe.image && <Dust subtle stage={dust.stage} seed={recipe.id} size={Math.min(width, heroHeight)} />}
           </Animated.View>
           {!!recipe.image && <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={styles.shade} />}
           {/* What sits on the photo stays above the sheet's edge. */}
@@ -452,7 +457,7 @@ function RecipeScreen() {
               </Text>
               <HorizontalList gap={12} contentStyle={{ paddingBottom: 8, paddingTop: 8, paddingRight: 8 }} testID="also-like">
                 {alsoLike.map((r) => (
-                  <RecipeTile key={r.id} recipe={r} width={150} plate />
+                  <RecipeTile key={r.id} recipe={r} width={150} plate dust={dustOf(r)} />
                 ))}
               </HorizontalList>
             </>

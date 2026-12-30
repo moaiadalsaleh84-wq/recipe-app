@@ -14,6 +14,8 @@ import { Icon, type IconName } from '../Icon';
 import { PhotoFrame } from '../PhotoFrame';
 import { Text } from '../Text';
 import { CardMenu } from '../ui/RecipeCard';
+import type { DustInfo } from '../../lib/dust';
+import { Dust } from './Dust';
 import { Stamp } from './stamp/Stamp';
 
 type Props = {
@@ -30,10 +32,12 @@ type Props = {
   bookId?: string;
   /** In a row of suggestions: a recipe without a photo is a plate with a big mark. */
   plate?: boolean;
+  /** A save you never cooked, once it gathers dust (lib/dust): dust over the photo. */
+  dust?: DustInfo | null;
 };
 
 /** A recipe in a grid: the photo with its time, then the name. Tap opens it; press and hold shows Cook, Add to plan and Favorite. */
-export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, metaIcon, times = 0, bookId, plate }: Props) {
+export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, metaIcon, times = 0, bookId, plate, dust }: Props) {
   const fav = useStoreSelector((s) => s.favorites.includes(recipe.id));
   const card = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -69,6 +73,7 @@ export const RecipeTile = memo(function RecipeTile({ recipe, width, tall, meta, 
         <Animated.View style={press.style}>
           <View>
             <PhotoFrame recipe={recipe} radius={22} plate={plate ? width : undefined} style={{ width, height }}>
+              {!!dust && <Dust stage={dust.stage} seed={recipe.id} radius={20} size={width} />}
               <View style={styles.time}>
                 <Icon name="clock" size={13} color={color.ink} />
                 <Text maxFontSizeMultiplier={1.1} style={styles.timeText}>{time}</Text>

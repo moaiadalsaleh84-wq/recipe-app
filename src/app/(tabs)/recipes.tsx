@@ -27,11 +27,12 @@ import { usePrefetchPhotos } from '../../lib/prefetch';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { searchRecipes, searchWords } from '../../lib/recipeSearch';
 import { StagedList } from '../../lib/useRenderInStages';
+import { useDust } from '../../lib/useDust';
 import { useStore } from '../../state/store';
 import { color, type } from '../../theme/brio';
 import { PressableScale } from '../../components/ui/PressableScale';
 
-type Filter = 'all' | 'saves' | 'favorites' | 'quick' | 'most' | 'new';
+type Filter = 'all' | 'saves' | 'favorites' | 'quick' | 'most' | 'new' | 'dust';
 
 const CHIPS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -40,6 +41,7 @@ const CHIPS: { id: Filter; label: string }[] = [
   { id: 'quick', label: 'Under 30 min' },
   { id: 'most', label: 'I have most of it' },
   { id: 'new', label: 'Never cooked' },
+  { id: 'dust', label: 'Gathering dust' },
 ];
 const EMPTY: Record<string, string> = {
   all: 'Nothing here yet. Your imported, saved and cooked recipes land here.',
@@ -47,6 +49,7 @@ const EMPTY: Record<string, string> = {
   most: 'Tick what you have at home on a recipe, and the ones you can nearly make show up here.',
   quick: 'No recipe of 30 minutes or less yet.',
   new: 'You’ve cooked every one of these.',
+  dust: 'Nothing is gathering dust right now.',
   favorites: 'Tap the heart on a recipe to keep it here.',
 };
 const SHELVES = [
@@ -123,6 +126,7 @@ export default function YourRecipesScreen() {
   const { favorites, cookbooks, allRecipes, pantry } = useStore();
   const { canAddRecipe } = useProGate();
   const { mine, times } = useMyRecipes();
+  const dust = useDust();
   const importing = useBackgroundImport();
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -132,7 +136,8 @@ export default function YourRecipesScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   useEffect(() => onTabReselect((tab) => tab === 'recipes' && scroll.current?.scrollTo({ y: 0, animated: true })), []);
 
-  const active: Filter = filter;
+  // Turned off in Settings while this chip was chosen: back to everything.
+  const active: Filter = filter === 'dust' && !dust.on ? 'all' : filter;
   const haveMost = (r: Recipe) => {
     const need = r.ingredients.filter((i) => !isStaple(i.name));
     return need.length > 0 && need.filter((i) => pantryHas(pantry, i.name)).length * 2 > need.length;
@@ -143,8 +148,11 @@ export default function YourRecipesScreen() {
     most: haveMost,
     quick: (r) => r.minutes <= 30,
     new: (r) => !times.has(r.id),
+    dust: (r) => !!dust.info(r),
   };
   const listed = active === 'all' ? everything : everything.filter(keep[active] ?? (() => true));
+  // Gathering dust: the dustiest first.
+  if (active === 'dust') listed.sort((a, b) => (dust.info(b)?.days ?? 0) - (dust.info(a)?.days ?? 0));
   const words = searchWords(q);
   const shown = words.length ? searchRecipes(everything, q) : listed;
 
@@ -163,6 +171,8 @@ export default function YourRecipesScreen() {
   });
   const line = (r: Recipe): { meta: string; metaIcon?: IconName } => {
     const n = times.get(r.id) ?? 0;
+    const d = dust.info(r);
+    if (d) return { meta: d.label };
     if (n) return { meta: n === 1 ? 'Cooked once' : `Cooked ${n} times` };
     const from = FROM[r.source ?? ''];
     if (from) return { meta: from, metaIcon: r.source === 'web' ? 'link' : 'video' };
@@ -220,7 +230,7 @@ export default function YourRecipesScreen() {
           </PressableScale>
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipScroll} contentContainerStyle={styles.chips}>
-          {CHIPS.map((c) => (
+          {CHIPS.filter((c) => c.id !== 'dust' || dust.on).map((c) => (
             <View key={c.id} testID={`home-chip-${c.id}`}>
               <Chip label={c.label} selected={active === c.id} onPress={() => setFilter(c.id)} />
             </View>
@@ -244,7 +254,7 @@ export default function YourRecipesScreen() {
                       placeholder={(i) => <RecipeCardSkeleton key={`s${i}`} width={col} aspect={GRID_ASPECT} />}
                       render={({ recipe, tall }) => (
                         <View key={recipe.id}>
-                          <RecipeTile recipe={recipe} width={col} tall={tall} times={times.get(recipe.id) ?? 0} {...line(recipe)} />
+                          <RecipeTile recipe={recipe} width={col} tall={tall} times={times.get(recipe.id) ?? 0} dust={dust.info(recipe)} {...line(recipe)} />
                         </View>
                       )}
                     />

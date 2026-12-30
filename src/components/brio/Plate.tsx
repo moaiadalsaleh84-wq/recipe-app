@@ -6,6 +6,8 @@ import { Skeleton } from '../ui';
 import { color } from '../../theme/brio';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Icon } from '../Icon';
+import type { DustInfo } from '../../lib/dust';
+import { Dust } from './Dust';
 
 type Props = {
   source: ImageProps['source'];
@@ -23,11 +25,13 @@ type Props = {
   soft?: { blurhash?: string };
   /** No white rim and no shadow (a row of small plates that must not look selected). */
   flat?: boolean;
+  /** A saved recipe you never cooked, once it gathers dust: the dust lies over the plate (lib/dust). `seed`: the recipe's id. */
+  dust?: (Pick<DustInfo, 'stage'> & { seed: string }) | null;
   style?: StyleProp<ViewStyle>;
 };
 
 /** A plate: a round photo with a white rim and a soft warm shadow. The rim sits outside `size`, as in the mockups. */
-export function Plate({ source, size, big, label, name, mark, onLoadEnd, soft, flat, style }: Props) {
+export function Plate({ source, size, big, label, name, mark, onLoadEnd, soft, flat, dust, style }: Props) {
   const [loaded, setLoaded] = useState(false);
   const rim = big ? 8 : 3;
   const shadow = big ? `0px 26px 40px -14px rgba(60,30,0,0.45)` : `0px 6px 14px -4px rgba(60,30,0,0.35)`;
@@ -59,6 +63,7 @@ export function Plate({ source, size, big, label, name, mark, onLoadEnd, soft, f
           })()}
         </View>
       )}
+      {!!dust && <Dust stage={dust.stage} seed={dust.seed} radius={size / 2} size={size} />}
     </View>
   );
 }

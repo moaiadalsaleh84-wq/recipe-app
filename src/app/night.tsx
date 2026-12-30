@@ -20,6 +20,7 @@ import { brioPick, misfit, NIGHT_OFF, nextOption, sheetSections, withPick } from
 import { fitsDiet } from '../lib/onboardingPicks';
 import { duration, shortName } from '../lib/text';
 import { useDay, useSavedDinners } from '../lib/tonightPick';
+import { useDust } from '../lib/useDust';
 import { useStore } from '../state/store';
 import { color, type } from '../theme/brio';
 
@@ -37,6 +38,7 @@ export default function Night() {
   const { maxMinutes, weekendsLonger } = answersOf(profile);
   const { day, taken, saved } = useDay(key);
   const { saves } = useSavedDinners();
+  const dust = useDust();
   const [q, setQ] = useState('');
   const [typing, setTyping] = useState(false);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -71,6 +73,9 @@ export default function Night() {
     // Once the sheet is out of the way, so it lands in the toast's usual spot. Short enough to stay full size.
     setTimeout(() => toast({ message: `${shortName(r.title, 30 - name.length)} on ${name}`, haptic: false }), 400);
   };
+  // What a row says under the name: the time, why it may not fit, and how long it has gathered dust.
+  const line = (r: Recipe, why?: string) => [meta(r, why), dust.info(r)?.label].filter(Boolean).join(' · ');
+  const dustOn = (r: Recipe) => { const d = dust.info(r); return d ? { stage: d.stage, seed: r.id } : null; };
   const current = day.recipe;
   const currentNote = current && note(current);
 
@@ -116,10 +121,10 @@ export default function Night() {
           <View testID="night-current">
             {current ? (
               <PressableScale haptic="tap" onPress={() => set(current)} style={styles.current} accessibilityRole="button" accessibilityLabel={`Keep ${current.title}`} testID="night-keep">
-                <Plate source={photoOf(current)} size={64} name={current.title} mark={markOf(current)} />
+                <Plate source={photoOf(current)} size={64} name={current.title} mark={markOf(current)} dust={dustOn(current)} />
                 <View style={styles.what}>
                   <Text style={[type.callout, styles.bold]} numberOfLines={2}>{current.title}</Text>
-                  <Text style={[type.footnote, styles.mute]}>{meta(current, currentNote)}</Text>
+                  <Text style={[type.footnote, styles.mute]}>{line(current, currentNote)}</Text>
                 </View>
               </PressableScale>
             ) : (
@@ -167,11 +172,11 @@ export default function Night() {
             {section.list.map((r) => {
               const why = note(r);
               return (
-                <PressableScale haptic="tap" key={r.id} onPress={() => set(r)} style={styles.row} accessibilityRole="button" accessibilityLabel={`${r.title}, ${meta(r, why)}`} testID="night-option">
-                  <Plate source={photoOf(r)} size={44} name={r.title} mark={markOf(r)} />
+                <PressableScale haptic="tap" key={r.id} onPress={() => set(r)} style={styles.row} accessibilityRole="button" accessibilityLabel={`${r.title}, ${line(r, why)}`} testID="night-option">
+                  <Plate source={photoOf(r)} size={44} name={r.title} mark={markOf(r)} dust={dustOn(r)} />
                   <View style={styles.what}>
                     <Text style={[type.callout, styles.bold]} numberOfLines={2}>{r.title}</Text>
-                    <Text style={[type.footnote, styles.mute]}>{meta(r, why)}</Text>
+                    <Text style={[type.footnote, styles.mute]}>{line(r, why)}</Text>
                   </View>
                 </PressableScale>
               );
