@@ -12,22 +12,16 @@ export const weekKeyOf = (d: Date) => dayKey(monday(d));
 export type Run = {
   /** Weeks in a row in which you really cooked. */
   count: number;
-  /** This week already counts (a dinner, or this week's pass). */
+  /** This week already counts (a dinner, or a pass that holds the run). */
   thisWeek: boolean;
-  /** This week's pass is used and no dinner was cooked yet. */
-  passed: boolean;
   /** Pass weeks the run is holding across. */
   held: number;
-  /** "Life happens" can be used now: a run to protect, nothing cooked this week, the pass not used yet. */
-  canPass: boolean;
 };
 
 export function runOf(dates: readonly string[], passes: readonly string[], now: Date): Run {
   const cookedWeeks = new Set(dates.map((d) => weekKeyOf(new Date(d))));
   const passWeeks = new Set(passes);
   const here = weekKeyOf(now);
-  const cookedNow = cookedWeeks.has(here);
-  const passed = passWeeks.has(here) && !cookedNow;
   const kept = (w: string) => cookedWeeks.has(w) || passWeeks.has(w);
   const thisWeek = kept(here);
   let at = monday(now);
@@ -38,15 +32,25 @@ export function runOf(dates: readonly string[], passes: readonly string[], now: 
     if (cookedWeeks.has(dayKey(at))) count += 1;
     else held += 1;
   }
-  // A run to protect: last week counted (cooked or passed).
-  const lastWeek = dayKey(addDays(monday(now), -7));
-  const canPass = !cookedNow && !passed && kept(lastWeek);
-  return { count, thisWeek, passed, held, canPass };
+  return { count, thisWeek, held };
 }
 
-/** The passes with this week's added (or taken away). Other weeks' stay as they are; old ones beyond 12 weeks are dropped. */
-export function withPass(passes: readonly string[], week: string, on: boolean, now: Date): string[] {
+/**
+ * "Life happens", automatic: when a week has just ended with no dinner cooked and the week before it counted (a run
+ * to protect), that week gets the pass, so the run goes on. At most once a week and never two weeks in a row (the week
+ * before must be a real one, not a pass). Only ever the week that just ended: nothing is changed in older history.
+ * Returns that week (its Monday) when the pass should be used now, else null.
+ */
+export function autoPass(dates: readonly string[], passes: readonly string[], now: Date): string | null {
+  const cookedWeeks = new Set(dates.map((d) => weekKeyOf(new Date(d))));
+  const last = dayKey(addDays(monday(now), -7));
+  const before = dayKey(addDays(monday(now), -14));
+  if (cookedWeeks.has(last) || passes.includes(last)) return null;
+  return cookedWeeks.has(before) ? last : null;
+}
+
+/** The passes with a week added; old ones beyond 12 weeks are dropped. */
+export function addPass(passes: readonly string[], week: string, now: Date): string[] {
   const oldest = dayKey(addDays(monday(now), -7 * 12));
-  const rest = passes.filter((w) => w !== week && w >= oldest);
-  return on ? [...rest, week] : rest;
+  return [...passes.filter((w) => w !== week && w >= oldest), week];
 }

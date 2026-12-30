@@ -8,6 +8,7 @@ import { EntitlementSync } from '../components/EntitlementSync';
 import { FinishReturn } from '../components/FinishReturn';
 import { ReminderSync } from '../components/ReminderSync';
 import { RecapSync } from '../components/RecapSync';
+import { AutoPass } from '../components/AutoPass';
 import { SoundSync } from '../components/SoundSync';
 import { NotificationTaps } from '../components/NotificationTaps';
 import { ToastProvider } from '../components/ui/Toast';
@@ -93,6 +94,7 @@ export default function RootLayout() {
               <FinishReturn />
               <ReminderSync />
               <RecapSync />
+              <AutoPass />
               <SoundSync />
               <NotificationTaps />
               <EntitlementSync />
