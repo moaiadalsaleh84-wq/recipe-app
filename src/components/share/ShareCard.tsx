@@ -239,7 +239,8 @@ export const MilestoneCard = forwardRef<
 
 /** "3 dinners this week.": the headline, Monday to Sunday with the week's real dishes, then rescued saves and new stamps. */
 export const RecapCard = forwardRef<ComponentRef<typeof View>, { data: ReturnType<typeof recapCard>; looks: Record<string, Look>; ring: string }>(function RecapCard({ data, looks, ring }, ref) {
-  const cell = 44;
+  // Each day is 1/8 of the card wide: the row runs a little past the text margins.
+  const cell = 48;
   return (
     <Frame ref={ref} label={`${data.label}. ${data.dishes.map((d) => `${d.dow} ${d.title}`).join(', ')}${data.rescuedLine ? `. ${data.rescuedLine}` : ''}${data.stamps.length ? `. New: ${data.stamps.map((s) => s.title).join(', ')}` : ''}`}>
       <View style={styles.body}>
@@ -255,16 +256,16 @@ export const RecapCard = forwardRef<ComponentRef<typeof View>, { data: ReturnTyp
               <View key={i} style={{ width: cell, alignItems: 'center' }}>
                 <Text style={styles.weekLetter} maxFontSizeMultiplier={1}>{d.letter}</Text>
                 {d.entry ? (
-                  <View style={{ width: cell - 4, height: cell - 4 }}>
-                    <Plate source={look?.source} name={look?.title} mark={look?.mark} size={cell - 4} flat />
+                  <View style={{ width: cell - 3, height: cell - 3 }}>
+                    <Plate source={look?.source} name={look?.title} mark={look?.mark} size={cell - 3} flat />
                     {!!mark && (
                       <View style={{ position: 'absolute', right: -6, bottom: -6 }}>
-                        <Stamp size={26} seed={mark.seed} day={mark.day} month={mark.month} ring={ring} backing />
+                        <Stamp size={30} seed={mark.seed} day={mark.day} month={mark.month} ring={ring} backing />
                       </View>
                     )}
                   </View>
                 ) : (
-                  <View style={[styles.empty1, { width: cell - 6, height: cell - 6, borderRadius: (cell - 6) / 2 }]} />
+                  <View style={[styles.empty1, { width: cell - 5, height: cell - 5, borderRadius: (cell - 5) / 2 }]} />
                 )}
               </View>
             );
@@ -305,14 +306,14 @@ const styles = StyleSheet.create({
   milestoneDate: { ...type.bodyBold, fontSize: 19, lineHeight: 24, color: color.ink, textAlign: 'center', alignSelf: 'stretch' },
   earners: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 },
   earnersMore: { ...type.bodyBold, fontSize: 18, color: color.ink, marginLeft: 2 },
-  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  weekLetter: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: BUTTER_INK },
-  dishList: { marginTop: 14, gap: 1 },
-  dishLine: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: color.ink },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginHorizontal: -10 },
+  weekLetter: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: BUTTER_INK },
+  dishList: { marginTop: 18, gap: 1 },
+  dishLine: { fontSize: 18, lineHeight: 26, fontWeight: '600', color: color.ink },
   dishDow: { fontWeight: '800', color: BUTTER_INK },
   smallRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 36 },
   smallBig: { ...type.xxl, fontSize: 28, lineHeight: 32, color: color.ink },
-  smallText: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: color.ink },
+  smallText: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: color.ink },
   card: { width: CARD.width, height: CARD.height, backgroundColor: color.butter, overflow: 'hidden' },
   /** Between the two safe lines. */
   body: { position: 'absolute', top: SAFE_TOP, left: SIDE, right: SIDE },

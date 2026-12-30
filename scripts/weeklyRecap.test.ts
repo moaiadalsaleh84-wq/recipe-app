@@ -80,7 +80,7 @@ test('recap card: rescued saves and new stamps appear only when there are some, 
   assert.equal(full.stamps.length, 3);
   assert.equal(full.moreStamps, 1);
   // Everything stacked fits the 382 points between the safe lines.
-  const used = 22 + 2 * (full.size + 2) + 14 + 64 + 14 + 30 + 3 * 36 + full.dishes.length * 21 + (full.moreDishes ? 21 : 0);
+  const used = 22 + 2 * (full.size + 2) + 18 + 72 + 18 + 30 + 3 * 36 + full.dishes.length * 27 + (full.moreDishes ? 27 : 0);
   assert.ok(used <= 382, String(used));
   const lean = recapCard({ dinners: 2, rescued: 0, stamps: [], label: 'x', name: '', days: days([0, 4]) });
   assert.deepEqual(lean.dishes.map((d) => d.dow), ['Mon', 'Fri']);

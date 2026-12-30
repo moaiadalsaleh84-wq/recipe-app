@@ -112,7 +112,7 @@ export type WeekDay = { entry?: CookedEntry; title?: string };
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** Room on the recap card between the safe lines, and what each part takes, so the card is filled and never overflows. */
-const RECAP = { room: 382, kicker: 22, week: 64, gap: 14, dish: 21, rescued: 30, stamp: 36 };
+const RECAP = { room: 382, kicker: 22, week: 72, gap: 18, dish: 27, rescued: 30, stamp: 36 };
 
 /** "3 dinners this week.": big, the Monday-to-Sunday row of real dishes, then small lines for what was rescued and which stamps were earned. Only what really happened. */
 export function recapCard(input: { dinners: number; rescued: number; stamps: { id: string; title: string }[]; label: string; name: string; days: WeekDay[] }) {
