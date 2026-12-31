@@ -26,7 +26,7 @@ import { haptics } from '../../lib/haptics';
 import { showPaywall, useProGate } from '../../lib/pro';
 import { duration, shortName } from '../../lib/text';
 import { withPick } from '../../lib/nights';
-import { useSavedDinners, useTonightPick, useWeek } from '../../lib/tonightPick';
+import { useComingDays, useSavedDinners, useTonightPick, useWeek } from '../../lib/tonightPick';
 import { dustiestToShow } from '../../lib/dust';
 import { useDust } from '../../lib/useDust';
 import { useToast } from '../../components/ui/Toast';
@@ -50,6 +50,7 @@ export default function Today() {
   const { canImport } = useProGate();
   const { saves } = useSavedDinners();
   const { days, next, thisWeek } = useWeek();
+  const coming = useComingDays();
   // "Another idea" starts over once you choose tonight's dinner yourself.
   const tonightPick = profile.picks?.[dayKey(new Date())];
   const [shifted, setShift] = useState({ pick: tonightPick, by: 0 });
@@ -62,6 +63,9 @@ export default function Today() {
   const { maxMinutes } = answersOf(profile);
   const today = dayKey(now);
   const run = runOf(cooked.map((c) => c.date), fun.passWeeks ?? [], now);
+  // After cooking: what tomorrow has, when it has a planned dinner (hidden when tomorrow is off).
+  const tomorrowKey = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const tomorrow = coming.find((d) => dayKey(d.date) === tomorrowKey)?.recipe;
   const doneToday = getRecipe(thisWeek.find((d) => dayKey(d.date) === today)?.cooked);
   const cookedIds = new Set(cooked.map((c) => c.recipeId));
   const waiting = saves.filter((r) => !cookedIds.has(r.id));
@@ -220,6 +224,17 @@ export default function Today() {
                     </Pressable>
                   )}
                 </View>
+                {doneToday && !!tomorrow && (
+                  <PressableScale haptic="tap" onPress={() => open(tomorrow)} accessibilityRole="button" accessibilityLabel={`Tomorrow: ${tomorrow.title}, ${duration(tomorrow.minutes)}. Open`} style={styles.tomorrow} testID="today-tomorrow">
+                    <Plate source={photoOf(tomorrow, 'square')} size={56} name={tomorrow.title} mark={markOf(tomorrow)} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[type.footnote, styles.mute, { fontWeight: '700' }]}>Tomorrow</Text>
+                      <Text style={type.bodyBold} numberOfLines={2}>{tomorrow.title}</Text>
+                      <Text style={[type.footnote, styles.mute]}>{duration(tomorrow.minutes)}</Text>
+                    </View>
+                    <Icon name="chevronRight" size={16} color={color.ink2} />
+                  </PressableScale>
+                )}
               </>
             )}
         </View>
@@ -352,6 +367,7 @@ const styles = StyleSheet.create({
   mute: { color: color.ink2 },
   bold: { fontWeight: '600' },
   hint: { textAlign: 'center', marginTop: 12 },
+  tomorrow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 10, paddingRight: 14, borderRadius: 20, borderCurve: 'continuous', backgroundColor: color.fill },
   dusty: { marginTop: 24, marginHorizontal: 16, padding: 14, borderRadius: 22, borderCurve: 'continuous', backgroundColor: color.fill, gap: 12 },
   dustyRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   dustyText: { flex: 1, gap: 1 },
