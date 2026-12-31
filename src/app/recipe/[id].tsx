@@ -17,6 +17,7 @@ import { RecipeTile } from '../../components/brio/RecipeTile';
 import { dinnerStamp } from '../../lib/stampSeed';
 import { color, type } from '../../theme/brio';
 import { roles } from '../../theme';
+import { basicsNote } from '../../lib/basics';
 import { Text } from '../../components/Text';
 import Animated, { Extrapolation, interpolate, interpolateColor, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Popover } from '../../components/Menu';
@@ -391,7 +392,7 @@ function RecipeScreen() {
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={styles.have} testID="at-home-count">{`You have ${have} of ${listed.length}`}</Text>
                     {/* Salt, pepper and water show ticked in the list below but are never counted: say so. */}
-                    {listed.length < recipe.ingredients.length && <Text style={[type.footnote, styles.mute]} testID="at-home-basics">{`${recipe.ingredients.length - listed.length} basic${recipe.ingredients.length - listed.length === 1 ? '' : 's'} not counted`}</Text>}
+                    {listed.length < recipe.ingredients.length && <Text style={[type.footnote, styles.mute]} testID="at-home-basics">{basicsNote(recipe.ingredients.filter((i) => isStaple(i.name)).map((i) => i.name))}</Text>}
                   </View>
                 )}
               </View>

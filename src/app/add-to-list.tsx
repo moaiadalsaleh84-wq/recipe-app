@@ -157,7 +157,7 @@ export default function AddToList() {
         <View style={{ gap: 8 }} testID="add-to-list-rows">
           <View style={styles.hintRow}>
             <Text style={[type.footnote, styles.mute, { flex: 1 }]} testID="add-to-list-hint">
-              Things you have at home are unticked.
+              Untick what you already have.
             </Text>
             <PressableScale onPress={() => setAll(!allOn)} hitSlop={10} accessibilityRole="button" accessibilityLabel={allOn ? 'Untick everything' : 'Tick everything'}>
               <Text style={styles.all}>{allOn ? 'Untick all' : 'Tick all'}</Text>

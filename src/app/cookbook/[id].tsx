@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/brio';
 import { RecipeTile } from '../../components/brio/RecipeTile';
 import { useDust } from '../../lib/useDust';
-import { Icon } from '../../components/Icon';
+import { EmptyState } from '../../components/brio/EmptyState';
 import { Menu } from '../../components/Menu';
 import { Text } from '../../components/Text';
 import { IconButton } from '../../components/ui/IconButton';
@@ -74,14 +74,9 @@ export default function CookbookScreen() {
           <Text style={[type.callout, styles.mute]}>{count}</Text>
           {!isFavorites && recipes.length > 0 && <Button label="Add recipes" small onPress={addRecipes} style={styles.add} testID="cookbook-add" />}
           {recipes.length === 0 ? (
-            <View style={styles.empty} testID="cookbook-empty">
-              <View style={styles.emptyCircle}>
-                <Icon name="bookClosed" size={34} color={color.ink} />
-              </View>
-              <Text style={[type.l, styles.center]}>{isFavorites ? 'No favorites yet' : 'Nothing in here yet'}</Text>
-              <Text style={[type.body, styles.mute, styles.center]}>{isFavorites ? 'Tap the heart on a recipe to keep it here.' : 'Pick recipes you love and keep them together in this cookbook.'}</Text>
+            <EmptyState testID="cookbook-empty" icon={isFavorites ? 'heart' : 'bookClosed'} title={isFavorites ? 'No favorites yet' : 'Nothing in here yet'} body={isFavorites ? 'Tap the heart on any recipe to keep it here.' : 'Pick recipes you love and keep them together in this cookbook.'}>
               {!isFavorites && <Button label="Add recipes" onPress={addRecipes} style={styles.emptyButton} testID="cookbook-add-empty" />}
-            </View>
+            </EmptyState>
           ) : (
             <View style={styles.grid} testID="cookbook-grid">
               {columns.map((list, c) => (

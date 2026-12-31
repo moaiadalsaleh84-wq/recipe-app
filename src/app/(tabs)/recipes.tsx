@@ -10,6 +10,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { fadeInReduced } from '../../motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, Plate } from '../../components/brio';
+import { EmptyState } from '../../components/brio/EmptyState';
 import { RecipeTile } from '../../components/brio/RecipeTile';
 import { Icon, type IconName } from '../../components/Icon';
 import { Text } from '../../components/Text';
@@ -238,9 +239,13 @@ export default function YourRecipesScreen() {
         </ScrollView>
         <View style={styles.side}>
           {shown.length === 0 && !importing ? (
-            <Text style={[type.body, styles.none]} testID="home-none">
-              {words.length ? `No recipe matches “${q.trim()}”.` : EMPTY[active]}
-            </Text>
+            !words.length && active === 'favorites' ? (
+              <EmptyState testID="home-none" icon="heart" title="No favorites yet" body="Tap the heart on any recipe to keep it here." />
+            ) : (
+              <Text style={[type.body, styles.none]} testID="home-none">
+                {words.length ? `No recipe matches “${q.trim()}”.` : EMPTY[active]}
+              </Text>
+            )
           ) : (
             // One clean fade whenever the list is a different one: the old one is simply gone, never underneath.
             <Animated.View key={active} entering={reduce ? fadeInReduced() : FadeIn.duration(180)}>

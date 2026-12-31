@@ -32,12 +32,6 @@ import { recipePhotos } from '../../../data/recipePhotos';
 import { onTabReselect, useTabBarSpace } from '../../../navigation/tabs';
 import { color, type } from '../../../theme/brio';
 
-/** The button's words: the real dish name when it is short, else "tonight's dinner" (never a guessed word). */
-function startLabel(title: string | undefined) {
-  const t = title?.trim();
-  return t && t.length <= 24 ? `Start ${t}` : 'Start tonight’s dinner';
-}
-
 export default function GroceriesScreen() {
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -72,7 +66,6 @@ export default function GroceriesScreen() {
   const groups = useMemo(() => SHOP_AISLES.map((aisle) => ({ aisle, items: groceries.filter((g) => shopAisle(g.name, g.aisle) === aisle) })).filter((g) => g.items.length), [groceries]);
   // The dinners this list covers (each recipe once).
   const dinners = useMemo(() => new Set(groceries.flatMap((g) => g.recipeIds).filter((id) => getRecipe(id))).size, [groceries, getRecipe]);
-  const startWords = startLabel(tonight?.recipe.title);
 
   const shareList = useCallback(async () => {
     const lines = groups.flatMap(({ aisle, items: all }) => {
@@ -193,7 +186,13 @@ export default function GroceriesScreen() {
               <Text style={[type.l, styles.center]}>All done. Time to cook.</Text>
               <Text style={[type.callout, styles.center, styles.mute]}>{`${items(total)}${dinners ? ` · ${covered} covered` : ''}`}</Text>
             </View>
-            {tonight && <Button label={startWords} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="start-tonight" />}
+            {tonight && (
+              <>
+                {/* The dish's name is a small line over the button, so the button never has to cut it off. */}
+                <Text style={[type.footnote, styles.mute, styles.center, { marginBottom: 6 }]} numberOfLines={1} testID="start-dish">{tonight.recipe.title}</Text>
+                <Button label="Start cooking" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: tonight.recipe.id } })} testID="start-tonight" />
+              </>
+            )}
             <LinkButton label={showBought ? 'Hide bought items' : `Show ${total} bought items`} onPress={() => setShowBought((v) => !v)} />
             {showBought && (
               <Animated.View entering={FadeIn.duration(180)}>

@@ -71,7 +71,7 @@ export default function Night() {
     haptics.success();
     close();
     // Once the sheet is out of the way, so it lands in the toast's usual spot. Short enough to stay full size.
-    setTimeout(() => toast({ message: `${shortName(r.title, 30 - name.length)} on ${name}`, haptic: false }), 400);
+    setTimeout(() => toast({ message: `${shortName(r.title, 30 - name.length)} on ${name}`, haptic: false, bottom: true }), 400);
   };
   // What a row says under the name: the time, why it may not fit, and how long it has gathered dust.
   const line = (r: Recipe, why?: string) => [meta(r, why), dust.info(r)?.label].filter(Boolean).join(' · ');
@@ -150,13 +150,17 @@ export default function Night() {
                 />
               )}
               <Button
-                label="Make it a night off"
+                label="Remove"
                 kind="outline"
                 small
                 tight
                 onPress={() => {
+                  // Undo puts the choices back exactly as they were.
+                  const before = profile.picks;
                   choose(NIGHT_OFF);
+                  haptics.tap();
                   close();
+                  setTimeout(() => toast({ message: `${name} is a night off again`, haptic: false, bottom: true, ms: 4000, action: { label: 'Undo', onPress: () => setProfile({ picks: before ?? {} }) } }), 400);
                 }}
                 testID="night-off"
               />

@@ -38,6 +38,8 @@ type ToastOptions = {
   ms?: number;
   /** False: what you tapped already buzzed. */
   haptic?: boolean;
+  /** Always at the bottom above the tab bar, whatever page is under it (a sheet has just closed: the page is still changing, and one toast must not show in two places). */
+  bottom?: boolean;
   /** Kept for older call sites: only one toast shows at a time (a new one replaces it). */
   queue?: boolean;
 };
@@ -93,8 +95,10 @@ const TONE_ICON: Record<'success' | 'info' | 'warning', IconName> = { success: '
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [tappable, setTappable] = useState(false);
+  const [pinned, setPinned] = useState(false);
   const show = useCallback((t: ToastOptions) => {
     setTappable(!!t.action);
+    setPinned(!!t.bottom);
     const tone = t.tone ?? 'success';
     if (t.haptic === false) {
       // Nothing more to feel.
@@ -105,7 +109,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <AppToaster tappable={tappable} />
+      <AppToaster tappable={tappable} pinned={pinned} />
     </ToastContext.Provider>
   );
 }
@@ -156,18 +160,18 @@ function Touchable({ children }: { children: ReactNode }) {
   return <View pointerEvents="box-none" style={styles.wide}>{children}</View>;
 }
 
-function AppToaster({ tappable }: { tappable: boolean }) {
+function AppToaster({ tappable, pinned }: { tappable: boolean; pinned: boolean }) {
   // sonner's offset replaces the safe area instead of adding to it, so the status bar's height is added here.
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const tabBar = useTabBarHeight();
   // A cookbook's page has no bottom bar either, and its messages (Renamed, Removed) would crowd its big title at the top.
   const lowPage = !TAB_PAGES.includes(path) && path.startsWith('/cookbook/');
-  const onTab = TAB_PAGES.includes(path) || lowPage;
+  const onTab = TAB_PAGES.includes(path) || lowPage || pinned;
   return (
     <Toaster
       position={onTab ? 'bottom-center' : 'top-center'}
-      offset={lowPage ? insets.bottom + 24 : onTab ? tabBar + 12 : insets.top + BELOW_BUTTONS}
+      offset={lowPage && !pinned ? insets.bottom + 24 : onTab ? tabBar + 12 : insets.top + BELOW_BUTTONS}
       ToastWrapper={tappable ? Touchable : TouchThrough}
       duration={TOAST_MS}
       theme={isDarkScheme ? 'dark' : 'light'}
