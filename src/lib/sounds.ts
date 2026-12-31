@@ -8,17 +8,16 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
  */
 const FILES = {
   success: require('../../assets/sounds/success.wav'),
-  tick: require('../../assets/sounds/tick.wav'),
   celebrate: require('../../assets/sounds/celebrate.wav'),
   stamp: require('../../assets/sounds/stamp.wav'),
 } as const;
 export type SoundName = keyof typeof FILES;
 
 /**
- * How many players take turns for each sound. A tick can come many times a second: with one player each tap has to wait for
+ * How many players take turns for each sound. A sound can come many times in a row: with one player each tap has to wait for
  * the last one to rewind, and some are lost. With a few in turn, every tap starts at once on a player that is free.
  */
-const POOL: Record<SoundName, number> = { tick: 4, success: 1, celebrate: 1, stamp: 2 };
+const POOL: Record<SoundName, number> = { success: 1, celebrate: 1, stamp: 2 };
 const pools: Partial<Record<SoundName, AudioPlayer[]>> = {};
 const turn: Partial<Record<SoundName, number>> = {};
 let enabled = true;
@@ -37,17 +36,6 @@ function ready() {
 
 function pool(name: SoundName): AudioPlayer[] {
   return (pools[name] ??= Array.from({ length: POOL[name] }, () => createAudioPlayer(FILES[name])));
-}
-
-/** Loads sounds before they are needed, when a screen that plays them opens, so the first tap is as quick as the rest. */
-export function preloadSounds(names: SoundName[] = ['tick']) {
-  if (!enabled) return;
-  try {
-    ready();
-    for (const n of names) pool(n);
-  } catch {
-    // No sound here.
-  }
 }
 
 /** Settings → Sounds. */

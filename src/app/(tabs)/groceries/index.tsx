@@ -20,7 +20,7 @@ import { splitItems } from '../../../lib/groceries';
 import { haptics } from '../../../lib/haptics';
 import { showAmount } from '../../../lib/scale';
 import { pushOnce } from '../../../lib/pushOnce';
-import { playSound, preloadSounds } from '../../../lib/sounds';
+import { playSound } from '../../../lib/sounds';
 import { useTonightPick } from '../../../lib/tonightPick';
 import { EASE_OUT, enter, leave, reducedFade, rowDownOut, rowIn, rowsClose, rowShut, springs } from '../../../motion';
 import { useStore } from '../../../state/store';
@@ -39,7 +39,6 @@ function startLabel(title: string | undefined) {
 }
 
 export default function GroceriesScreen() {
-  useEffect(() => preloadSounds(), []);
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
   const scroller = useRef<ScrollViewInstance>(null);
@@ -94,7 +93,6 @@ export default function GroceriesScreen() {
     // The last one has its own celebration instead.
     if (item.checked || left > 1) toast({ message: `${item.checked ? 'Back on the list:' : 'Got'} ${shortName(item.name, 18)}`, icon: item.checked ? 'cart' : 'check', tone: 'info' });
     if (item.checked) return;
-    if (!quiet) playSound('tick');
     // The last one: a confetti burst from its row, a chime and a success buzz.
     if (left === 1) {
       haptics.success();
@@ -317,7 +315,6 @@ const GroceryRow = memo(function GroceryRow({ item, act }: { item: GroceryItem; 
     haptics.tap();
     if (item.checked) return toggleNow();
     setTicking(true);
-    playSound('tick');
     lastTick.at = Date.now();
     const move = () => {
       // Ticking several in a row: they all wait for the last one, then move down together.

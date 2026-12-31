@@ -21,7 +21,6 @@ import { EmptyState } from '../../components/ui';
 import type { Ingredient, Recipe } from '../../data/mock';
 import { clock, findTimer, isReady, runningElsewhere, secondsLeft, type CookTimer } from '../../lib/cookTimers';
 import { haptics } from '../../lib/haptics';
-import { preloadSounds } from '../../lib/sounds';
 import { keepTogether } from '../../lib/text';
 import { tipsForSteps } from '../../lib/chefTip';
 import { ingredientsInStep, warnStepProblems } from '../../lib/steps';
@@ -48,8 +47,6 @@ import { handedFinish, type FinishEntry } from '../../state/finishReturn';
 
 function CookMode() {
   const t = useTheme();
-  // The tick sound is loaded before the first tap.
-  useEffect(() => preloadSounds(), []);
   const params = useLocalSearchParams<{ id: string; servings?: string; step?: string; finish?: string }>();
   const { getRecipe, profile } = useStore();
   const recipe = getRecipe(params.id);

@@ -31,7 +31,6 @@ import { needsPhotoRetry, retryImportDetails } from '../../lib/importRetry';
 import { HeartPop } from '../../components/Feel';
 import { goalsOn, type Recipe } from '../../data/mock';
 import { haptics } from '../../lib/haptics';
-import { playSound, preloadSounds } from '../../lib/sounds';
 import { pickPhoto } from '../../lib/photos';
 import { pushOnce } from '../../lib/pushOnce';
 import { shareText } from '../../lib/shareText';
@@ -63,7 +62,6 @@ const BAR_CLEAR = 'rgba(255,255,255,0)';
 const LINE_CLEAR = 'rgba(232,229,222,0)';
 
 function RecipeScreen() {
-  useEffect(() => preloadSounds(), []);
   const insets = useSafeAreaInsets();
   const compact = useCompact();
   const { width, height } = useWindowDimensions();
@@ -164,7 +162,6 @@ function RecipeScreen() {
   const missing = rowsFor([{ recipeId: recipe.id, ingredients: listed.filter((i) => !atHome(i.name)) }]);
   const toggleHome = (name: string) => {
     haptics.tap();
-    if (!atHome(name)) playSound('tick');
     if (atHome(name)) pantry.filter((p) => pantryHas([p], name)).forEach(removePantry);
     else addPantry(name);
   };

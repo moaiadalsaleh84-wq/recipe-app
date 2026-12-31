@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import { FitSheet, useTooTall } from '../components/FitSheet';
 import { PageHeader } from '../components/PageHeader';
@@ -8,7 +8,6 @@ import { CheckRow } from '../components/ui/Checkbox';
 import { Divider, IngredientHeading } from '../components/night';
 import { ingredientSections, sectionTiles } from '../lib/ingredientSections';
 import { amountFor, ingredientLabel } from '../lib/scale';
-import { preloadSounds } from '../lib/sounds';
 import { toggleGathered, useGathered } from '../state/cookSession';
 import { useStore } from '../state/store';
 import { useTheme } from '../theme';
@@ -19,8 +18,6 @@ import { useTheme } from '../theme';
  */
 export default function CookIngredients() {
   const t = useTheme();
-  // Ready before the first tap.
-  useEffect(() => preloadSounds(), []);
   const params = useLocalSearchParams<{ id: string; servings?: string }>();
   const { getRecipe, units } = useStore();
   const recipe = getRecipe(params.id);

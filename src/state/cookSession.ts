@@ -6,7 +6,6 @@
 import { useSyncExternalStore } from 'react';
 import { haptics } from '../lib/haptics';
 import { gatherFeedback } from '../lib/gatherFeedback';
-import { playSound } from '../lib/sounds';
 
 type Gathered = Record<string, boolean>;
 const EMPTY: Gathered = {};
@@ -47,5 +46,4 @@ export function toggleGathered(recipeId: string, key: string, all: string[]) {
   const fb = gatherFeedback(!!now[key], all.every((k) => next[k]));
   if (fb.haptic === 'success') haptics.success();
   else haptics.tap();
-  if (fb.sound) playSound(fb.sound);
 }
